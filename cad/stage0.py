@@ -131,9 +131,7 @@ def phone_figures(P, t0):
                                f"{P.phone.model} 외형 {l:g} × {w:g} × {t:g} mm, 가로 장착(화면 = 로봇 앞)", note=note)
 
 
-def dummy_figures(P, t0, s, out_dir=None):
-    """더미 폰 그림: 뒤(뚜껑 뺌), 화면 쪽, 칸 단면, 나사 단면, 분해."""
-    out_dir = out_dir or RENDER_DIR
+def dummy_figures(P, t0, s):
     body, lid = dummy_phone.body(P), dummy_phone.lid(P)
     slabs = dummy_phone.ballast_slabs(P)
     w, l, t = phone.dims(P)
@@ -141,37 +139,31 @@ def dummy_figures(P, t0, s, out_dir=None):
     ppm = 4.0
     panels = []
     img, info = render.render_view(base, (0, 0, -1), (0, 1, 0), ppm=ppm)
-    panels.append((img, f"뒤에서(뚜껑 뺌): 추 칸 {s['n_cells']}개, 나사 보스 {P.dummy_phone.screws}개", info["px_per_mm"]))
+    panels.append((img, "뒤에서(뚜껑 뺌): 추 칸 8개", info["px_per_mm"]))
     img, info = render.render_view([render.Item("body", body, C_PRINT), render.Item("lid", lid, C_LID)],
-                                   (0, 0, -1), (0, 1, 0), ppm=ppm)
-    panels.append((img, "뒤 뚜껑(접시머리 나사 자리)", info["px_per_mm"]))
-
-    def section(x, y_hi, label):
-        cut = Plane.YZ.offset(x)
-        sec = [render.Item("body", split(body, cut, keep=Keep.TOP), C_PRINT),
-               render.Item("lid", split(lid, cut, keep=Keep.TOP), C_LID)] + \
-              [render.Item("ballast", split(b, cut, keep=Keep.TOP), C_BALLAST) for b in slabs]
-        img, info = render.render_view(sec, (-1, 0, 0), (0, 0, 1), ppm=ppm * 4,
-                                       bounds=((x, y_hi - l / 5, -t / 2), (x, y_hi, t / 2)))
-        panels.append((img, label, info["px_per_mm"]))
-
-    section(dummy_phone.layout(P)["cavity"][0] / 4, l / 2, "칸 단면(윗변 쪽 끝, 위 = 화면 쪽)")
-    sx, sy = max(dummy_phone.screw_positions(P))
-    section(sx, sy + l / 10, f"나사 단면(X={sx:.1f}): 보스·인서트 구멍·접시 자리")
+                                   (0, 0, 1), (0, 1, 0), ppm=ppm)
+    panels.append((img, "화면 쪽(+Z, 출력할 때 베드 면)", info["px_per_mm"]))
+    # 단면은 칸 한가운데(가운데 칸막이를 피해서)
+    xc = dummy_phone.layout(P)["cavity"][0] / 4
+    cut = Plane.YZ.offset(xc)
+    half = split(body, cut, keep=Keep.TOP)
+    half_slabs = [split(b, cut, keep=Keep.TOP) for b in slabs]
+    sec = [render.Item("body", half, C_PRINT), render.Item("lid", split(lid, cut, keep=Keep.TOP), C_LID)] + \
+          [render.Item("ballast", b, C_BALLAST) for b in half_slabs]
+    img, info = render.render_view(sec, (-1, 0, 0), (0, 0, 1), ppm=ppm * 4,
+                                   bounds=((xc, l / 2 - l / 5, -t / 2), (xc, l / 2, t / 2)))
+    panels.append((img, f"단면(X={xc:.1f}, 윗변 쪽 끝 확대, 위 = 화면 쪽)", info["px_per_mm"]))
     gap = t * 3
     ex = [render.Item("body", body, C_PRINT), render.Item("lid", Pos(0, 0, -2 * gap) * lid, C_LID)] + \
          [render.Item("ballast", Pos(0, 0, -gap) * b, C_BALLAST) for b in slabs]
     img, info = render.render_view(ex, (1.0, -0.35, -0.6), (0, 1, 0), ppm=ppm)
     panels.append((img, "분해: 몸체 · 추 · 뚜껑", None))
     _log(t0, "더미 폰 렌더")
-    bal, bnd = P.dummy_phone.ballast, P.dummy_phone.binder
-    note = (f"출력물 {s['mass_body'] + s['mass_lid']:.1f} g(PLA {P.print.density} g/cm³ 꽉 찬 출력 가정) + 추 {s['mass_ballast']:.1f} g "
-            f"= {bal.material} {s['mass_brass']:.1f} g + {bnd.material} {s['mass_epoxy']:.1f} g(볼 채움률 {bal.packing:.2f}, 칸의 "
-            f"{s['fill'] * 100:.0f}%) = {s['mass_total']:.1f} g. 뚜껑은 M2 접시머리 {P.dummy_phone.screws}개 + 열압입 인서트. "
-            "껍데기를 조립해 저울로 잰 뒤 남은 무게를 추로 맞춘다.")
-    return figures.panel_sheet(panels, out_dir / "dummy_phone.png",
-                               f"더미 폰: 폰과 같은 외형 {l:g} × {w:g} × {t:g} mm, 총 {P.phone.mass} g", note=note, ncols=5,
-                               cell_in=3.6)
+    note = (f"출력물 {s['mass_body'] + s['mass_lid']:.1f} g(몸체 {s['mass_body']:.1f} + 뚜껑 {s['mass_lid']:.1f}, PLA {P.print.density} g/cm³ 꽉 찬 출력 가정) + "
+            f"추 {s['mass_ballast']:.1f} g(칸마다 {s['ballast_per_cell']:.1f} g) = {s['mass_total']:.1f} g. "
+            f"강철 볼 채움률 {P.dummy_phone.ballast.packing:.2f}로 칸의 {s['fill'] * 100:.0f}%를 채운다. 실제 출력 질량은 저울로 재서 추로 맞춘다.")
+    return figures.panel_sheet(panels, RENDER_DIR / "dummy_phone.png",
+                               f"더미 폰: 폰과 같은 외형 {l:g} × {w:g} × {t:g} mm, 총 {P.phone.mass} g", note=note)
 
 
 def run_compare(P, t0) -> dict:
@@ -248,9 +240,9 @@ def write_checks_md(P, res, s, exports) -> None:
     L.append("| 항목 | 값 |\n| --- | --- |")
     L.append(f"| 몸체(PLA) | {s['mass_body']:.1f} g |")
     L.append(f"| 뚜껑(PLA) | {s['mass_lid']:.1f} g |")
-    L.append(f"| 추({P.dummy_phone.ballast.material} + {P.dummy_phone.binder.material}) | {s['mass_ballast']:.1f} g = 칸 {s['n_cells']}개 × {s['ballast_per_cell']:.1f} g |")
+    L.append(f"| 추(강철 볼) | {s['mass_ballast']:.1f} g = 칸 {s['n_cells']}개 × {s['ballast_per_cell']:.1f} g |")
     L.append(f"| 합계 | {s['mass_total']:.1f} g (목표 phone.mass {P.phone.mass} g) |")
-    L.append(f"| 추 부피 / 칸 부피(볼 채움률 {P.dummy_phone.ballast.packing:.2f}) | {s['ballast_volume'] / 1000:.1f} cm³ / "
+    L.append(f"| 추 부피 / 칸 부피(강철 볼 채움률 {P.dummy_phone.ballast.packing:.2f}) | {s['ballast_volume'] / 1000:.1f} cm³ / "
              f"{s['cell_volume'] / 1000:.1f} cm³ = {s['fill'] * 100:.0f}% |")
     com = [round(c, 2) + 0.0 for c in s["com"]]
     L.append(f"| 무게중심(폰 좌표, mm) | ({com[0]:.2f}, {com[1]:.2f}, {com[2]:.2f}) — +Z가 화면 쪽 |")
