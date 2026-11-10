@@ -11,7 +11,10 @@
 #        OpenCR 보유, battery(Molicel P28A). 겹친 키 dummy_phone.lid는 SPEC 값(방식)을 따르고 0.3의
 #        뚜껑 두께는 lid_t로 옮김. 나사 뚜껑을 그리려고 fasteners와 더미 폰 구현값을 더함.
 #        (앞서 옛 SPEC으로 만든 0.4 — 커밋 62d5690 — 는 되돌리고 이것으로 바꿈)
-version: 0.4
+#   0.5  단계 1(2026-11-10, SPEC v1.1): joints·joint_ranges(3장 범위를 부호로), skeleton(영점 자세 관절 위치),
+#        battery 셀 최대 치수, electronics(배치 비교 상자), mass_split_g, poses, sweep, torque_gate, refs_mm.
+#        머리 두께는 5장 구조(테 1.5 + 폰 8.9 + 카메라 1.8 + 뒤 테두리 2.0)에서 계산해 params에 두지 않는다.
+version: 0.5
 
 project:
   name: TBD                       # 정할 때까지 phone_humanoid
@@ -156,6 +159,12 @@ battery:
   bms_continuous_min_a: 15
   connector: XT30
   mass: 170                       # 셀 3개 + BMS + 포장, 실측으로 갱신
+  cell_d_max: 18.6                # v0.5 — P28A 데이터시트 18.30 ± 0.30(최대). 팩 실측 전 상자 크기용
+  cell_l_max: 65.2                # v0.5 — 65.05 ± 0.15(최대)
+
+electronics:                      # v0.5 — OpenCR·배터리 배치 비교 상자(단계 1, 대략)
+  opencr_h: 20                    # OpenCR 부품 포함 높이(사용자 가정). 크기·질량은 torso.controller
+  gap: 1.0                        # 부품 사이·벽과의 틈
 
 arm:
   shoulder_outer_width: 183
@@ -171,6 +180,96 @@ leg:
 foot:
   size: [100, 60]
   sole_pad: 2                     # 미끄럼 방지 고무 패드
+
+joints:                           # v0.5 — SPEC 3장 관절표(ID·축·버스 가지). 범위는 joint_ranges
+  neck_pan: {id: 1, axis: z, branch: neck}
+  neck_tilt: {id: 2, axis: y, branch: neck}
+  r_shoulder_pitch: {id: 3, axis: y, branch: r_arm}
+  r_shoulder_roll: {id: 4, axis: x, branch: r_arm}
+  r_elbow: {id: 5, axis: x, branch: r_arm}
+  l_shoulder_pitch: {id: 6, axis: y, branch: l_arm}
+  l_shoulder_roll: {id: 7, axis: x, branch: l_arm}
+  l_elbow: {id: 8, axis: x, branch: l_arm}
+  r_hip_yaw: {id: 9, axis: z, branch: r_hip}
+  r_hip_roll: {id: 10, axis: x, branch: r_hip}
+  r_hip_pitch: {id: 11, axis: y, branch: r_hip}
+  r_knee: {id: 12, axis: y, branch: r_shin}
+  r_ankle_pitch: {id: 13, axis: y, branch: r_shin}
+  r_ankle_roll: {id: 14, axis: x, branch: r_shin}
+  l_hip_yaw: {id: 15, axis: z, branch: l_hip}
+  l_hip_roll: {id: 16, axis: x, branch: l_hip}
+  l_hip_pitch: {id: 17, axis: y, branch: l_hip}
+  l_knee: {id: 18, axis: y, branch: l_shin}
+  l_ankle_pitch: {id: 19, axis: y, branch: l_shin}
+  l_ankle_roll: {id: 20, axis: x, branch: l_shin}
+
+# v0.5 — SPEC 3장 범위를 관절 + 방향(축에 대한 오른손 법칙) 기준 [최소, 최대] deg로 바꾼 것.
+#   y축: + 이면 아래로 뻗은 끝이 뒤로 → 다리·팔 앞으로 = -, 무릎 굽힘 = +, 발끝 올림 = -, 고개 숙임 = +
+#   x축: + 이면 아래로 뻗은 끝이 +y(왼쪽)로 → 오른쪽 바깥 = -, 왼쪽 바깥 = +, 오른 팔꿈치 안쪽 = +
+#   z축: + 이면 위에서 보아 반시계
+joint_ranges:
+  neck_pan: [-90, 90]
+  neck_tilt: [-50, 20]            # 들기 50, 숙임 20
+  r_shoulder_pitch: [-180, 60]    # 앞으로 180, 뒤로 60
+  r_shoulder_roll: [-160, 10]     # 바깥 160, 안 10
+  r_elbow: [-20, 120]             # 바깥 20, 안쪽 120
+  l_shoulder_pitch: [-180, 60]
+  l_shoulder_roll: [-10, 160]
+  l_elbow: [-120, 20]
+  r_hip_yaw: [-45, 45]
+  r_hip_roll: [-45, 25]           # 바깥 45, 안 25
+  r_hip_pitch: [-100, 30]         # 앞으로 100, 뒤로 30
+  r_knee: [0, 130]
+  r_ankle_pitch: [-45, 60]        # 발끝 올림 45, 내림 60
+  r_ankle_roll: [-30, 30]
+  l_hip_yaw: [-45, 45]
+  l_hip_roll: [-25, 45]
+  l_hip_pitch: [-100, 30]
+  l_knee: [0, 130]
+  l_ankle_pitch: [-45, 60]
+  l_ankle_roll: [-30, 30]
+
+skeleton:                         # v0.5 — 영점 자세 관절 위치(base_link 기준 mm). 원점 = 좌우 고관절 피치 축 가운데
+  torso_bottom_z: 18              # 몸통(골반) 아랫면 = 고관절 요 혼 면. 그림 21(가랑이 182 − 피치 161) → 키 425 안으로 18
+  torso_x: 0                      # 몸통 상자 가운데 x
+  shoulder_drop: 17               # 몸통 윗면 ~ 어깨 피치·롤 축(그림 환산)
+  upper_arm: 70                   # 어깨 롤 축 ~ 팔꿈치 축(그림 환산 69)
+  neck_tilt_dz: 18                # 몸통 윗면 ~ 목 틸트 축(그림 환산, 목 36의 가운데)
+  foot_dx: 0                      # 발목 축 ~ 발 가운데(앞 +). 그림 +2.5
+  foot_plate: 6                   # 발 판 두께(고무 패드 별도)
+  bracket: 3                      # 서보와 서보를 잇는 브래킷 두께(어깨 피치 출력면 ~ 롤 서보 등)
+  hand: [40, 36, 55]              # 벙어리장갑 손 상자(x, y, z)
+
+mass_split_g:                     # v0.5 — 질량 예산을 상자에 나눈 초기값(정적 토크 대략치용)
+  electronics: {torso_misc: 60, cables_torso: 20, cables_leg: 10, cables_arm: 10}   # + OpenCR 60 = 180
+  prints: {torso: 150, neck: 20, shoulder: 10, upper_arm: 15, forearm_hand: 30, hip: 20, thigh: 25, shin: 25, ankle: 5, foot: 35}   # 좌우 합 500
+
+poses:                            # v0.5 — 정적 토크 자세(deg). 오른쪽 기준, 왼쪽은 대칭. 균형은 코드가 맞춘다
+  stand: {knee: 30}                                 # 서기(무릎 조금 굽힘, 발바닥 평평·몸통 수직)
+  single_leg: {knee: 30, swing_hip_pitch: -30, swing_knee: 60}   # 오른발로 서기, 왼발 듦
+  squat: {knee: 110, ankle_pitch: -40}              # 쪼그려 앉기(몸통은 무게중심이 발 위에 오게 숙임)
+  arms_forward: {knee: 30, shoulder_pitch: -90}     # 팔 앞으로 수평
+  arms_side: {knee: 30, shoulder_roll_out: 90}      # 팔 옆으로 수평
+
+sweep:                            # v0.5 — 관절 범위 간섭 훑기(단계 1)
+  step_deg: 1
+  contexts:                       # 다른 관절을 이만큼 둔 채 한 번 더 훑는다(동작 맥락). 안기 = 팔 앞으로 + 팔꿈치 안쪽
+    r_elbow: {r_shoulder_pitch: -90}
+    l_elbow: {l_shoulder_pitch: -90}
+
+torque_gate:                      # v0.5 — SPEC 10장: 순간 최대 < 스톨의 80%, 10초 RMS ≤ 스톨의 20%
+  voltage: 11.1
+  peak_ratio: 0.8
+  continuous_ratio: 0.2
+
+refs_mm:                          # v0.5 — SPEC 4장 '그림 환산' 열(머리 폭 175로 환산). 단계 1 비교 기준
+  height: 408
+  height_allow: [410, 425]        # SPEC 4장 '전체 키: 결과값(410~425 허용)'
+  head: [175, 89]
+  shoulder_outer_width: 183
+  crotch_to_sole: 182
+  hip_pitch_height: 161
+  torso: [93, 61, 101]
 
 mass_budget_g:
   servos: 1144
@@ -234,6 +333,20 @@ grades:
   battery: 확정                   # 7장 확정
   battery.cell: 제안              # 셀 모델은 제안(2장)
   battery.mass: 초기값            # 실측으로 갱신
+  battery.cell_d_max: 확정        # Molicel 데이터시트(nkon 사본)·판매처 표기
+  battery.cell_l_max: 확정
+  electronics: 초기값
+  joints: 확정                    # SPEC 3장 이름·ID·축·버스 가지
+  joint_ranges: 초기값            # SPEC 3장 '범위는 초기값, CAD 간섭 검사로 확정'
+  skeleton: 초기값
+  skeleton.bracket: 제안
+  skeleton.foot_plate: 제안
+  skeleton.hand: 제안
+  mass_split_g: 초기값
+  poses: 제안
+  sweep: 제안
+  torque_gate: 확정               # SPEC 10장
+  refs_mm: 초기값                 # 그림 환산
   arm: 초기값
   leg: 초기값
   foot: 초기값

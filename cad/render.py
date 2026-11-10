@@ -216,3 +216,69 @@ def save_png(arr, path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(arr).save(path, optimize=True)
     return path
+
+
+def world_to_px(p, info):
+    """render_mjcf가 돌려준 info로 world 점(mm) → 그림 픽셀(u 오른쪽, v 아래)."""
+    p = np.asarray(p, float) - info["center"]
+    return (info["size"][0] / 2 + p @ info["cx"] * info["px_per_mm"],
+            info["size"][1] / 2 - p @ info["cy"] * info["px_per_mm"])
+
+
+def render_mjcf(xml: str, direction, up, ppm: float, bounds, margin: float = 0.06, ss: int = 2,
+                edges: bool = True, qpos=None):
+    """MJCF 문자열을 정사영으로 그린다. bounds = world (최소, 최대) mm. qpos를 주면 그 자세.
+
+    돌려주는 것: (그림 H×W×3, 모델 마스크 H×W, info). info로 world_to_px를 쓴다.
+    """
+    lo, hi = np.asarray(bounds[0], float), np.asarray(bounds[1], float)
+    cx, cy, cz = view_basis(direction, up)
+    corners = np.array([[a, b, c] for a in (lo[0], hi[0]) for b in (lo[1], hi[1]) for c in (lo[2], hi[2])])
+    pu, pv = corners @ cx, corners @ cy
+    w, h = max(pu.max() - pu.min(), 1e-3), max(pv.max() - pv.min(), 1e-3)
+    W = int(np.ceil(w * ppm * (1 + 2 * margin)))
+    H = int(np.ceil(h * ppm * (1 + 2 * margin)))
+    W += W % 2
+    H += H % 2
+    center = (lo + hi) / 2
+    uc, vc = (pu.max() + pu.min()) / 2, (pv.max() + pv.min()) / 2
+    center = center + cx * (uc - center @ cx) + cy * (vc - center @ cy)
+    extent = float(np.linalg.norm(hi - lo)) + 1.0
+    cam_pos = center + cz * (2.0 * extent)
+    cam = (f'<camera name="_view" pos="{_fmt(cam_pos * MM)}" xyaxes="{_fmt(cx)} {_fmt(cy)}" '
+           f'projection="orthographic" fovy="{H / ppm * MM:.6g}"/>')
+    Ws, Hs = W * ss, H * ss
+    import re
+    xml2 = re.sub(r'offwidth="\d+"', f'offwidth="{max(Ws, 64)}"', xml)
+    xml2 = re.sub(r'offheight="\d+"', f'offheight="{max(Hs, 64)}"', xml2)
+    xml2 = xml2.replace("<worldbody>", "<worldbody>\n    " + cam, 1)
+    xml2 = xml2.replace('<map znear', '<map znear') if '<map' in xml2 else xml2.replace(
+        "<visual>", f'<visual><map znear="0.002" zfar="50"/>', 1)
+    model = mujoco.MjModel.from_xml_string(xml2)
+    model.stat.extent = extent * MM
+    data = mujoco.MjData(model)
+    if qpos is not None:
+        data.qpos[:] = qpos
+    mujoco.mj_forward(model, data)
+    with mujoco.Renderer(model, Hs, Ws) as r:
+        r.update_scene(data, camera="_view")
+        rgb = r.render().astype(float) / 255.0
+        r.enable_depth_rendering()
+        r.update_scene(data, camera="_view")
+        depth = r.render().astype(float) / MM
+        r.disable_depth_rendering()
+        r.enable_segmentation_rendering()
+        r.update_scene(data, camera="_view")
+        seg = r.render()[..., 0].astype(int)
+    bg = seg < 0
+    rgb[bg] = 1.0
+    if edges:
+        e = _edge_mask(depth, seg, bg, 1.0 / (ppm * ss))
+        rgb[e] = rgb[e] * 0.15 + 0.08
+    img = Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8))
+    mask = Image.fromarray((~bg).astype(np.uint8) * 255)
+    if ss > 1:
+        img = img.resize((W, H), Image.LANCZOS)
+        mask = mask.resize((W, H), Image.BILINEAR)
+    info = {"px_per_mm": ppm, "size": (W, H), "center": center, "cx": cx, "cy": cy}
+    return np.asarray(img), np.asarray(mask) > 127, info
