@@ -28,6 +28,9 @@ def test_obb_matches_current_mjcf():
     """obb.yaml은 sim/mjcf/robot_stage2.xml에서 만든다(형상이 바뀌면 python -m sim.collision.build)."""
     Y = yaml.safe_load(open(OBB, encoding="utf-8"))
     assert Y["source"]["sha256"] == hashlib.sha256(bd.XML.read_bytes()).hexdigest()
+    # 단계 3 보행 명령(꼭 써야 하는 동작)도 같은 파일에서 만든 것이어야 한다(python -m sim.stage3.gate --gait-poses)
+    if bd.GAIT.exists():
+        assert Y["source"].get("gait_sha256") == hashlib.sha256(bd.GAIT.read_bytes()).hexdigest()
 
 
 def test_margins_follow_rule(P, mon):

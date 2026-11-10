@@ -560,7 +560,7 @@ print_mass_g:                     # v0.7 단계 2.1 B 슬라이서 질량(왼쪽
 
 actuators:                        # v0.7 단계 3 서보 모델(SPEC 10장): τ = kp·(목표 − 현재) − kd·속도, |τ| ≤ 스톨 × (1 − |속도| ÷ 무부하 속도)
   # kp: 위치 P 게인 → PWM(KpP = P/128, 885 = 100%) → 스톨. kd: 모터 역기전력 = 스톨 ÷ 무부하 각속도(직선 근사의 기울기)
-  p_gain: 850                     # Dynamixel Position P Gain(기본 640~800, 보행 로봇에서 흔한 값). 단계 3에서 조정 중
+  p_gain: 850                     # Dynamixel Position P Gain(기본 640~800). 단계 3 게이트 값 — 2000으로 올리면 처짐은 줄지만 착지 때 포화가 늘었다
   pwm_full: 885
   pulse_deg: 0.088
   XL430: {stall: 1.4, no_load_rpm: 57, mass: 57.2, armature: 0.0027}   # 11.1 V. armature = 회전자 관성 × 감속비²(258.5) 어림
@@ -574,8 +574,14 @@ stage3:                           # v0.7 단계 3 시뮬·게이트(SPEC 10장)
   policy_hz: 50
   gate: {peak: 1.12, rms: 0.28, rms_window_s: 10}   # 스톨 1.4의 80%·20%
   stand_knee: 30                  # 서기·보행 기본 무릎(고관절 −15, 발목 −15)
-  gait: {knee: 40, step_s: 0.5, double_ratio: 0.25, step_height: 20, foot_y: 41.5, preview_s: 1.6, imu_kp: 0.6, imu_kd: 0.02}   # knee: 보행 높이(무릎 30이면 다리를 펴도 수평 34 mm뿐)
-  speeds: {walk: [0.1, 0.2], side_max: 0.1, turn_deg_per_step: 12}
+  gait: {knee: 50, step_s: 0.4, double_ratio: 0.15, step_height: 10, preview_s: 1.6, imu_kp: 0.3, imu_kd: 0.02, gravity_ff: true}   # 보행 기본(단계 3 격자에서 고름). 무릎 60이면 뒷발 발목 피치가 −40°를 넘어 감시(정강이–발, 결정 4)가 막는다
+  walks:                          # 게이트 보행(SPEC 10장). 빠진 값은 gait 기본. 옆걸음은 가는 쪽 발이 2·vy·T 벌리고 다른 발이 붙는다
+    fwd_10: {vx: 0.10, step_s: 0.5}   # 앞으로 0.10 m/s, 걸음 50 mm
+    fwd_15: {vx: 0.15}            # 걸음 60 mm(뒷발 발목 −39°)
+    fwd_20: {vx: 0.20}            # 걸음 80 mm — 흔드는 다리 고관절 피치가 무부하 속도를 넘는다(보고서)
+    side_50: {vy: 0.0625}         # 50 mm 옆걸음(사용자 답 3): 2 × 0.0625 × 0.4
+    side_60: {vy: 0.075, knee: 60}   # 되는 가장 큰 옆걸음 60 mm. 무릎 50이면 다리가 닿지 않는다
+    turn_12: {wz: 12}             # 걸음마다 12°(초당 30°)
   single_leg_hold_s: 3
   squat: {hip_pitch: -70, knee: 110, ankle_pitch: -40, down_s: 3, hold_s: 3}
   arms: {wave: {shoulder_roll: 160, elbow: 60, swing_deg: 30, hz: 1.0}, point: {shoulder_pitch: -90, hold_s: 3}, hug: {shoulder_pitch: -90, elbow: 90, hold_s: 3}}

@@ -1,0 +1,435 @@
+"""단계 3 시나리오(SPEC 10장 토크 게이트): 서기, 한 발 서기, 쪼그려 앉기, 보행, 옆걸음, 제자리 회전, 팔 동작.
+
+모든 시나리오는 서기 자세(고관절 −15, 무릎 30, 발목 −15, 어깨 롤 바깥 10°)에서 시작해 정책 50 Hz로 관절 목표를 낸다.
+보행류는 gait(미리보기 제어 + 역운동학) + IMU 보정(몸통 기울기·각속도 → 두 발목).
+"""
+from __future__ import annotations
+
+import math
+
+import mujoco
+import numpy as np
+
+from cad.params import load
+from sim import ik
+from sim.stage3 import gait
+from sim.stage3.servo import Sim
+
+LEG = ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle_pitch", "ankle_roll")
+
+
+def stand_pose(P, knee=None) -> dict:
+    k = P.stage3.stand_knee if knee is None else knee
+    out = {}
+    for s in ("l", "r"):
+        out.update({f"{s}_hip_pitch": -k / 2, f"{s}_knee": k, f"{s}_ankle_pitch": -k / 2})
+    out["l_shoulder_roll"] = P.arm.walk_shoulder_roll_out
+    out["r_shoulder_roll"] = -P.arm.walk_shoulder_roll_out
+    return out
+
+
+class Walker:
+    """미리보기 제어 궤적 → 관절 목표(골반 똑바로, 높이 고정) + 앞먹임 + IMU 보정.
+
+    제어기는 이름값 모델(무작위화를 모르는 MJCF, 접촉·마찰 손실 끔)과 이름값 서보 kp·kd로 계산한다 — 실제 로봇의 OpenCR도
+    이 모델만 안다. 목표 = 역운동학 각 + τ_ff/kp + (kd/kp)·속도(역기전력 지연 보상) + IMU 발목 보정.
+    τ_ff는 계획 궤적의 역동역학(mj_inverse)에서 발 반력을 뺀 관절 토크다. 한 발 지지면 몸통 6자유도 나머지를 디딤 발 렌치로
+    풀고, 두 발이면 계획 ZMP로 나눈 무게 비율로 가중 최소 노름 해를 쓴다.
+    """
+
+    def __init__(self, sim: Sim, P=None, knee=None):
+        from cad import ROOT
+        from sim.stage3.model import servo_kind
+        from sim.stage3.servo import servo_params
+        self.sim, self.P = sim, P or sim.P
+        P = self.P
+        self.G = {s: ik.geometry(P, s) for s in ("l", "r")}
+        self.knee = P.stage3.gait.knee if knee is None else knee
+        mc = mujoco.MjModel.from_xml_path(str(ROOT / "sim" / "mjcf" / f"robot_stage3_{sim.variant}.xml"))
+        mc.opt.disableflags |= int(mujoco.mjtDisableBit.mjDSBL_CONTACT) | int(mujoco.mjtDisableBit.mjDSBL_FRICTIONLOSS)
+        self.mc, self.dc = mc, mujoco.MjData(mc)
+        sp = [servo_params(P, servo_kind(P, j, sim.variant)) for j in sim.joints]
+        self.kp_n = np.array([v["kp"] for v in sp])
+        self.kd_n = np.array([v["kd"] for v in sp])
+        self.qadr_c = np.array([mc.jnt_qposadr[mc.joint(j).id] for j in sim.joints])
+        self.vadr_c = np.array([mc.jnt_dofadr[mc.joint(j).id] for j in sim.joints])
+        st = stand_pose(P, self.knee)
+        f = ik.fk(self.G["l"], [0, 0, st["l_hip_pitch"], st["l_knee"], st["l_ankle_pitch"], 0])
+        self.z_pelvis = -f["sole"][2] / 1000.0                      # 골반(고관절 피치 축 가운데) 높이
+        sim.set_pose(st)
+        m, d = sim.m, sim.d
+        base = d.xpos[m.body("base_link").id]
+        c = self._com_of(base.copy(), 0.0, 0.0, st)
+        self.c_off = (c - base)[:2]                                 # 골반 → 무게중심(수평)
+        self.zc = float(c[2] - min(d.site_xpos[m.site(f"{s}_foot__sole").id][2] for s in ("l", "r")))
+        self.arms = {k: v for k, v in st.items() if "shoulder" in k or "elbow" in k}
+        self.ff = bool(P.stage3.gait.gravity_ff)
+        g = P.stage3.gait
+        self.kp_imu, self.kd_imu = g.imu_kp, g.imu_kd
+        self.origin = np.array([base[0], base[1]])
+        self.ik_miss = 0
+        self.last_cmd = None
+
+    # ---------------------------------------------------------------- 이름값 모델 계산
+    def _set_q(self, pelvis, yaw, roll, joints):
+        d = self.dc
+        d.qpos[:] = self.mc.qpos0
+        d.qpos[:3] = pelvis
+        q = np.zeros(4)
+        mujoco.mju_mulQuat(q, np.array([math.cos(yaw / 2), 0, 0, math.sin(yaw / 2)]),
+                           np.array([math.cos(roll / 2), math.sin(roll / 2), 0, 0]))
+        d.qpos[3:7] = q
+        for j, v in joints.items():
+            d.qpos[self.mc.jnt_qposadr[self.mc.joint(j).id]] = math.radians(v)
+        return d.qpos.copy()
+
+    def _com_of(self, pelvis, yaw, roll, joints):
+        """관절 목표와 골반 자세로 전신 무게중심(세계, m) — 질량이 큰 다리를 옮길 때 단일 질점 가정의 오차를 지운다."""
+        self._set_q(pelvis, yaw, roll, joints)
+        mujoco.mj_kinematics(self.mc, self.dc)
+        mujoco.mj_comPos(self.mc, self.dc)
+        return self.dc.subtree_com[1].copy()
+
+    def _com_vel(self):
+        m, d = self.sim.m, self.sim.d
+        jac = np.zeros((3, m.nv))
+        mujoco.mj_jacSubtreeCom(m, d, jac, 1)
+        return (jac @ d.qvel)[:2]
+
+    def _foot_jac(self, side, pt):
+        m, d = self.mc, self.dc
+        jp, jr = np.zeros((3, m.nv)), np.zeros((3, m.nv))
+        mujoco.mj_jac(m, d, jp, jr, pt, m.body(f"{side}_foot").id)
+        return jp, jr
+
+    def _joint_ff(self, qfrc, feet, zmp_xy, stance):
+        """qfrc(이름값 모델 일반화 힘, 계획 자세의 dc가 이미 계산돼 있음) − 발 렌치 → 관절 토크(sim.joints 순서)."""
+        A, J = [], []
+        if len(stance) == 1:
+            pts = {stance[0]: np.array([zmp_xy[0], zmp_xy[1], 0.0])}      # 한 발: ZMP에서 렌치
+            wt = {stance[0]: 1.0}
+        else:
+            pl, pr = np.asarray(feet["l"][:2]), np.asarray(feet["r"][:2])
+            seg = pr - pl
+            a = float(np.clip(np.dot(np.asarray(zmp_xy) - pl, seg) / max(np.dot(seg, seg), 1e-9), 0.0, 1.0))
+            wt = {"l": max(1 - a, 0.02), "r": max(a, 0.02)}
+            pts = {s: np.array([feet[s][0], feet[s][1], 0.0]) for s in ("l", "r")}   # 두 발: 발마다 계획 발목 점
+        for s, pt in pts.items():
+            jp, jr = self._foot_jac(s, pt)
+            J.append((jp, jr))
+            A.append(np.vstack([jp, jr]).T)                       # nv × 6: 렌치(F, M) → 일반화 힘
+        b = qfrc[:6]
+        if len(A) == 1:
+            w = [np.linalg.lstsq(A[0][:6], b, rcond=None)[0]]
+        else:
+            Ab = np.hstack([A[0][:6], A[1][:6]])                  # 6 × 12
+            Wi = np.diag([wt["l"]] * 6 + [wt["r"]] * 6)           # 무게 비율로 가중(가벼운 발이 덜 받게)
+            x = Wi @ Ab.T @ np.linalg.solve(Ab @ Wi @ Ab.T + 1e-9 * np.eye(6), b)
+            w = [x[:6], x[6:]]
+        tau = qfrc.copy()
+        for Ai, wi in zip(A, w):
+            tau -= Ai @ wi
+        return tau[self.vadr_c]
+
+    def gravity_ff(self, out, pelvis, yaw, roll, zmp_xy, feet, stance):
+        """중력 보상(정지 자세): 계획 자세에서 정적 관절 토크(중력 − 발 반력) → 목표에 τ/kp를 더한다."""
+        self._set_q(pelvis, yaw, roll, out)
+        d = self.dc
+        d.qvel[:] = 0
+        d.qacc[:] = 0
+        mujoco.mj_inverse(self.mc, d)
+        tau = self._joint_ff(d.qfrc_inverse.copy(), feet, zmp_xy, stance)
+        for i, j in enumerate(self.sim.joints):
+            out[j] = out.get(j, 0.0) + math.degrees(tau[i] / self.kp_n[i])
+        return out
+
+    def ik_pose(self, com_xy, feet, yaw=0.0, roll=0.0, extra=None, iters=3):
+        """골반 위치를 고쳐 가며(전신 무게중심 = 계획 무게중심) 다리 역운동학 → (관절 deg, 골반 xyz)."""
+        off = self.c_off.copy()
+        out, pelvis = {}, None
+        for _ in range(iters):
+            pelvis = np.array([com_xy[0] - off[0], com_xy[1] - off[1], self.z_pelvis])
+            out = {}
+            for s in ("l", "r"):
+                q = gait.leg_targets(self.P, self.G[s], pelvis, yaw, roll, feet[s][:3], feet[s][3])
+                out.update({f"{s}_{j}": float(v) for j, v in zip(LEG, q)})
+            out.update(self.arms)
+            if extra:
+                out.update(extra)
+            c = self._com_of(pelvis, yaw, roll, out)
+            off = off + (c[:2] - np.asarray(com_xy))
+        return out, pelvis
+
+    def targets(self, com_xy, feet, yaw=0.0, roll=0.0, extra=None, iters=3, zmp=None, stance=("l", "r")):
+        """정지에 가까운 동작용: 역운동학 + 정적 중력 보상."""
+        out, pelvis = self.ik_pose(com_xy, feet, yaw, roll, extra, iters)
+        if self.ff:
+            self.gravity_ff(out, pelvis, yaw, roll, com_xy if zmp is None else zmp, feet, stance)
+        return out
+
+    def feedback(self, tg, stance=("l", "r")):
+        """IMU 발목 보정(디딤 발): 발이 바닥에 붙어 있으면 몸통 회전 = 발 회전 × R(−관절각)이라, 몸통이 피치 +(앞)·롤 +
+        (오른쪽)으로 기울면 발목 피치·롤을 + 쪽으로 더해 되돌린다."""
+        roll, pitch, w = self.sim.imu()
+        dp = math.degrees(self.kp_imu * pitch + self.kd_imu * w[1])
+        dr = math.degrees(self.kp_imu * roll + self.kd_imu * w[0])
+        for s in stance:
+            tg[f"{s}_ankle_pitch"] = tg.get(f"{s}_ankle_pitch", 0.0) + dp
+            tg[f"{s}_ankle_roll"] = tg.get(f"{s}_ankle_roll", 0.0) + dr
+        return tg
+
+    # ---------------------------------------------------------------- 궤적 → 목표(미리 계산)
+    def precompute(self, tr, off, arm_fn=None, roll_fn=None, yaw_fn=None):
+        """궤적 전체의 관절 목표(deg, sim.joints 순서)와 앞먹임을 미리 계산한다. 역운동학이 닿지 않는 표본은 직전 값을 쓴다."""
+        J = self.sim.joints
+        N = len(tr["t"])
+        dt = float(tr["t"][1] - tr["t"][0])
+        nq = self.mc.nq
+        Q = np.zeros((N, len(J)))
+        qpos = np.zeros((N, nq))
+        info = []
+        prev = None
+        for k in range(N):
+            ph = tr["phase"][k]
+            com = tr["com"][k] + off
+            feet = {s: tr["foot"][s][k].copy() for s in ("l", "r")}
+            for s in feet:
+                feet[s][:2] += off
+            yaw = 0.5 * (feet["l"][3] + feet["r"][3]) if yaw_fn is None else yaw_fn(k)
+            roll = 0.0 if roll_fn is None else roll_fn(k, ph)
+            extra = arm_fn(tr["t"][k]) if arm_fn else None
+            stance = ("l", "r") if ph == "ds" else (ph[-1],)
+            try:
+                out, pelvis = self.ik_pose(com, feet, yaw, roll, extra)
+                prev = (out, pelvis, yaw, roll)
+            except ValueError:
+                self.ik_miss += 1
+                if prev is None:
+                    raise
+                out, pelvis, yaw, roll = prev
+            Q[k] = [out.get(j, 0.0) for j in J]
+            qpos[k] = self._set_q(pelvis, yaw, roll, out)
+            info.append((feet, tr["zmp"][k] + off, stance))
+        FF = np.zeros_like(Q)
+        LEAD = np.zeros_like(Q)
+        if self.ff:
+            m, d = self.mc, self.dc
+            v_f = np.zeros((N, m.nv))
+            for k in range(N - 1):
+                mujoco.mj_differentiatePos(m, v_f[k], dt, qpos[k], qpos[k + 1])
+            v_f[N - 1] = 0.0
+            for k in range(N):
+                vb = v_f[k - 1] if k > 0 else np.zeros(m.nv)
+                vel = 0.5 * (vb + v_f[k]) if 0 < k < N - 1 else (v_f[k] if k == 0 else vb)
+                acc = (v_f[k] - vb) / dt if 0 < k < N - 1 else np.zeros(m.nv)
+                d.qpos[:] = qpos[k]
+                d.qvel[:] = vel
+                d.qacc[:] = acc
+                mujoco.mj_inverse(m, d)
+                feet, zmp, stance = info[k]
+                tau = self._joint_ff(d.qfrc_inverse.copy(), feet, zmp, stance)
+                FF[k] = np.degrees(tau / self.kp_n)
+                LEAD[k] = np.degrees(self.kd_n / self.kp_n * vel[self.vadr_c])
+        return Q, FF, LEAD
+
+    def run_traj(self, tr, arm_fn=None, roll_fn=None, yaw_fn=None, record=True, offset=None, blend_s=0.4):
+        """trajectory()(정책 주기 dt) 결과를 따라 걷는다. 처음 blend_s 동안 직전 목표에서 이어 붙인다. 넘어지면 False."""
+        sim = self.sim
+        off = np.array(self.origin if offset is None else offset, float)
+        Q, FF, LEAD = self.precompute(tr, off, arm_fn, roll_fn, yaw_fn)
+        self.plan_Q, self.plan_FF, self.plan_LEAD = Q, FF, LEAD
+        J = sim.joints
+        start = np.degrees(sim.queue[-1][1] if sim.queue else sim.target)
+        nb = int(round(blend_s / (tr["t"][1] - tr["t"][0])))
+        for k in range(len(tr["t"])):
+            ph = tr["phase"][k]
+            row = Q[k] + FF[k] + LEAD[k]
+            if k < nb:
+                a = _cos((k + 1) / nb)
+                row = (1 - a) * start + a * row
+            tg = dict(zip(J, row))
+            stance = ("l", "r") if ph == "ds" else (ph[-1],)
+            self.feedback(tg, stance)
+            self.last_cmd = tg
+            sim.command(tg)
+            sim.step_policy(record)
+            if sim.fallen():
+                return False
+        return True
+
+
+def settle(sim: Sim, P, seconds=1.0, record=False, knee=None):
+    st = stand_pose(P, knee)
+    for _ in range(int(round(seconds * P.stage3.policy_hz))):
+        sim.command(st)
+        sim.step_policy(record)
+
+
+def walk(P, variant="xl", vx=0.1, vy=0.0, wz=0.0, seconds=12.0, rand=None, arm_fn=None, step_s=None, knee=None):
+    """보행: seconds 동안 걷는 걸음 수로 계획."""
+    sim = Sim(variant, P, rand)
+    w = Walker(sim, P, knee=knee)
+    settle(sim, P, knee=w.knee)
+    T = P.stage3.gait.step_s if step_s is None else step_s
+    n = int(seconds / T)
+    steps = gait.plan(P, n, vx=vx, vy=vy, wz_deg=wz, step_s=T)
+    tr = gait.trajectory(P, steps, 1.0 / P.stage3.policy_hz, zc=w.zc, step_s=T)
+    ok = w.run_traj(tr, arm_fn=arm_fn)
+    return sim, ok, tr
+
+
+# ---------------------------------------------------------------- 게이트 시나리오(정적에 가까운 것)
+def _cos(a):
+    a = min(1.0, max(0.0, a))
+    return 0.5 - 0.5 * math.cos(math.pi * a)
+
+
+def _blend(p0: dict, p1: dict, a: float) -> dict:
+    keys = set(p0) | set(p1)
+    return {k: (1 - a) * p0.get(k, 0.0) + a * p1.get(k, 0.0) for k in keys}
+
+
+def stand(P, variant="xl", seconds=10.0, rand=None):
+    sim = Sim(variant, P, rand)
+    sim.set_pose(stand_pose(P))
+    settle(sim, P, 1.0)
+    st = stand_pose(P)
+    for _ in range(int(seconds * P.stage3.policy_hz)):
+        sim.command(st)
+        sim.step_policy(True)
+        if sim.fallen():
+            return sim, False
+    return sim, True
+
+
+def single_leg(P, variant="xl", stance="r", rand=None, lean_min=0.0):
+    """무게중심을 디딤 발 가운데 위로 옮기고(두 롤 같은 각, 범위를 넘으면 몸통을 디딤 쪽으로 기울임) 다른 발을 든 채 3초.
+    lean_min: 몸통을 적어도 이만큼 디딤 쪽으로 기울인다(deg, 보고서의 자세 비교용 — 기본 0은 2.1 결정 1의 (가))."""
+    sim = Sim(variant, P, rand)
+    w = Walker(sim, P, knee=P.stage3.stand_knee)
+    settle(sim, P, 1.0, knee=w.knee)
+    m, d = sim.m, sim.d
+    feet = {}
+    for s in ("l", "r"):
+        a = d.xpos[m.body(f"{s}_ankle_link").id]
+        feet[s] = np.array([a[0], a[1], 0.0, 0.0])
+    sole = d.site_xpos[m.site(f"{stance}_foot__sole").id][:2]
+    mujoco.mj_comPos(m, d)
+    c0 = d.subtree_com[1][:2].copy()
+    swing = "l" if stance == "r" else "r"
+    hz = P.stage3.policy_hz
+    lift = P.stage3.gait.step_height / 1000
+    rng_ok = lambda tg: all(math.radians(tg[j]) >= sim.lo[i] - 1e-9 and math.radians(tg[j]) <= sim.hi[i] + 1e-9
+                            for i, j in enumerate(sim.joints) if j in tg)
+    sgn = 1 if stance == "l" else -1                 # 몸통을 디딤 쪽으로(왼발이면 머리가 +y로 = 롤 −)
+
+    z0 = w.z_pelvis
+
+    def tg_at(com, ft, sup=("l", "r")):
+        """골반을 조금씩 내리고(두 다리를 나란히 기울이면 골반이 원호로 내려간다) 필요하면 몸통을 디딤 쪽으로 기울여
+        모든 관절(역운동학 각)이 범위 안인 가장 높은 자세 + 중력 보상. 범위는 앞먹임을 더하기 전 각으로 본다 — 더한 뒤로
+        보면 처질 만큼 범위 밖으로 나간 자세를 받아들여 관절이 정지턱에 얹힌다."""
+        for lean in np.arange(lean_min, max(lean_min, 12.0) + 0.01, 0.25):
+            for drop in np.arange(0.0, 0.0201, 0.001):
+                w.z_pelvis = z0 - drop
+                try:
+                    out, pelvis = w.ik_pose(com, ft, 0.0, -sgn * math.radians(lean))
+                except ValueError:
+                    continue
+                if rng_ok(out):
+                    w.z_pelvis = z0
+                    if w.ff:
+                        w.gravity_ff(out, pelvis, 0.0, -sgn * math.radians(lean), com, ft, sup)
+                    return out, lean
+        w.z_pelvis = z0
+        raise ValueError("한 발 서기: 범위 안 자세 없음")
+
+    phases = [(2.0, "shift"), (1.0, "wait"), (1.0, "lift"), (P.stage3.single_leg_hold_s, "hold"), (1.0, "lower"), (2.0, "back"),
+              (1.0, "rest")]
+    lean_used = 0.0
+    for dur, ph in phases:
+        n = int(round(dur * hz))
+        for k in range(n):
+            a = _cos((k + 1) / n)
+            ft = {s: feet[s].copy() for s in feet}
+            if ph == "shift":
+                com = (1 - a) * c0 + a * sole
+            elif ph == "back":
+                com = (1 - a) * sole + a * c0
+            elif ph == "rest":
+                com = c0
+            else:
+                com = sole                  # wait·lift·hold·lower
+            if ph == "lift":
+                ft[swing][2] = a * lift
+            elif ph == "hold":
+                ft[swing][2] = lift
+            elif ph == "lower":
+                ft[swing][2] = (1 - a) * lift
+            sup = (stance,) if ph in ("lift", "hold", "lower") else ("l", "r")
+            tg, lean = tg_at(com, ft, sup)
+            lean_used = max(lean_used, lean)
+            w.feedback(tg, (stance,) if ph in ("lift", "hold", "lower") else ("l", "r"))
+            sim.command(tg)
+            sim.step_policy(True)
+            if sim.fallen():
+                return sim, False, lean_used
+    return sim, True, lean_used
+
+
+def squat(P, variant="xl", rand=None):
+    """정적 계산의 균형 자세(몸통이 앞으로 기울어 무게중심이 발 위)까지 내려가 버티고 올라온다."""
+    from sim.scripts import static_torque as stq
+    sq = P.stage3.squat
+    M = stq.stage2_model(P)
+    angles, beta, _, _ = stq.solve_pose(M, P, "squat")
+    target = dict(stand_pose(P))
+    target.update({k: v for k, v in angles.items()})
+    sim = Sim(variant, P, rand)
+    sim.set_pose(stand_pose(P))
+    settle(sim, P, 1.0)
+    st = stand_pose(P)
+    hz = P.stage3.policy_hz
+    w = Walker(sim, P, knee=P.stage3.stand_knee)
+    for dur, a0, a1 in ((sq.down_s, 0, 1), (sq.hold_s, 1, 1), (sq.down_s, 1, 0), (1.0, 0, 0)):
+        n = int(round(dur * hz))
+        for k in range(n):
+            a = a0 + (a1 - a0) * _cos((k + 1) / n)
+            tg = _blend(st, target, a)
+            w.feedback(tg)
+            sim.command(tg)
+            sim.step_policy(True)
+            if sim.fallen():
+                return sim, False
+    return sim, True
+
+
+def arms(P, variant="xl", motion="wave", rand=None, seconds=10.0):
+    """서기 자세에서 팔 동작: wave(오른팔 위로 들고 팔꿈치 흔들기), point(오른팔 앞으로), hug(두 팔 앞 + 팔꿈치 안쪽)."""
+    a = P.stage3.arms
+    sim = Sim(variant, P, rand)
+    sim.set_pose(stand_pose(P))
+    settle(sim, P, 1.0)
+    st = stand_pose(P)
+    w = Walker(sim, P, knee=P.stage3.stand_knee)
+    hz = P.stage3.policy_hz
+    n = int(seconds * hz)
+    for k in range(n):
+        t = k / hz
+        up = _cos(t / 1.5)
+        tg = dict(st)
+        if motion == "wave":
+            tg["r_shoulder_roll"] = -a.wave.shoulder_roll * up
+            tg["r_elbow"] = up * (a.wave.elbow + a.wave.swing_deg * math.sin(2 * math.pi * a.wave.hz * t))
+        elif motion == "point":
+            tg["r_shoulder_pitch"] = a.point.shoulder_pitch * up
+        elif motion == "hug":
+            tg["l_shoulder_pitch"] = tg["r_shoulder_pitch"] = a.hug.shoulder_pitch * up
+            tg["l_elbow"] = -a.hug.elbow * up
+            tg["r_elbow"] = a.hug.elbow * up
+        w.feedback(tg)
+        sim.command(tg)
+        sim.step_policy(True)
+        if sim.fallen():
+            return sim, False
+    return sim, True

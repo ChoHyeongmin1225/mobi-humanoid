@@ -1,0 +1,244 @@
+"""단계 3 모델(SPEC 10장): 단계 2 부품 기본 형상 + 슬라이서 질량 + 나사·부속(관절 근처) + 서보 종류 → MJCF·URDF.
+
+    python -m sim.stage3.model            # sim/mjcf/robot_stage3_{xl,xm,xc}.xml, sim/urdf/robot_stage3_{xl,xm,xc}.urdf
+
+- 출력 부품 질량 = params print_mass_g(슬라이서, 오른쪽은 거울). 관성은 그 부품의 기본 형상(상자·원기둥)에 부피 비로 나눈
+  질량에서 MuJoCo가 잡는다(= CAD 형상을 슬라이서 질량에 맞춤).
+- 나사·인서트·패드·자석·케이블 부속 = 링크마다 CAD 구멍 수 × 개당 질량 등(cad.slicer_mass와 같은 규칙), 그 링크의 관절 축
+  자리에 작은 구로 둔다.
+- 서보: variant 'xl'은 20개 모두 XL430, 'xm'은 고관절 롤·무릎 4개를 XM430(질량·반사 관성), 'xc'는 그 4개를 같은 외형의
+  XC430-W240(SPEC 10장 대안 서보, 나사 자리는 XL430과 같음). 액추에이터는 토크 모터이고 위치
+  제어·속도-토크 한계는 sim.stage3.servo가 매 물리 단계 계산한다.
+- 바닥에 닿는 것은 발바닥 상자(발 크기, 패드 아랫면)뿐이다. 자기 충돌은 감시(obb.yaml)가 막는다고 보고 끈다.
+- MJCF 관절 한계는 기구 정지턱 자리(명령 범위 ± 5°)다. 명령 범위는 펌웨어처럼 sim.stage3.servo가 목표를 자른다 — 범위 끝에서
+  짐이 걸려 처진 관절의 토크를 한계 구속이 대신 받지 않게(그러면 게이트가 토크를 작게 본다).
+"""
+from __future__ import annotations
+
+import math
+import xml.etree.ElementTree as ET
+
+import mujoco
+import numpy as np
+
+from cad import ROOT
+from cad.assemblies import robot as rb
+from cad.params import load
+
+MM = 0.001
+G = 0.001
+OUT = ROOT / "sim" / "mjcf"
+URDF = ROOT / "sim" / "urdf"
+XM_JOINTS = ("hip_roll", "knee")
+
+
+def _f(v):
+    return " ".join(f"{x:.6g}" for x in v)
+
+
+VARIANTS = {"xl": "XL430", "xm": "XM430", "xc": "XC430"}     # 고관절 롤·무릎 4개의 서보
+
+
+def servo_kind(P, joint: str, variant: str) -> str:
+    if any(joint.endswith(j) for j in XM_JOINTS):
+        return VARIANTS[variant]
+    return "XL430"
+
+
+def part_masses(P, A, variant: str) -> dict:
+    """부품 질량(g): 출력 = 슬라이서, 서보 = 종류별, 나머지 = 단계 2 값."""
+    pm = dict(P.print_mass_g)
+    out = {}
+    for p in A["parts"]:
+        if p.printed:
+            key = p.name if p.name in pm else "l_" + p.name[2:]
+            out[p.name] = float(pm[key])
+        elif p.kind == "servo":
+            joint = p.name.replace("_servo", "")
+            out[p.name] = float(P.actuators[servo_kind(P, joint, variant)].mass)
+        else:
+            out[p.name] = float(A["masses"].get(p.name, 0.0))
+    return out
+
+
+def fastener_by_link(P, A, variant: str) -> dict:
+    """링크마다 나사·부속 질량(g) — cad.slicer_mass.run과 같은 규칙(구멍 수, 패드 부피, 자석, 케이블 부속)."""
+    from cad.slicer_mass import pad_mass
+    fm, fr, m3 = P.fastener_mass_g, P.frame, P.fasteners_m3
+    kinds = {"m2": fr.horn_hole_d / 2, "frame": fr.frame_hole_d / 2, "m3": m3.clear_d / 2, "m3_insert": m3.insert.hole_d / 2}
+    xl_disc = int(P.servo.geometry.disc_holes.count)
+    xm_disc = int(P.servo_xm430.horn_holes.count)
+    out = {}
+    for p in A["parts"]:
+        if not p.printed:
+            continue
+        for c in p.cut:
+            if c.kind != "cyl":
+                continue
+            for k, rk in kinds.items():
+                if abs(c.size[0] - rk) < 0.02:
+                    w = fm[k] * (xl_disc / xm_disc if k == "m2" else 1.0)   # XL은 판마다 탭 4개만 쓴다
+                    out[p.link] = out.get(p.link, 0.0) + w
+    if variant == "xm":
+        extra = (xm_disc - xl_disc) * fm.m2
+        for L in A["links"].values():
+            if L.joint and any(L.joint.endswith(j) for j in XM_JOINTS):
+                out[L.name] = out.get(L.name, 0.0) + extra
+    for name, g in pad_mass(P, A).items():
+        link = next(p.link for p in A["parts"] if p.name == name)
+        out[link] = out.get(link, 0.0) + g
+    out["head"] = out.get("head", 0.0) + 2 * int(P.head.magnet.pairs) * fm.magnet
+    out["base_link"] = out.get("base_link", 0.0) + fm.cable_misc
+    # 팔다리 서보 케이블(질량 예산 mass_split_g.electronics): 그 팔·다리 링크에 고르게
+    from sim.scripts.sweep2 import limb
+    e = P.mass_split_g.electronics
+    groups = {}
+    for L in A["links"].values():
+        groups.setdefault(limb(L.name), []).append(L.name)
+    for g, names in groups.items():
+        w = e.cables_leg if g.endswith("_leg") else e.cables_arm if g.endswith("_arm") else 0.0
+        for n in names:
+            out[n] = out.get(n, 0.0) + w / len(names)
+    return out
+
+
+def to_xml(P, A, masses, fasteners, variant, name) -> str:
+    links, parts = A["links"], A["parts"]
+    st = P.stage3
+    children, by_link = {}, {}
+    for L in links.values():
+        children.setdefault(L.parent, []).append(L)
+    for p in parts:
+        by_link.setdefault(p.link, []).append(p)
+    lo_z = min(pr.bounds()[0][2] for p in parts for pr in p.add)
+    off = P.leg.axis_offsets.ankle_roll_sole
+    fx, fy = P.foot.size
+
+    def body(L, depth):
+        ind = "  " * depth
+        if L.parent is None:
+            pos = (0.0, 0.0, -lo_z * MM)
+        else:
+            po = links[L.parent].origin
+            pos = tuple((L.origin[k] - po[k]) * MM for k in range(len(L.origin)))
+        out = [f'{ind}<body name="{L.name}" pos="{_f(pos)}">']
+        if L.parent is None:
+            out.append(f'{ind}  <freejoint name="root"/>')
+            out.append(f'{ind}  <site name="imu" pos="0 0 0"/>')
+        else:
+            kind = servo_kind(P, L.joint, variant)
+            a = P.actuators[kind]
+            stop = float(P.stage2_checks.stop_margin)          # 기구 정지턱 = 명령 범위 + 5°(SPEC 8장). 범위는 펌웨어가 자른다
+            rng = (L.range[0] - stop, L.range[1] + stop)
+            out.append(f'{ind}  <joint name="{L.joint}" type="hinge" axis="{_f(L.axis)}" range="{_f(rng)}" '
+                       f'armature="{a.armature:.6g}" frictionloss="{P.actuators.frictionloss:.6g}" damping="{P.actuators.damping:.6g}"/>')
+        for p in by_link.get(L.name, []):
+            vol = sum(pr.volume() for pr in p.add) or 1.0
+            m = masses.get(p.name, 0.0)
+            if m <= 0:
+                continue
+            for i, pr in enumerate(p.add):
+                rel = tuple((pr.center[k] - L.origin[k]) * MM for k in range(len(pr.center)))
+                gm = m * pr.volume() / vol * G
+                if pr.kind == "box":
+                    shape = f'type="box" size="{_f([s / 2 * MM for s in pr.size])}"'
+                else:
+                    r, ln = pr.size
+                    q = {"x": "0.7071068 0 0.7071068 0", "y": "0.7071068 -0.7071068 0 0", "z": "1 0 0 0"}[pr.axis]
+                    shape = f'type="cylinder" size="{_f([r * MM, ln / 2 * MM])}" quat="{q}"'
+                out.append(f'{ind}  <geom name="{p.name}__{i}" {shape} pos="{_f(rel)}" mass="{gm:.6g}" '
+                           f'contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>')
+        fm = fasteners.get(L.name, 0.0)
+        if fm > 0:
+            out.append(f'{ind}  <geom name="{L.name}__fasteners" type="sphere" size="0.003" pos="0 0 0" mass="{fm * G:.6g}" '
+                       f'contype="0" conaffinity="0" group="2"/>')
+        if L.name.endswith("_foot"):
+            sy = 1 if L.name.startswith("l_") else -1
+            c = (off[0] * MM, sy * off[1] * MM, (off[2] + P.foot.sole_pad / 2) * MM)
+            out.append(f'{ind}  <geom name="{L.name}__sole" type="box" size="{_f([fx / 2 * MM, fy / 2 * MM, P.foot.sole_pad / 2 * MM])}" '
+                       f'pos="{_f(c)}" mass="0" contype="1" conaffinity="1" condim="4" friction="1 0.02 0.002" rgba="0.2 0.2 0.2 1"/>')
+            out.append(f'{ind}  <site name="{L.name}__sole" pos="{_f((off[0] * MM, sy * off[1] * MM, off[2] * MM))}"/>')
+        for c in children.get(L.name, []):
+            out += body(c, depth + 1)
+        out.append(f"{ind}</body>")
+        return out
+
+    root = next(L for L in links.values() if L.parent is None)
+    joints = [L.joint for L in links.values() if L.joint]
+    lines = [
+        f"<!-- 자동 생성 파일 — 손으로 고치지 않는다. python -m sim.stage3.model ({variant}) -->",
+        f'<mujoco model="{name}">',
+        '  <compiler angle="degree" autolimits="true" inertiafromgeom="true" boundmass="1e-6" boundinertia="1e-12"/>',
+        f'  <option timestep="{st.dt}" gravity="0 0 -9.81" integrator="implicitfast"/>',
+        '  <visual><global offwidth="1600" offheight="1600"/></visual>',
+        "  <worldbody>",
+        '    <geom name="floor" type="plane" size="5 5 0.1" friction="1 0.02 0.002" contype="1" conaffinity="1" rgba="0.85 0.85 0.85 1"/>',
+        '    <light directional="true" pos="0 0 2" dir="-0.3 0.3 -1"/>',
+    ]
+    lines += body(root, 2)
+    lines += ["  </worldbody>", "  <actuator>"]
+    for j in joints:
+        a = P.actuators[servo_kind(P, j, variant)]
+        lines.append(f'    <motor name="{j}" joint="{j}" ctrllimited="true" ctrlrange="{-a.stall:.6g} {a.stall:.6g}" gear="1"/>')
+    lines += ["  </actuator>", "  <sensor>",
+              '    <framequat name="imu_quat" objtype="site" objname="imu"/>', '    <gyro name="imu_gyro" site="imu"/>',
+              "  </sensor>", "</mujoco>"]
+    return "\n".join(lines) + "\n"
+
+
+def build(P=None, variant="xl"):
+    P = P or load()
+    A = rb.assembly(P, cad_mass=True)
+    masses = part_masses(P, A, variant)
+    fast = fastener_by_link(P, A, variant)
+    xml = to_xml(P, A, masses, fast, variant, f"phone_humanoid_stage3_{variant}")
+    return xml, {"masses": masses, "fasteners": fast, "total_g": sum(masses.values()) + sum(fast.values())}
+
+
+def to_urdf(m, name, P) -> str:
+    """컴파일된 MJCF에서 URDF(관성은 MuJoCo가 잡은 몸체 질량·관성). 관절 한계는 명령 범위(params joint_ranges)."""
+    root = ET.Element("robot", name=name)
+    for b in range(1, m.nbody):
+        L = ET.SubElement(root, "link", name=m.body(b).name)
+        inr = ET.SubElement(L, "inertial")
+        q = m.body_iquat[b]
+        R = np.zeros(9)
+        mujoco.mju_quat2Mat(R, q)
+        R = R.reshape(3, 3)
+        I = R @ np.diag(m.body_inertia[b]) @ R.T
+        ET.SubElement(inr, "origin", xyz=_f(m.body_ipos[b]), rpy="0 0 0")
+        ET.SubElement(inr, "mass", value=f"{m.body_mass[b]:.6g}")
+        ET.SubElement(inr, "inertia", ixx=f"{I[0, 0]:.6g}", ixy=f"{I[0, 1]:.6g}", ixz=f"{I[0, 2]:.6g}",
+                      iyy=f"{I[1, 1]:.6g}", iyz=f"{I[1, 2]:.6g}", izz=f"{I[2, 2]:.6g}")
+    for j in range(m.njnt):
+        if m.jnt_type[j] != mujoco.mjtJoint.mjJNT_HINGE:
+            continue
+        b = m.jnt_bodyid[j]
+        J = ET.SubElement(root, "joint", name=m.joint(j).name, type="revolute")
+        ET.SubElement(J, "parent", link=m.body(m.body_parentid[b]).name)
+        ET.SubElement(J, "child", link=m.body(b).name)
+        ET.SubElement(J, "origin", xyz=_f(m.body_pos[b]), rpy="0 0 0")
+        ET.SubElement(J, "axis", xyz=_f(m.jnt_axis[j]))
+        lo, hi = (math.radians(x) for x in P.joint_ranges[m.joint(j).name])
+        ET.SubElement(J, "limit", lower=f"{lo:.6g}", upper=f"{hi:.6g}", effort=f"{m.actuator_ctrlrange[j - 1][1]:.6g}",
+                      velocity="6")
+    ET.indent(root)
+    return "<!-- 자동 생성 파일 — python -m sim.stage3.model -->\n" + ET.tostring(root, encoding="unicode") + "\n"
+
+
+def write_all(P=None):
+    P = P or load()
+    OUT.mkdir(parents=True, exist_ok=True)
+    URDF.mkdir(parents=True, exist_ok=True)
+    info = {}
+    for v in VARIANTS:
+        xml, inf = build(P, v)
+        (OUT / f"robot_stage3_{v}.xml").write_text(xml, encoding="utf-8")
+        m = mujoco.MjModel.from_xml_string(xml)
+        (URDF / f"robot_stage3_{v}.urdf").write_text(to_urdf(m, f"phone_humanoid_stage3_{v}", P), encoding="utf-8")
+        info[v] = {"model_kg": float(m.body_subtreemass[1]), "parts_fasteners_g": inf["total_g"]}
+    return info
+
+
+if __name__ == "__main__":
+    print(write_all())

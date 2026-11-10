@@ -50,4 +50,7 @@
 | 케이블 길이·그림(2.1 C) | `python -m cad.cables` |
 | 배터리 팩 주문 그림(2.1 H) | `python -m cad.battery_drawing` |
 | 정적 토크(한 발 서기 등) | `python -m sim.scripts.static_torque` (단계 2 부품 모델) |
+| 단계 3 모델 | `python -m sim.stage3.model` (약 20초) → `sim/mjcf/robot_stage3_{xl,xm,xc}.xml`·`sim/urdf/…` (고관절 롤·무릎 4개가 XL430·XM430·XC430) |
+| 단계 3 보행 명령 → 감시 모델 | `python -m sim.stage3.gate --gait-poses` (5초) → `sim/collision/gait_poses.npz`, 그다음 `python -m sim.collision.build` (감시가 보행을 막지 않게 여유를 정함) |
+| 단계 3 토크 게이트 | `python -m sim.stage3.gate` (약 4분, 8프로세스, `--quick`은 무작위화 없이 1분 반) → `out/reports/stage3.json`, 그다음 `python -m sim.stage3.figures` → `docs/reports/stage3/*.png` |
 | 제조사 파일 | `python -m cad.vendor fetch` / `check` |
