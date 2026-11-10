@@ -19,13 +19,46 @@ LEG = ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle_pitch", "ankle_roll")
 
 
 def stand_pose(P, knee=None) -> dict:
-    k = P.stage3.stand_knee if knee is None else knee
+    k = P.stance.stand_knee_deg if knee is None else knee
     out = {}
     for s in ("l", "r"):
         out.update({f"{s}_hip_pitch": -k / 2, f"{s}_knee": k, f"{s}_ankle_pitch": -k / 2})
     out["l_shoulder_roll"] = P.arm.walk_shoulder_roll_out
     out["r_shoulder_roll"] = -P.arm.walk_shoulder_roll_out
     return out
+
+
+class ComX:
+    """앞뒤 무게중심 쏠림 추정(단계 3.3, params stage3.com_x_est). 모델 무게중심이 실제와 e만큼 어긋나면 서 있을 때 두 발목 피치
+    하중의 합이 계획(앞먹임)보다 m·g·e만큼 달라진다. 그 차이(실제 로봇도 아는 값: kp × (보낸 목표 − 엔코더))를 tau_f로 거르고
+    ÷ (m·g)로 적분해 계획 무게중심 x를 옮긴다(b → −e). source='imu'면 몸통 피치(rad × 무게중심 높이)를 쓴다."""
+
+    def __init__(self, P, sim, on=None):
+        c = P.stage3.com_x_est
+        self.on = bool(c.enabled if on is None else on)   # YAML 키 "on"은 참값이 되어 enabled로
+        self.src, self.ki, self.tau = str(c.source), float(c.ki), float(c.tau_f)
+        self.max = float(c.max_mm) / 1000
+        self.mg = float(sim.m.body_subtreemass[1]) * 9.81
+        J = sim.joints
+        self.idx = [J.index("l_ankle_pitch"), J.index("r_ankle_pitch")]
+        self.filt, self.b = 0.0, 0.0
+        self.log = []
+
+    def update(self, sim, kp, cmd_deg, ff_deg, dt, zc=0.25):
+        """cmd_deg·ff_deg: 직전에 보낸 목표와 그 안의 앞먹임(deg, sim.joints 순서 배열). 반환: 계획 무게중심 x 이동(m)."""
+        if not self.on:
+            return 0.0
+        if self.src == "imu":
+            _, pitch, _ = sim.imu()
+            e = pitch * zc                                    # 몸통이 앞으로 기울면(+) 실제 무게중심이 앞
+        else:
+            q = sim.joint_angles()
+            tau = sum(kp[i] * (math.radians(cmd_deg[i]) - q[i]) - kp[i] * math.radians(ff_deg[i]) for i in self.idx)
+            e = tau / self.mg                                 # 실제 무게중심이 모델보다 뒤(e < 0)면 하중 차도 음수(서기 시험으로 확인)
+        self.filt += dt / self.tau * (e - self.filt)
+        self.b = float(np.clip(self.b - self.ki * self.filt * dt, -self.max, self.max))
+        self.log.append((self.filt, self.b))
+        return self.b
 
 
 class Walker:
@@ -75,7 +108,9 @@ class Walker:
         self.bias_tau, self.bias_max = float(b.get("tau_f", 1.0)), float(b.get("max_mm", 10)) / 1000
         self.load_gain = float(b.get("load_gain", 0.07))    # 하중(N·m) → 롤 각(rad)과 같은 크기로(이득을 같이 쓰려고)
         self.bias = np.zeros(2)                     # 추정한 쏠림을 되돌리는 계획 무게중심 이동(x, y, m)
+        self.cx = ComX(P, sim)                      # 앞뒤 무게중심 쏠림 추정(단계 3.3)
         self.origin = np.array([base[0], base[1]])
+        self.feet0 = _feet_now(sim)                 # 계획 발 자리(설정 자세) — 추정의 자세 기준은 settle 뒤 처진 실제 자리가 아니라 계획 값
         self.ik_miss = 0
         self.last_cmd = None
 
@@ -221,7 +256,7 @@ class Walker:
                     raise
                 out, pelvis, yaw, roll = prev
             Q[k] = [out.get(j, 0.0) for j in J]
-            for ax, ki in ((0, self.ki_x), (1, self.ki_y)):
+            for ax, ki in ((0, self.ki_x or self.cx.on), (1, self.ki_y)):
                 if ki:                                   # 계획 무게중심을 1 mm 옮긴 목표 → 관절 목표의 기울기(deg/m)
                     c2 = com.copy()
                     c2[ax] += 0.001
@@ -254,6 +289,28 @@ class Walker:
                 LEAD[k] = np.degrees(self.kd_n / self.kp_n * vel[self.vadr_c])
         self.plan_DQ = DQ
         return Q, FF, LEAD
+
+    def pre_stand(self, seconds=None):
+        """앞뒤 무게중심 추정을 켰을 때: 동작 전에 서서(지금 발 자리, 이 걸음새 자세 + 중력 보상) 추정을 수렴시킨다(기록 안 함).
+        실제 로봇도 서 있는 동안 추정이 돌고 있다."""
+        if not self.cx.on:
+            return
+        sim, J = self.sim, self.sim.joints
+        seconds = float(self.P.stage3.com_x_est.pre_s if seconds is None else seconds)
+        feet = self.feet0                           # 걷기 계획과 같은 기준(무른 서보 벌에서 처진 실제 자리로 풀면 역운동학이 닿지 않는다)
+        c0 = self.origin + self.c_off
+        hz = self.P.stage3.policy_hz
+        row = ff = None
+        for k in range(int(round(seconds * hz))):
+            b = self.cx.update(sim, self.kp_n, row, ff, 1.0 / hz) if row is not None else self.cx.b
+            out, pelvis = self.ik_pose(c0 + np.array([b, 0.0]), feet)
+            ik = dict(out)
+            self.gravity_ff(out, pelvis, 0.0, 0.0, c0 + np.array([b, 0.0]), feet, ("l", "r"))
+            ff = np.array([out.get(j, 0.0) - ik.get(j, 0.0) for j in J])
+            self.feedback(out)
+            row = np.array([out.get(j, 0.0) for j in J])
+            sim.command(out)
+            sim.step_policy(False)
 
     def run_traj(self, tr, arm_fn=None, roll_fn=None, yaw_fn=None, record=True, offset=None, blend_s=0.4):
         """trajectory()(정책 주기 dt) 결과를 따라 걷는다. 처음 blend_s 동안 직전 목표에서 이어 붙인다. 넘어지면 False."""
@@ -292,6 +349,9 @@ class Walker:
                 self.bias[0] = float(np.clip(self.bias[0] - self.ki_x * filt[0] * dtp, -self.bias_max, self.bias_max))
                 row = row + self.plan_DQ[0][k] * self.bias[0] + self.plan_DQ[1][k] * self.bias[1]
                 self.bias_log.append(self.bias.copy())
+            if self.cx.on and k:
+                bx = self.cx.update(sim, self.kp_n, self.last_row, FF[k - 1], dtp)
+                row = row + self.plan_DQ[0][k] * bx
             if k < nb:
                 a = _cos((k + 1) / nb)
                 row = (1 - a) * start + a * row
@@ -299,6 +359,7 @@ class Walker:
             stance = ("l", "r") if ph == "ds" else (ph[-1],)
             self.feedback(tg, stance)
             self.last_cmd = tg
+            self.last_row = np.array([tg[j] for j in J])
             sim.command(tg)
             sim.step_policy(record)
             if sim.fallen():
@@ -338,23 +399,69 @@ def _blend(p0: dict, p1: dict, a: float) -> dict:
 
 
 def stand(P, variant="xl", seconds=10.0, rand=None, sim_kw=None):
+    """서기 자세(stance.stand_knee_deg) 버티기. 앞뒤 무게중심 추정(stage3.com_x_est)을 켜면 서기 자세를 계획 무게중심 x의
+    이동만큼(역운동학 기울기로) 옮기고, IMU 발목 보정(걸음새 기본 이득)도 켠다 — 적분 추정은 흔들림을 잡는 감쇠 없이 돌리면
+    발목이 무른 로봇에서 몸 앞뒤 흔들림과 맞물린다(실제 로봇도 균형 제어와 같이 돈다). com_x_est.stand_imu면 추정 없이 보정만
+    켠다(켬/끔 비교의 '끔'). 둘 다 끄면 단계 3.2와 같다(게이트 판정)."""
     sim = Sim(variant, P, rand, **(sim_kw or {}))
     sim.set_pose(stand_pose(P))
+    cx_on = ComX(P, sim).on
+    fb = cx_on or bool(P.stage3.com_x_est.get("stand_imu", False))
+    w = Walker(sim, P, knee=P.stance.stand_knee_deg) if fb else None   # Walker는 자세를 처음 값으로 놓으니 settle 전에
     settle(sim, P, 1.0)
     st = stand_pose(P)
-    for _ in range(int(seconds * P.stage3.policy_hz)):
-        sim.command(st)
-        sim.step_policy(True)
+    J = sim.joints
+    cx = w.cx if cx_on else None
+    if cx is not None:
+        feet = w.feet0                              # 계획 자세(서기 자세를 놓은 그대로)에서의 역운동학 기울기
+        c0 = w.origin + w.c_off                     # 모델 무게중심(제어기가 아는 값)
+        o0, pel = w.ik_pose(c0, feet)
+        o1, _ = w.ik_pose(c0 + np.array([0.001, 0.0]), feet)
+        dqx = np.array([(o1.get(j, 0.0) - o0.get(j, 0.0)) / 0.001 for j in J])
+        ff = _nominal_hold(P, variant, sim_kw, st, w.kp_n)              # 계획 하중 = 이름값 로봇이 같은 자세로 섰을 때(deg 환산)
+    base = np.array([st.get(j, 0.0) for j in J])
+    row = base.copy()                               # 실제로 보낸 명령(추정은 보정까지 더한 명령 − 엔코더로 하중을 본다)
+    dt = 1.0 / P.stage3.policy_hz
+    n_pre = int(round(float(P.stage3.com_x_est.pre_s) / dt)) if cx is not None else 0
+    b = 0.0
+    for k in range(n_pre + int(seconds * P.stage3.policy_hz)):
+        if cx is not None and k:
+            b = cx.update(sim, w.kp_n, row, ff, dt)
+        out = dict(zip(J, base + dqx * b if cx is not None else base))
+        if w is not None:
+            w.feedback(out)
+        row = np.array([out[j] for j in J])
+        sim.command(out)
+        sim.step_policy(k >= n_pre)                  # 추정이 수렴하는 동안은 기록하지 않는다
         if sim.fallen():
             return sim, False
     return sim, True
+
+
+def _nominal_hold(P, variant, sim_kw, st, kp):
+    """이름값 로봇(무작위화 없음)을 같은 서기 자세로 세웠을 때 관절 하중(kp × (목표 − 엔코더), deg 환산 = 목표 − 엔코더)."""
+    kw = dict(sim_kw or {})
+    nom = Sim(variant, P, None, **kw)
+    nom.set_pose(st)
+    settle(nom, P, 1.5)
+    q = nom.joint_angles()
+    return np.array([st.get(j, 0.0) - math.degrees(q[i]) for i, j in enumerate(nom.joints)])
+
+
+def _feet_now(sim):
+    m, d = sim.m, sim.d
+    out = {}
+    for s in ("l", "r"):
+        a = d.xpos[m.body(f"{s}_ankle_link").id]
+        out[s] = np.array([a[0], a[1], 0.0, 0.0])
+    return out
 
 
 def single_leg(P, variant="xl", stance="r", rand=None, lean_min=0.0, phases=None, sim_kw=None):
     """무게중심을 디딤 발 가운데 위로 옮기고(두 롤 같은 각, 범위를 넘으면 몸통을 디딤 쪽으로 기울임) 다른 발을 든 채 3초.
     lean_min: 몸통을 적어도 이만큼 디딤 쪽으로 기울인다(deg, 보고서의 자세 비교용 — 기본 0은 2.1 결정 1의 (가))."""
     sim = Sim(variant, P, rand, **(sim_kw or {}))
-    w = Walker(sim, P, knee=P.stage3.stand_knee)
+    w = Walker(sim, P, knee=P.stance.stand_knee_deg)
     settle(sim, P, 1.0, knee=w.knee)
     m, d = sim.m, sim.d
     feet = {}
@@ -386,16 +493,20 @@ def single_leg(P, variant="xl", stance="r", rand=None, lean_min=0.0, phases=None
                     continue
                 if rng_ok(out):
                     w.z_pelvis = z0
+                    ik = dict(out)
                     if w.ff:
                         w.gravity_ff(out, pelvis, 0.0, -sgn * math.radians(lean), com, ft, sup)
+                    last["ff"] = np.array([out.get(j, 0.0) - ik.get(j, 0.0) for j in sim.joints])
                     return out, lean
         w.z_pelvis = z0
         raise ValueError("한 발 서기: 범위 안 자세 없음")
+    last = {"ff": np.zeros(len(sim.joints)), "row": None}
 
     if phases is None:                 # 단계 3: 옮기기 2 → 기다림 1 → 들기 1 → 버티기 3 → 내리기 1 → 돌아오기 2 → 쉼 1
         phases = [(2.0, "shift"), (1.0, "wait"), (1.0, "lift"), (P.stage3.single_leg_hold_s, "hold"), (1.0, "lower"), (2.0, "back"),
                   (1.0, "rest")]
     lean_used = 0.0
+    w.pre_stand()                                    # 앞뒤 무게중심 추정을 켰을 때만(서서 수렴, 기록 안 함)
     for dur, ph in phases:
         n = int(round(dur * hz))
         for k in range(n):
@@ -416,9 +527,12 @@ def single_leg(P, variant="xl", stance="r", rand=None, lean_min=0.0, phases=None
             elif ph == "lower":
                 ft[swing][2] = (1 - a) * lift
             sup = (stance,) if ph in ("lift", "hold", "lower") else ("l", "r")
+            if w.cx.on and last["row"] is not None:          # 앞뒤 무게중심 추정: 계획 무게중심 x를 옮긴다(단계 3.3)
+                com = com + np.array([w.cx.update(sim, w.kp_n, last["row"], last["ff"], 1.0 / hz), 0.0])
             tg, lean = tg_at(com, ft, sup)
             lean_used = max(lean_used, lean)
             w.feedback(tg, (stance,) if ph in ("lift", "hold", "lower") else ("l", "r"))
+            last["row"] = np.array([tg.get(j, 0.0) for j in sim.joints])
             sim.command(tg)
             sim.step_policy(True)
             if sim.fallen():
@@ -439,7 +553,7 @@ def squat(P, variant="xl", rand=None, sim_kw=None):
     settle(sim, P, 1.0)
     st = stand_pose(P)
     hz = P.stage3.policy_hz
-    w = Walker(sim, P, knee=P.stage3.stand_knee)
+    w = Walker(sim, P, knee=P.stance.stand_knee_deg)
     for dur, a0, a1 in ((sq.down_s, 0, 1), (sq.hold_s, 1, 1), (sq.down_s, 1, 0), (1.0, 0, 0)):
         n = int(round(dur * hz))
         for k in range(n):
@@ -460,7 +574,7 @@ def arms(P, variant="xl", motion="wave", rand=None, seconds=10.0, sim_kw=None):
     sim.set_pose(stand_pose(P))
     settle(sim, P, 1.0)
     st = stand_pose(P)
-    w = Walker(sim, P, knee=P.stage3.stand_knee)
+    w = Walker(sim, P, knee=P.stance.stand_knee_deg)
     hz = P.stage3.policy_hz
     n = int(seconds * hz)
     for k in range(n):

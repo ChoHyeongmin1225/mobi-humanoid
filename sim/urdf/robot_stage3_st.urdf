@@ -2,16 +2,16 @@
 <robot name="phone_humanoid_stage3_st">
   <link name="base_link">
     <inertial>
-      <origin xyz="0.00429416 -0.000998918 0.0761017" rpy="0 0 0" />
-      <mass value="0.84091" />
-      <inertia ixx="0.00208058" ixy="-3.6071e-06" ixz="4.45827e-05" iyy="0.00107108" iyz="3.22546e-05" izz="0.0015653" />
+      <origin xyz="0.0042803 -0.000998443 0.0761296" rpy="0 0 0" />
+      <mass value="0.84131" />
+      <inertia ixx="0.00208255" ixy="-3.59546e-06" ixz="4.52656e-05" iyy="0.00107277" iyz="3.22311e-05" izz="0.0015662" />
     </inertial>
   </link>
   <link name="neck">
     <inertial>
-      <origin xyz="0.0116988 0 0.0155965" rpy="0 0 0" />
-      <mass value="0.08366" />
-      <inertia ixx="1.48355e-05" ixy="0" ixz="-3.93032e-07" iyy="2.48789e-05" iyz="0" izz="2.57648e-05" />
+      <origin xyz="0.0115532 9.9417e-21 0.0154752" rpy="0 0 0" />
+      <mass value="0.0852" />
+      <inertia ixx="1.56152e-05" ixy="0" ixz="-5.86767e-07" iyy="2.57915e-05" iyz="0" izz="2.71135e-05" />
     </inertial>
   </link>
   <link name="head">
@@ -23,9 +23,9 @@
   </link>
   <link name="l_shoulder">
     <inertial>
-      <origin xyz="0 0.0159409 -0.0102042" rpy="0 0 0" />
-      <mass value="0.0832433" />
-      <inertia ixx="2.33509e-05" ixy="0" ixz="0" iyy="2.2867e-05" iyz="1.38923e-06" izz="1.502e-05" />
+      <origin xyz="0 0.0156394 -0.0099837" rpy="0 0 0" />
+      <mass value="0.0851633" />
+      <inertia ixx="2.4156e-05" ixy="0" ixz="0" iyy="2.38331e-05" iyz="1.59781e-06" izz="1.59295e-05" />
     </inertial>
   </link>
   <link name="l_upper_arm">
@@ -37,16 +37,16 @@
   </link>
   <link name="l_forearm">
     <inertial>
-      <origin xyz="0 0 -0.0329506" rpy="0 0 0" />
-      <mass value="0.131753" />
-      <inertia ixx="0.000139022" ixy="0" ixz="0" iyy="0.000142368" iyz="0" izz="2.44342e-05" />
+      <origin xyz="-1.05098e-20 1.69269e-05 -0.0331669" rpy="0 0 0" />
+      <mass value="0.135373" />
+      <inertia ixx="0.0001419" ixy="0" ixz="0" iyy="0.000145806" iyz="-1.7077e-07" izz="2.59234e-05" />
     </inertial>
   </link>
   <link name="r_shoulder">
     <inertial>
-      <origin xyz="0 -0.0159409 -0.0102042" rpy="0 0 0" />
-      <mass value="0.0832433" />
-      <inertia ixx="2.33509e-05" ixy="0" ixz="0" iyy="2.2867e-05" iyz="-1.38923e-06" izz="1.502e-05" />
+      <origin xyz="0 -0.0156394 -0.0099837" rpy="0 0 0" />
+      <mass value="0.0851633" />
+      <inertia ixx="2.4156e-05" ixy="0" ixz="0" iyy="2.38331e-05" iyz="-1.59781e-06" izz="1.59295e-05" />
     </inertial>
   </link>
   <link name="r_upper_arm">
@@ -58,93 +58,93 @@
   </link>
   <link name="r_forearm">
     <inertial>
-      <origin xyz="0 0 -0.0329506" rpy="0 0 0" />
-      <mass value="0.131753" />
-      <inertia ixx="0.000139022" ixy="0" ixz="0" iyy="0.000142368" iyz="0" izz="2.44342e-05" />
+      <origin xyz="-1.05098e-20 -1.69269e-05 -0.0331669" rpy="0 0 0" />
+      <mass value="0.135373" />
+      <inertia ixx="0.0001419" ixy="0" ixz="0" iyy="0.000145806" iyz="1.7077e-07" izz="2.59234e-05" />
     </inertial>
   </link>
   <link name="l_hip_yaw_link">
     <inertial>
-      <origin xyz="-0.0263051 0 -0.00902989" rpy="0 0 0" />
-      <mass value="0.0158367" />
-      <inertia ixx="2.46745e-06" ixy="0" ixz="-1.89088e-06" iyy="1.11925e-05" iyz="0" izz="9.94209e-06" />
+      <origin xyz="-0.0259723 0.000672614 -0.00856923" rpy="0 0 0" />
+      <mass value="0.0166467" />
+      <inertia ixx="2.86949e-06" ixy="-3.77022e-07" ixz="-1.92623e-06" iyy="1.20041e-05" iyz="-1.00853e-07" izz="1.09755e-05" />
     </inertial>
   </link>
   <link name="l_hip_roll_link">
     <inertial>
-      <origin xyz="-0.0188613 1.49682e-20 -0.0143616" rpy="0 0 0" />
-      <mass value="0.169767" />
-      <inertia ixx="4.82867e-05" ixy="0" ixz="7.18633e-06" iyy="0.0001167" iyz="0" izz="9.89459e-05" />
+      <origin xyz="-0.0186466 -7.79364e-06 -0.0142046" rpy="0 0 0" />
+      <mass value="0.172247" />
+      <inertia ixx="4.97521e-05" ixy="-1.41413e-09" ixz="6.43777e-06" iyy="0.000118767" iyz="1.68604e-08" izz="0.000101176" />
     </inertial>
   </link>
   <link name="l_thigh">
     <inertial>
-      <origin xyz="0.00244829 -4.20712e-19 -0.0235512" rpy="0 0 0" />
-      <mass value="0.0161067" />
-      <inertia ixx="1.53985e-05" ixy="0" ixz="3.73938e-07" iyy="1.10156e-05" iyz="0" izz="5.35162e-06" />
+      <origin xyz="0.00224596 4.07799e-19 -0.0238703" rpy="0 0 0" />
+      <mass value="0.0166167" />
+      <inertia ixx="1.57336e-05" ixy="0" ixz="3.38252e-07" iyy="1.11724e-05" iyz="0" izz="5.60604e-06" />
     </inertial>
   </link>
   <link name="l_shin">
     <inertial>
-      <origin xyz="0.0114525 -7.00486e-20 -0.00495574" rpy="0 0 0" />
-      <mass value="0.0967367" />
-      <inertia ixx="4.38439e-05" ixy="0" ixz="-6.26828e-06" iyy="5.1509e-05" iyz="0" izz="3.13724e-05" />
+      <origin xyz="0.0113805 -3.4837e-20 -0.00506782" rpy="0 0 0" />
+      <mass value="0.0972567" />
+      <inertia ixx="4.48646e-05" ixy="0" ixz="-6.63498e-06" iyy="5.26031e-05" iyz="0" izz="3.17331e-05" />
     </inertial>
   </link>
   <link name="l_ankle_link">
     <inertial>
-      <origin xyz="0.0194428 0.00458815 0.00542966" rpy="0 0 0" />
-      <mass value="0.166197" />
-      <inertia ixx="5.46279e-05" ixy="-1.5663e-05" ixz="1.4168e-05" iyy="0.000105023" iyz="4.09487e-06" izz="0.000107617" />
+      <origin xyz="0.0194045 0.00457489 0.00540844" rpy="0 0 0" />
+      <mass value="0.166547" />
+      <inertia ixx="5.48115e-05" ixy="-1.56797e-05" ixz="1.4042e-05" iyy="0.000105408" iyz="4.07508e-06" izz="0.000108026" />
     </inertial>
   </link>
   <link name="l_foot">
     <inertial>
-      <origin xyz="0.00940088 0.00583307 -0.0228051" rpy="0 0 0" />
-      <mass value="0.0468321" />
-      <inertia ixx="2.06049e-05" ixy="-7.10015e-07" ixz="3.16343e-06" iyy="3.80607e-05" iyz="3.33133e-06" izz="3.26752e-05" />
+      <origin xyz="0.00946025 0.00583257 -0.022901" rpy="0 0 0" />
+      <mass value="0.0473721" />
+      <inertia ixx="2.07586e-05" ixy="-7.01737e-07" ixz="3.16813e-06" iyy="3.84058e-05" iyz="3.34296e-06" izz="3.30445e-05" />
     </inertial>
   </link>
   <link name="r_hip_yaw_link">
     <inertial>
-      <origin xyz="-0.0263051 0 -0.00902989" rpy="0 0 0" />
-      <mass value="0.0158367" />
-      <inertia ixx="2.46745e-06" ixy="0" ixz="-1.89088e-06" iyy="1.11925e-05" iyz="0" izz="9.94209e-06" />
+      <origin xyz="-0.0259723 -0.000672614 -0.00856923" rpy="0 0 0" />
+      <mass value="0.0166467" />
+      <inertia ixx="2.86949e-06" ixy="3.77022e-07" ixz="-1.92623e-06" iyy="1.20041e-05" iyz="1.00853e-07" izz="1.09755e-05" />
     </inertial>
   </link>
   <link name="r_hip_roll_link">
     <inertial>
-      <origin xyz="-0.0188613 -1.49682e-20 -0.0143616" rpy="0 0 0" />
-      <mass value="0.169767" />
-      <inertia ixx="4.82867e-05" ixy="0" ixz="7.18633e-06" iyy="0.0001167" iyz="0" izz="9.89459e-05" />
+      <origin xyz="-0.0186466 7.79364e-06 -0.0142046" rpy="0 0 0" />
+      <mass value="0.172247" />
+      <inertia ixx="4.97521e-05" ixy="1.41413e-09" ixz="6.43777e-06" iyy="0.000118767" iyz="-1.68604e-08" izz="0.000101176" />
     </inertial>
   </link>
   <link name="r_thigh">
     <inertial>
-      <origin xyz="0.00244829 4.20712e-19 -0.0235512" rpy="0 0 0" />
-      <mass value="0.0161067" />
-      <inertia ixx="1.53985e-05" ixy="0" ixz="3.73938e-07" iyy="1.10156e-05" iyz="0" izz="5.35162e-06" />
+      <origin xyz="0.00224596 -4.07799e-19 -0.0238703" rpy="0 0 0" />
+      <mass value="0.0166167" />
+      <inertia ixx="1.57336e-05" ixy="0" ixz="3.38252e-07" iyy="1.11724e-05" iyz="0" izz="5.60604e-06" />
     </inertial>
   </link>
   <link name="r_shin">
     <inertial>
-      <origin xyz="0.0114525 7.00486e-20 -0.00495574" rpy="0 0 0" />
-      <mass value="0.0967367" />
-      <inertia ixx="4.38439e-05" ixy="0" ixz="-6.26828e-06" iyy="5.1509e-05" iyz="0" izz="3.13724e-05" />
+      <origin xyz="0.0113805 3.4837e-20 -0.00506782" rpy="0 0 0" />
+      <mass value="0.0972567" />
+      <inertia ixx="4.48646e-05" ixy="0" ixz="-6.63498e-06" iyy="5.26031e-05" iyz="0" izz="3.17331e-05" />
     </inertial>
   </link>
   <link name="r_ankle_link">
     <inertial>
-      <origin xyz="0.0194428 -0.00458815 0.00542966" rpy="0 0 0" />
-      <mass value="0.166197" />
-      <inertia ixx="5.46279e-05" ixy="1.5663e-05" ixz="1.4168e-05" iyy="0.000105023" iyz="-4.09487e-06" izz="0.000107617" />
+      <origin xyz="0.0194045 -0.00457489 0.00540844" rpy="0 0 0" />
+      <mass value="0.166547" />
+      <inertia ixx="5.48115e-05" ixy="1.56797e-05" ixz="1.4042e-05" iyy="0.000105408" iyz="-4.07508e-06" izz="0.000108026" />
     </inertial>
   </link>
   <link name="r_foot">
     <inertial>
-      <origin xyz="0.00940088 -0.00583307 -0.0228051" rpy="0 0 0" />
-      <mass value="0.0468321" />
-      <inertia ixx="2.06049e-05" ixy="7.10015e-07" ixz="3.16343e-06" iyy="3.80607e-05" iyz="-3.33133e-06" izz="3.26752e-05" />
+      <origin xyz="0.00946025 -0.00583257 -0.022901" rpy="0 0 0" />
+      <mass value="0.0473721" />
+      <inertia ixx="2.07586e-05" ixy="7.01737e-07" ixz="3.16813e-06" iyy="3.84058e-05" iyz="-3.34296e-06" izz="3.30445e-05" />
     </inertial>
   </link>
   <joint name="neck_pan" type="revolute">
@@ -236,7 +236,7 @@
     <child link="l_ankle_link" />
     <origin xyz="0 0 -0.072" rpy="0 0 0" />
     <axis xyz="0 1 0" />
-    <limit lower="-0.785398" upper="1.0472" effort="2.94" velocity="6" />
+    <limit lower="-0.750492" upper="1.0472" effort="2.94" velocity="6" />
   </joint>
   <joint name="l_ankle_roll" type="revolute">
     <parent link="l_ankle_link" />
@@ -278,7 +278,7 @@
     <child link="r_ankle_link" />
     <origin xyz="0 0 -0.072" rpy="0 0 0" />
     <axis xyz="0 1 0" />
-    <limit lower="-0.785398" upper="1.0472" effort="2.94" velocity="6" />
+    <limit lower="-0.750492" upper="1.0472" effort="2.94" velocity="6" />
   </joint>
   <joint name="r_ankle_roll" type="revolute">
     <parent link="r_ankle_link" />

@@ -1,25 +1,37 @@
 {
- "_note": "자동 생성 — python -m sim.stage3.gate32 bench-ref. 단계 3.2 R0 시뮬(10.2 V 이름값)에서 벤치에 걸 토크. walk_like = 같은 RMS·같은 평균 |τ|의 네모 파형(짐 torque_nm를 duty 동안, 주기 cycle_s = 걸음 두 번).",
+ "_note": "자동 생성 — python -m sim.stage3.gate33 bench-ref. 단계 3.3 R0 시뮬(10.2 V, 서기 무릎 20°, 정지턱 포함). rms10_nm = 이름값, com0 = 무작위 64벌을 앞뒤 무게중심 오차 0으로 맞춘 선형 예측(판단 토크 = p90, 사용자 답 1). walk_like = 같은 RMS·같은 평균 |τ|의 네모 파형(짐 torque_nm를 duty 동안, 주기 cycle_s = 걸음 두 번).",
  "limits_nm": {
   "XL430_rms": 0.28,
+  "XC430_rms": 0.351,
   "XM430_rms": 0.76
  },
  "fwd_10": {
   "joint": "r_knee",
-  "rms10_nm": 0.302,
-  "peak_nm": 0.581,
-  "random": {
-   "n_ok": 61,
-   "n": 64,
-   "rms10_p50_nm": 0.295,
-   "rms10_p90_nm": 0.45,
-   "rms10_max_nm": 0.524
-  },
-  "mean_abs_nm": 0.259,
+  "rms10_nm": 0.304,
+  "peak_nm": 0.586,
+  "mean_abs_nm": 0.261,
   "walk_like": {
-   "torque_nm": 0.352,
-   "duty": 0.734,
+   "torque_nm": 0.355,
+   "duty": 0.733,
    "cycle_s": 1.0
+  },
+  "random": {
+   "n_ok": 60,
+   "n": 64,
+   "rms10_p50_nm": 0.298,
+   "rms10_p90_nm": 0.455,
+   "rms10_max_nm": 0.536
+  },
+  "com0": {
+   "n": 60,
+   "r2": 0.948,
+   "per_mm_com_x": -0.0322,
+   "p50": 0.32,
+   "p90": 0.333,
+   "max": 0.341,
+   "raw_p50": 0.298,
+   "raw_p90": 0.455,
+   "raw_max": 0.536
   },
   "gait": {
    "knee": 40,
@@ -29,81 +41,35 @@
    "sway": 1.2,
    "lean": 0.0,
    "vx": 0.1
-  },
-  "hip_roll_rms10_nm": 0.574
- },
- "knee_turn": {
-  "joint": "r_knee",
-  "rms10_nm": 0.26,
-  "peak_nm": 0.593,
-  "random": {
-   "n_ok": 0,
-   "n": 0,
-   "rms10_p50_nm": null,
-   "rms10_p90_nm": null,
-   "rms10_max_nm": null
-  },
-  "mean_abs_nm": 0.205,
-  "walk_like": {
-   "torque_nm": 0.329,
-   "duty": 0.622,
-   "cycle_s": 1.0
-  },
-  "gait": {
-   "knee": 35,
-   "step_s": 0.5,
-   "double_ratio": 0.1,
-   "step_height": 10,
-   "sway": 1.2,
-   "lean": 0.0,
-   "vx": 0.0
-  },
-  "hip_roll_rms10_nm": 0.573
- },
- "knee_side40": {
-  "joint": "r_knee",
-  "rms10_nm": 0.339,
-  "peak_nm": 0.627,
-  "random": {
-   "n_ok": 62,
-   "n": 64,
-   "rms10_p50_nm": 0.324,
-   "rms10_p90_nm": 0.521,
-   "rms10_max_nm": 0.644
-  },
-  "mean_abs_nm": 0.274,
-  "walk_like": {
-   "torque_nm": 0.419,
-   "duty": 0.655,
-   "cycle_s": 1.2
-  },
-  "gait": {
-   "knee": 40,
-   "step_s": 0.6,
-   "double_ratio": 0.1,
-   "step_height": 10,
-   "sway": 0.8,
-   "lean": 0.0,
-   "vx": 0.0
-  },
-  "hip_roll_rms10_nm": 0.627
+  }
  },
  "knee_10": {
   "joint": "r_knee",
-  "rms10_nm": 0.272,
-  "peak_nm": 0.521,
+  "rms10_nm": 0.274,
+  "peak_nm": 0.525,
+  "mean_abs_nm": 0.235,
+  "walk_like": {
+   "torque_nm": 0.32,
+   "duty": 0.734,
+   "cycle_s": 1.0
+  },
   "random": {
    "n_ok": 60,
    "n": 64,
-   "rms10_p50_nm": 0.267,
-   "rms10_p90_nm": 0.421,
-   "rms10_max_nm": 0.538
+   "rms10_p50_nm": 0.27,
+   "rms10_p90_nm": 0.428,
+   "rms10_max_nm": 0.555
   },
-  "mean_abs_nm": 0.233,
-  "walk_like": {
-   "torque_nm": 0.318,
-   "duty": 0.734,
-   "cycle_s": 1.0
+  "com0": {
+   "n": 60,
+   "r2": 0.877,
+   "per_mm_com_x": -0.0288,
+   "p50": 0.302,
+   "p90": 0.322,
+   "max": 0.331,
+   "raw_p50": 0.27,
+   "raw_p90": 0.428,
+   "raw_max": 0.555
   },
   "gait": {
    "knee": 35,
@@ -113,25 +79,35 @@
    "sway": 1.2,
    "lean": 0.0,
    "vx": 0.1
-  },
-  "hip_roll_rms10_nm": 0.57
+  }
  },
  "knee_09": {
   "joint": "r_knee",
-  "rms10_nm": 0.254,
-  "peak_nm": 0.494,
+  "rms10_nm": 0.256,
+  "peak_nm": 0.497,
+  "mean_abs_nm": 0.222,
+  "walk_like": {
+   "torque_nm": 0.295,
+   "duty": 0.752,
+   "cycle_s": 1.0
+  },
   "random": {
    "n_ok": 60,
    "n": 64,
-   "rms10_p50_nm": 0.244,
-   "rms10_p90_nm": 0.4,
-   "rms10_max_nm": 0.536
+   "rms10_p50_nm": 0.245,
+   "rms10_p90_nm": 0.408,
+   "rms10_max_nm": 0.553
   },
-  "mean_abs_nm": 0.22,
-  "walk_like": {
-   "torque_nm": 0.293,
-   "duty": 0.752,
-   "cycle_s": 1.0
+  "com0": {
+   "n": 60,
+   "r2": 0.865,
+   "per_mm_com_x": -0.0282,
+   "p50": 0.285,
+   "p90": 0.299,
+   "max": 0.312,
+   "raw_p50": 0.245,
+   "raw_p90": 0.408,
+   "raw_max": 0.553
   },
   "gait": {
    "knee": 30,
@@ -141,25 +117,35 @@
    "sway": 1.0,
    "lean": 0.0,
    "vx": 0.09
-  },
-  "hip_roll_rms10_nm": 0.584
+  }
  },
  "knee_08": {
   "joint": "r_knee",
-  "rms10_nm": 0.234,
-  "peak_nm": 0.599,
+  "rms10_nm": 0.236,
+  "peak_nm": 0.606,
+  "mean_abs_nm": 0.205,
+  "walk_like": {
+   "torque_nm": 0.271,
+   "duty": 0.756,
+   "cycle_s": 1.0
+  },
   "random": {
    "n_ok": 59,
    "n": 64,
    "rms10_p50_nm": 0.234,
-   "rms10_p90_nm": 0.37,
-   "rms10_max_nm": 0.498
+   "rms10_p90_nm": 0.378,
+   "rms10_max_nm": 0.521
   },
-  "mean_abs_nm": 0.204,
-  "walk_like": {
-   "torque_nm": 0.269,
-   "duty": 0.757,
-   "cycle_s": 1.0
+  "com0": {
+   "n": 59,
+   "r2": 0.823,
+   "per_mm_com_x": -0.0266,
+   "p50": 0.274,
+   "p90": 0.279,
+   "max": 0.285,
+   "raw_p50": 0.234,
+   "raw_p90": 0.378,
+   "raw_max": 0.521
   },
   "gait": {
    "knee": 25,
@@ -169,11 +155,70 @@
    "sway": 0.8,
    "lean": 0.0,
    "vx": 0.08
+  }
+ },
+ "knee_side40": {
+  "joint": "r_knee",
+  "rms10_nm": 0.342,
+  "peak_nm": 0.632,
+  "mean_abs_nm": 0.277,
+  "walk_like": {
+   "torque_nm": 0.423,
+   "duty": 0.654,
+   "cycle_s": 1.2
   },
-  "hip_roll_rms10_nm": 0.585
+  "random": {
+   "n_ok": 62,
+   "n": 64,
+   "rms10_p50_nm": 0.326,
+   "rms10_p90_nm": 0.529,
+   "rms10_max_nm": 0.668
+  },
+  "com0": {
+   "n": 62,
+   "r2": 0.972,
+   "per_mm_com_x": -0.0449,
+   "p50": 0.365,
+   "p90": 0.394,
+   "max": 0.423,
+   "raw_p50": 0.326,
+   "raw_p90": 0.529,
+   "raw_max": 0.668
+  },
+  "gait": {
+   "knee": 40,
+   "step_s": 0.6,
+   "double_ratio": 0.1,
+   "step_height": 10,
+   "sway": 0.8,
+   "lean": 0.0,
+   "vx": 0.0
+  }
  },
  "stand": {
-  "knee_rms_nm": 0.241,
-  "knee_deg": 30.0
+  "knee_rms_nm": 0.177,
+  "knee_deg": 20.0,
+  "com0": {
+   "n": 64,
+   "r2": 0.987,
+   "per_mm_com_x": -0.0312,
+   "p50": 0.189,
+   "p90": 0.204,
+   "max": 0.217,
+   "raw_p50": 0.166,
+   "raw_p90": 0.307,
+   "raw_max": 0.369
+  }
+ },
+ "judge": {
+  "gate_gait_nm": 0.333,
+  "low_gait_nm": 0.322,
+  "stand_nm": 0.204,
+  "walk_share": 0.2,
+  "ambient_ref_c": 25.0,
+  "ambient_hot_c": 30.0,
+  "max_temp_c": 60.0,
+  "walk_minutes_min": 10.0,
+  "rule": "사용자 답 1(2026-11-10): C ≥ 게이트 걸음새 → XL430 + 게이트 걸음새, 무릎 낮춘 걸음새 ≤ C < 게이트 → XL430 + 무릎 낮춘 걸음새, 그보다 작으면 ①·② 둘 다 맞으면 XL430 + 온도 감시, 아니면 무릎 교체"
  }
 }

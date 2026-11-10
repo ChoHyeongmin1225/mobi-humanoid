@@ -132,6 +132,7 @@ def walk31(P, option, scen, gp=None, rand=None, volts=None, seconds=None, monito
         except ValueError as e:
             return {"ok": False, "error": str(e)[:60], "cfg": cfg}, None
         sc.settle(sim, P, knee=w.knee)
+        w.pre_stand()                       # 단계 3.3 앞뒤 무게중심 추정을 켰을 때만: 걷기 전에 서서 수렴(기록 안 함)
         probe = Probe31(sim, monitor_every, dist_every)
         orig = sim.command
 
@@ -266,7 +267,7 @@ def search(options=OPTIONS, scens=SEARCH_SCEN, jobs=8, log=print, out=None, stag
                 else:
                     best.setdefault(option, {})[scen] = None
                     log(f"{option} {scen}: 되는 걸음새 없음")
-                cmd = "gate31 search" if stage == "3.1" else "gate32 search"
+                cmd = "gate" + stage.replace(".", "") + " search"
                 out.write_text(f"# 자동 생성 — python -m sim.stage3.{cmd}. 안·보행마다 고른 걸음새(단계 {stage})\n"
                                + yaml.safe_dump(_clean(best), allow_unicode=True, sort_keys=False), encoding="utf-8")
     return best
@@ -338,7 +339,7 @@ def gate(options=OPTIONS, jobs=8, n_random=None, log=print):
     best = yaml.safe_load(BEST.read_text(encoding="utf-8"))
     n_random = P.stage3.random.n if n_random is None else n_random
     cases = random_cases(P, n_random, P.stage3.random.seed)
-    V, Vn = float(P.stage3.voltage.gate), float(P.stage3.voltage.nominal)
+    V, Vn = float(P.actuation.judge_voltage), float(P.stage3.voltage.nominal)
     res = {o: {"walk": {}, "walk_nominal_v": {}, "random": {}, "static": {}, "static_nominal_v": {}} for o in options}
     traces = {}
     walk_jobs, rjobs, sjobs = [], [], []

@@ -7,8 +7,9 @@ from cad.params import load
 # 몸통·같은 사슬 접촉이 범위 안에서 남은 관절(사용자 결정 대기 — docs/reports/stage2.md 9장 1번).
 # 고쳐지거나 범위가 바뀌면 이 목록을 줄인다.
 KNOWN_IN_RANGE = {("l_knee", "+"), ("r_knee", "+")}
-# 범위 끝 ~ 범위 + 5° 사이에서 부품끼리 먼저 닿는 곳(정지턱 자리 문제, 단계 2.1 보고서): 발끝 올림 −48°에 발 앞 원판–정강이 아랫판
-KNOWN_BEFORE_STOP = {("l_ankle_pitch", "-"), ("r_ankle_pitch", "-")}
+# 범위 끝 ~ 범위 + 5° 사이에서 부품끼리 먼저 닿는 곳: v0.8(SPEC v1.4)부터 없음 — 발끝 올림 범위를 43°로 줄여 −48° 접촉이
+# 정지턱이 됐고, 관절마다 정지턱이 +5°에 닿는다(tests/test_stage33.py)
+KNOWN_BEFORE_STOP: set = set()
 
 
 @pytest.fixture(scope="module")
@@ -69,9 +70,10 @@ def test_range_sweep_same_chain_and_torso(P, model):
 
 
 def test_same_chain_clear_to_stop_margin(P, model):
-    """범위 끝 + 정지 여유(5°)까지 몸통·같은 사슬 접촉 — 알려진 것(무릎은 범위 안, 발목 피치 발끝 올림 −48°)만."""
+    """범위 끝 ~ 정지턱 직전(+5° − 1 걸음)까지 몸통·같은 사슬 접촉 — 알려진 것(무릎은 범위 안)만. +5°의 정지턱 자체는
+    tests/test_stage33.py가 본다."""
     from sim.scripts import sweep2
-    rows = sweep2.sweep(model, step=P.sweep.step_deg, margin=P.stage2_checks.stop_margin, only=("same", "torso"))
+    rows = sweep2.sweep(model, step=P.sweep.step_deg, margin=P.stage2_checks.stop_margin - P.sweep.step_deg, only=("same", "torso"))
     assert {(r["joint"], r["dir"]) for r in rows if r["hit"] is not None} == KNOWN_IN_RANGE | KNOWN_BEFORE_STOP
 
 

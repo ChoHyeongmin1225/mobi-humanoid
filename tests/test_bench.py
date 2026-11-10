@@ -64,7 +64,8 @@ def test_fake_bus_roundtrip():
 
 
 @pytest.mark.parametrize("args", [
-    ["bench.heat", "--model", "sts3215", "--dry-run", "--arm-mm", "100", "--mass-g", "600", "--torque", "0.5", "--max-temp", "26"],
+    ["bench.heat", "--model", "sts3215", "--dry-run", "--arm-mm", "100", "--mass-g", "600", "--torque", "0.5", "--max-temp", "26",
+     "--ambient-c", "24"],
     ["bench.backlash", "--model", "sts3215hs", "--dry-run", "--what", "accuracy"],
 ])
 def test_scripts_dry_run(args, tmp_path):

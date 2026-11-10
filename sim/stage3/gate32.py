@@ -76,7 +76,7 @@ def _static32(args):
     P = load()
     if len(args) > 5 and args[5] is not None:
         from sim.stage3.gate import _Override
-        with _Override(P.stage3, {"stand_knee": float(args[5])}):
+        with _Override(P.stance, {"stand_knee_deg": float(args[5])}):
             return _static_body(P, option, name, volts, idx, rand)
     return _static_body(P, option, name, volts, idx, rand)
 
@@ -272,10 +272,14 @@ def knee_side(jobs=8, log=print):
 
 
 # ---------------------------------------------------------------- 게이트
+BEST_FILES = [BEST]                 # best31 위에 차례로 덮는 걸음새 파일(단계 3.3이 best33을 더한다)
+
+
 def gaits_for(P, option):
     best = yaml.safe_load(g31.BEST.read_text(encoding="utf-8")) or {}
-    if BEST.exists():
-        best.update(yaml.safe_load(BEST.read_text(encoding="utf-8")) or {})
+    for f in BEST_FILES:
+        if f.exists():
+            best.update(yaml.safe_load(f.read_text(encoding="utf-8")) or {})
     B = best.get(option) or {}
     g = {"fwd_10": B.get("fwd_10"), "fwd_15": B.get("fwd_15"), "side_40": B.get("side_40")}
     g["side_60"] = g["side_40"]
@@ -306,17 +310,22 @@ def base_scen(scen: str) -> str:
     return {"knee_side40": "side_40", "knee_turn": "turn_12"}.get(scen, "fwd_10" if is_knee(scen) else scen)
 
 
-def gate(options=OPTIONS, jobs=8, n_random=None, log=print):
+def gate(options=OPTIONS, jobs=8, n_random=None, log=print, out=None, traces_path=None, statics_only=()):
+    """statics_only: 보행은 돌리지 않고 서기·짧은 동작만(단계 3.3 R1·R2 '표만 갱신')."""
+    out = OUT if out is None else out
+    traces_path = TRACES if traces_path is None else traces_path
     P = load()
     n_random = P.stage3.random.n if n_random is None else n_random
     cases = random_cases(P, n_random, P.stage3.random.seed)
-    V, Vn = float(P.stage3.voltage.gate), float(P.stage3.voltage.nominal)
+    V, Vn = float(P.actuation.judge_voltage), float(P.stage3.voltage.nominal)
     W = float(P.stage3.motions32.short_window_s)
     res = {o: {"walk": {}, "walk_nominal_v": {}, "random": {}, "static": {}, "static_nominal_v": {}} for o in options}
     traces, used = {}, {}
     walk_jobs, rjobs, sjobs, rsjobs = [], [], [], []
     for o in options:
         gaits, _ = gaits_for(P, o)
+        if o in statics_only:
+            gaits = {}
         used[o] = {k: (v or {}).get("gp") for k, v in gaits.items()}
         for scen, g in gaits.items():
             if not g:
@@ -371,8 +380,8 @@ def gate(options=OPTIONS, jobs=8, n_random=None, log=print):
             for r in res[o]["random"][name]:
                 for v in r["joints"].values():
                     v.pop("sumsq", None)
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(_clean({"options": res, "gaits": used, "n_random": n_random, "window_s": W,
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(_clean({"options": res, "gaits": used, "n_random": n_random, "window_s": W, "statics_only": list(statics_only),
                                       "motions": {"continuous": list(P.stage3.motions32.continuous), "short": sorted(short)},
                                       "volts": {"gate": V, "nominal": Vn}}), ensure_ascii=False), encoding="utf-8")
     flat = {}
@@ -380,18 +389,18 @@ def gate(options=OPTIONS, jobs=8, n_random=None, log=print):
         flat[k + "__t"], flat[k + "__tau"], flat[k + "__i"] = t, tau, I
     from sim.stage3.servo import Sim
     order = Sim(P.stage3.options[options[0]].variant, P).joints      # 열 순서 = MJCF 관절 순서(params 순서와 다르다)
-    np.savez_compressed(TRACES, joints=np.array(order), **flat)
-    log(f"끝: {OUT.relative_to(ROOT)}")
+    np.savez_compressed(traces_path, joints=np.array(order), **flat)
+    log(f"끝: {out.relative_to(ROOT)}")
     return res
 
 
 def stand_compare(knees=(20,), option="R0", jobs=8, n_random=None, log=print):
-    """서기 자세 무릎 각(params stage3.stand_knee, 지금 30)을 바꾸면 서기·짧은 동작(1분 창)·한 발 서기 무작위가 어떻게
+    """서기 자세 무릎 각(params stance.stand_knee_deg)을 바꾸면 서기·짧은 동작(1분 창)·한 발 서기 무작위가 어떻게
     되는지(10.2 V). 정할 것(제안) 자료 — 게이트 결과(stage32.json)는 30 그대로."""
     P = load()
     n_random = P.stage3.random.n if n_random is None else n_random
     cases = random_cases(P, n_random, P.stage3.random.seed)
-    V = float(P.stage3.voltage.gate)
+    V = float(P.actuation.judge_voltage)
     W = float(P.stage3.motions32.short_window_s)
     jobs_ = [(option, name, V, None, None, k) for k in knees for name in STATICS]
     jobs_ += [(option, name, V, i, c, k) for k in knees for i, c in enumerate(cases) for name in ("stand", "single_r")]
@@ -469,7 +478,7 @@ def bench_ref(log=print):
     st = O["static"].get("stand")
     if st:
         out["stand"] = {"knee_rms_nm": max(v["rms"] for j, v in st["joints"].items() if j.endswith("knee")),
-                        "knee_deg": float(P.stage3.stand_knee)}
+                        "knee_deg": float(P.stance.stand_knee_deg)}
     BENCH_REF.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     log(f"벤치 기준값: {BENCH_REF.relative_to(ROOT)}")
     return out

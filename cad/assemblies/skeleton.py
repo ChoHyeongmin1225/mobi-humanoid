@@ -61,6 +61,11 @@ def _servo_dims(P):
 _AX = {"x": 0, "y": 1, "z": 2}
 
 
+def hip_roll_servo_mass(P) -> float:
+    """SPEC v1.4 actuation: 1호기 고관절 롤이 XM430이면 그 질량(나머지 서보는 XL430)."""
+    return float(P.servo_xm430.mass) if "XM430" in str(P.actuation.hip_roll) else float(P.servo.mass)
+
+
 def _servo_box(P, name, axis, length_axis, center, module=True, mass=None, collide=False, kind="servo"):
     """서보(또는 서보 모듈) 상자. axis = 출력축, length_axis = 몸체 길이 방향."""
     sw, sl, sd, hp, ip, _, w = _servo_dims(P)
@@ -265,7 +270,7 @@ def build(P=None, placement="backpack") -> dict:
     for side, s in SIDES.items():
         hy = s * F["hip_y"]
         half_hip = ms.prints.hip / 2
-        roll = _servo_box(P, f"{side}_hip_roll_module", "x", "y", (0.0, hy, 0.0), mass=P.servo.mass + half_hip,
+        roll = _servo_box(P, f"{side}_hip_roll_module", "x", "y", (0.0, hy, 0.0), mass=hip_roll_servo_mass(P) + half_hip,
                           collide=True)
         add(f"{side}_hip_yaw_link", "base_link", f"{side}_hip_yaw", (0.0, hy, tb), [roll])
         pitch = _servo_box(P, f"{side}_hip_pitch_module", "y", "z", (0.0, hy, -off), mass=P.servo.mass + half_hip,

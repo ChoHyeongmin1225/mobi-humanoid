@@ -32,7 +32,7 @@ def test_model_joints_mass_timestep(P, placement):
         assert np.degrees(m.jnt_range[jid]) == pytest.approx(P.joint_ranges[name]), name
     b = P.mass_budget_g
     total = (b.servos + b.head + b.battery + b.electronics_cables + b.other_prints) / 1000
-    assert m.body_subtreemass[m.body("base_link").id] == pytest.approx(total)
+    assert m.body_subtreemass[m.body("base_link").id] == pytest.approx(total, abs=0.001)   # 예산은 g 단위
     assert m.opt.timestep <= 0.002  # SPEC 10장: 물리 2 ms 이하
 
 
