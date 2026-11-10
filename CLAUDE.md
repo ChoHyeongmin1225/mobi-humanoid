@@ -12,6 +12,10 @@
 - 단계가 끝나면 렌더(정면·측면·위)와 짧은 보고서(바뀐 값, 남은 문제)를 `docs/reports/`에 쓰고 멈춘다.
   보고서는 한국어, 쉬운 말, 표로 쓴다. 사용자가 고를 것은 번호를 붙인다.
 - `out/`은 커밋하지 않는다(다시 만들면 생김). `docs/reports/stage*/`의 그림은 커밋한다.
+- params는 SPEC 4장 블록 + 저장소가 더한 값이다. SPEC 값과 다르게 두려면 tests/test_params.py의
+  SPEC_DEVIATIONS에 이유와 함께 적고 보고서에 쓴다(테스트가 대조).
+- 사용자 결정은 `docs/DECISIONS.md`에 적는다. GitHub(비공개)에는 전체 완성 후 한 번에 올린다(2026-11-10 결정).
+- 보고서는 md 파일을 SendUserFile(display attach)로 보낸다.
 
 ## 실행 환경
 

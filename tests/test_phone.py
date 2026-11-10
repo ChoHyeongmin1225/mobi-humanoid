@@ -15,7 +15,9 @@ def test_phone_envelope_matches_spec(P):
     bb = phone.envelope(P).bounding_box()
     length, width, thickness = P.phone.size
     assert (bb.size.X, bb.size.Y, bb.size.Z) == pytest.approx((width, length, thickness), abs=1e-6)
-    assert phone.is_envelope(P)  # 모서리 반경 TBD → 각진 상자
+    assert not phone.is_envelope(P)  # 모서리 반경 실측값(SPEC v1.1)으로 둥글림
+    e = phone.envelope(P)
+    assert e.volume < length * width * thickness  # 모서리를 깎아 상자보다 작다
 
 
 def test_mount_orientation(P):
@@ -37,7 +39,8 @@ def test_dummy_same_outside_as_phone(P):
 
 def test_dummy_mass_and_ballast_fit(P):
     s = dummy_phone.summary(P)
-    assert s["mass_total"] == pytest.approx(P.phone.mass)
+    assert s["mass_total"] == pytest.approx(P.dummy_phone.mass)
+    assert P.dummy_phone.mass == P.phone.mass
     assert s["mass_ballast"] > 0
     assert 0 < s["fill"] <= 1, "추가 칸에 다 들어가지 않는다"
     # 무게중심은 폰 가운데(가로·세로)
@@ -57,3 +60,25 @@ def test_dummy_fits_printer(P):
     for part in (dummy_phone.body(P), dummy_phone.lid(P)):
         s = sorted(part.bounding_box().size)
         assert s[2] <= max(bed[0], bed[1]) and s[1] <= min(bed[0], bed[1]) and s[0] <= bed[2]
+
+
+def test_dummy_ballast_is_non_magnetic_with_epoxy(P):
+    """SPEC 5장: 자석에 붙지 않는 추(황동 볼) + 2액형 에폭시, 뚜껑은 M2 나사."""
+    assert P.dummy_phone.weight_material == "brass"
+    assert P.dummy_phone.weight_binder.startswith("epoxy")
+    assert P.dummy_phone.lid == "screws_m2"
+    s = dummy_phone.summary(P)
+    assert s["mass_brass"] + s["mass_epoxy"] == pytest.approx(s["mass_ballast"])
+
+
+def test_lid_screws_and_inserts_fit(P):
+    """뚜껑은 M2 나사로 연다(SPEC 5장). 머리가 묻히고, 나사 끝이 인서트 구멍 안에 들어간다."""
+    d, ins = P.dummy_phone, P.fasteners.m2_insert
+    L = dummy_phone.layout(P)
+    assert len(dummy_phone.screw_positions(P)) == d.screws
+    assert P.fasteners.m2_countersunk.head_h < d.lid_t
+    assert dummy_phone.countersink_depth(P) < d.lid_t
+    tip = d.screw_length - d.lid_t
+    assert ins.length <= tip <= dummy_phone.insert_hole_depth(P)
+    assert dummy_phone.insert_hole_depth(P) < L["cavity"][2]
+    assert dummy_phone.boss_radius(P) - ins.hole_d / 2 >= ins.wall_min

@@ -8,12 +8,13 @@ from cad.params import ParamsError, TBDError, is_tbd, load
 # 지금 TBD로 남은 항목(SPEC 12장). 하나를 정하거나 새로 TBD를 만들면 이 목록도 같이 고친다.
 EXPECTED_TBD = {
     "project.name",
-    "phone.corner_radius",
-    "phone.camera_window",
-    "phone.right_end_openings",
+    "phone.camera.position",
     "head.qi_pocket",
     "torso.controller.placement",
 }
+
+# SPEC 4장 블록과 일부러 다르게 둔 값(경로: 이유). 단계에서 값을 바꾸면 여기와 보고서에 적는다.
+SPEC_DEVIATIONS = {}
 
 
 @pytest.fixture(scope="module")
@@ -36,7 +37,9 @@ def test_spec_values_unchanged(P):
     assert P.phone.size == (163.4, 78.1, 8.9)
     assert P.phone.mass == 234
     assert (P.head.width, P.head.height) == (178, 92)
-    assert P.head.magnet.d == 6 and P.head.magnet.pairs == 4
+    assert P.head.magnet.d == 6 and P.head.magnet.pairs == 2 and P.head.magnet.where == "top_corners"
+    assert P.phone.corner_radius == 1.5 and P.phone.camera.bump == 1.8
+    assert P.battery.cell.startswith("Molicel") and P.torso.controller.owned is True
     assert P.torso.size == (93, 61, 101)
     assert (P.leg.thigh, P.leg.shin, P.leg.ankle_pitch_height) == (70, 70, 35)
     assert P.foot.size == (100, 60)
@@ -49,7 +52,7 @@ def test_tbd_list(P):
 
 
 def test_tbd_cannot_be_used_as_number(P):
-    r = P.phone.corner_radius
+    r = P.phone.camera.position
     assert is_tbd(r)
     with pytest.raises(TBDError):
         float(r)
@@ -80,7 +83,8 @@ def test_every_value_has_valid_grade(P):
         grades[path] = g
     assert grades["servo.geometry.horn.d"] == "확정"
     assert grades["head.width"] == "초기값"
-    assert grades["head.magnet.d"] == "제안"
+    assert grades["head.magnet.d"] == "확정"  # 5장 확정(SPEC v1.1)
+    assert grades["dummy_phone.lid_t"] == "제안"
 
 
 def test_numbers_are_finite(P):
@@ -138,4 +142,44 @@ def test_servo_geometry_consistent(P):
 def test_dummy_phone_walls_follow_print_rules(P):
     d, pr = P.dummy_phone, P.print
     assert d.wall >= pr.min_wall_structural
-    assert d.face >= pr.min_wall_shell and d.lid >= pr.min_wall_shell and d.rib >= pr.min_wall_shell
+    assert d.face >= pr.min_wall_shell and d.lid_t >= pr.min_wall_shell and d.rib >= pr.min_wall_shell
+
+
+def _spec_block():
+    import re
+
+    import yaml
+
+    from cad import ROOT
+
+    text = (ROOT / "SPEC.md").read_text(encoding="utf-8")
+    return yaml.safe_load(re.search(r"```yaml\n(.*?)```", text, re.S).group(1))
+
+
+def _diff(spec, ours, path=""):
+    """SPEC 블록의 모든 끝값이 params에 같은 값으로 있는지. 다른 경로 목록."""
+    out = []
+    for k, v in spec.items():
+        p = f"{path}.{k}" if path else str(k)
+        if k not in ours:
+            out.append(f"{p}: params에 없음")
+        elif isinstance(v, dict):
+            out += _diff(v, ours[k], p)
+        elif isinstance(v, str) and v.strip().upper() == "TBD":
+            if not is_tbd(ours[k]):
+                out.append(f"{p}: SPEC은 TBD")
+        elif isinstance(v, list):
+            if tuple(v) != tuple(ours[k]):
+                out.append(f"{p}: {v} ≠ {ours[k]}")
+        elif v != ours[k]:
+            out.append(f"{p}: {v} ≠ {ours[k]}")
+    return out
+
+
+def test_spec_section4_block_is_merged(P):
+    """params = SPEC 4장 블록 + 저장소가 더한 값. SPEC 값과 다른 곳은 SPEC_DEVIATIONS에 이유와 함께만."""
+    spec = _spec_block()
+    assert spec["version"] <= P.version
+    diffs = [d for d in _diff({k: v for k, v in spec.items() if k != "version"}, P)
+             if d.split(":")[0] not in SPEC_DEVIATIONS]
+    assert not diffs, "\n".join(diffs)

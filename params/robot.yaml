@@ -6,10 +6,15 @@
 #   0.2  SPEC v1(2026-11-10) 4장 그대로
 #   0.3  단계 0(2026-11-10): project, servo.geometry(공식 STEP·도면에서 잰 형상), dummy_phone,
 #        print.density, grades를 더함. 0.2에 있던 값은 하나도 바꾸지 않았다.
-version: 0.3
+#   0.4  SPEC v1.1(2026-11-10) 4장 블록을 0.3에 합침: servo.bundled·thread_engagement, 폰 실측
+#        (모서리 반경·카메라·오른쪽 끝 구멍), 머리 걸쇠·위 자석 2쌍·뒤판 창, dummy_phone(황동·에폭시·M2 나사),
+#        OpenCR 보유, battery(Molicel P28A). 겹친 키 dummy_phone.lid는 SPEC 값(방식)을 따르고 0.3의
+#        뚜껑 두께는 lid_t로 옮김. 나사 뚜껑을 그리려고 fasteners와 더미 폰 구현값을 더함.
+#        (앞서 옛 SPEC으로 만든 0.4 — 커밋 62d5690 — 는 되돌리고 이것으로 바꿈)
+version: 0.4
 
-project:                          # v0.3
-  name: TBD                       # SPEC 12장 9번: 저장소·BLE 광고 이름. 폴더 이름 phone_humanoid는 임시
+project:
+  name: TBD                       # 정할 때까지 phone_humanoid
 
 servo:
   model: XL430-W250-T
@@ -22,6 +27,14 @@ servo:
   standby_current_ma: 52
   temp_stop_c: 60                 # PLA 브래킷 보호
   step_file: vendor/robotis/XL430-W250.step   # ROBOTIS 공식 STEP
+  bundled:                        # 서보 1개당 동봉품 (ROBOTIS US)
+    tap_m2_6x5: 5                 # 프레임 구멍용
+    m2x5: 5                       # 혼·프레임용
+    m2_5x14: 5                    # 프레임용, 스페이서 5개와 함께
+    cable_x3p_180: 1
+  thread_engagement:              # 물림 길이 범위
+    frame_hole: [3.0, 4.0]        # 구멍 깊이 4.0 이하
+    horn_plate: [2.5, 3.5]        # 탭 깊이 3.5
   geometry:                       # v0.3 — 공식 STEP(XL-430_new.stp, ROBOTIS no=773)과 도면(no=772)에서 잰 형상
     # 좌표계는 STEP 그대로: 원점 = 출력축 위, 몸체 두께(z) 가운데. +z = 혼 쪽 축, +y = 축에서 가까운 끝면 쪽, x = 폭.
     # 몸체 범위: x ±body[0]/2, y [axis_to_top - body[1], axis_to_top], z ±body[2]/2
@@ -72,22 +85,23 @@ servo:
 
 phone:
   model: Galaxy S23 Ultra
-  size: [163.4, 78.1, 8.9]        # 맨 폰. 케이스를 끼우면 케이스 바깥 치수로 바꾼다
+  size: [163.4, 78.1, 8.9]        # 맨 폰. 케이스째 끼우면 케이스 바깥 치수로 바꾼다
+  thickness_with_camera: 10.7
   mass: 234                       # 233~234g 중 큰 값
   display_px: [3088, 1440]
   mount: landscape_rot90          # 마주 본 사람 기준 앞 카메라가 왼쪽 끝
-  corner_radius: TBD              # 실측
-  camera_window: TBD              # 뒷면 카메라 위치·크기 실측
-  right_end_openings: TBD         # 스피커·USB-C·S펜 위치 실측
-
-dummy_phone:                      # v0.3 — 개발용 더미 폰(5장). 외형은 phone.size, 총질량은 phone.mass
-  wall: 1.6                       # 옆벽(print.min_wall_structural 이상)
-  face: 1.2                       # 화면 쪽 판. 베드에 닿게 출력해 '화면 자리'를 매끈하게
-  lid: 1.2                        # 뒤 뚜껑(접착)
-  ledge: 1.0                      # 뚜껑이 얹히는 턱 너비
-  cells: [4, 2]                   # 추 칸(긴 변 방향 × 짧은 변 방향)
-  rib: 1.2                        # 칸막이 두께
-  ballast: {material: steel_ball, density: 7.85, packing: 0.60}   # 강철 볼(g/cm³, 채움률) + 순간접착제
+  corner_radius: 1.5              # 실측 1.5~2.0 중 작은 값
+  camera:
+    bump: 1.8                     # 뒷면 유리 기준 돌출
+    ring_d: 15.6                  # 메인 렌즈 링, 3개 세로 일렬
+    ring_gap: 2.5
+    position: TBD                 # 가장자리 기준 위치는 미실측 → 뒤판 가운데를 크게 비움
+  right_end:                      # 마주 본 기준 오른쪽 끝, 아래에서 위로
+    order: [s_pen, speaker, mic, usb_c, mic, sim]
+    s_pen_cutout: [6.0, 4.5]      # 아래 모서리. 누르면 튀어나오므로 누르지 않는다
+    speaker_slit_len: 11.0
+    usb_c_width: 9.0              # 가운데
+  edge_clearance: [0.3, 0.5]      # 구멍 둘레 여유
 
 head:
   width: 178
@@ -95,11 +109,37 @@ head:
   border_min: 5.5
   pad_thickness: 1.0              # EVA 폼 테이프
   clearance: 0.3
+  inner_corner_radius_max: 1.5
   bezel_above_glass: 1.5
   corner_lip_overlap: 2.0
-  magnet: {d: 6, t: 2, grade: N52, pairs: 4}
-  pull_off_min_n: 30
+  magnet: {d: 6, t: 2, grade: N52, pairs: 2, where: top_corners}
+  bottom_hooks: 2
+  back_window: open_center        # 통풍, 카메라 여유
+  back_rim_beyond_camera: 2.0
+  pull_off_min_n: 30              # 폰 가운데를 앞으로 당겨서
   qi_pocket: TBD                  # v1은 빈 자리
+
+dummy_phone:                      # 개발용 더미 폰(5장). 외형은 cad/parts/phone 모델과 같다
+  mass: 234
+  weight_material: brass          # 자석에 붙지 않을 것, 밀도 8.5
+  weight_binder: epoxy_2part      # 에폭시 무게까지 저울로 맞춘다
+  lid: screws_m2                  # 무게를 바꿔 시험할 수 있게
+  # ↓ 형상(v0.3)과 나사 뚜껑 구현값(v0.4, Claude Code)
+  wall: 1.6                       # 옆벽(print.min_wall_structural 이상)
+  face: 1.2                       # 화면 쪽 판. 베드에 닿게 출력해 '화면 자리'를 매끈하게
+  lid_t: 1.8                      # 뚜껑 두께(v0.3 lid 1.2). M2 접시머리 머리 높이 1.2가 묻히고 0.6 남게
+  ledge: 1.0                      # 뚜껑이 얹히는 턱 너비
+  cells: [4, 2]                   # 추 칸(긴 변 방향 × 짧은 변 방향)
+  rib: 1.2                        # 칸막이 두께
+  weight_density: 8.5             # 황동 g/cm³(합금마다 8.4~8.7)
+  weight_packing: 0.60            # 볼 채움률
+  binder_density: 1.15            # 2액형 에폭시 g/cm³(제품마다 다름)
+  screws: 6                       # 뚜껑 M2 접시머리 나사 수(네 모서리 + 긴 변 가운데 2)
+  screw_length: 5                 # M2×5 = 뚜껑 1.8 + 인서트 3.0 물림 + 0.2
+
+fasteners:                        # v0.4 — 더미 폰 뚜껑 나사(Claude Code 구현값)
+  m2_countersunk: {standard: DIN 965, d: 2.0, head_d: 3.8, head_h: 1.2, angle: 90}
+  m2_insert: {maker: CNC Kitchen, length: 3.0, outer_d: 3.6, hole_d: 3.2, wall_min: 1.3, hole_extra_depth: 1.0}
 
 neck:
   height: 36
@@ -107,7 +147,15 @@ neck:
 torso:
   size: [93, 61, 101]             # 폭 x 깊이 x 높이
   size_max: [110, 75, 120]
-  controller: {model: OpenCR1.0, size: [105, 75], mass: 60, placement: TBD}   # 몸통 안 세로 또는 백팩
+  controller: {model: OpenCR1.0, size: [105, 75], mass: 60, owned: true, placement: TBD}   # 몸통 안 세로 또는 백팩
+
+battery:
+  cell: Molicel INR18650-P28A     # 2.8Ah, 연속 방전 35A
+  config: 3S1P
+  energy_wh: 30
+  bms_continuous_min_a: 15
+  connector: XT30
+  mass: 170                       # 셀 3개 + BMS + 포장, 실측으로 갱신
 
 arm:
   shoulder_outer_width: 183
@@ -153,22 +201,39 @@ grades:
   servo: 확정                     # ROBOTIS e-manual·공식 STEP·도면
   servo.temp_stop_c: 제안          # 펌웨어 정지 온도(설계 선택)
   servo.step_file: 확정
-  phone: 확정                     # 삼성 공식 사양(2장)
-  phone.mount: 제안               # 5장 폰 방향
-  phone.corner_radius: TBD
-  phone.camera_window: TBD
-  phone.right_end_openings: TBD
-  dummy_phone: 제안
-  head: 제안                      # 5장 폰 결합(제안 등급)
+  servo.bundled: 확정             # ROBOTIS US 구성품
+  servo.thread_engagement: 확정   # SPEC 9장 물림 규칙
+  phone: 확정                     # 삼성 공식 사양(2장)·실측(5장)
+  phone.mount: 확정               # 5장 확정(2026-11-10)
+  phone.camera.position: TBD
+  dummy_phone: 확정               # 사용자 결정(5장): 질량·추 재료·에폭시·나사 뚜껑
+  dummy_phone.wall: 제안
+  dummy_phone.face: 제안
+  dummy_phone.lid_t: 제안
+  dummy_phone.ledge: 제안
+  dummy_phone.cells: 제안
+  dummy_phone.rib: 제안
+  dummy_phone.screws: 제안
+  dummy_phone.screw_length: 제안
+  dummy_phone.weight_density: 초기값
+  dummy_phone.weight_packing: 초기값
+  dummy_phone.binder_density: 초기값
+  fasteners: 확정                 # DIN 965, CNC Kitchen M2×3.0 표(3djake 판매 페이지)
+  fasteners.m2_insert.hole_extra_depth: 제안
+  head: 확정                      # 5장 확정(2026-11-10)
   head.width: 초기값
   head.height: 초기값
   head.qi_pocket: TBD
   neck: 초기값
   torso: 초기값
-  torso.controller.model: 제안
+  torso.controller.model: 확정     # 7장 확정
   torso.controller.size: 확정     # OpenCR 1.0 사양
   torso.controller.mass: 확정
+  torso.controller.owned: 확정     # 연구실 보유
   torso.controller.placement: TBD
+  battery: 확정                   # 7장 확정
+  battery.cell: 제안              # 셀 모델은 제안(2장)
+  battery.mass: 초기값            # 실측으로 갱신
   arm: 초기값
   leg: 초기값
   foot: 초기값
