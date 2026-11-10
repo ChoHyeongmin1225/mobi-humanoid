@@ -171,9 +171,11 @@ def part_list(P=None, regions=None) -> list:
     except ImportError:
         pass
     regions = regions or tuple(builders)
+    from cad.parts.stops import with_stops
     out = []
     for r in regions:
         for p in builders[r](P, F, M):
+            p = with_stops(P, p)                         # 기구 정지턱(params stops) — 거울상 전에
             out.append(p)
             if p.link.startswith("l_"):
                 out.append(p.mirror(_mirror_name(p.name), _mirror_name(p.link)))

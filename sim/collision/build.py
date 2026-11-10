@@ -490,6 +490,9 @@ def true_distance(m, d, geoms_a, geoms_b, angles, cap=0.05):
 def build(P, fast=False, t0=None):
     t0 = t0 or time.time()
     cb, sc = P.collision_build, P.self_collision
+    # 불러오는 때의 해시를 적는다 — 빌드(약 28분) 도중 MJCF·보행 명령을 다시 만들면 옛 형상으로 만든 결과에 새 해시가 붙지 않게(테스트가 잡는다)
+    src_sha = {"sha256": hashlib.sha256(XML.read_bytes()).hexdigest(),
+               **({"gait_sha256": hashlib.sha256(GAIT.read_bytes()).hexdigest()} if GAIT.exists() else {})}
     m = mujoco.MjModel.from_xml_path(str(XML))
     ranges = ob.joint_ranges(m)
     shapes = ob.geom_shapes(m)
@@ -573,7 +576,7 @@ def build(P, fast=False, t0=None):
     cost_v, narrow_v, _ = mcu_cost(m, boxes, pairs, margins, vposes[:n_v // 4], F, kids)
     timing = mcu_timing(P, len(boxes), len(F.c), len(pairs), n_lp, cost, narrow, len(allowed), cost_v)
     _log(t0, f"OpenCR 어림 {timing}")
-    return {"m": m, "ranges": ranges, "shapes": shapes, "boxes": boxes, "F": F, "kids": kids, "pairs": pairs,
+    return {"m": m, "src_sha": src_sha, "ranges": ranges, "shapes": shapes, "boxes": boxes, "F": F, "kids": kids, "pairs": pairs,
             "margins": margins, "cand": len(cand), "best": best[sel], "reduced": reduced, "stuck": stuck,
             "needed": needed, "gait_needed": gait_needed, "gait": gait_after, "val": val, "timing": timing,
             "specs": specs, "samples": len(poses)}
@@ -802,12 +805,13 @@ def chain(m):
 
 def write_yaml(P, R):
     m, boxes = R["m"], R["boxes"]
-    sha = hashlib.sha256(XML.read_bytes()).hexdigest()
+    src = R["src_sha"]
+    sha = src["sha256"]
     doc = {
         "about": "자기 충돌 감시 모델(SPEC v1.3 3장·6장). 자동 생성 — python -m sim.collision.build. 손으로 고치지 않는다.",
         "source": {"mjcf": str(XML.relative_to(ROOT)), "sha256": sha, "params_version": str(P.version),
-                   **({"gait_poses": str(GAIT.relative_to(ROOT)), "gait_sha256": hashlib.sha256(GAIT.read_bytes()).hexdigest()}
-                      if GAIT.exists() else {})},
+                   **({"gait_poses": str(GAIT.relative_to(ROOT)), "gait_sha256": src["gait_sha256"]}
+                      if "gait_sha256" in src else {})},
         "units": "mm, deg",
         "box_axes": "link",
         "fine_format": ("요소 = and 상자들의 공통 부분이면서 union 상자들의 합(union이 없으면 and 상자 하나). "

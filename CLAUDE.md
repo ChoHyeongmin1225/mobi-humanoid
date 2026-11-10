@@ -49,12 +49,12 @@
 | 단계 1 산출물 | `python -m cad.stage1` (약 15초) |
 | 단계 2 산출물 | `python -m cad.stage2` (약 2분, `--quick`은 1분) |
 | 테스트 | `python -m pytest -q` (약 3분), 빠른 것만 `-m "not slow"` |
-| 자기 충돌 감시 모델(2.1 A) | `python -m sim.collision.build` (약 18분, `--fast` 3분) → `sim/collision/obb.yaml`·`cases.yaml`, 접촉 지도 |
+| 자기 충돌 감시 모델(2.1 A) | `python -m sim.collision.build` (약 28분, `--fast` 3분) → `sim/collision/obb.yaml`·`cases.yaml`, 접촉 지도 |
 | 슬라이서 질량(2.1 B) | `python -m cad.slicer_mass` (단계 2 STL 필요, PrusaSlicer는 `vendor/tools`에 풀어 둠 — 저장소 밖) |
 | 케이블 길이·그림(2.1 C) | `python -m cad.cables` |
 | 배터리 팩 주문 그림(2.1 H) | `python -m cad.battery_drawing` |
 | 정적 토크(한 발 서기 등) | `python -m sim.scripts.static_torque` (단계 2 부품 모델) |
-| 단계 3 모델 | `python -m sim.stage3.model` (약 30초) → `sim/mjcf/robot_stage3_{xl,xm,xc,xlg,st,xmr}.xml`·`sim/urdf/…` (xmr = 1호기 R0, 고관절 롤만 XM430) |
+| 단계 3 모델 | `python -m sim.stage3.model` (약 45초) → `sim/mjcf/robot_stage3_{xl,xm,xc,xlg,st,xmr,xmc}.xml`·`sim/urdf/…` (xmr = 1호기 R0, 고관절 롤만 XM430; xmc = R3, + 무릎 XC430-W240) |
 | 단계 3 보행 명령 → 감시 모델 | `python -m sim.stage3.gate --gait-poses` (5초) → `sim/collision/gait_poses.npz`, 그다음 `python -m sim.collision.build` (감시가 보행을 막지 않게 여유를 정함) |
 | 단계 3 토크 게이트 | `python -m sim.stage3.gate` (약 4분, 8프로세스, `--quick`은 무작위화 없이 1분 반) → `out/reports/stage3.json`, 그다음 `python -m sim.stage3.figures` → `docs/reports/stage3/*.png` |
 | 단계 3.1 걸음새 찾기 | `python -m sim.stage3.gate31 search` (약 10분, 8프로세스) → `sim/stage3/best31.yaml` (안 A·B·C·C2·R1·R2 × 보행 0.10·0.15·옆 40) |
@@ -62,5 +62,8 @@
 | 단계 3.2 R0 걸음새 찾기 | `python -m sim.stage3.gate32 search` (약 2분) → `sim/stage3/best32.yaml` (R0만, R1·R2·C2는 best31) |
 | 단계 3.2 R0 무릎 낮추기 | `python -m sim.stage3.gate32 knee` (약 3분) → `sim/stage3/knee32.yaml`·`out/reports/knee32_grid.json`, 그다음 `knee-side`(옆걸음, 약 1분) |
 | 단계 3.2 게이트 | `python -m sim.stage3.gate32 gate` (약 10분, R0·R1·R2·C2, 동작 두 갈래 판정) → `out/reports/stage32.json`, 그다음 `gate32 stand`(서기 무릎 20·15° 비교, 1분 반)·`gate32 bench-ref`(→ `bench/sim_ref.json`)·`python -m sim.stage3.figures32` |
-| 서보 벤치 시험 | `bench/README.md` — `python -m bench.heat·speed·backlash`(`--dry-run`이면 가짜 서보), `python -m bench.analyze` |
+| 단계 3.3 기구 정지턱 | params `stops`(관절 범위 + 5°에서 출력물끼리) → 부품에 저절로 붙는다(`cad/parts/stops.py`), 그림 `python -m cad.stage33` → `docs/reports/stage33/stops.png`. 형상을 바꾸면 `cad.stage2.export`·`cad.slicer_mass`(params print_mass_g)·`gen_mjcf`·`gen_mjcf2`·`sim.stage3.model`·`sim.collision.build`를 다시 |
+| 단계 3.3 R3 걸음새·게이트 | `python -m sim.stage3.gate33 search` (2분) → `best33.yaml`, `gate33 gate` (약 12분, R0·R3·C2 + R1·R2 짧은 동작) → `out/reports/stage33.json`, `gate33 comx` (앞뒤 무게중심 추정 켬/끔, 3분) → `out/reports/stage33_comx.json`, `gate33 bench-ref` → `bench/sim_ref.json`, 그다음 `python -m sim.stage3.figures33`. 감시 모델을 다시 만들면 `python -m sim.stage3.monitor33`(1호기 걸음새를 막지 않는지, 명령마다) |
+| 벤치 무릎 받침 | `python -m cad.bench_holder` → `out/bench/knee_holder.stl`(서보는 받침에 나사로, 받침 손잡이를 바이스에) |
+| 서보 벤치 시험 | `bench/README.md` — `python -m bench.heat·speed·backlash`(`--dry-run`이면 가짜 서보), `python -m bench.analyze`(무릎 판단 한 줄) |
 | 제조사 파일 | `python -m cad.vendor fetch` / `check` |

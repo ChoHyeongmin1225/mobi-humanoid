@@ -52,7 +52,7 @@ def test_mass_split_adds_up(P):
 def test_total_mass_equals_budget(P, placement):
     b = P.mass_budget_g
     total = b.servos + b.head + b.battery + b.electronics_cables + b.other_prints
-    assert sk.total_mass(sk.build(P, placement)) == pytest.approx(total)
+    assert sk.total_mass(sk.build(P, placement)) == pytest.approx(total, abs=1.0)   # 예산은 g 단위(서보 1,193.6 → 1,194)
     assert total <= b.total_max
 
 

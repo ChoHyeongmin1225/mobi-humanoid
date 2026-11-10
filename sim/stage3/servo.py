@@ -22,10 +22,18 @@ from cad import ROOT
 from cad.params import load
 
 
+def cont_limit(P, kind: str) -> float:
+    """연속(10초 RMS) 한도 N·m = 기준 전압 스톨 × actuation.continuous_frac. cont_ref_v가 있으면 그 전압으로 비례 환산한
+    스톨을 쓴다(XC430-W240: 12 V 1.9 → 11.1 V 1.76 × 0.2 = 0.35, 사용자 결정)."""
+    s = P.actuators[kind]
+    ref = float(s.get("cont_ref_v", s.v_ref))
+    return float(P.actuation.continuous_frac) * s.stall * ref / s.v_ref
+
+
 def servo_params(P, kind: str, strength: float = 1.0, kp_scale: float = 1.0, volts: float | None = None) -> dict:
     a = P.actuators
     s = a[kind]
-    v = float(P.stage3.voltage.gate if volts is None else volts)
+    v = float(P.actuation.judge_voltage if volts is None else volts)
     scale = v / s.v_ref
     stall_v = s.stall * scale                          # 그 전압의 이름값 스톨
     stall = stall_v * strength
@@ -33,7 +41,7 @@ def servo_params(P, kind: str, strength: float = 1.0, kp_scale: float = 1.0, vol
     kp = (a.p_gain / 128) / a.pwm_full * stall / math.radians(a.pulse_deg) * kp_scale
     return {"kind": kind, "stall": stall, "w0": w0, "kp": kp, "kd": s.stall * strength / (s.no_load_rpm * 2 * math.pi / 60),
             "nominal_stall": s.stall, "stall_v": stall_v, "volts": v,
-            "peak_lim": P.stage3.peak_frac * stall_v, "rms_lim": a.cont_frac * s.stall,
+            "peak_lim": P.stage3.peak_frac * stall_v, "rms_lim": cont_limit(P, kind),
             "kt": s.stall / s.stall_a, "R": s.v_ref / s.stall_a, "idle_a": s.idle_a, "armature": s.armature}
 
 
@@ -62,7 +70,7 @@ class Sim:
         self.m = mujoco.MjModel.from_xml_path(str(ROOT / "sim" / "mjcf" / f"robot_stage3_{variant}.xml"))
         self.d = mujoco.MjData(self.m)
         r = rand or {}
-        self.volts = float(P.stage3.voltage.gate if volts is None else volts)
+        self.volts = float(P.actuation.judge_voltage if volts is None else volts)
         self.joints = [self.m.actuator(i).name for i in range(self.m.nu)]
         self.qadr = np.array([self.m.jnt_qposadr[self.m.joint(j).id] for j in self.joints])
         self.vadr = np.array([self.m.jnt_dofadr[self.m.joint(j).id] for j in self.joints])

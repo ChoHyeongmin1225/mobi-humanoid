@@ -14,12 +14,8 @@ EXPECTED_TBD = {
 
 # SPEC 4장 블록과 일부러 다르게 둔 값(경로: 이유). 단계에서 값을 바꾸면 여기와 보고서에 적는다.
 SPEC_DEVIATIONS = {
-    "leg.pelvis_to_hip_pitch": "30.5 → 32.5(v0.7 단계 2.1): 고관절 롤 바깥에서 요 링크 윗판–허벅지 바깥 원판 틈이 45°에서 "
-                               "0.8 mm, 49°에서 닿아 정지턱 50°를 둘 수 없었다 → 45° 2.8 mm, 50° 1.8 mm. 키 434.9 ≤ 435",
     "leg.axis_offsets": "SPEC은 TBD — 단계 2.1 E에서 CAD 프레임으로 잼(사용자 지시). tests/test_ik.py가 CAD와 대조",
-    "self_collision.yaw_diff_max": "30 → 24(v0.7): 발끝 안쪽 33°에서 두 발이 닿음(35° 전) → v1.3 답 4 규칙대로 줄임. "
-                                   "실제 5 mm 거리는 26°, 감시가 24°에서 막는다",
-}
+}   # v0.8: 골반 아래 32.5·요 차 24는 SPEC v1.4가 받아들여 더는 예외가 아니다
 
 
 @pytest.fixture(scope="module")
@@ -123,7 +119,7 @@ def test_mass_budget(P):
     b = P.mass_budget_g
     total = b.servos + b.head + b.battery + b.electronics_cables + b.other_prints
     assert total <= b.total_max
-    assert b.servos == pytest.approx(20 * P.servo.mass, abs=0.5)  # SPEC 2장: XL430 20개
+    assert b.servos == pytest.approx(18 * P.servo.mass + 2 * P.servo_xm430.mass, abs=0.5)  # SPEC v1.4 2장: XL430 18 + XM430 2
 
 
 def test_head_fits_bed_and_phone(P):

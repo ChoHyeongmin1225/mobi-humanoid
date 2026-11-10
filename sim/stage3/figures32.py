@@ -29,13 +29,13 @@ NOTE = ("열 머리: 안, 서보 20개 값, 무작위 64벌 중 넘어지지 않
         "R1 무릎도 W350, R2 무릎 W210(무릎 바꿀 때 후보), C2 공개판 후보(ST3215 + HS 고관절 피치).")
 
 
-def short_matrix(R, path):
+def short_matrix(R, path, options=OPTIONS):
     """짧은 동작: 새 판정(1분 창) 최악 비와 옛 판정(10초 창). 서기는 계속하는 동작(10초)."""
     O = R["options"]
-    M = np.full((len(SHORT), len(OPTIONS)), np.nan)
+    M = np.full((len(SHORT), len(options)), np.nan)
     M10 = np.full_like(M, np.nan)
-    who = [[""] * len(OPTIONS) for _ in SHORT]
-    for c, o in enumerate(OPTIONS):
+    who = [[""] * len(options) for _ in SHORT]
+    for c, o in enumerate(options):
         for k, (name, _) in enumerate(SHORT):
             r = O[o]["static"].get(name)
             if not r or not r.get("ok"):
@@ -63,8 +63,8 @@ def short_matrix(R, path):
                         color=CRIT if M10[k, c] > 1 else MUTE)
             if bad:
                 ax.add_patch(plt.Rectangle((c - 0.5, k - 0.5), 1, 1, fill=False, ec=CRIT, lw=1.4))
-    heads = [f"{o}\n${(O[o]['static'].get('stand') or {}).get('cost', 0):.0f}" for o in OPTIONS]
-    ax.set_xticks(range(len(OPTIONS)), heads, fontsize=9)
+    heads = [f"{o}\n${(O[o]['static'].get('stand') or {}).get('cost', 0):.0f}" for o in options]
+    ax.set_xticks(range(len(options)), heads, fontsize=9)
     ax.xaxis.tick_top()
     ax.set_yticks(range(len(SHORT)), [s for _, s in SHORT], fontsize=10)
     ax.tick_params(length=0)
