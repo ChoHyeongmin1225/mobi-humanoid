@@ -563,9 +563,15 @@ actuators:                        # v0.7 단계 3 서보 모델(SPEC 10장): τ 
   p_gain: 850                     # Dynamixel Position P Gain(기본 640~800). 단계 3 게이트 값 — 2000으로 올리면 처짐은 줄지만 착지 때 포화가 늘었다
   pwm_full: 885
   pulse_deg: 0.088
-  XL430: {stall: 1.4, no_load_rpm: 57, mass: 57.2, armature: 0.0027}   # 11.1 V. armature = 회전자 관성 × 감속비²(258.5) 어림
-  XM430: {stall: 3.8, no_load_rpm: 43, mass: 82.0, armature: 0.0075}   # XM430-W350-T 11.1 V(e-manual), 감속비 353.5
-  XC430: {stall: 1.7, no_load_rpm: 65, mass: 65.0, armature: 0.0035}   # XC430-W240-T(SPEC 10장 대안), 무부하·질량은 어림
+  # 서보 종류(단계 3.1): 기준 전압 v_ref에서 스톨(N·m)·무부하(rpm)·스톨 전류(A), 대기 전류, 질량(g), 출력축 기준 회전자 관성
+  # armature(kg·m², 회전자 관성 × 감속비² 어림), 감속비, 값(US$). 다른 전압에서는 스톨·무부하 속도를 전압에 비례해 줄인다(사용자 답 1).
+  XL430: {v_ref: 11.1, stall: 1.4, no_load_rpm: 57, stall_a: 1.3, idle_a: 0.052, mass: 57.2, armature: 0.0027, gear: 258.5, price: 27.50}   # XL430-W250-T e-manual
+  XM430: {v_ref: 11.1, stall: 3.8, no_load_rpm: 43, stall_a: 2.1, idle_a: 0.040, mass: 82.0, armature: 0.0075, gear: 353.5, price: 310.39}   # XM430-W350-T e-manual(대기 전류는 W210 값)
+  XM430W210: {v_ref: 11.1, stall: 2.7, no_load_rpm: 70, stall_a: 2.1, idle_a: 0.040, mass: 82.0, armature: 0.0027, gear: 212.6, price: 310.39}   # XM430-W210-T e-manual(2.7 N·m·70 rpm @11.1 V). armature = W350 회전자 × 212.6²
+  XC430: {v_ref: 11.1, stall: 1.7, no_load_rpm: 65, stall_a: 1.6, idle_a: 0.052, mass: 65.0, armature: 0.0035, gear: 258.5, price: 0.0}   # 단계 3 기록용(스톨 전류·값은 어림)
+  ST3215: {v_ref: 12.0, stall: 2.94, no_load_rpm: 45, stall_a: 2.7, idle_a: 0.030, mass: 70.0, armature: 0.0060, gear: 345, price: 16.99}   # Feetech/Waveshare ST3215 12 V 30 kg·cm(판매처: 2.7 A, 무부하 180 mA, 대기 30 mA, 1:345). 질량은 사용자 지시 70 g
+  ST3215HS: {v_ref: 12.0, stall: 1.96, no_load_rpm: 106, stall_a: 2.4, idle_a: 0.030, mass: 70.0, armature: 0.0017, gear: 147, price: 21.99}   # ST3215-HS 20 kg·cm(판매처 2.4 A, 68 g → 70 g로). 감속비는 공개값 없음 — 1:147 어림
+  cont_frac: 0.2                  # 연속(10초 RMS) 한도 = 기준 전압 스톨 × 0.2(ROBOTIS 권장 20%). Feetech는 공개값이 없어 임시(사용자 답) — 벤치 발열 시험으로 고친다
   frictionloss: 0.01              # 관절 마찰(N·m) 어림
   damping: 0.0
 
@@ -573,8 +579,10 @@ stage3:                           # v0.7 단계 3 시뮬·게이트(SPEC 10장)
   dt: 0.001                       # 물리 1 ms(≤ 2 ms)
   policy_hz: 50
   gate: {peak: 1.12, rms: 0.28, rms_window_s: 10}   # 스톨 1.4의 80%·20%
+  voltage: {gate: 10.2, nominal: 11.1}   # 단계 3.1(사용자 답 1): 속도·순간 토크 판정은 3S 저전압 경고 10.2 V, 11.1 V도 같이 적는다
+  peak_frac: 0.8                  # 순간 최대 한도 = 그 전압의 스톨 × 0.8
   stand_knee: 30                  # 서기·보행 기본 무릎(고관절 −15, 발목 −15)
-  gait: {knee: 50, step_s: 0.4, double_ratio: 0.15, step_height: 10, preview_s: 1.6, imu_kp: 0.3, imu_kd: 0.02, gravity_ff: true}   # 보행 기본(단계 3 격자에서 고름). 무릎 60이면 뒷발 발목 피치가 −40°를 넘어 감시(정강이–발, 결정 4)가 막는다
+  gait: {knee: 50, step_s: 0.4, double_ratio: 0.15, step_height: 10, preview_s: 1.6, imu_kp: 0.3, imu_kd: 0.1, imu_hip_kd: 0.0, gravity_ff: true, sway: 1.0, lean: 0.0, bias: {ki_y: 0.0, ki_x: 0.0, tau_f: 1.0, max_mm: 10, source: load, load_gain: 0.07}}   # 보행 기본(단계 3 격자에서 고름). 무릎 60이면 뒷발 발목 피치가 −40°를 넘어 감시(정강이–발, 결정 4)가 막는다
   walks:                          # 게이트 보행(SPEC 10장). 빠진 값은 gait 기본. 옆걸음은 가는 쪽 발이 2·vy·T 벌리고 다른 발이 붙는다
     fwd_10: {vx: 0.10, step_s: 0.5}   # 앞으로 0.10 m/s, 걸음 50 mm
     fwd_15: {vx: 0.15}            # 걸음 60 mm(뒷발 발목 −39°)
@@ -583,9 +591,26 @@ stage3:                           # v0.7 단계 3 시뮬·게이트(SPEC 10장)
     side_60: {vy: 0.075, knee: 60}   # 되는 가장 큰 옆걸음 60 mm. 무릎 50이면 다리가 닿지 않는다
     turn_12: {wz: 12}             # 걸음마다 12°(초당 30°)
   single_leg_hold_s: 3
+  options:                        # 단계 3.1 값싼 안(사용자 답). variant = MJCF 질량 경우, servos = 관절 끝 이름 → 서보(나머지 default)
+    A: {label: "XL430 20개", variant: xl, default: XL430}
+    B: {label: "XL430 + 고관절 롤 2:1", variant: xlg, default: XL430, gear: {joints: [hip_roll], ratio: 2, eff: 0.9, backlash_deg: 0.5, mass_g: 20, k_nm_rad: 150, c_nms_rad: 0.05}}   # 벨트 강성은 어림(GT2 6 mm 짧은 구간)
+    C: {label: "ST3215 + HS(고관절 피치·무릎·발목 피치)", variant: st, default: ST3215, servos: {hip_pitch: ST3215HS, knee: ST3215HS, ankle_pitch: ST3215HS}}   # 흔드는 다리 속도가 필요한 관절만 HS
+    C2: {label: "ST3215 + HS(고관절 피치만)", variant: st, default: ST3215, servos: {hip_pitch: ST3215HS}}   # 무릎도 ST3215(느리지만 RMS 한도가 큼)
+    R1: {label: "참고: 롤·무릎 XM430-W350", variant: xm, default: XL430, servos: {hip_roll: XM430, knee: XM430}}
+    R2: {label: "참고: 롤 XM430-W350·무릎 W210", variant: xm, default: XL430, servos: {hip_roll: XM430, knee: XM430W210}}
+  walks31:                        # 단계 3.1 보행(사용자 답 4): side_mm = 가는 쪽 발 한 걸음
+    fwd_10: {vx: 0.10, gate: true}       # 게이트: 10.2 V·20초·64벌 중 61벌 이상 안 넘어짐
+    fwd_15: {vx: 0.15}                   # 목표
+    side_40: {side_mm: 40, gate: true}   # 옆걸음 게이트
+    side_60: {side_mm: 60}               # 되는 최대값 기록
+    turn_12: {wz: 12}
+  walk_s: 20                      # 보행 시간(사용자 답 3)
+  gate_survive: 61                # 64벌 중
+  connector_a: 3.0                # JST EH 핀 정격(A, AWG 22) — 허브 B3B-EH-A·서보 케이블(SPEC 7장). Feetech 커넥터 정격은 확인 필요
+  single_leg31: {shift: 2.0, lift: 0.5, hold: 3.0, lower: 0.5, back: 2.0, stand: 2.0, lean_if_fail: 6.0}   # 사용자 답 2: 10초 창
   squat: {hip_pitch: -70, knee: 110, ankle_pitch: -40, down_s: 3, hold_s: 3}
   arms: {wave: {shoulder_roll: 160, elbow: 60, swing_deg: 30, hz: 1.0}, point: {shoulder_pitch: -90, hold_s: 3}, hug: {shoulder_pitch: -90, elbow: 90, hold_s: 3}}
-  random: {head_mass: 0.15, com_mm: 5, friction: [0.5, 1.2], strength: 0.15, kp: 0.2, latency_ms: [5, 20], imu_noise_deg: 0.5, n: 8, seed: 3}
+  random: {head_mass: 0.15, com_mm: 5, friction: [0.5, 1.2], strength: 0.15, kp: 0.2, latency_ms: [5, 20], imu_noise_deg: 0.5, n: 64, seed: 3}   # 단계 3.1: 64벌(사용자 답 3)
 
 # 등급 표(v0.3). 키는 점으로 이은 경로이고, 가장 긴 접두어가 그 값의 등급이다.
 # 값이 TBD인 항목은 등급도 TBD여야 한다(로더가 검사).
@@ -686,6 +711,11 @@ grades:
   actuators.XM430.mass: 확정
   stage3: 제안
   stage3.gate: 확정               # SPEC 10장
+  stage3.voltage: 확정            # 단계 3.1 사용자 답 1
+  stage3.walks31: 확정            # 단계 3.1 사용자 답 4
+  stage3.walk_s: 확정
+  stage3.gate_survive: 확정
+  stage3.random.n: 확정
   print.max_bridge: 확정
   print.support_on_mating_faces: 확정
   opencr: 확정                    # 공식 STEP 실측

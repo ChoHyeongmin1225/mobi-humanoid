@@ -102,10 +102,12 @@ def plan(P, n_steps: int, vx=0.0, vy=0.0, wz_deg=0.0, first="l", step_s=None):
     return steps
 
 
-def trajectory(P, steps, dt: float, settle_s: float = 0.6, zc: float = 0.21, step_s=None):
+def trajectory(P, steps, dt: float, settle_s: float = 0.6, zc: float = 0.21, step_s=None, sway: float = 1.0):
     """걸음 계획 → 시간마다 무게중심 xy, 발 자세 {l, r}: (x, y, z, yaw), 단계 이름.
 
     ZMP 기준: 처음 두 발 가운데 → 걸음마다 두 발 지지(Td) 동안 다음 디딤 발 가운데로 옮기고, 한 발 지지(Ts) 동안 그 발 가운데.
+    sway(단계 3.1): ZMP의 옆(몸 좌표) 성분을 그 구간 두 발 가운데에서 sway배로 — 1보다 크면 디딤 발 바깥(발바닥 가운데)쪽,
+    작으면 안쪽으로 옮겨 옆 흔들림 크기를 바꾼다.
     끝에 두 발 가운데로 돌아온다. 흔드는 발: 수평은 (1 − cos πa)/2, 높이는 h·(1 − cos 2πa)/2(닿을 때 속도 0).
     """
     g = P.stage3.gait
@@ -154,6 +156,12 @@ def trajectory(P, steps, dt: float, settle_s: float = 0.6, zc: float = 0.21, ste
         else:
             zmp[k] = dd["zmp"]
             phase[k] = "ss_" + dd["stance"]
+        if sway != 1.0:
+            mid = (fe["l"].pos() + fe["r"].pos()) / 2
+            yw = 0.5 * (fe["l"].yaw + fe["r"].yaw)
+            nl = np.array([-math.sin(yw), math.cos(yw)])
+            zmp[k] = zmp[k] + (sway - 1.0) * float(np.dot(zmp[k] - mid, nl)) * nl
+        if kind == "ss":
             a = min(1.0, max(0.0, (tk - t0) / (t1 - t0)))
             sm = 0.5 - 0.5 * math.cos(math.pi * a)
             p = (1 - sm) * dd["fr"].pos() + sm * dd["to"].pos()

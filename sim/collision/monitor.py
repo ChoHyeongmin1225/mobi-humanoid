@@ -96,3 +96,85 @@ class Monitor:
                     continue
                 break
         return hit
+
+
+class FastMonitor(Monitor):
+    """Monitor.check와 같은 판정을 배열로 한 번에(시뮬 게이트용, 수 ms). 펌웨어 기준은 Monitor.check 그대로."""
+
+    def __init__(self, path=PATH):
+        super().__init__(path)
+        self.links = [c["link"] for c in self.chain]
+        li = {l: i for i, l in enumerate(self.links)}
+        self.box_link = np.array([li[b["link"]] for b in self.boxes])
+        self.box_c = np.array([b["c"] for b in self.boxes], float)
+        self.box_h = np.array([b["h"] for b in self.boxes], float)
+        self.pa = np.array([p[0] for p in self.pairs], int)
+        self.pb = np.array([p[1] for p in self.pairs], int)
+        self.pm = np.array([p[2] for p in self.pairs], float)
+        # 상자마다 고운 요소(and·union) 상자를 한 줄로: 가운데·회전·반 길이, 요소 번호
+        self.fine_arr = []
+        for elems in self.fine:
+            rows = {"and": [], "un": []}
+            for e, (ea, eu) in enumerate(elems):
+                for kind, lst in (("and", ea), ("un", eu)):
+                    for c, R, h in lst:
+                        rows[kind].append((e, c, R, h))
+            self.fine_arr.append({k: (np.array([r[0] for r in v], int), np.array([r[1] for r in v], float),
+                                      np.array([r[2] for r in v], float), np.array([r[3] for r in v], float))
+                                  for k, v in rows.items()})
+        self._pair_cache = {}
+
+    def _pair_index(self, k):
+        """감시 쌍 k의 고운 상자 조합 색인(and 조합: 요소 쌍마다 모두, union 조합: 요소 쌍마다 하나라도)."""
+        if k in self._pair_cache:
+            return self._pair_cache[k]
+        a, b = self.pa[k], self.pb[k]
+        out = {}
+        for kind in ("and", "un"):
+            ea, eb = self.fine_arr[a][kind][0], self.fine_arr[b][kind][0]
+            ia, ib = np.meshgrid(np.arange(len(ea)), np.arange(len(eb)), indexing="ij")
+            ia, ib = ia.ravel(), ib.ravel()
+            grp = ea[ia] * len(self.fine[b]) + eb[ib]          # 요소 쌍 번호
+            out[kind] = (ia, ib, grp)
+        self._pair_cache[k] = out
+        return out
+
+    def world_links(self, angles):
+        T = self.fk(angles)
+        P_ = np.array([T[l][0] for l in self.links])
+        R_ = np.array([T[l][1] for l in self.links])
+        return P_, R_
+
+    def check_fast(self, angles: dict) -> list:
+        if self.out_of_range(angles):
+            return [-1]
+        P_, R_ = self.world_links(angles)
+        Rb = R_[self.box_link]
+        Cb = P_[self.box_link] + np.einsum("nij,nj->ni", Rb, self.box_c)
+        ov = ob.sat_overlap(Cb[self.pa], Rb[self.pa], self.box_h[self.pa], Cb[self.pb], Rb[self.pb], self.box_h[self.pb], self.pm)
+        hit = []
+        for k in np.nonzero(ov)[0]:
+            a, b = self.pa[k], self.pb[k]
+            idx = self._pair_index(k)
+            ne = len(self.fine[a]) * len(self.fine[b])
+            res = {}
+            for kind in ("and", "un"):
+                ia, ib, grp = idx[kind]
+                fa, fb = self.fine_arr[a][kind], self.fine_arr[b][kind]
+                la, lb = self.box_link[a], self.box_link[b]
+                Ra = np.einsum("ij,njk->nik", R_[la], fa[2][ia])
+                Rb2 = np.einsum("ij,njk->nik", R_[lb], fb[2][ib])
+                Ca = P_[la] + fa[1][ia] @ R_[la].T
+                Cb2 = P_[lb] + fb[1][ib] @ R_[lb].T
+                o = ob.sat_overlap(Ca, Ra, fa[3][ia], Cb2, Rb2, fb[3][ib], np.full(len(ia), self.pm[k]))
+                if kind == "and":
+                    bad = np.zeros(ne, bool)
+                    np.logical_or.at(bad, grp, ~o)            # and: 하나라도 안 겹치면 그 요소 쌍은 아님
+                    res[kind] = ~bad
+                else:
+                    anyo = np.zeros(ne, bool)
+                    np.logical_or.at(anyo, grp, o)
+                    res[kind] = anyo
+            if np.any(res["and"] & res["un"]):
+                hit.append(int(k))
+        return hit

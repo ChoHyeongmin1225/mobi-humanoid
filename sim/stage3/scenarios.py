@@ -39,7 +39,6 @@ class Walker:
 
     def __init__(self, sim: Sim, P=None, knee=None):
         from cad import ROOT
-        from sim.stage3.model import servo_kind
         from sim.stage3.servo import servo_params
         self.sim, self.P = sim, P or sim.P
         P = self.P
@@ -48,9 +47,12 @@ class Walker:
         mc = mujoco.MjModel.from_xml_path(str(ROOT / "sim" / "mjcf" / f"robot_stage3_{sim.variant}.xml"))
         mc.opt.disableflags |= int(mujoco.mjtDisableBit.mjDSBL_CONTACT) | int(mujoco.mjtDisableBit.mjDSBL_FRICTIONLOSS)
         self.mc, self.dc = mc, mujoco.MjData(mc)
-        sp = [servo_params(P, servo_kind(P, j, sim.variant)) for j in sim.joints]
+        sp = [servo_params(P, sim.kinds[j], volts=sim.volts) for j in sim.joints]
         self.kp_n = np.array([v["kp"] for v in sp])
         self.kd_n = np.array([v["kd"] for v in sp])
+        for i, (N, eff, *_r) in sim.gear.items():                  # 감속 관절: 관절 쪽 강성 = 서보 × 비² × 효율
+            self.kp_n[i] *= N * N * eff
+            self.kd_n[i] *= N * N * eff
         self.qadr_c = np.array([mc.jnt_qposadr[mc.joint(j).id] for j in sim.joints])
         self.vadr_c = np.array([mc.jnt_dofadr[mc.joint(j).id] for j in sim.joints])
         st = stand_pose(P, self.knee)
@@ -66,6 +68,13 @@ class Walker:
         self.ff = bool(P.stage3.gait.gravity_ff)
         g = P.stage3.gait
         self.kp_imu, self.kd_imu = g.imu_kp, g.imu_kd
+        self.kd_hip = float(g.get("imu_hip_kd", 0.0))     # 단계 3.1: 몸통 롤 각속도 → 디딤 고관절 롤(옆 흔들림 감쇠)
+        b = g.get("bias", {}) or {}
+        self.ki_y, self.ki_x = float(b.get("ki_y", 0.0)), float(b.get("ki_x", 0.0))   # 무게중심 쏠림 적분(단계 3.1 답 6)
+        self.bias_src = str(b.get("source", "roll"))     # roll: IMU 롤, load: 발목 롤 서보 하중(kp × 위치 오차 − 계획 앞먹임)
+        self.bias_tau, self.bias_max = float(b.get("tau_f", 1.0)), float(b.get("max_mm", 10)) / 1000
+        self.load_gain = float(b.get("load_gain", 0.07))    # 하중(N·m) → 롤 각(rad)과 같은 크기로(이득을 같이 쓰려고)
+        self.bias = np.zeros(2)                     # 추정한 쏠림을 되돌리는 계획 무게중심 이동(x, y, m)
         self.origin = np.array([base[0], base[1]])
         self.ik_miss = 0
         self.last_cmd = None
@@ -173,9 +182,12 @@ class Walker:
         roll, pitch, w = self.sim.imu()
         dp = math.degrees(self.kp_imu * pitch + self.kd_imu * w[1])
         dr = math.degrees(self.kp_imu * roll + self.kd_imu * w[0])
+        dh = math.degrees(self.kd_hip * w[0])
         for s in stance:
             tg[f"{s}_ankle_pitch"] = tg.get(f"{s}_ankle_pitch", 0.0) + dp
             tg[f"{s}_ankle_roll"] = tg.get(f"{s}_ankle_roll", 0.0) + dr
+            if dh:
+                tg[f"{s}_hip_roll"] = tg.get(f"{s}_hip_roll", 0.0) - dh
         return tg
 
     # ---------------------------------------------------------------- 궤적 → 목표(미리 계산)
@@ -186,6 +198,7 @@ class Walker:
         dt = float(tr["t"][1] - tr["t"][0])
         nq = self.mc.nq
         Q = np.zeros((N, len(J)))
+        DQ = [np.zeros((N, len(J))), np.zeros((N, len(J)))]
         qpos = np.zeros((N, nq))
         info = []
         prev = None
@@ -208,6 +221,15 @@ class Walker:
                     raise
                 out, pelvis, yaw, roll = prev
             Q[k] = [out.get(j, 0.0) for j in J]
+            for ax, ki in ((0, self.ki_x), (1, self.ki_y)):
+                if ki:                                   # 계획 무게중심을 1 mm 옮긴 목표 → 관절 목표의 기울기(deg/m)
+                    c2 = com.copy()
+                    c2[ax] += 0.001
+                    try:
+                        o2, _ = self.ik_pose(c2, feet, yaw, roll, extra)
+                        DQ[ax][k] = (np.array([o2.get(j, 0.0) for j in J]) - Q[k]) / 0.001
+                    except ValueError:
+                        DQ[ax][k] = DQ[ax][k - 1] if k else 0.0
             qpos[k] = self._set_q(pelvis, yaw, roll, out)
             info.append((feet, tr["zmp"][k] + off, stance))
         FF = np.zeros_like(Q)
@@ -230,6 +252,7 @@ class Walker:
                 tau = self._joint_ff(d.qfrc_inverse.copy(), feet, zmp, stance)
                 FF[k] = np.degrees(tau / self.kp_n)
                 LEAD[k] = np.degrees(self.kd_n / self.kp_n * vel[self.vadr_c])
+        self.plan_DQ = DQ
         return Q, FF, LEAD
 
     def run_traj(self, tr, arm_fn=None, roll_fn=None, yaw_fn=None, record=True, offset=None, blend_s=0.4):
@@ -240,10 +263,35 @@ class Walker:
         self.plan_Q, self.plan_FF, self.plan_LEAD = Q, FF, LEAD
         J = sim.joints
         start = np.degrees(sim.queue[-1][1] if sim.queue else sim.target)
-        nb = int(round(blend_s / (tr["t"][1] - tr["t"][0])))
+        dtp = float(tr["t"][1] - tr["t"][0])
+        nb = int(round(blend_s / dtp))
+        filt = np.zeros(2)                          # 거른 몸통 피치·롤
+        self.bias_log = []
         for k in range(len(tr["t"])):
             ph = tr["phase"][k]
             row = Q[k] + FF[k] + LEAD[k]
+            if self.ki_x or self.ki_y:
+                # 무게중심 쏠림 적분: 몸통이 옆(앞)으로 기운 만큼(천천히 거른 값) 계획 무게중심을 반대로 옮긴다.
+                # 롤 −(머리가 +y로) = 무게중심이 왼쪽으로 쏠림 → 계획을 오른쪽(−y)으로. 피치 +(앞) → 계획을 뒤(−x)로
+                if self.bias_src == "load" and self.last_cmd is not None and k:
+                    # 발목 롤·피치 서보 하중 추정 = kp × (보낸 목표 − 엔코더) − 계획 앞먹임, 두 발 합(실제 로봇도 아는 값)
+                    qe = sim.joint_angles()
+                    sig = []
+                    for jn, ax in (("ankle_pitch", 0), ("ankle_roll", 1)):
+                        tot = 0.0
+                        for sd in ("l", "r"):
+                            i = J.index(f"{sd}_{jn}")
+                            tot += self.kp_n[i] * (math.radians(self.last_cmd[J[i]]) - qe[i]) - self.kp_n[i] * math.radians(FF[k - 1][i])
+                        sig.append(tot)
+                    meas = np.array(sig) * self.load_gain
+                else:
+                    r_, p_, _ = sim.imu()
+                    meas = np.array([p_, r_])
+                filt += dtp / self.bias_tau * (meas - filt)
+                self.bias[1] = float(np.clip(self.bias[1] + self.ki_y * filt[1] * dtp, -self.bias_max, self.bias_max))
+                self.bias[0] = float(np.clip(self.bias[0] - self.ki_x * filt[0] * dtp, -self.bias_max, self.bias_max))
+                row = row + self.plan_DQ[0][k] * self.bias[0] + self.plan_DQ[1][k] * self.bias[1]
+                self.bias_log.append(self.bias.copy())
             if k < nb:
                 a = _cos((k + 1) / nb)
                 row = (1 - a) * start + a * row
@@ -289,8 +337,8 @@ def _blend(p0: dict, p1: dict, a: float) -> dict:
     return {k: (1 - a) * p0.get(k, 0.0) + a * p1.get(k, 0.0) for k in keys}
 
 
-def stand(P, variant="xl", seconds=10.0, rand=None):
-    sim = Sim(variant, P, rand)
+def stand(P, variant="xl", seconds=10.0, rand=None, sim_kw=None):
+    sim = Sim(variant, P, rand, **(sim_kw or {}))
     sim.set_pose(stand_pose(P))
     settle(sim, P, 1.0)
     st = stand_pose(P)
@@ -302,10 +350,10 @@ def stand(P, variant="xl", seconds=10.0, rand=None):
     return sim, True
 
 
-def single_leg(P, variant="xl", stance="r", rand=None, lean_min=0.0):
+def single_leg(P, variant="xl", stance="r", rand=None, lean_min=0.0, phases=None, sim_kw=None):
     """무게중심을 디딤 발 가운데 위로 옮기고(두 롤 같은 각, 범위를 넘으면 몸통을 디딤 쪽으로 기울임) 다른 발을 든 채 3초.
     lean_min: 몸통을 적어도 이만큼 디딤 쪽으로 기울인다(deg, 보고서의 자세 비교용 — 기본 0은 2.1 결정 1의 (가))."""
-    sim = Sim(variant, P, rand)
+    sim = Sim(variant, P, rand, **(sim_kw or {}))
     w = Walker(sim, P, knee=P.stage3.stand_knee)
     settle(sim, P, 1.0, knee=w.knee)
     m, d = sim.m, sim.d
@@ -344,8 +392,9 @@ def single_leg(P, variant="xl", stance="r", rand=None, lean_min=0.0):
         w.z_pelvis = z0
         raise ValueError("한 발 서기: 범위 안 자세 없음")
 
-    phases = [(2.0, "shift"), (1.0, "wait"), (1.0, "lift"), (P.stage3.single_leg_hold_s, "hold"), (1.0, "lower"), (2.0, "back"),
-              (1.0, "rest")]
+    if phases is None:                 # 단계 3: 옮기기 2 → 기다림 1 → 들기 1 → 버티기 3 → 내리기 1 → 돌아오기 2 → 쉼 1
+        phases = [(2.0, "shift"), (1.0, "wait"), (1.0, "lift"), (P.stage3.single_leg_hold_s, "hold"), (1.0, "lower"), (2.0, "back"),
+                  (1.0, "rest")]
     lean_used = 0.0
     for dur, ph in phases:
         n = int(round(dur * hz))
@@ -356,7 +405,7 @@ def single_leg(P, variant="xl", stance="r", rand=None, lean_min=0.0):
                 com = (1 - a) * c0 + a * sole
             elif ph == "back":
                 com = (1 - a) * sole + a * c0
-            elif ph == "rest":
+            elif ph in ("rest", "stand"):
                 com = c0
             else:
                 com = sole                  # wait·lift·hold·lower
@@ -377,7 +426,7 @@ def single_leg(P, variant="xl", stance="r", rand=None, lean_min=0.0):
     return sim, True, lean_used
 
 
-def squat(P, variant="xl", rand=None):
+def squat(P, variant="xl", rand=None, sim_kw=None):
     """정적 계산의 균형 자세(몸통이 앞으로 기울어 무게중심이 발 위)까지 내려가 버티고 올라온다."""
     from sim.scripts import static_torque as stq
     sq = P.stage3.squat
@@ -385,7 +434,7 @@ def squat(P, variant="xl", rand=None):
     angles, beta, _, _ = stq.solve_pose(M, P, "squat")
     target = dict(stand_pose(P))
     target.update({k: v for k, v in angles.items()})
-    sim = Sim(variant, P, rand)
+    sim = Sim(variant, P, rand, **(sim_kw or {}))
     sim.set_pose(stand_pose(P))
     settle(sim, P, 1.0)
     st = stand_pose(P)
@@ -404,10 +453,10 @@ def squat(P, variant="xl", rand=None):
     return sim, True
 
 
-def arms(P, variant="xl", motion="wave", rand=None, seconds=10.0):
+def arms(P, variant="xl", motion="wave", rand=None, seconds=10.0, sim_kw=None):
     """서기 자세에서 팔 동작: wave(오른팔 위로 들고 팔꿈치 흔들기), point(오른팔 앞으로), hug(두 팔 앞 + 팔꿈치 안쪽)."""
     a = P.stage3.arms
-    sim = Sim(variant, P, rand)
+    sim = Sim(variant, P, rand, **(sim_kw or {}))
     sim.set_pose(stand_pose(P))
     settle(sim, P, 1.0)
     st = stand_pose(P)

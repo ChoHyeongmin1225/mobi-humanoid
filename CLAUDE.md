@@ -53,4 +53,7 @@
 | 단계 3 모델 | `python -m sim.stage3.model` (약 20초) → `sim/mjcf/robot_stage3_{xl,xm,xc}.xml`·`sim/urdf/…` (고관절 롤·무릎 4개가 XL430·XM430·XC430) |
 | 단계 3 보행 명령 → 감시 모델 | `python -m sim.stage3.gate --gait-poses` (5초) → `sim/collision/gait_poses.npz`, 그다음 `python -m sim.collision.build` (감시가 보행을 막지 않게 여유를 정함) |
 | 단계 3 토크 게이트 | `python -m sim.stage3.gate` (약 4분, 8프로세스, `--quick`은 무작위화 없이 1분 반) → `out/reports/stage3.json`, 그다음 `python -m sim.stage3.figures` → `docs/reports/stage3/*.png` |
+| 단계 3.1 걸음새 찾기 | `python -m sim.stage3.gate31 search` (약 10분, 8프로세스) → `sim/stage3/best31.yaml` (안 A·B·C·C2·R1·R2 × 보행 0.10·0.15·옆 40) |
+| 단계 3.1 게이트 | `python -m sim.stage3.gate31 gate` (약 25분, 10.2·11.1 V + 64벌) → `out/reports/stage31.json`, 그다음 `python -m sim.stage3.figures31` |
+| 서보 벤치 시험 | `bench/README.md` — `python -m bench.heat·speed·backlash`(`--dry-run`이면 가짜 서보), `python -m bench.analyze` |
 | 제조사 파일 | `python -m cad.vendor fetch` / `check` |
