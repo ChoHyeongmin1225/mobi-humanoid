@@ -1,0 +1,34 @@
+# CLAUDE.md — phone_humanoid
+
+먼저 [SPEC.md](SPEC.md)(설계서)와 이 파일을 읽는다. 공용 랩실 PC 규칙은 `/opt/workspace/AGENTS.md`를 따른다.
+
+## 작업 규칙(SPEC 11장 + 단계 0에서 정한 것)
+
+- 치수는 `params/robot.yaml`에서만 읽는다(`from cad.params import load`). `cad/parts`·`cad/assemblies`에는 숫자를
+  직접 쓰지 않는다 — `tests/test_no_magic_numbers.py`가 0·1·2·0.5와 각도 90·180·270·360 말고는 막는다.
+- params 값마다 등급(확정·제안·초기값·TBD)이 맨 아래 `grades` 표에 있다. 값을 더하면 등급도 더한다(로더가 검사).
+- `TBD` 값은 숫자로 쓰면 `TBDError`가 난다. 추측해서 채우지 말고 사용자에게 묻는다(SPEC 12장).
+- 제조사 파일은 `vendor/`에 받되 커밋하지 않는다(`python -m cad.vendor fetch`, sha256 확인).
+- 단계가 끝나면 렌더(정면·측면·위)와 짧은 보고서(바뀐 값, 남은 문제)를 `docs/reports/`에 쓰고 멈춘다.
+  보고서는 한국어, 쉬운 말, 표로 쓴다. 사용자가 고를 것은 번호를 붙인다.
+- `out/`은 커밋하지 않는다(다시 만들면 생김). `docs/reports/stage*/`의 그림은 커밋한다.
+
+## 실행 환경
+
+- `source env.sh` — 셸의 ROS 경로(PYTHONPATH, LD_LIBRARY_PATH)를 비우고 `.venv`를 켜고 `MUJOCO_GL=egl`.
+- 렌더는 오프스크린(MuJoCo EGL)만 쓴다. 창을 띄우지 않는다(랩실 모니터에 뜬다).
+- 사용자는 Remote Control로 본다 → 결과 그림·보고서는 SendUserFile로 보낸다.
+
+## 좌표계
+
+- 로봇: x 앞, y 왼쪽, z 위(REP-103). `base_link` 원점 = 좌우 고관절 피치 축 중간(SPEC 3장).
+- XL430: ROBOTIS STEP 좌표계 그대로 — 원점 = 출력축 위·몸체 두께 가운데, +z 혼 쪽, +y 축에서 가까운 끝면.
+- 폰: 원점 = 폰 가운데, +X 오른쪽 변, +Y 윗변(앞 카메라), +Z 화면. `phone.mount_location()`이 로봇 방향으로 돌린다.
+
+## 명령
+
+| 할 일 | 명령 |
+| --- | --- |
+| 단계 0 산출물 | `python -m cad.stage0` (약 3분, `--no-compare`면 10초) |
+| 테스트 | `python -m pytest -q` (약 3분), 빠른 것만 `-m "not slow"` |
+| 제조사 파일 | `python -m cad.vendor fetch` / `check` |

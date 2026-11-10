@@ -1,0 +1,10 @@
+[project]
+name = "phone-humanoid"
+version = "0.0.1"
+description = "폰 얼굴 휴머노이드 — build123d 기구 CAD와 시뮬레이션 모델(SPEC.md). 저장소 이름은 아직 임시(SPEC 12장 9번)"
+requires-python = ">=3.11,<3.15"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = ["slow: 공식 STEP 대조처럼 오래 걸리는 테스트(빼려면 -m 'not slow')"]
