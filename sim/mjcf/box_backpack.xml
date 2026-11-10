@@ -1,0 +1,121 @@
+<!-- 자동 생성 파일 — 손으로 고치지 않는다. python -m sim.scripts.gen_mjcf (params/robot.yaml) -->
+<mujoco model="phone_humanoid_box_backpack">
+  <compiler angle="degree" autolimits="true" inertiafromgeom="true"/>
+  <option timestep="0.002" gravity="0 0 -9.81"/>
+  <visual><global offwidth="3200" offheight="3200"/><quality shadowsize="0"/><headlight ambient="0.45 0.45 0.45" diffuse="0.45 0.45 0.45" specular="0.05 0.05 0.05"/></visual>
+  <worldbody>
+    <light directional="true" pos="0 0 2" dir="-0.3 0.3 -1" diffuse="0.5 0.5 0.5"/>
+    <geom name="floor" type="plane" size="0.5 0.5 0.01" rgba="0.85 0.85 0.82 1" contype="1" conaffinity="1"/>
+    <body name="base_link" pos="0 0 0.175">
+      <freejoint name="root"/>
+      <geom name="torso" type="box" size="0.0305 0.0465 0.0505" pos="0 0 0.0685" mass="0.23" rgba="0.66 0.68 0.72 1" contype="1" conaffinity="1"/>
+      <geom name="battery" type="box" size="0.027 0.0325 0.009" pos="0 0 0.064" mass="0.17" rgba="0.92 0.55 0.15 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="opencr" type="box" size="0.01 0.0525 0.0375" pos="-0.0427 0 0.0685" mass="0.06" rgba="0.2 0.62 0.36 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="backpack" type="box" size="0.0122 0.0547 0.0397" pos="-0.0427 0 0.0685" mass="0" rgba="0.66 0.68 0.72 1" contype="1" conaffinity="1"/>
+      <geom name="neck_pan_servo" type="box" size="0.01425 0.02325 0.017" pos="0 0.012 0.1" mass="0.0572" rgba="0.36 0.37 0.4 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="r_hip_yaw_servo" type="box" size="0.01425 0.02325 0.017" pos="0 -0.0235 0.037" mass="0.0572" rgba="0.36 0.37 0.4 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="r_shoulder_block" type="box" size="0.01665 0.0215 0.02565" pos="0 -0.068 0.09" mass="0.0572" rgba="0.36 0.37 0.4 1" contype="1" conaffinity="1"/>
+      <geom name="l_hip_yaw_servo" type="box" size="0.01425 0.02325 0.017" pos="0 0.0235 0.037" mass="0.0572" rgba="0.36 0.37 0.4 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="l_shoulder_block" type="box" size="0.01665 0.0215 0.02565" pos="0 0.068 0.09" mass="0.0572" rgba="0.36 0.37 0.4 1" contype="1" conaffinity="1"/>
+      <body name="neck" pos="0 0 0.119">
+        <joint name="neck_pan" type="hinge" axis="0 0 1" range="-90 90"/>
+        <geom name="neck_tilt_module" type="box" size="0.02565 0.02285 0.01665" pos="-0.012 0 0.018" mass="0.0772" rgba="0.36 0.37 0.4 1" contype="1" conaffinity="1"/>
+        <body name="head" pos="0 0 0.018">
+          <joint name="neck_tilt" type="hinge" axis="0 1 0" range="-50 20"/>
+          <geom name="head_tray" type="box" size="0.0063 0.089 0.046" pos="-0.00795104 0 0.064" mass="0.0896649" rgba="0.5 0.52 0.56 1" contype="1" conaffinity="1"/>
+          <geom name="head_bezel_top" type="box" size="0.0052 0.089 0.003475" pos="0.00354896 0 0.106525" mass="0.00559091" rgba="0.5 0.52 0.56 1" contype="1" conaffinity="1"/>
+          <geom name="head_bezel_bottom" type="box" size="0.0052 0.089 0.003475" pos="0.00354896 0 0.021475" mass="0.00559091" rgba="0.5 0.52 0.56 1" contype="1" conaffinity="1"/>
+          <geom name="head_bezel_right" type="box" size="0.0052 0.00365 0.03905" pos="0.00354896 -0.08535 0.064" mass="0.00257663" rgba="0.5 0.52 0.56 1" contype="1" conaffinity="1"/>
+          <geom name="head_bezel_left" type="box" size="0.0052 0.00365 0.03905" pos="0.00354896 0.08535 0.064" mass="0.00257663" rgba="0.5 0.52 0.56 1" contype="1" conaffinity="1"/>
+          <geom name="phone" type="box" size="0.00445 0.0817 0.03905" pos="0.00279896 0 0.064" mass="0.234" rgba="0.06 0.07 0.09 1" contype="1" conaffinity="1"/>
+        </body>
+      </body>
+      <body name="r_shoulder" pos="0 -0.0915 0.102">
+        <joint name="r_shoulder_pitch" type="hinge" axis="0 1 0" range="-180 60"/>
+        <geom name="r_shoulder_roll_module" type="box" size="0.02285 0.01815 0.02565" pos="0 -0.01815 -0.012" mass="0.0672" rgba="0.36 0.37 0.4 1" contype="1" conaffinity="1"/>
+        <body name="r_upper_arm" pos="0 -0.01965 0">
+          <joint name="r_shoulder_roll" type="hinge" axis="1 0 0" range="-160 10"/>
+          <geom name="r_elbow_module" type="box" size="0.02285 0.01665 0.02565" pos="0 0 -0.058" mass="0.0822" rgba="0.36 0.37 0.4 1" contype="1" conaffinity="1"/>
+          <body name="r_forearm" pos="0 0 -0.07">
+            <joint name="r_elbow" type="hinge" axis="1 0 0" range="-20 120"/>
+            <geom name="r_forearm" type="box" size="0.01665 0.01665 0.022" pos="0 0 -0.022" mass="0" rgba="0.66 0.68 0.72 1" contype="1" conaffinity="1"/>
+            <geom name="r_hand" type="box" size="0.02 0.018 0.0275" pos="0 0 -0.0715" mass="0.03" rgba="0.66 0.68 0.72 1" contype="1" conaffinity="1"/>
+          </body>
+        </body>
+      </body>
+      <body name="l_shoulder" pos="0 0.0915 0.102">
+        <joint name="l_shoulder_pitch" type="hinge" axis="0 1 0" range="-180 60"/>
+        <geom name="l_shoulder_roll_module" type="box" size="0.02285 0.01815 0.02565" pos="0 0.01815 -0.012" mass="0.0672" rgba="0.36 0.37 0.4 1" contype="1" conaffinity="1"/>
+        <body name="l_upper_arm" pos="0 0.01965 0">
+          <joint name="l_shoulder_roll" type="hinge" axis="1 0 0" range="-10 160"/>
+          <geom name="l_elbow_module" type="box" size="0.02285 0.01665 0.02565" pos="0 0 -0.058" mass="0.0822" rgba="0.36 0.37 0.4 1" contype="1" conaffinity="1"/>
+          <body name="l_forearm" pos="0 0 -0.07">
+            <joint name="l_elbow" type="hinge" axis="1 0 0" range="-120 20"/>
+            <geom name="l_forearm" type="box" size="0.01665 0.01665 0.022" pos="0 0 -0.022" mass="0" rgba="0.66 0.68 0.72 1" contype="1" conaffinity="1"/>
+            <geom name="l_hand" type="box" size="0.02 0.018 0.0275" pos="0 0 -0.0715" mass="0.03" rgba="0.66 0.68 0.72 1" contype="1" conaffinity="1"/>
+          </body>
+        </body>
+      </body>
+      <body name="r_hip_yaw_link" pos="0 -0.0355 0.018">
+        <joint name="r_hip_yaw" type="hinge" axis="0 0 1" range="-45 45"/>
+        <geom name="r_hip_roll_module" type="box" size="0.02285 0.02565 0.01665" pos="0 0 -0.018" mass="0.0672" rgba="0.36 0.37 0.4 1" contype="1" conaffinity="1"/>
+        <body name="r_hip_roll_link" pos="0 0 -0.018">
+          <joint name="r_hip_roll" type="hinge" axis="1 0 0" range="-45 25"/>
+          <geom name="r_hip_pitch_module" type="box" size="0.01665 0.02285 0.02565" pos="0 0 -0.012" mass="0.0672" rgba="0.36 0.37 0.4 1" contype="1" conaffinity="1"/>
+          <body name="r_thigh" pos="0 0 0">
+            <joint name="r_hip_pitch" type="hinge" axis="0 1 0" range="-100 30"/>
+            <geom name="r_thigh" type="box" size="0.01665 0.02285 0.041825" pos="0 0 -0.041825" mass="0.03" rgba="0.66 0.68 0.72 1" contype="1" conaffinity="1"/>
+            <geom name="r_knee_servo" type="box" size="0.01425 0.017 0.02325" pos="0 0 -0.058" mass="0.0572" rgba="0.36 0.37 0.4 1" contype="0" conaffinity="0" group="1"/>
+            <body name="r_shin" pos="0 0 -0.07">
+              <joint name="r_knee" type="hinge" axis="0 1 0" range="0 130"/>
+              <geom name="r_shin" type="box" size="0.01665 0.02285 0.041825" pos="0 0 -0.041825" mass="0.03" rgba="0.66 0.68 0.72 1" contype="1" conaffinity="1"/>
+              <geom name="r_ankle_pitch_servo" type="box" size="0.01425 0.017 0.02325" pos="0 0 -0.058" mass="0.0572" rgba="0.36 0.37 0.4 1" contype="0" conaffinity="0" group="1"/>
+              <body name="r_ankle_link" pos="0 0 -0.07">
+                <joint name="r_ankle_pitch" type="hinge" axis="0 1 0" range="-45 60"/>
+                <geom name="r_ankle_cross" type="box" size="0.01025 0.01025 0.01025" pos="0 0 0" mass="0.005" rgba="0.66 0.68 0.72 1" contype="0" conaffinity="0" group="1"/>
+                <body name="r_foot" pos="0 0 0">
+                  <joint name="r_ankle_roll" type="hinge" axis="1 0 0" range="-30 30"/>
+                  <geom name="r_foot" type="box" size="0.05 0.03 0.004" pos="0 0 -0.031" mass="0.035" rgba="0.66 0.68 0.72 1" contype="1" conaffinity="1"/>
+                  <geom name="r_ankle_roll_module" type="box" size="0.02285 0.02565 0.01665" pos="0 0 0" mass="0.0572" rgba="0.36 0.37 0.4 1" contype="0" conaffinity="0" group="1"/>
+                  <geom name="r_foot_bracket" type="box" size="0.02285 0.02565 0.005175" pos="0 0 -0.021825" mass="0" rgba="0.66 0.68 0.72 1" contype="0" conaffinity="0" group="1"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="l_hip_yaw_link" pos="0 0.0355 0.018">
+        <joint name="l_hip_yaw" type="hinge" axis="0 0 1" range="-45 45"/>
+        <geom name="l_hip_roll_module" type="box" size="0.02285 0.02565 0.01665" pos="0 0 -0.018" mass="0.0672" rgba="0.36 0.37 0.4 1" contype="1" conaffinity="1"/>
+        <body name="l_hip_roll_link" pos="0 0 -0.018">
+          <joint name="l_hip_roll" type="hinge" axis="1 0 0" range="-25 45"/>
+          <geom name="l_hip_pitch_module" type="box" size="0.01665 0.02285 0.02565" pos="0 0 -0.012" mass="0.0672" rgba="0.36 0.37 0.4 1" contype="1" conaffinity="1"/>
+          <body name="l_thigh" pos="0 0 0">
+            <joint name="l_hip_pitch" type="hinge" axis="0 1 0" range="-100 30"/>
+            <geom name="l_thigh" type="box" size="0.01665 0.02285 0.041825" pos="0 0 -0.041825" mass="0.03" rgba="0.66 0.68 0.72 1" contype="1" conaffinity="1"/>
+            <geom name="l_knee_servo" type="box" size="0.01425 0.017 0.02325" pos="0 0 -0.058" mass="0.0572" rgba="0.36 0.37 0.4 1" contype="0" conaffinity="0" group="1"/>
+            <body name="l_shin" pos="0 0 -0.07">
+              <joint name="l_knee" type="hinge" axis="0 1 0" range="0 130"/>
+              <geom name="l_shin" type="box" size="0.01665 0.02285 0.041825" pos="0 0 -0.041825" mass="0.03" rgba="0.66 0.68 0.72 1" contype="1" conaffinity="1"/>
+              <geom name="l_ankle_pitch_servo" type="box" size="0.01425 0.017 0.02325" pos="0 0 -0.058" mass="0.0572" rgba="0.36 0.37 0.4 1" contype="0" conaffinity="0" group="1"/>
+              <body name="l_ankle_link" pos="0 0 -0.07">
+                <joint name="l_ankle_pitch" type="hinge" axis="0 1 0" range="-45 60"/>
+                <geom name="l_ankle_cross" type="box" size="0.01025 0.01025 0.01025" pos="0 0 0" mass="0.005" rgba="0.66 0.68 0.72 1" contype="0" conaffinity="0" group="1"/>
+                <body name="l_foot" pos="0 0 0">
+                  <joint name="l_ankle_roll" type="hinge" axis="1 0 0" range="-30 30"/>
+                  <geom name="l_foot" type="box" size="0.05 0.03 0.004" pos="0 0 -0.031" mass="0.035" rgba="0.66 0.68 0.72 1" contype="1" conaffinity="1"/>
+                  <geom name="l_ankle_roll_module" type="box" size="0.02285 0.02565 0.01665" pos="0 0 0" mass="0.0572" rgba="0.36 0.37 0.4 1" contype="0" conaffinity="0" group="1"/>
+                  <geom name="l_foot_bracket" type="box" size="0.02285 0.02565 0.005175" pos="0 0 -0.021825" mass="0" rgba="0.66 0.68 0.72 1" contype="0" conaffinity="0" group="1"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <contact>
+    <exclude body1="l_hip_yaw_link" body2="l_thigh"/>
+    <exclude body1="r_hip_yaw_link" body2="r_thigh"/>
+  </contact>
+</mujoco>

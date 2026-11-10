@@ -9,7 +9,7 @@
 | 단계 | 내용 | 상태 |
 | --- | --- | --- |
 | 0 준비 | 저장소, params, XL430·폰·더미 폰 모델 | 완료 — [보고서](docs/reports/stage0.md) |
-| 1 골격 | 관절 좌표계, 박스 모델 MJCF, 참고 그림 겹침 | 대기 |
+| 1 골격 | 관절 좌표계, 박스 모델 MJCF, 참고 그림 겹침 (+ 전장 배치 두 안, 정적 토크) | 보고 — [보고서](docs/reports/stage1.md) |
 | 2 부품 CAD | 브래킷·몸통·팔·다리·발·머리 트레이·자석 앞 테·더미 폰 | 대기 |
 | 3 시뮬 | CAD 질량·관성 MJCF, 액추에이터 모델, 토크 게이트 | 대기 |
 | 4–6 | 전장·펌웨어, 출력·조립, 앱 | 대기 |
@@ -31,6 +31,10 @@ python -m cad.stage0            # 단계 0 산출물(약 3분): out/step, out/st
 python -m cad.stage0 --no-compare   # 공식 STEP 대조 빼고(10초 안)
 python -m pytest -q             # 전체 테스트(약 3분)
 python -m pytest -q -m "not slow"   # 빠른 것만(공식 STEP 대조 뺌)
+python -m cad.stage1            # 단계 1 산출물(약 15초): sim/mjcf, 그림, docs/reports/stage1_checks.md
+python -m sim.scripts.gen_mjcf  # MJCF만 다시 만들기
+python -m sim.scripts.range_sweep --placement backpack   # 관절 범위 간섭
+python -m sim.scripts.static_torque --placement backpack # 정적 토크
 ```
 
 ## 구조
@@ -43,13 +47,17 @@ vendor/robotis/       XL430 공식 STEP·도면(내려받음, 커밋 안 함)
 cad/                  build123d 코드
   params.py           params 로더(TBD 값은 숫자로 못 씀, 읽기 전용)
   parts/              xl430.py, phone.py, dummy_phone.py
-  assemblies/         단계 1부터
+  assemblies/         skeleton.py(골격·상자 모델, 전장 배치)
+  refs.py             참고 그림 축척·겹침
   compare.py          모델 vs 공식 STEP 대조
   render.py, figures.py   오프스크린 렌더(MuJoCo EGL), 보고서 그림
-  export.py, vendor.py, stage0.py
+  export.py, vendor.py, stage0.py, stage1.py
 out/                  stl/, step/, renders/ (다시 만들면 생김, 커밋 안 함)
-sim/ protocol/ firmware/ app/   다음 단계
+sim/mjcf/             생성된 MJCF(box_backpack.xml, box_inside.xml) — 손으로 고치지 않음
+sim/scripts/          gen_mjcf.py, range_sweep.py, static_torque.py
+protocol/ firmware/ app/   다음 단계
 docs/reports/         단계 보고서와 그림
+docs/DECISIONS.md     사용자 결정 기록
 tests/                pytest
 ```
 
