@@ -41,11 +41,11 @@ def test_model_mass_matches_slicer_budget(P):
 def test_servo_model_formula(P):
     """SPEC 10장: τ = kp(목표 − 현재) − kd·속도, |τ| ≤ 스톨 × (1 − |속도| ÷ 무부하 속도)."""
     a = P.actuators
-    s = servo_params(P, "XL430")
+    s = servo_params(P, "XL430", volts=a.XL430.v_ref)          # 기준 전압(11.1 V)에서 — 단계 3.1부터 기본은 10.2 V
     w0 = a.XL430.no_load_rpm * 2 * math.pi / 60
     assert s["kp"] == pytest.approx((a.p_gain / 128) / a.pwm_full * a.XL430.stall / math.radians(a.pulse_deg))
     assert s["kd"] == pytest.approx(a.XL430.stall / w0)
-    sim = Sim("xl", P)
+    sim = Sim("xl", P, volts=a.XL430.v_ref)
     sim.set_pose(sc.stand_pose(P))
     j = sim.joints.index("l_elbow")
     sim.d.qvel[sim.vadr[j]] = 0.5 * w0                       # 무부하 속도의 절반으로 돌고 있을 때

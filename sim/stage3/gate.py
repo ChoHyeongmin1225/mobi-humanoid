@@ -147,15 +147,14 @@ def judge(P, sim):
     """관절별 순간 최대·10초 RMS와 한도(서보 종류별 스톨의 80%·20%)."""
     t, tau, q = sim.torques()
     st = gate_stats(t, tau, P.stage3.gate.rms_window_s, sim.joints, sim.sp)
-    g = P.stage3.gate
-    base = P.actuators.XL430.stall
-    for v in st.values():
-        v["peak_lim"] = g.peak / base * v["stall"]
-        v["rms_lim"] = g.rms / base * v["stall"]
+    for v in st.values():                     # 한도: 순간 = 그 전압 스톨 × 0.8, RMS = 기준 전압 스톨 × 0.2(N·m 고정)
         v["pass"] = bool(v["peak"] < v["peak_lim"] and v["rms"] <= v["rms_lim"])
         v["peak"], v["rms"] = round(v["peak"], 3), round(v["rms"], 3)
+        v["peak_lim"], v["rms_lim"] = round(v["peak_lim"], 3), round(v["rms_lim"], 3)
     for i, j in enumerate(sim.joints):
         st[j]["stop_ms"] = round(float(sim.stop_steps[i] * sim.dt * 1000), 1)    # 기구 정지턱(범위 + 5°)에 얹힌 시간
+        st[j]["clip_ms"] = round(float(sim.clip_steps[i] * sim.dt * 1000), 1)    # 토크가 한계에 잘린 시간
+        st[j]["vsat_ms"] = round(float(sim.vsat_steps[i] * sim.dt * 1000), 1)    # 그중 속도 때문(쓸 수 있는 토크 < 스톨 절반)
     return st, (t, tau, q)
 
 

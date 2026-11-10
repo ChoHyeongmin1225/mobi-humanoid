@@ -1,6 +1,6 @@
 """단계 3 모델(SPEC 10장): 단계 2 부품 기본 형상 + 슬라이서 질량 + 나사·부속(관절 근처) + 서보 종류 → MJCF·URDF.
 
-    python -m sim.stage3.model            # sim/mjcf/robot_stage3_{xl,xm,xc}.xml, sim/urdf/robot_stage3_{xl,xm,xc}.urdf
+    python -m sim.stage3.model            # sim/mjcf/robot_stage3_{xl,xm,xc,xlg,st}.xml, sim/urdf/…
 
 - 출력 부품 질량 = params print_mass_g(슬라이서, 오른쪽은 거울). 관성은 그 부품의 기본 형상(상자·원기둥)에 부피 비로 나눈
   질량에서 MuJoCo가 잡는다(= CAD 형상을 슬라이서 질량에 맞춤).
@@ -36,13 +36,29 @@ def _f(v):
     return " ".join(f"{x:.6g}" for x in v)
 
 
-VARIANTS = {"xl": "XL430", "xm": "XM430", "xc": "XC430"}     # 고관절 롤·무릎 4개의 서보
+VARIANTS = {"xl": "XL430", "xm": "XM430", "xc": "XC430",      # 단계 3: 고관절 롤·무릎 4개의 서보
+            "xlg": "XL430", "st": "ST3215"}                      # 단계 3.1: XL430 + 고관절 롤 2:1 감속(질량만), 서보 20개 ST3215(70 g)
 
 
 def servo_kind(P, joint: str, variant: str) -> str:
+    """MJCF 질량용 서보 종류. 단계 3.1의 관절별 종류(ST3215-HS 등, 같은 70 g)는 sim.stage3.servo가 실행 때 정한다."""
+    if variant == "st":
+        return "ST3215"
+    if variant == "xlg":
+        return "XL430"
     if any(joint.endswith(j) for j in XM_JOINTS):
         return VARIANTS[variant]
     return "XL430"
+
+
+def gear_mass_g(P, link_joint: str, variant: str) -> float:
+    """단계 3.1 (B): 고관절 롤 2:1 감속(벨트·풀리) 질량을 요 링크·롤 링크에 반씩(롤 축 자리)."""
+    if variant != "xlg":
+        return 0.0
+    g = P.stage3.options.B.gear
+    if any(link_joint.endswith(j) for j in g.joints) or any(link_joint.endswith(j) for j in ("hip_yaw",)):
+        return g.mass_g / 2
+    return 0.0
 
 
 def part_masses(P, A, variant: str) -> dict:
@@ -87,6 +103,9 @@ def fastener_by_link(P, A, variant: str) -> dict:
     for name, g in pad_mass(P, A).items():
         link = next(p.link for p in A["parts"] if p.name == name)
         out[link] = out.get(link, 0.0) + g
+    for L in A["links"].values():                                   # 단계 3.1 (B) 감속 질량
+        if L.joint and gear_mass_g(P, L.joint, variant):
+            out[L.name] = out.get(L.name, 0.0) + gear_mass_g(P, L.joint, variant)
     out["head"] = out.get("head", 0.0) + 2 * int(P.head.magnet.pairs) * fm.magnet
     out["base_link"] = out.get("base_link", 0.0) + fm.cable_misc
     # 팔다리 서보 케이블(질량 예산 mass_split_g.electronics): 그 팔·다리 링크에 고르게
