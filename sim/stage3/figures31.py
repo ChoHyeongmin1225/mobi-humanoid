@@ -25,15 +25,19 @@ def ratio(r, g):
     return max(max(v["peak"] / v["peak_lim"], v["rms"] / v["rms_lim"]) for v in js)
 
 
-def options_matrix(R, path):
+NOTE31 = ("열 머리: 안, 서보 20개 값, 무작위 64벌 중 넘어지지 않은 수. 1 넘으면 ×. A XL430, B XL430 + 롤 2:1, C·C2 ST3215 계열, "
+          "R1·R2 XM430(참고). 감속 관절은 서보 축 토크.")
+
+
+def options_matrix(R, path, options=OPTIONS, note=NOTE31, scens=SCEN):
     O = R["options"]
     n = R["n_random"]
-    fig, axes = plt.subplots(1, len(SCEN), figsize=(19, 5.4), sharey=True)
-    for ax, (scen, title) in zip(axes, SCEN):
-        M = np.full((len(GROUPS), len(OPTIONS)), np.nan)
+    fig, axes = plt.subplots(1, len(scens), figsize=(19 if len(options) > 4 else 15, 5.4), sharey=True)
+    for ax, (scen, title) in zip(axes, scens):
+        M = np.full((len(GROUPS), len(options)), np.nan)
         Mr = np.full_like(M, np.nan)
         heads = []
-        for c, o in enumerate(OPTIONS):
+        for c, o in enumerate(options):
             r = O[o]["walk"].get(scen)
             runs = [x for x in O[o]["random"].get(scen, []) if x.get("ok")]
             surv = len(runs)
@@ -59,7 +63,7 @@ def options_matrix(R, path):
                             color=CRIT if xr > 1 else MUTE)
                 if bad:
                     ax.add_patch(plt.Rectangle((c - 0.5, k - 0.5), 1, 1, fill=False, ec=CRIT, lw=1.4))
-        ax.set_xticks(range(len(OPTIONS)), heads, fontsize=8.5)
+        ax.set_xticks(range(len(options)), heads, fontsize=8.5)
         ax.xaxis.tick_top()
         ax.set_yticks(range(len(GROUPS)), [g for _, g in GROUPS], fontsize=9.5)
         ax.set_title(title, fontsize=11, pad=46)
@@ -68,8 +72,7 @@ def options_matrix(R, path):
             s.set_visible(False)
     fig.suptitle("안별 관절 묶음 max(순간 ÷ 10.2 V 스톨 80%, 10초 RMS ÷ 연속 한도) — 위: 이름값, 아래: 무작위 64벌 중 넘어지지 않은 것의 최악",
                  fontsize=12, x=0.01, ha="left")
-    fig.text(0.01, 0.01, "열 머리: 안, 서보 20개 값, 무작위 64벌 중 넘어지지 않은 수. 1 넘으면 ×. A XL430, B XL430 + 롤 2:1, C·C2 ST3215 계열, "
-             "R1·R2 XM430(참고). 감속 관절은 서보 축 토크.", fontsize=8.5, color=MUTE)
+    fig.text(0.01, 0.01, note, fontsize=8.5, color=MUTE)
     fig.tight_layout(rect=(0, 0.03, 1, 0.93))
     fig.savefig(path, dpi=130)
     plt.close(fig)

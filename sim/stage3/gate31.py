@@ -56,7 +56,7 @@ def gait_cfg(P, scen, gp=None):
     cfg.update(gp or {})
     w = P.stage3.walks31[scen]
     T = cfg["step_s"]
-    cfg["vx"] = float(w.get("vx", 0.0))
+    cfg["vx"] = float((gp or {}).get("vx", w.get("vx", 0.0)))     # 단계 3.2 무릎 찾기는 걸음새에 속도를 넣는다(0.08~0.10)
     cfg["wz"] = float(w.get("wz", 0.0))
     cfg["vy"] = float(w.get("side_mm", 0.0)) / 1000 / (2 * T)
     return cfg
@@ -215,8 +215,10 @@ def _run(args):
     return option, scen, r
 
 
-def search(options=OPTIONS, scens=SEARCH_SCEN, jobs=8, log=print):
-    """안·보행마다: 1단(무릎·걸음 시간·발 들기) → 2단(두 발 비율·옆 흔들림·몸통 기울임) → 3단(앞 4개를 무작위 16벌로)."""
+def search(options=OPTIONS, scens=SEARCH_SCEN, jobs=8, log=print, out=None, stage="3.1"):
+    """안·보행마다: 1단(무릎·걸음 시간·발 들기) → 2단(두 발 비율·옆 흔들림·몸통 기울임) → 3단(앞 12개 + 기본을 무작위 16벌로).
+    out: 결과 파일(기본 best31.yaml — 단계 3.2는 best32.yaml에 R0만)."""
+    out = BEST if out is None else out
     P = load()
     best = {}
     rcases = random_cases(P, 16, 101)
@@ -264,8 +266,9 @@ def search(options=OPTIONS, scens=SEARCH_SCEN, jobs=8, log=print):
                 else:
                     best.setdefault(option, {})[scen] = None
                     log(f"{option} {scen}: 되는 걸음새 없음")
-                BEST.write_text("# 자동 생성 — python -m sim.stage3.gate31 search. 안·보행마다 고른 걸음새(단계 3.1)\n"
-                                + yaml.safe_dump(_clean(best), allow_unicode=True, sort_keys=False), encoding="utf-8")
+                cmd = "gate31 search" if stage == "3.1" else "gate32 search"
+                out.write_text(f"# 자동 생성 — python -m sim.stage3.{cmd}. 안·보행마다 고른 걸음새(단계 {stage})\n"
+                               + yaml.safe_dump(_clean(best), allow_unicode=True, sort_keys=False), encoding="utf-8")
     return best
 
 
@@ -388,7 +391,9 @@ def gate(options=OPTIONS, jobs=8, n_random=None, log=print):
     flat = {}
     for k, (t, tau, I) in traces.items():
         flat[k + "__t"], flat[k + "__tau"], flat[k + "__i"] = t, tau, I
-    np.savez_compressed(ROOT / "out" / "reports" / "stage31_traces.npz", joints=np.array(list(P.joints)), **flat)
+    from sim.stage3.servo import Sim
+    order = Sim(P.stage3.options[options[0]].variant, P).joints      # 열 순서 = MJCF 관절 순서(params 순서와 다르다)
+    np.savez_compressed(ROOT / "out" / "reports" / "stage31_traces.npz", joints=np.array(order), **flat)
     log(f"끝: {OUT.relative_to(ROOT)}")
     return res
 

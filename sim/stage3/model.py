@@ -1,14 +1,14 @@
 """단계 3 모델(SPEC 10장): 단계 2 부품 기본 형상 + 슬라이서 질량 + 나사·부속(관절 근처) + 서보 종류 → MJCF·URDF.
 
-    python -m sim.stage3.model            # sim/mjcf/robot_stage3_{xl,xm,xc,xlg,st}.xml, sim/urdf/…
+    python -m sim.stage3.model            # sim/mjcf/robot_stage3_{xl,xm,xc,xlg,st,xmr}.xml, sim/urdf/…
 
 - 출력 부품 질량 = params print_mass_g(슬라이서, 오른쪽은 거울). 관성은 그 부품의 기본 형상(상자·원기둥)에 부피 비로 나눈
   질량에서 MuJoCo가 잡는다(= CAD 형상을 슬라이서 질량에 맞춤).
 - 나사·인서트·패드·자석·케이블 부속 = 링크마다 CAD 구멍 수 × 개당 질량 등(cad.slicer_mass와 같은 규칙), 그 링크의 관절 축
   자리에 작은 구로 둔다.
 - 서보: variant 'xl'은 20개 모두 XL430, 'xm'은 고관절 롤·무릎 4개를 XM430(질량·반사 관성), 'xc'는 그 4개를 같은 외형의
-  XC430-W240(SPEC 10장 대안 서보, 나사 자리는 XL430과 같음). 액추에이터는 토크 모터이고 위치
-  제어·속도-토크 한계는 sim.stage3.servo가 매 물리 단계 계산한다.
+  XC430-W240(SPEC 10장 대안 서보, 나사 자리는 XL430과 같음), 'xmr'(단계 3.2 1호기 R0)은 고관절 롤 2개만 XM430.
+  액추에이터는 토크 모터이고 위치 제어·속도-토크 한계는 sim.stage3.servo가 매 물리 단계 계산한다.
 - 바닥에 닿는 것은 발바닥 상자(발 크기, 패드 아랫면)뿐이다. 자기 충돌은 감시(obb.yaml)가 막는다고 보고 끈다.
 - MJCF 관절 한계는 기구 정지턱 자리(명령 범위 ± 5°)다. 명령 범위는 펌웨어처럼 sim.stage3.servo가 목표를 자른다 — 범위 끝에서
   짐이 걸려 처진 관절의 토크를 한계 구속이 대신 받지 않게(그러면 게이트가 토크를 작게 본다).
@@ -37,7 +37,13 @@ def _f(v):
 
 
 VARIANTS = {"xl": "XL430", "xm": "XM430", "xc": "XC430",      # 단계 3: 고관절 롤·무릎 4개의 서보
-            "xlg": "XL430", "st": "ST3215"}                      # 단계 3.1: XL430 + 고관절 롤 2:1 감속(질량만), 서보 20개 ST3215(70 g)
+            "xlg": "XL430", "st": "ST3215",                      # 단계 3.1: XL430 + 고관절 롤 2:1 감속(질량만), 서보 20개 ST3215(70 g)
+            "xmr": "XM430"}                                      # 단계 3.2: 1호기 R0 — 고관절 롤 2개만 XM430-W350
+VARIANT_JOINTS = {"xmr": ("hip_roll",)}                          # 서보를 바꾸는 관절(없으면 XM_JOINTS)
+
+
+def xm_joints(variant: str) -> tuple:
+    return VARIANT_JOINTS.get(variant, XM_JOINTS)
 
 
 def servo_kind(P, joint: str, variant: str) -> str:
@@ -46,7 +52,7 @@ def servo_kind(P, joint: str, variant: str) -> str:
         return "ST3215"
     if variant == "xlg":
         return "XL430"
-    if any(joint.endswith(j) for j in XM_JOINTS):
+    if any(joint.endswith(j) for j in xm_joints(variant)):
         return VARIANTS[variant]
     return "XL430"
 
@@ -95,10 +101,10 @@ def fastener_by_link(P, A, variant: str) -> dict:
                 if abs(c.size[0] - rk) < 0.02:
                     w = fm[k] * (xl_disc / xm_disc if k == "m2" else 1.0)   # XL은 판마다 탭 4개만 쓴다
                     out[p.link] = out.get(p.link, 0.0) + w
-    if variant == "xm":
+    if variant in ("xm", "xmr"):
         extra = (xm_disc - xl_disc) * fm.m2
         for L in A["links"].values():
-            if L.joint and any(L.joint.endswith(j) for j in XM_JOINTS):
+            if L.joint and any(L.joint.endswith(j) for j in xm_joints(variant)):
                 out[L.name] = out.get(L.name, 0.0) + extra
     for name, g in pad_mass(P, A).items():
         link = next(p.link for p in A["parts"] if p.name == name)
