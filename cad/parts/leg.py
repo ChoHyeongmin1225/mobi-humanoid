@@ -1,0 +1,217 @@
+"""다리 부품(왼쪽). 오른쪽은 cad/assemblies/robot.py가 거울상으로 만든다.
+
+부품: 요 링크(고관절 요 혼 → 롤 혼·아이들러), 롤 링크(롤 서보 + 피치 서보를 잡는 틀), 허벅지(피치·무릎 혼),
+정강이(무릎 서보 틀 + 발목 피치 혼), 발목 묶음(발목 피치 서보 + 발목 롤 서보 틀), 발(발판 + 롤 혼·아이들러 판).
+좌표·서보 자리는 cad/assemblies/robot.py 모듈 설명 참고.
+"""
+from __future__ import annotations
+
+from cad.parts.brackets import disc_cuts, face_coord, face_cuts
+from cad.parts.prim import Part, Prim
+from cad.parts.servo_mount import cable_cuts, dims
+
+
+def _horn_x(P, sv, side):
+    """혼·아이들러 면의 축 방향 좌표(base)."""
+    g = P.servo.geometry
+    z = g.horn.face_z if side == "horn" else g.idler.face_z
+    s, ax = sv.base_axis("z")
+    return sv.point((0.0, 0.0, z))
+
+
+def yaw_link(P, F, M) -> Part:
+    fr = P.frame
+    pl, dr = fr.plate, fr.disc_r
+    hy, S, zr = F["hy"], F["S"], F["z_roll"]
+    yaw, roll = M["l_hip_yaw"], M["l_hip_roll"]
+    x_h = _horn_x(P, roll, "horn")[0]          # 롤 혼 면(앞을 봄)
+    x_i = _horn_x(P, roll, "idler")[0]         # 롤 아이들러 면(뒤를 봄)
+    add = [Prim.box((x_i - pl, hy - dr, S - pl), (dr, hy + dr, S))]           # 윗판: 요 혼 아래 ~ 뒤판
+    for x0, x1 in ((x_h, x_h + pl), (x_i - pl, x_i)):                        # 앞판(롤 혼)·뒤판(롤 아이들러)
+        add.append(Prim.cyl((0.0, hy, zr), dr, "x", x0, x1))
+        add.append(Prim.box((x0, hy - dr, zr), (x1, hy + dr, S - pl)))
+    cut = disc_cuts(P, yaw, "horn", pl) + disc_cuts(P, roll, "horn", pl) + disc_cuts(P, roll, "idler", pl)
+    return Part("l_hip_yaw_link", "l_hip_yaw_link", add, cut, kind="bracket", print_up="-z",
+                note="요 혼 아래 판 + 롤 서보 혼·아이들러 판(양쪽 지지)")
+
+
+def roll_link(P, F, M) -> Part:
+    """롤 링크: 피치 서보 위쪽 반을 감싸는 U(뒤판·윗판·앞판) + 롤 서보 양옆 판."""
+    fr = P.frame
+    pl = fr.plate
+    sw, sl, sd, a, b = dims(P)
+    hy, zr = F["hy"], F["z_roll"]
+    roll, pitch = M["l_hip_roll"], M["l_hip_pitch"]
+    hole_far = min(y for y, _ in P.servo.geometry.mount_holes.side_yz)   # 축에서 먼 쪽 옆면 구멍(STEP y)
+    z_lo = hole_far - fr.hole_margin                                     # 아래 끝(피치 축 기준)
+    y0, y1 = hy - sd / 2, hy + sd / 2
+    x_b, x_f = -sw / 2, sw / 2
+    add = [
+        Prim.box((x_b - pl, y0, z_lo), (x_b, y1, a + pl)),                # 뒤판(피치 서보 뒷면)
+        Prim.box((x_f, y0, z_lo), (x_f + pl, y1, a + pl)),                # 앞판(피치 서보 앞면)
+        Prim.box((x_b - pl, y0, a), (x_f + pl, y1, a + pl)),              # 윗판(가까운 끝면)
+    ]
+    x_rb = roll.origin[0] - sd / 2                                       # 롤 서보 뒷면
+    x_h = _horn_x(P, roll, "horn")[0]
+    x_notch = x_h - fr.gap                                               # 요 링크 앞판 뒤 틈
+    z_lo_r = zr + hole_far - fr.hole_margin                              # 롤 서보 옆판 아래 끝(롤 축 기준)
+    for sy in (-1, 1):
+        ya, yb = sorted((hy + sy * sw / 2, hy + sy * (sw / 2 + pl)))
+        add.append(Prim.box((x_rb, ya, z_lo_r), (x_notch, yb, a + pl)))   # 위 끝 = 윗판 윗면(뒤집어 출력할 때 베드 면)
+        top = zr + P.hip.side_notch_z if sy > 0 else a + pl              # 바깥 판만 요 판 옆에서 낮춘다
+        add.append(Prim.box((x_notch, ya, z_lo_r), (x_b - pl, yb, top)))
+    cut = []
+    cut += face_cuts(P, pitch, "+x", pl) + face_cuts(P, pitch, "-x", pl) + face_cuts(P, pitch, "+y", pl)
+    cut += face_cuts(P, roll, "+x", pl) + face_cuts(P, roll, "-x", pl)
+    cut += cable_cuts(P, pitch, pl + fr.gap) + cable_cuts(P, roll, pl + fr.gap)
+    # XM430으로 바꿨을 때 롤 혼 가운데 나사 머리가 뒤판을 지나는 구멍(롤 축과 같은 중심)
+    cut.append(Prim.cyl((0.0, hy, zr), fr.xm_screw_hole_d / 2, "x", x_b - pl - P.print.fit_clearance,
+                        x_b + P.print.fit_clearance))
+    return Part("l_hip_roll_link", "l_hip_roll_link", add, cut, kind="bracket", print_up="-z",
+                note="피치 서보 위쪽 U + 롤 서보 옆판. 윗판을 베드에(뒤집어서)")
+
+
+def thigh(P, F, M) -> Part:
+    fr = P.frame
+    pl, dr = fr.plate, fr.disc_r
+    hy, T = F["hy"], -F["knee"]
+    pitch, knee = M["l_hip_pitch"], M["l_knee"]
+    y_in = _horn_x(P, pitch, "idler")[1]
+    y_out = _horn_x(P, pitch, "horn")[1]
+    add = []
+    for ya, yb in ((y_in - pl, y_in), (y_out, y_out + pl)):
+        add.append(Prim.cyl((0.0, 0.0, 0.0), dr, "y", ya, yb))
+        add.append(Prim.cyl((0.0, 0.0, -T), dr, "y", ya, yb))
+        add.append(Prim.box((P.thigh.web_x0, ya, -T), (dr, yb, 0.0)))
+    zc = F["far_r"] + fr.sweep_gap
+    add.append(Prim.box((P.thigh.cross_x0, y_in - pl, -zc - pl), (dr, y_out + pl, -zc)))
+    cut = (disc_cuts(P, pitch, "horn", pl) + disc_cuts(P, pitch, "idler", pl) + disc_cuts(P, knee, "horn", pl)
+           + disc_cuts(P, knee, "idler", pl))
+    return Part("l_thigh", "l_thigh", add, cut, kind="bracket", print_up="+x",
+                note="옆판 2장 + 앞 가로대. 앞쪽을 위로(가로대 아래는 다리 놓기)")
+
+
+def shin(P, F, M) -> Part:
+    fr = P.frame
+    pl, dr = fr.plate, fr.disc_r
+    sw, sl, sd, a, b = dims(P)
+    hy, zk, za = F["hy"], F["knee"], F["ankle"]
+    knee, ank = M["l_knee"], M["l_ankle_pitch"]
+    y0, y1 = hy - sd / 2, hy + sd / 2
+    y_in = _horn_x(P, ank, "idler")[1]
+    y_out = _horn_x(P, ank, "horn")[1]
+    zt, zb = zk + sw / 2, zk - sw / 2                                    # 무릎 서보 윗면·아랫면
+    add = [
+        Prim.box((P.shin.top_x0, y0, zt), (b + pl, y1, zt + pl)),          # 윗판(뒤쪽은 허벅지 가로대 밑을 지나게 짧게)
+        Prim.box((-a, y_in - pl, zb - pl), (b + pl, y_out + pl, zb)),      # 아랫판(옆판 자리까지 넓게)
+        Prim.box((b, y0, zb), (b + pl, y1, zt + pl)),                     # 앞벽(무릎 덮개, 먼 끝면)
+    ]
+    for ya, yb in ((y_in - pl, y_in), (y_out, y_out + pl)):
+        add.append(Prim.box((-dr, ya, za), (P.shin.web_x1, yb, zb - pl)))
+        add.append(Prim.cyl((0.0, 0.0, za), dr, "y", ya, yb))
+    cut = []
+    cut += face_cuts(P, knee, "+x", pl) + face_cuts(P, knee, "-x", pl)
+    cut += face_cuts(P, knee, "-y", pl)
+    cut += cable_cuts(P, knee, pl + fr.gap)
+    cut += disc_cuts(P, ank, "horn", pl) + disc_cuts(P, ank, "idler", pl)
+    return Part("l_shin", "l_shin", add, cut, kind="bracket", print_up="-z",
+                note="무릎 서보 상자 + 발목 혼 옆판. 윗판을 베드에")
+
+
+def ankle_block(P, F, M) -> Part:
+    """발목 묶음: 세운 피치 서보의 앞·뒤 판과 아랫판, 앞쪽 납작한 롤 서보의 윗판·안쪽 끝판."""
+    fr = P.frame
+    pl = fr.plate
+    sw, sl, sd, a, b = dims(P)
+    hy, za = F["hy"], F["ankle"]
+    ank, roll = M["l_ankle_pitch"], M["l_ankle_roll"]
+    y0, y1 = hy - sd / 2, hy + sd / 2
+    hole_far = min(y for y, _ in P.servo.geometry.mount_holes.side_yz)
+    z_top = za - hole_far + fr.hole_margin                               # 앞판 위 끝(먼 쪽 구멍 위)
+    hole_near = max(y for y, _ in P.servo.geometry.mount_holes.side_yz)
+    z_back = za - hole_near + fr.hole_margin                             # 뒤판 위 끝(가까운 쪽 구멍 위)
+    zb = za - a                                                          # 피치 서보 아래(가까운 끝)면
+    add = [
+        Prim.box((sw / 2, y0, zb - pl), (sw / 2 + pl, y1, z_top)),        # 앞판
+        Prim.box((-sw / 2 - pl, y0, zb - pl), (-sw / 2, y1, z_back)),     # 뒤판(가까운 쪽 구멍만 — 무릎을 깊이 굽힐 때 고관절에 덜 닿게)
+        Prim.box((-sw / 2 - pl, y0, zb - pl), (sw / 2 + pl, y1, zb)),     # 아랫판
+    ]
+    # 롤 서보(납작, 먼 끝이 바깥): 윗면 판(정강이 바깥 옆판 자리 앞에서 멈춤)과 안쪽(가까운) 끝면 판
+    xr0, xr1 = roll.origin[0] - sd / 2, roll.origin[0] + sd / 2
+    rt = za + sw / 2
+    y_slab = _horn_x(P, ank, "horn")[1] - fr.gap                         # 정강이 바깥 옆판 안쪽 면 - 틈
+    yr_in = hy - a                                                       # 롤 서보 가까운 끝면(안쪽)
+    add.append(Prim.box((sw / 2, yr_in - pl, rt), (xr1, y_slab, rt + pl)))
+    add.append(Prim.box((xr0, yr_in - pl, za - sw / 2), (xr1, yr_in, rt)))
+    cut = []
+    back_face = "+x" if ank.base_axis("x")[0] < 0 else "-x"              # base -x를 보는 STEP 옆면
+    cut += face_cuts(P, ank, "+x", pl) + face_cuts(P, ank, "-x", pl) + face_cuts(P, ank, "+y", pl)
+    cut += cable_cuts(P, ank, pl + fr.gap) + cable_cuts(P, roll, pl + fr.gap)
+    f, s, ax = face_coord(P, roll, "-x")                                 # 윗면(STEP -x → base +z)
+    pts = [p for p in _holes_on(P, roll, "-x") if p[1] < y_slab - fr.hole_margin]
+    e = P.print.fit_clearance
+    cut += [Prim.cyl(p, fr.frame_hole_d / 2, "z", rt - e, rt + pl + e) for p in pts]
+    cut += [Prim.cyl(p, fr.cbore_d / 2, "z", rt + fr.frame_seat, rt + pl + e) for p in pts]
+    cut += face_cuts(P, roll, "+y", pl)
+    # XM430 발목 롤 혼 가운데 나사 머리(혼 면에서 뒤로) — 앞판에 롤 축 중심 구멍
+    cut.append(Prim.cyl((0.0, hy, za), fr.xm_screw_hole_d / 2, "x", sw / 2 - e, sw / 2 + pl + e))
+    return Part("l_ankle_link", "l_ankle_link", add, cut, kind="bracket", print_up="+z",
+                note="피치 서보 앞·뒤·아래 판 + 롤 서보 윗판·안쪽 끝판")
+
+
+def _holes_on(P, sv, face):
+    from cad.parts.servo_mount import face_holes
+    return face_holes(P, sv, face)
+
+
+def foot(P, F, M) -> Part:
+    """발판(6 + 고무 2) + 롤 혼(뒤)·아이들러(앞) 판. 발은 발목 축에서 바깥으로 offset_y, 앞으로 foot_dx."""
+    fr = P.frame
+    pl, dr = fr.plate, fr.disc_r
+    hy, za, sole = F["hy"], F["ankle"], F["sole"]
+    roll = M["l_ankle_roll"]
+    fx, fy = P.foot.size
+    cx, cy = P.skeleton.foot_dx, hy + P.foot.offset_y
+    z_pad = sole + P.foot.sole_pad
+    z_top = z_pad + P.skeleton.foot_plate
+    add = rounded_rect(cx - fx / 2, cx + fx / 2, cy - fy / 2, cy + fy / 2, z_pad, z_top,
+                       P.foot.inner_corner_r, P.foot_parts.outer_corner_r)
+    x_h = _horn_x(P, roll, "horn")[0]
+    x_i = _horn_x(P, roll, "idler")[0]
+    w = P.ankle.web_half
+    for x0, x1 in ((x_h - pl, x_h), (x_i, x_i + pl)):
+        add.append(Prim.cyl((0.0, hy, za), dr, "x", x0, x1))
+        add.append(Prim.box((x0, hy - w, z_top), (x1, hy + w, za)))
+    cut = disc_cuts(P, roll, "horn", pl) + disc_cuts(P, roll, "idler", pl)
+    return Part("l_foot", "l_foot", add, cut, kind="foot", print_up="+z",
+                note="발판을 베드에. 안쪽 앞뒤 모서리 둥글림은 solid에서")
+
+
+def rounded_rect(x0, x1, y0, y1, z0, z1, r_lo, r_hi) -> list:
+    """y0 쪽 두 모서리를 r_lo, y1 쪽 두 모서리를 r_hi로 둥글린 판(상자 3 + 원기둥 4의 합)."""
+    out = [
+        Prim.box((x0 + r_lo, y0, z0), (x1 - r_lo, y1, z1)),
+        Prim.box((x0, y0 + r_lo, z0), (x1, y1 - r_hi, z1)),
+        Prim.box((x0 + r_hi, y0 + r_lo, z0), (x1 - r_hi, y1, z1)),
+    ]
+    for x in (x0 + r_lo, x1 - r_lo):
+        out.append(Prim.cyl((x, y0 + r_lo, 0.0), r_lo, "z", z0, z1))
+    for x in (x0 + r_hi, x1 - r_hi):
+        out.append(Prim.cyl((x, y1 - r_hi, 0.0), r_hi, "z", z0, z1))
+    return out
+
+
+def foot_pad(P, F, M) -> Part:
+    """미끄럼 방지 고무 패드(출력 안 함). 발판 둘레에서 pad_inset 들임."""
+    hy, sole = F["hy"], F["sole"]
+    fx, fy = P.foot.size
+    cx, cy = P.skeleton.foot_dx, hy + P.foot.offset_y
+    d = P.foot_parts.pad_inset
+    add = rounded_rect(cx - fx / 2 + d, cx + fx / 2 - d, cy - fy / 2 + d, cy + fy / 2 - d, sole,
+                       sole + P.foot.sole_pad, max(P.foot.inner_corner_r - d, d), max(P.foot_parts.outer_corner_r - d, d))
+    return Part("l_foot_pad", "l_foot", add, kind="pad", printed=False, mass=0.0, note="고무 패드(사서 붙임)")
+
+
+def parts(P, F, M) -> list:
+    return [yaw_link(P, F, M), roll_link(P, F, M), thigh(P, F, M), shin(P, F, M), ankle_block(P, F, M),
+            foot(P, F, M), foot_pad(P, F, M)]

@@ -156,20 +156,26 @@ def solve_pose(M: Model, P, name):
         sh, sk_ = ps.swing_hip_pitch, ps.swing_knee
 
         def setup(r):
-            # 두 다리를 나란히 같은 각도로 기울인다(든 다리도 고관절 롤 r, 발은 바닥과 나란히)
+            # 두 다리를 나란히 기울인다(든 다리도 고관절 롤 r, 발은 바닥과 나란히). 든 다리 롤이 범위(SPEC v1.2 안쪽 5°)를
+            # 넘으면 그 끝에 둔다 — 든 다리는 무게를 받지 않아 디딤 다리 토크에는 영향이 작다
+            rl = min(max(r, rng.l_hip_roll[0]), rng.l_hip_roll[1])
             a = _leg("r", -knee / 2, knee, -knee / 2, r, -r)
-            a.update(_leg("l", sh, sk_, -(sh + sk_), r, -r))
+            a.update(_leg("l", sh, sk_, -(sh + sk_), rl, -rl))
             M.place(a, 0.0, ("r",))
             _, _, y0, y1 = M.foot_rect("r")
             return a, M.com()[1] - (y0 + y1) / 2
 
-        lo = max(rng.r_hip_roll[0], -rng.r_ankle_roll[1], rng.l_hip_roll[0], -rng.l_ankle_roll[1])
-        hi = min(rng.r_hip_roll[1], -rng.r_ankle_roll[0], rng.l_hip_roll[1], -rng.l_ankle_roll[0])
+        lo = max(rng.r_hip_roll[0], -rng.r_ankle_roll[1])
+        hi = min(rng.r_hip_roll[1], -rng.r_ankle_roll[0])
         r = _bisect(lambda v: setup(v)[1], lo, hi)
         if r is None:
-            raise RuntimeError("한 발 서기: 무게중심을 오른발 위에 둘 옆 기울기를 찾지 못함")
+            # SPEC v1.2 고관절 롤 안쪽 5°로는 무게중심을 발 가운데까지 못 옮긴다 → 범위 끝(발판 안이면 계산은 된다)
+            r = min((lo, hi), key=lambda v: abs(setup(v)[1]))
+            off = setup(r)[1]
+            note = f"고관절 롤 범위 끝 {r:.1f}° — 무게중심이 오른발 가운데에서 {abs(off):.0f} mm 안쪽"
+        else:
+            note = f"두 고관절 롤 {r:.1f}°, 두 발목 롤 {-r:.1f}°(다리 나란히)"
         angles, _ = setup(r)
-        note = f"두 고관절 롤 {r:.1f}°, 두 발목 롤 {-r:.1f}°(다리 나란히)"
         return angles, 0.0, ("r",), note
     raise KeyError(name)
 

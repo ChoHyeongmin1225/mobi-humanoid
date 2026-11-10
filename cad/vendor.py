@@ -34,6 +34,24 @@ FILES = {
         "sha256": "b129bab31658f3c7018fb37b7b74240e1e0bf82ddec6475bab521500c9935c86",
         "what": "XL430·XC430 관성 모멘트(참고용, 2023-02) — 단계 3 시뮬에서 쓴다",
     },
+    "vendor/robotis/XM430-W350.step": {
+        "page": "https://www.robotis.com/service/download.php?no=158",
+        "direct": "https://www.dropbox.com/scl/fi/5h3gp05sd9kjgtma5nuw1/XM_H-430_idler.stp?rlkey=09db2f2uz3b9lkacbp31tsu6r&dl=1",
+        "sha256": "7ff4e39475245d5c1fc4f703e9241fca1a09d57aed920274498dbe2cd5e31e22",
+        "what": "XM430/XH430 (idler) STEP — e-manual XM430-W350 Drawings 표, 파일 안 이름 XM_H-430_IDLER_ASM",
+    },
+    "vendor/robotis/XM430-W350_drawing.pdf": {
+        "page": "https://www.robotis.com/service/download.php?no=157",
+        "direct": "https://www.dropbox.com/s/ytwcjx54iti4j4b/XM%2CH-430_idler.pdf?dl=1",
+        "sha256": "dc51987999be9a3e7605b60b9fdc4d832d9dd905c1c5a4b9be7980e7f1da4e7e",
+        "what": "XM430/XH430 (HINGE) 도면 PDF(2019-03-19, FOR REFERENCE ONLY)",
+    },
+    "vendor/robotis/OpenCR_REVH.step": {
+        "page": "https://github.com/ROBOTIS-GIT/OpenCR-Hardware/tree/4c56093c5a/Layout",
+        "direct": "https://raw.githubusercontent.com/ROBOTIS-GIT/OpenCR-Hardware/4c56093c5a/Layout/OpenCR_REVH.step",
+        "sha256": "1fdbbb882216cc011a3cd038fc56abe5525135bec9c77a5e5ff5066c85e7b484",
+        "what": "OpenCR 1.0 REV H 부품 포함 STEP(ROBOTIS-GIT/OpenCR-Hardware, 커밋 4c56093c5a, 2020-05-20)",
+    },
 }
 USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) phone-humanoid-cad"
 

@@ -10,11 +10,17 @@ EXPECTED_TBD = {
     "project.name",
     "phone.camera.position",
     "head.qi_pocket",
-    "torso.controller.placement",
 }
 
 # SPEC 4장 블록과 일부러 다르게 둔 값(경로: 이유). 단계에서 값을 바꾸면 여기와 보고서에 적는다.
-SPEC_DEVIATIONS = {}
+SPEC_DEVIATIONS = {
+    "torso.controller.placement": "단계 2 비교로 가로(105 = 좌우)로 정함(SPEC v1.2가 단계 2에 정하라고 함)",
+    "leg.hip_roll_pitch_dz": "롤 서보를 피치 서보 뒤에 매달아 교차시키면 고관절 뒤로 30°에서 정강이가 롤 서보 아래에 "
+                             "닿아 7 올림(SPEC 3장: 교차 못 하면 거리를 기록)",
+    "leg.thigh": "70 → 61: 피치 서보 끝 회전 반경 38 + 가로대 + 무릎 서보 반경 18.2가 들어가는 최소, 키 435 안",
+    "leg.shin": "70 → 72: 무릎을 깊이 굽힐 때 발목 묶음이 고관절 뒤 롤 서보에 덜 닿게",
+    "leg.ankle_pitch_height": "35 → 40: 발목 롤 서보(납작, 바깥으로 긴 쪽)가 롤 ±30°에서 발판에 닿지 않게",
+}
 
 
 @pytest.fixture(scope="module")
@@ -41,7 +47,7 @@ def test_spec_values_unchanged(P):
     assert P.phone.corner_radius == 1.5 and P.phone.camera.bump == 1.8
     assert P.battery.cell.startswith("Molicel") and P.torso.controller.owned is True
     assert P.torso.size == (93, 61, 101)
-    assert (P.leg.thigh, P.leg.shin, P.leg.ankle_pitch_height) == (70, 70, 35)
+    assert (P.leg.thigh, P.leg.shin, P.leg.ankle_pitch_height) == (61, 72, 40)   # v0.6 단계 2(SPEC_DEVIATIONS)
     assert P.foot.size == (100, 60)
     assert P.print.bed == (240, 190, 200)
     assert P.print.fit_clearance == 0.25

@@ -12,7 +12,10 @@
 - 단계가 끝나면 렌더(정면·측면·위)와 짧은 보고서(바뀐 값, 남은 문제)를 `docs/reports/`에 쓰고 멈춘다.
   보고서는 한국어, 쉬운 말, 표로 쓴다. 사용자가 고를 것은 번호를 붙인다.
 - `out/`은 커밋하지 않는다(다시 만들면 생김). `docs/reports/stage*/`의 그림은 커밋한다.
-- `sim/mjcf/*.xml`은 생성 파일이다. 손으로 고치지 않고 `python -m sim.scripts.gen_mjcf`로 다시 만든다(테스트가 비교).
+- `sim/mjcf/*.xml`은 생성 파일이다. 손으로 고치지 않고 `python -m sim.scripts.gen_mjcf`(단계 1)·`gen_mjcf2`(단계 2)로
+  다시 만든다(테스트가 비교).
+- 단계 2 부품은 `cad/parts/prim.py`의 기본 형상(상자·원기둥)으로 짓는다. 붙이는 형상이 그대로 MJCF 충돌 형상이 되고,
+  왼쪽 부품만 만들어 오른쪽은 거울상. 범위 간섭 예외는 `tests/test_stage2.py` KNOWN_IN_RANGE에 적는다.
 - params는 SPEC 4장 블록 + 저장소가 더한 값이다. SPEC 값과 다르게 두려면 tests/test_params.py의
   SPEC_DEVIATIONS에 이유와 함께 적고 보고서에 쓴다(테스트가 대조).
 - 사용자 결정은 `docs/DECISIONS.md`에 적는다. GitHub(비공개)에는 전체 완성 후 한 번에 올린다(2026-11-10 결정).
@@ -39,5 +42,6 @@
 | --- | --- |
 | 단계 0 산출물 | `python -m cad.stage0` (약 3분, `--no-compare`면 10초) |
 | 단계 1 산출물 | `python -m cad.stage1` (약 15초) |
+| 단계 2 산출물 | `python -m cad.stage2` (약 2분, `--quick`은 1분) |
 | 테스트 | `python -m pytest -q` (약 3분), 빠른 것만 `-m "not slow"` |
 | 제조사 파일 | `python -m cad.vendor fetch` / `check` |
