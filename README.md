@@ -9,7 +9,7 @@
 | 단계 | 내용 | 상태 |
 | --- | --- | --- |
 | 0 준비 | 저장소, params, XL430·폰·더미 폰 모델 | 완료 — [보고서](docs/reports/stage0.md) |
-| 1 골격 | 관절 좌표계, 박스 모델 MJCF, 참고 그림 겹침 | 대기 |
+| 1 골격 | 관절 좌표계, 박스 모델 MJCF, 참고 그림 겹침, OpenCR 배치 비교, 정적 토크 | 진행 중(SPEC v1.1) |
 | 2 부품 CAD | 브래킷·몸통·팔·다리·발·머리 트레이·자석 앞 테·더미 폰 | 대기 |
 | 3 시뮬 | CAD 질량·관성 MJCF, 액추에이터 모델, 토크 게이트 | 대기 |
 | 4–6 | 전장·펌웨어, 출력·조립, 앱 | 대기 |
@@ -50,6 +50,7 @@ cad/                  build123d 코드
 out/                  stl/, step/, renders/ (다시 만들면 생김, 커밋 안 함)
 sim/ protocol/ firmware/ app/   다음 단계
 docs/reports/         단계 보고서와 그림
+docs/DECISIONS.md     사용자 결정 기록
 tests/                pytest
 ```
 
