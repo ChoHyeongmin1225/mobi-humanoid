@@ -136,7 +136,7 @@ def placement_compare(P, t0):
     from sim.scripts import gen_mjcf2 as g2, sweep2
     raw = yaml.safe_load(P.file.read_text(encoding="utf-8"))
     sw = P.servo.body[0]
-    tp, oc, fr = P.torso_parts, P.opencr, P.frame
+    tp, fr, c = P.torso_parts, P.frame, P.torso.controller
     res = {}
     A0 = rb.assembly(P, regions=("leg", "arm", "neck", "torso"))
     F0 = A0["frames"]
@@ -146,18 +146,18 @@ def placement_compare(P, t0):
     total_now = (F0["head_bottom"] + L["H"]) - F0["sole"]
     for name in ("horizontal", "vertical"):
         if name == "horizontal":
-            width = oc.pcb[0] + 2 * (fr.gap_static + tp.shell)
+            width = c.size[0] + 2 * (fr.gap_static + tp.shell)
             height = P.torso.size[2]
         else:
             yaw_half = P.leg.hip_spacing / 2 + P.servo.geometry.axis_to_top
-            width = max(P.torso.size[0], oc.pcb[1] + 2 * (fr.gap_static + tp.shell), 2 * (yaw_half + fr.gap_static + tp.shell))
-            height = oc.pcb[0] + 2 * (fr.gap_static + tp.floor + tp.floor_gap)
+            width = max(P.refs_mm.torso[0], c.size[1] + 2 * (fr.gap_static + tp.shell), 2 * (yaw_half + fr.gap_static + tp.shell))
+            height = c.size[0] + 2 * (fr.gap_static + tp.floor + tp.floor_gap)
         dh = height - P.torso.size[2]
-        S = P.skeleton.torso_bottom_z
+        S = P.leg.pelvis_to_hip_pitch
         total = total_now + dh
         S_fit = S - max(total - P.refs_mm.height_allow[1], 0.0)
         raw2 = json.loads(json.dumps(raw))
-        raw2["skeleton"]["torso_bottom_z"] = S_fit
+        raw2["leg"]["pelvis_to_hip_pitch"] = S_fit
         with tempfile.TemporaryDirectory() as tmp:
             pth = Path(tmp) / "robot.yaml"
             pth.write_text(yaml.safe_dump(raw2, allow_unicode=True, sort_keys=False), encoding="utf-8")
@@ -188,8 +188,8 @@ def print_checks(P, parts, full: bool, t0):
         fits = dims[1] <= max(bed[0], bed[1]) and dims[0] <= min(bed[0], bed[1]) and bb.size.Z <= bed[2]
         ov = ck.overhangs(s, P.print.overhang_deg, pc.small_hole_r, pc.bed_tol)
         ov_area = sum(a for a, w, z in ov)
-        bridges = [o for o in ov if o[1] <= pc.bridge_max]
-        big = [o for o in ov if o[1] > pc.bridge_max]
+        bridges = [o for o in ov if o[1] <= P.print.max_bridge]
+        big = [o for o in ov if o[1] > P.print.max_bridge]
         row = {"name": p.name, "up": p.print_up, "size": (bb.size.X, bb.size.Y, bb.size.Z), "fits": fits,
                "overhang_mm2": ov_area, "bridge_mm2": sum(o[0] for o in bridges), "support_mm2": sum(o[0] for o in big),
                "support_w": max((o[1] for o in big), default=0.0), "kind": p.kind, "note": p.note}
@@ -269,7 +269,7 @@ def sizes(P, A):
         "torso": (T["xf"] - T["xb"], 2 * T["hw"], F["z_top"] - F["S"]),
         "shoulder_w": 2 * F["y_face"], "hip_pitch_h": -F["sole"], "crotch": F["S"] - F["sole"],
         "neck": F["head_bottom"] - F["z_top"], "thigh": -F["knee"], "shin": F["knee"] - F["ankle"],
-        "ankle_h": F["ankle"] - F["sole"], "hip_dz": F["z_roll"], "arm_outer": 2 * (F["y_roll"] + P.skeleton.hand[1] / 2),
+        "ankle_h": F["ankle"] - F["sole"], "hip_dz": F["z_roll"], "arm_outer": 2 * (F["y_roll"] + P.arm.hand_width / 2),
     }
 
 
@@ -475,7 +475,7 @@ def write_checks(P, A, data):
     w("## 7. 출력 검사(왼쪽·가운데 부품, 오른쪽은 거울상)")
     w("")
     w(f"베드 {P.print.bed[0]} × {P.print.bed[1]} × {P.print.bed[2]}. 오버행 = 수평에서 {P.print.overhang_deg}° 넘게 누운 아랫면(베드 면 제외). "
-      f"짧은 폭 {P.stage2_checks.bridge_max} mm 이하는 다리 놓기로, 그보다 넓으면 서포트 필요로 센다.")
+      f"짧은 폭 {P.print.max_bridge} mm 이하는 다리 놓기로, 그보다 넓으면 서포트 필요로 센다.")
     w("")
     w("| 부품 | 출력 방향(위) | 크기 | 베드 | 벽 두께 최소 / 하위 1% (기준) | 다리 놓기 mm² | 서포트 mm²(폭) |")
     w("| --- | --- | --- | --- | --- | --- | --- |")

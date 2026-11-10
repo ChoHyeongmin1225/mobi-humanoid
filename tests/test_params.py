@@ -14,12 +14,11 @@ EXPECTED_TBD = {
 
 # SPEC 4장 블록과 일부러 다르게 둔 값(경로: 이유). 단계에서 값을 바꾸면 여기와 보고서에 적는다.
 SPEC_DEVIATIONS = {
-    "torso.controller.placement": "단계 2 비교로 가로(105 = 좌우)로 정함(SPEC v1.2가 단계 2에 정하라고 함)",
-    "leg.hip_roll_pitch_dz": "롤 서보를 피치 서보 뒤에 매달아 교차시키면 고관절 뒤로 30°에서 정강이가 롤 서보 아래에 "
-                             "닿아 7 올림(SPEC 3장: 교차 못 하면 거리를 기록)",
-    "leg.thigh": "70 → 61: 피치 서보 끝 회전 반경 38 + 가로대 + 무릎 서보 반경 18.2가 들어가는 최소, 키 435 안",
-    "leg.shin": "70 → 72: 무릎을 깊이 굽힐 때 발목 묶음이 고관절 뒤 롤 서보에 덜 닿게",
-    "leg.ankle_pitch_height": "35 → 40: 발목 롤 서보(납작, 바깥으로 긴 쪽)가 롤 ±30°에서 발판에 닿지 않게",
+    "leg.pelvis_to_hip_pitch": "30.5 → 32.5(v0.7 단계 2.1): 고관절 롤 바깥에서 요 링크 윗판–허벅지 바깥 원판 틈이 45°에서 "
+                               "0.8 mm, 49°에서 닿아 정지턱 50°를 둘 수 없었다 → 45° 2.8 mm, 50° 1.8 mm. 키 434.9 ≤ 435",
+    "leg.axis_offsets": "SPEC은 TBD — 단계 2.1 E에서 CAD 프레임으로 잼(사용자 지시). tests/test_ik.py가 CAD와 대조",
+    "self_collision.yaw_diff_max": "30 → 24(v0.7): 발끝 안쪽 33°에서 두 발이 닿음(35° 전) → v1.3 답 4 규칙대로 줄임. "
+                                   "실제 5 mm 거리는 26°, 감시가 24°에서 막는다",
 }
 
 
@@ -42,11 +41,11 @@ def test_spec_values_unchanged(P):
     assert P.servo.stall_torque_nm[11.1] == 1.4
     assert P.phone.size == (163.4, 78.1, 8.9)
     assert P.phone.mass == 234
-    assert (P.head.width, P.head.height) == (178, 92)
+    assert (P.head.width, P.head.height) == (182.6, 92)                         # v1.3 확정
     assert P.head.magnet.d == 6 and P.head.magnet.pairs == 2 and P.head.magnet.where == "top_corners"
     assert P.phone.corner_radius == 1.5 and P.phone.camera.bump == 1.8
     assert P.battery.cell.startswith("Molicel") and P.torso.controller.owned is True
-    assert P.torso.size == (93, 61, 101)
+    assert P.torso.size == (108.8, 74.5, 101)                                    # v1.3(단계 2 결과)
     assert (P.leg.thigh, P.leg.shin, P.leg.ankle_pitch_height) == (61, 72, 40)   # v0.6 단계 2(SPEC_DEVIATIONS)
     assert P.foot.size == (100, 60)
     assert P.print.bed == (240, 190, 200)
@@ -88,7 +87,7 @@ def test_every_value_has_valid_grade(P):
         assert (g == "TBD") == is_tbd(v), path
         grades[path] = g
     assert grades["servo.geometry.horn.d"] == "확정"
-    assert grades["head.width"] == "초기값"
+    assert grades["head.width"] == "확정"            # v1.3
     assert grades["head.magnet.d"] == "확정"  # 5장 확정(SPEC v1.1)
     assert grades["dummy_phone.lid_t"] == "제안"
 
@@ -110,7 +109,8 @@ def test_bad_grade_rejected(tmp_path, P):
 
 
 def test_tbd_must_be_graded_tbd(tmp_path, P):
-    text = P.file.read_text(encoding="utf-8").replace("neck:\n  height: 36", "neck:\n  height: TBD")
+    import re
+    text = re.sub(r"neck:\n  height: [0-9.]+", "neck:\n  height: TBD", P.file.read_text(encoding="utf-8"))
     f = tmp_path / "robot.yaml"
     f.write_text(text, encoding="utf-8")
     with pytest.raises(ParamsError, match="neck.height"):

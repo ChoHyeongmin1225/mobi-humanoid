@@ -68,7 +68,8 @@ def forearm(P, F, M) -> Part:
     sw, sl, sd, a, b = dims(P)
     elbow = M["l_elbow"]
     yr, ze, tip = F["y_roll"], F["z_el"], F["fingertip"]
-    hx, hy, hz = P.skeleton.hand
+    hx, hz = P.skeleton.hand_xz
+    hy = P.arm.hand_width
     hole_near = max(y for y, _ in P.servo.geometry.mount_holes.side_yz)
     z_top = ze + hole_near + fr.hole_margin
     zb = ze - b

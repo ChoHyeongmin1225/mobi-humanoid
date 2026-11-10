@@ -7,6 +7,8 @@ from cad.params import load
 # 몸통·같은 사슬 접촉이 범위 안에서 남은 관절(사용자 결정 대기 — docs/reports/stage2.md 9장 1번).
 # 고쳐지거나 범위가 바뀌면 이 목록을 줄인다.
 KNOWN_IN_RANGE = {("l_knee", "+"), ("r_knee", "+")}
+# 범위 끝 ~ 범위 + 5° 사이에서 부품끼리 먼저 닿는 곳(정지턱 자리 문제, 단계 2.1 보고서): 발끝 올림 −48°에 발 앞 원판–정강이 아랫판
+KNOWN_BEFORE_STOP = {("l_ankle_pitch", "-"), ("r_ankle_pitch", "-")}
 
 
 @pytest.fixture(scope="module")
@@ -59,18 +61,24 @@ def test_zero_pose_no_contact(model):
 
 
 def test_range_sweep_same_chain_and_torso(P, model):
-    """범위 안에서 몸통·같은 사슬 접촉이 없다(알려진 예외 제외). 팔이 닿는 것·다리끼리는 자기 충돌 표."""
+    """범위 안에서 몸통·같은 사슬 접촉이 없다(알려진 예외 제외). 다른 팔·다리와 닿는 것은 지나치고 계속 본다(v1.3:
+    처음 닿음에서 멈추면 그 뒤 같은 사슬 접촉을 못 본다 — 고관절 롤 안쪽 12°의 요–롤 링크 접촉이 그랬다)."""
     from sim.scripts import sweep2
-    rows = sweep2.sweep(model, step=P.sweep.step_deg, margin=0.0)
-    bad = {(r["joint"], r["dir"]) for r in rows if r["in_range"]
-           and any(sweep2.classify(p) in ("same", "torso") for p in r["pairs"])}
-    assert bad == KNOWN_IN_RANGE
+    rows = sweep2.sweep(model, step=P.sweep.step_deg, margin=0.0, only=("same", "torso"))
+    assert {(r["joint"], r["dir"]) for r in rows if r["in_range"]} == KNOWN_IN_RANGE
 
 
-def test_feet_clear_at_yaw_and_inward_roll(P, model):
-    """SPEC 8장: 고관절 요 ±30°, 고관절 롤 안쪽 5°에서 두 발이 닿지 않는다(한쪽 다리씩)."""
+def test_same_chain_clear_to_stop_margin(P, model):
+    """범위 끝 + 정지 여유(5°)까지 몸통·같은 사슬 접촉 — 알려진 것(무릎은 범위 안, 발목 피치 발끝 올림 −48°)만."""
     from sim.scripts import sweep2
-    joints = [f"{s}_hip_{j}" for s in ("l", "r") for j in ("yaw", "roll")]
+    rows = sweep2.sweep(model, step=P.sweep.step_deg, margin=P.stage2_checks.stop_margin, only=("same", "torso"))
+    assert {(r["joint"], r["dir"]) for r in rows if r["hit"] is not None} == KNOWN_IN_RANGE | KNOWN_BEFORE_STOP
+
+
+def test_feet_clear_at_yaw(P, model):
+    """SPEC 8장: 한쪽 다리만 돌릴 때 고관절 요 ±30°에서 두 발이 닿지 않는다(롤 안쪽은 v1.3부터 자기 충돌 감시가 막는다)."""
+    from sim.scripts import sweep2
+    joints = [f"{s}_hip_yaw" for s in ("l", "r")]
     rows = sweep2.sweep(model, joints=joints, step=P.sweep.step_deg, margin=0.0)
     for r in rows:
         feet = [p for p in r["pairs"] if "foot" in p[2] and "foot" in p[3]]

@@ -4,7 +4,7 @@ x 방향(뒤 → 앞): 트레이 뒤판 뒷면 = 폰 뒷유리 − (카메라 �
 폰, 앞 테(유리 뒤 bezel_depth ~ 유리 앞 bezel_above_glass). 폰 뒷유리 위치는 머리 무게중심이 틸트 축 바로 위에 오게
 정한다(SPEC 8장). 폰은 가로, 윗변(앞 카메라)이 로봇 오른쪽(−y), 화면이 앞(+x).
 
-자석(위 두 모서리, 6×2 N52): 폰 외곽선에서 magnet_edge 이상 떨어지고 둘레 벽이 출력 외피(min_wall_shell) 이상 남게
+자석(위 두 모서리, 6×3 N52): 폰 외곽선에서 head.magnet.outside_phone_min 이상 떨어지고 둘레 벽이 출력 외피(min_wall_shell) 이상 남게
 머리 폭을 넓힌다(높이는 키 한도 때문에 그대로 두고 옆 테두리로 민다).
 """
 from __future__ import annotations
@@ -25,17 +25,19 @@ def head_layout(P, F) -> dict:
     wall = P.print.min_wall_shell
     H = P.head.height
     dz = H / 2 - ph_w / 2 - rm - wall                      # 폰 윗변 위로 올릴 수 있는 만큼
-    # 자석 자리: 트레이 안쪽 구멍(폰 + 패드·여유) 모서리에서 rm + wall, 폰 외곽선 모서리에서 magnet_edge + rm 이상
+    # 자석 자리: 트레이 안쪽 구멍(폰 + 패드·여유) 모서리에서 rm + wall, 폰 외곽선 모서리에서 outside_phone_min + rm 이상
     a = rm + wall
     dy_wall = gi + math.sqrt(max(a ** 2 - max(dz - gi, 0.0) ** 2, 0.0))
-    dy_edge = math.sqrt(max((hp.magnet_edge + rm) ** 2 - max(dz, 0.0) ** 2, 0.0))
+    dy_edge = math.sqrt(max((P.head.magnet.outside_phone_min + rm) ** 2 - max(dz, 0.0) ** 2, 0.0))
     dy = max(dy_wall, dy_edge)
-    W = max(P.head.width, 2 * (ph_len / 2 + dy + rm + wall))
+    W = P.head.width                                       # v1.3 확정(182.6). 바깥 벽 = W/2 − (자석 가운데 + rm)
     zc = F["head_bottom"] + H / 2
     return {
         "W": W, "H": H, "zc": zc, "gi": gi, "op_w": ph_len + 2 * gi, "op_h": ph_w + 2 * gi,
         "mag_y": ph_len / 2 + dy, "mag_z": zc + ph_w / 2 + dz, "rm": rm,
-        "back": P.phone.camera.bump + P.head.back_rim_beyond_camera,   # 뒷유리 ~ 뒤판 뒷면
+        # 뒷유리 ~ 뒤판 뒷면 = 카메라 돌출 + 뒤 테두리 여유, 틸트 브래킷 접시머리 M3 아래 PLA가 모자라면 뒤판 전체를 더 두껍게
+        "back": gi + max(P.phone.camera.bump + P.head.back_rim_beyond_camera - gi,
+                         P.head.tilt_bracket_pla_under_head + csk_depth(P)),
     }
 
 
@@ -75,14 +77,13 @@ def tray(P, F, L, X) -> Part:
     depth = P.head.magnet.t + hp.magnet_fit
     for sy in (-1, 1):
         cut.append(Prim.cyl((0.0, sy * L["mag_y"], L["mag_z"]), L["rm"], "x", X["s"] - depth, X["s"] + e))
-    # 틸트 브래킷 나사(접시머리 M3, 트레이 안쪽에서)
+    # 틸트 브래킷 나사(접시머리 M3, 트레이 안쪽에서). 머리 아래 PLA가 tilt_bracket_pla_under_head 이상 남게 뒤로 보강
     m3 = P.fasteners_m3
     zm = zo0 + hp.window_bottom / 2
     for sy in (-1, 1):
         p = (0.0, sy * hp.mount.bolt_dx, zm)
         cut.append(Prim.cyl(p, m3.clear_d / 2, "x", X["b"] - e, X["bf"] + e))
-        cut.append(Prim.cone(p, "x", X["bf"] + e, m3.head_d / 2 + e, X["bf"] - (m3.head_d - m3.clear_d) / 2,
-                             m3.clear_d / 2))
+        cut.append(Prim.cone(p, "x", X["bf"] + e, m3.head_d / 2 + e, X["bf"] - csk_depth(P), m3.clear_d / 2))
     return Part("head_tray", "head", add, cut, kind="head", print_up="+x",
                 note="뒤판을 베드에. 창·자석 자리·걸쇠 홈은 위로 열린다")
 
@@ -123,6 +124,34 @@ def bezel(P, F, L, X) -> Part:
     cut.append(Prim.box((X["s"] - e, -n.w / 2, z1 - n.d), (X["f"] + e, n.w / 2, z1 + e)))
     return Part("head_bezel", "head", add, cut, kind="head", print_up="-x",
                 note="앞면을 베드에(립이 첫 층). 걸쇠 혀는 위로 선다")
+
+
+def csk_depth(P) -> float:
+    m3 = P.fasteners_m3
+    return (m3.head_d - m3.clear_d) / 2                    # 90° 접시머리
+
+
+def pads(P, F, L, X) -> list:
+    """EVA 패드(출력 안 함) — 5장 '닿아도 되는 곳'에만: 아래 선반 2, 윗변 오른쪽 절반 1, 왼쪽 끝 모서리 2, 뒤판 네 모서리.
+    윗변 왼쪽 절반(전원·볼륨)과 오른쪽 끝(S펜·스피커·USB-C)에는 두지 않는다."""
+    hp, ph = P.head_parts, P.phone
+    t = P.head.pad_thickness
+    zc, ow, oh = L["zc"], L["op_w"], L["op_h"]
+    zo0, zo1 = zc - oh / 2, zc + oh / 2
+    pl = hp.pad_len
+    x0, x1 = X["bf"], X["s"]
+    out = []
+    for y in (-hp.hook.x, hp.hook.x):                                         # 아래 선반
+        out.append(Prim.box((x0, y - pl / 2, zo0), (x1, y + pl / 2, zo0 + t)))
+    out.append(Prim.box((x0, hp.hook.x - pl / 2, zo1 - t), (x1, hp.hook.x + pl / 2, zo1)))   # 윗변 오른쪽 절반
+    for z in (zo0 + pl / 2, zo1 - pl / 2):                                    # 왼쪽 끝 모서리
+        out.append(Prim.box((x0, -ow / 2, z - hp.pad_corner / 2), (x1, -ow / 2 + t, z + hp.pad_corner / 2)))
+    for sy in (-1, 1):                                                       # 뒤판 네 모서리(창 밖)
+        for z in (zo0 + pl / 2, zo1 - pl / 2):
+            y = sy * (ow / 2 - pl / 2)
+            out.append(Prim.box((x0, y - pl / 2, z - hp.pad_corner / 2), (x0 + t, y + pl / 2, z + hp.pad_corner / 2)))
+    return [Part("head_pads", "head", out, kind="pad", printed=False, collide=False, mass=0.0,
+                 note="EVA 폼 1 mm(사서 붙임)")]
 
 
 def tilt_bracket(P, F, L, X, M) -> Part:
@@ -224,4 +253,4 @@ def parts(P, F, M) -> list:
     L = head_layout(P, F)
     X = _x(P, L, com_shift(P, F, M))
     return [neck_bracket(P, F, M), tray(P, F, L, X), bezel(P, F, L, X), tilt_bracket(P, F, L, X, M),
-            phone_part(P, F, L, X)] + magnets(P, F, L, X)
+            phone_part(P, F, L, X)] + magnets(P, F, L, X) + pads(P, F, L, X)

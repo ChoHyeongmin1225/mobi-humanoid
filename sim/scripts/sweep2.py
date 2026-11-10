@@ -52,8 +52,12 @@ def classify(pair) -> str:
     return "other"
 
 
-def sweep(m, joints=None, base=None, step=1.0, margin=5.0):
-    """[{joint, dir, end, hit, pairs}] — hit은 처음 닿는 각도(범위 끝 + margin 안에서), 없으면 None."""
+def sweep(m, joints=None, base=None, step=1.0, margin=5.0, only=None):
+    """[{joint, dir, end, hit, pairs}] — hit은 처음 닿는 각도(범위 끝 + margin 안에서), 없으면 None.
+
+    only: 이 분류(classify)의 접촉만 센다. 예: ("same", "torso")면 다른 팔·다리와 닿는 것은 지나치고 계속 돌려
+    몸통·같은 사슬 접촉을 찾는다(단계 2.1: 처음 닿음에서 멈추면 그 뒤 같은 사슬 접촉을 못 본다).
+    """
     d = mujoco.MjData(m)
     base = dict(base or {})
     names = joints or [m.joint(i).name for i in range(m.njnt) if m.jnt_type[i] == HINGE]
@@ -74,6 +78,8 @@ def sweep(m, joints=None, base=None, step=1.0, margin=5.0):
                 a = b0 + sign * min(k * step, abs(stop - b0))
                 set_pose(m, d, {**base, name: a})
                 new = contacts(m, d) - start
+                if only is not None:
+                    new = {p for p in new if classify(p) in only}
                 if new:
                     hit, pairs = a, sorted(new)
                     break

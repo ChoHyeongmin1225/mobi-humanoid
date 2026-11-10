@@ -3,7 +3,7 @@
 좌표: base_link(x 앞, y 왼쪽, z 위), 원점 = 좌우 고관절 피치 축 가운데(SPEC 3장). 단위 mm.
 
 다리(왼쪽 기준, 오른쪽은 거울상)
-- 고관절 요 서보: 골반 안, 혼이 아래(골반 아랫면 = 요 혼 면, 피치 축 위 skeleton.torso_bottom_z).
+- 고관절 요 서보: 골반 안, 혼이 아래(골반 아랫면 = 요 혼 면, 피치 축 위 leg.pelvis_to_hip_pitch).
 - 고관절 롤 서보: 피치 서보 뒤에 매달고(가까운 끝이 위) 혼을 앞으로. 몸체는 롤 링크, 혼·아이들러는 요 링크가
   위에서 내려와 잡는다(양쪽 지지). 롤 축은 피치 축과 같은 높이(교차, leg.hip_roll_pitch_dz).
 - 고관절 피치 서보: 롤 링크에 매달고 혼을 바깥으로. 허벅지가 혼·아이들러를 잡는다.
@@ -41,7 +41,7 @@ def frames(P=None) -> dict:
     sk, fr = P.skeleton, P.frame
     sw, sl, sd = P.servo.body
     g = P.servo.geometry
-    S = sk.torso_bottom_z
+    S = P.leg.pelvis_to_hip_pitch
     T, Sh, A = P.leg.thigh, P.leg.shin, P.leg.ankle_pitch_height
     z_top = S + P.torso.size[2]
     z_sh = z_top - sk.shoulder_drop
@@ -56,7 +56,8 @@ def frames(P=None) -> dict:
         "z_el": z_sh - sk.upper_arm, "fingertip": z_sh - P.arm.length, "z_tilt": z_tilt, "head_bottom": head_bottom,
         "head_top": head_bottom + P.head.height,
         # 서보 몸체 면 ~ 앞뒤 판·틈을 지나 맞은편 서보 혼 면까지(고관절 롤·발목 롤 서보를 피치 서보 앞뒤에 둘 때)
-        "x_stack": sw / 2 + fr.plate + fr.gap + fr.plate,
+        "x_stack": sw / 2 + fr.plate + fr.gap + fr.plate_xm,          # 롤 혼 판은 XM 호환 두께
+        "x_stack_ankle": sw / 2 + fr.plate + fr.gap + fr.plate,
         "near_r": near,
         "far_r": ((sl - g.axis_to_top) ** 2 + (sw / 2) ** 2) ** 0.5,
     }
@@ -76,13 +77,15 @@ def mounts(P=None) -> dict:
         "l_hip_pitch": ServoMount("l_hip_pitch", "l_hip_roll_link", "l_thigh", (0.0, hy, 0.0), ("-x", "+z", "+y")),
         "l_knee": ServoMount("l_knee", "l_shin", "l_thigh", (0.0, hy, F["knee"]), ("-z", "-x", "+y")),
         "l_ankle_pitch": ServoMount("l_ankle_pitch", "l_ankle_link", "l_shin", (0.0, hy, F["ankle"]), ("+x", "-z", "+y")),
-        "l_ankle_roll": ServoMount("l_ankle_roll", "l_ankle_link", "l_foot", (xs + h, hy, F["ankle"]), ("-z", "-y", "-x")),
+        "l_ankle_roll": ServoMount("l_ankle_roll", "l_ankle_link", "l_foot", (F["x_stack_ankle"] + h, hy, F["ankle"]),
+                                   ("-z", "-y", "-x")),
         "l_shoulder_pitch": ServoMount("l_shoulder_pitch", "base_link", "l_shoulder", (0.0, F["y_face"] - h, F["z_sh"]),
                                        ("-x", "+z", "+y"), idler_free=True),
         "l_shoulder_roll": ServoMount("l_shoulder_roll", "l_shoulder", "l_upper_arm", (0.0, F["y_roll"], F["z_sh"]),
                                       ("+y", "+z", "+x")),
         "l_elbow": ServoMount("l_elbow", "l_forearm", "l_upper_arm", (0.0, F["y_roll"], F["z_el"]), ("+y", "+z", "+x")),
-        "neck_pan": ServoMount("neck_pan", "base_link", "neck", (0.0, 0.0, F["z_top"] - h), ("-x", "-y", "+z"),
+        # 팬 서보 몸체는 −y 쪽으로(OpenCR 전원·TTL 플러그 금지 공간이 +y 위쪽에 있다)
+        "neck_pan": ServoMount("neck_pan", "base_link", "neck", (0.0, 0.0, F["z_top"] - h), ("+x", "+y", "+z"),
                                idler_free=True),
         "neck_tilt": ServoMount("neck_tilt", "neck", "head", (0.0, 0.0, F["z_tilt"]), ("-z", "-x", "+y")),
     }

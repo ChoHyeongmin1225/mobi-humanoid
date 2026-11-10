@@ -51,8 +51,12 @@ def disc_cuts(P, sv: ServoMount, side: str, t: float) -> list:
     return cuts
 
 
-def face_cuts(P, sv: ServoMount, face: str, t: float, seat: bool = True) -> list:
-    """서보 옆·끝 면(face)에 붙는 두께 t 판의 나사 구멍과 머리 자리."""
+def face_cuts(P, sv: ServoMount, face: str, t: float, seat: bool = True, xm: bool = False) -> list:
+    """서보 옆·끝 면(face)에 붙는 두께 t 판의 나사 구멍과 머리 자리.
+
+    xm=False: 냄비머리 자리 파기(남는 두께 frame_seat, XL 동봉 M2.6×5).
+    xm=True(XM430 호환 서보): 남는 두께 frame_seat_xm까지 자리를 판 뒤 접시머리 자리(머리가 판 안에 묻힘).
+    """
     fr = P.frame
     pts = face_holes(P, sv, face)
     s, ax = face_axis(sv, face)
@@ -62,7 +66,17 @@ def face_cuts(P, sv: ServoMount, face: str, t: float, seat: bool = True) -> list
     lo, hi = sorted((f, outer))
     e = _ext(P)
     cuts = [Prim.cyl(p, fr.frame_hole_d / 2, ax, lo - e, hi + e) for p in pts]
-    if seat and t > fr.frame_seat:
+    if xm:
+        seat_t = fr.frame_seat_xm
+        cs = P.fasteners.frame_csk
+        r_top = cs.head_d / 2 + P.print.fit_clearance
+        depth = (r_top - fr.frame_hole_d / 2) / math.tan(math.radians(cs.angle / 2))
+        top = outer - s * (t - seat_t)                      # 자리 바닥(접시머리 윗면)
+        if t > seat_t:
+            a, b = sorted((outer + s * e, top))
+            cuts += [Prim.cyl(p, r_top + e, ax, a, b) for p in pts]          # 원뿔 윗지름(r_top + e)과 같게 — 얇은 고리 안 남게
+        cuts += [Prim.cone(p, ax, top + s * e, r_top + e, top - s * depth, fr.frame_hole_d / 2) for p in pts]
+    elif seat and t > fr.frame_seat:
         a, b = sorted((outer + s * e, outer - s * (t - fr.frame_seat)))
         cuts += [Prim.cyl(p, fr.cbore_d / 2, ax, a, b) for p in pts]
     return cuts
