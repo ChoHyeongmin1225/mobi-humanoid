@@ -12,6 +12,7 @@
 - 단계가 끝나면 렌더(정면·측면·위)와 짧은 보고서(바뀐 값, 남은 문제)를 `docs/reports/`에 쓰고 멈춘다.
   보고서는 한국어, 쉬운 말, 표로 쓴다. 사용자가 고를 것은 번호를 붙인다.
 - `out/`은 커밋하지 않는다(다시 만들면 생김). `docs/reports/stage*/`의 그림은 커밋한다.
+- `sim/collision/obb.yaml`·`cases.yaml`도 생성 파일이다(`python -m sim.collision.build`, MJCF sha를 적어 테스트가 대조).
 - `sim/mjcf/*.xml`은 생성 파일이다. 손으로 고치지 않고 `python -m sim.scripts.gen_mjcf`(단계 1)·`gen_mjcf2`(단계 2)로
   다시 만든다(테스트가 비교).
 - 단계 2 부품은 `cad/parts/prim.py`의 기본 형상(상자·원기둥)으로 짓는다. 붙이는 형상이 그대로 MJCF 충돌 형상이 되고,
@@ -44,4 +45,9 @@
 | 단계 1 산출물 | `python -m cad.stage1` (약 15초) |
 | 단계 2 산출물 | `python -m cad.stage2` (약 2분, `--quick`은 1분) |
 | 테스트 | `python -m pytest -q` (약 3분), 빠른 것만 `-m "not slow"` |
+| 자기 충돌 감시 모델(2.1 A) | `python -m sim.collision.build` (약 18분, `--fast` 3분) → `sim/collision/obb.yaml`·`cases.yaml`, 접촉 지도 |
+| 슬라이서 질량(2.1 B) | `python -m cad.slicer_mass` (단계 2 STL 필요, PrusaSlicer는 `vendor/tools`에 풀어 둠 — 저장소 밖) |
+| 케이블 길이·그림(2.1 C) | `python -m cad.cables` |
+| 배터리 팩 주문 그림(2.1 H) | `python -m cad.battery_drawing` |
+| 정적 토크(한 발 서기 등) | `python -m sim.scripts.static_torque` (단계 2 부품 모델) |
 | 제조사 파일 | `python -m cad.vendor fetch` / `check` |

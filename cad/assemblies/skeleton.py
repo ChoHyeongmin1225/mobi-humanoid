@@ -97,7 +97,7 @@ def frames(P=None) -> dict:
     P = P or load()
     sk = P.skeleton
     sw, sl, sd, hp, ip, off, w = _servo_dims(P)
-    tb = sk.torso_bottom_z
+    tb = P.leg.pelvis_to_hip_pitch
     tt = tb + P.torso.size[2]
     knee = -P.leg.thigh
     ankle = knee - P.leg.shin
@@ -127,7 +127,8 @@ def electronics_layout(P, placement):
     W, D, H = P.torso.size
     tb = F["torso_bottom"]
     oc_l, oc_w = P.torso.controller.size
-    oc_h = e.opencr_h
+    c = P.torso.controller
+    oc_h = c.board_t + c.above_board + c.below_board
     cd, cl, n = P.battery.cell_d_max, P.battery.cell_l_max, battery_cells(P)
     boxes, backpack = [], None
     if placement == "backpack":
@@ -250,7 +251,8 @@ def build(P=None, placement="backpack") -> dict:
             _servo_box(P, f"{side}_elbow_module", "x", "z", (0.0, ry, ez + off),
                        mass=P.servo.mass + ms.prints.upper_arm + ms.electronics.cables_arm, collide=True),
         ])
-        hx, hy_, hz = sk.hand
+        hx, hz = sk.hand_xz
+        hy_ = P.arm.hand_width
         ft = F["fingertip_z"]
         hand_top = ft + hz
         add(f"{side}_forearm", f"{side}_upper_arm", f"{side}_elbow", (0.0, ry, ez), [
@@ -294,7 +296,7 @@ def build(P=None, placement="backpack") -> dict:
         br_top = ankle - roll_mod.size[2] / 2
         br_bot = sole + plate_t
         add(f"{side}_foot", f"{side}_ankle_link", f"{side}_ankle_roll", (0.0, hy, ankle), [
-            Box(f"{side}_foot", (fx, fy, plate_t), (sk.foot_dx, hy, sole + plate_t / 2), ms.prints.foot, True,
+            Box(f"{side}_foot", (fx, fy, plate_t), (P.foot.offset_fwd, hy, sole + plate_t / 2), ms.prints.foot, True,
                 "shell"),
             roll_mod,
             # 발목 롤 모듈을 발판에 잇는 브래킷(그림·질량용, 간섭 검사에서는 뺀다 — 발목 묶음은 단계 2)

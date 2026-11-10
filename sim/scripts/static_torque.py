@@ -8,7 +8,11 @@
 몸통 6자유도 쪽 나머지(힘·모멘트 균형)가 0에 가까운지로 계산을 확인한다. 기준은 params torque_gate:
 연속 = 스톨 × continuous_ratio(0.28 N·m), 순간 최대 = 스톨 × peak_ratio(1.12 N·m).
 
-    python -m sim.scripts.static_torque --placement backpack
+    python -m sim.scripts.static_torque                 # 단계 2 부품 모델(기본)
+    python -m sim.scripts.static_torque --model stage1 --placement backpack
+
+한 발 서기는 무게중심이 디딤 발 가운데(옆·앞뒤) 위에 오는 자세만 쓴다(v1.3 사용자 결정 2 — 범위 끝에서 멈추는 대안은
+넘어지는 자세라 쓰지 않는다). 범위 안에서 그 자세를 못 찾으면 오류를 낸다.
 """
 from __future__ import annotations
 
@@ -36,21 +40,42 @@ def _leg(side, hip_pitch=0.0, knee=0.0, ankle_pitch=0.0, hip_roll=0.0, ankle_rol
 
 
 class Model:
-    def __init__(self, xml):
+    """xml: 단계 1 상자 모델(발 = 상자 형상 '{s}_foot') 또는 sole을 준 단계 2 부품 모델(발바닥 = params foot 사각형)."""
+
+    def __init__(self, xml, sole=None):
         self.m = mujoco.MjModel.from_xml_string(xml)
         self.d = mujoco.MjData(self.m)
         self.base = self.m.body("base_link").id
         self.foot = {s: self.m.body(f"{s}_foot").id for s in SIDES}
-        self.foot_geom = {s: self.m.geom(f"{s}_foot").id for s in SIDES}
+        self.sole = sole                    # {side: (가운데 오프셋 m, 반 크기 m)} — 발 몸체 좌표
+        if sole is None:
+            self.foot_geom = {s: self.m.geom(f"{s}_foot").id for s in SIDES}
         self.W = self.m.body_subtreemass[self.base] * -self.m.opt.gravity[2]
 
-    def place(self, angles, base_pitch=0.0, support=SIDES):
-        """관절각(deg)과 몸통 피치를 넣고, 지지 발 바닥이 z=0에 오게 몸통 높이를 맞춘다."""
+    def _frame(self, side):
+        """발바닥 사각형: (가운데 월드, 회전, 반 크기 x·y)."""
+        if self.sole is None:
+            g = self.foot_geom[side]
+            R = self.d.geom_xmat[g].reshape(3, 3)
+            h = self.m.geom_size[g]
+            return self.d.geom_xpos[g] + R @ np.array([0, 0, -h[2]]), R, h[:2]
+        off, half = self.sole[side]
+        b = self.foot[side]
+        R = self.d.xmat[b].reshape(3, 3)
+        return self.d.xpos[b] + R @ off, R, half
+
+    def place(self, angles, base_pitch=0.0, support=SIDES, base_roll=0.0):
+        """관절각(deg)과 몸통 피치·롤(롤 + = x축 오른손, 머리가 오른쪽(−y)으로)을 넣고, 지지 발 바닥이 z=0에 오게
+        몸통 높이를 맞춘다."""
         m, d = self.m, self.d
         d.qpos[:] = m.qpos0
         d.qvel[:] = 0
-        half = math.radians(base_pitch) / 2
-        d.qpos[3:7] = (math.cos(half), 0.0, math.sin(half), 0.0)
+        hp, hr = math.radians(base_pitch) / 2, math.radians(base_roll) / 2
+        qp = np.array([math.cos(hp), 0.0, math.sin(hp), 0.0])
+        qr = np.array([math.cos(hr), math.sin(hr), 0.0, 0.0])
+        q = np.zeros(4)
+        mujoco.mju_mulQuat(q, qp, qr)
+        d.qpos[3:7] = q
         for name, deg in angles.items():
             d.qpos[m.jnt_qposadr[m.joint(name).id]] = math.radians(deg)
         mujoco.mj_kinematics(m, d)
@@ -59,17 +84,14 @@ class Model:
         mujoco.mj_forward(m, d)
 
     def _sole_z(self, side):
-        g = self.foot_geom[side]
-        R = self.d.geom_xmat[g].reshape(3, 3)
-        corners = [np.array([sx, sy, -1.0]) * self.m.geom_size[g] for sx in (-1, 1) for sy in (-1, 1)]
-        return min((self.d.geom_xpos[g] + R @ c)[2] for c in corners)
+        c, R, h = self._frame(side)
+        return min((c + R @ np.array([sx * h[0], sy * h[1], 0.0]))[2] for sx in (-1, 1) for sy in (-1, 1))
 
     def com(self):
         return self.d.subtree_com[self.base].copy()
 
     def foot_rect(self, side):
-        g = self.foot_geom[side]
-        c, h = self.d.geom_xpos[g], self.m.geom_size[g]
+        c, R, h = self._frame(side)
         return c[0] - h[0], c[0] + h[0], c[1] - h[1], c[1] + h[1]
 
     def foot_tilt_deg(self, side):
@@ -155,28 +177,38 @@ def solve_pose(M: Model, P, name):
     if name == "single_leg":
         sh, sk_ = ps.swing_hip_pitch, ps.swing_knee
 
-        def setup(r):
-            # 두 다리를 나란히 기울인다(든 다리도 고관절 롤 r, 발은 바닥과 나란히). 든 다리 롤이 범위(SPEC v1.2 안쪽 5°)를
-            # 넘으면 그 끝에 둔다 — 든 다리는 무게를 받지 않아 디딤 다리 토크에는 영향이 작다
-            rl = min(max(r, rng.l_hip_roll[0]), rng.l_hip_roll[1])
-            a = _leg("r", -knee / 2, knee, -knee / 2, r, -r)
-            a.update(_leg("l", sh, sk_, -(sh + sk_), rl, -rl))
-            M.place(a, 0.0, ("r",))
-            _, _, y0, y1 = M.foot_rect("r")
-            return a, M.com()[1] - (y0 + y1) / 2
+        def setup(r, dp, lean=0.0):
+            # 두 다리를 나란히: 두 고관절 롤 r(같은 각, 차 0 — 사용자 결정 v1.3-2), 몸통을 디딤 쪽으로 lean,
+            # 두 발목 롤 −(r + lean)으로 발바닥 평평. 디딤 다리 발목·고관절 피치를 dp만큼 같이 돌려 앞뒤도 맞춘다.
+            b = r + lean
+            a = _leg("r", -knee / 2 + dp, knee, -knee / 2 - dp, r, -b)
+            a.update(_leg("l", sh, sk_, -(sh + sk_), r, -b))
+            M.place(a, 0.0, ("r",), base_roll=lean)
+            x0, x1, y0, y1 = M.foot_rect("r")
+            c = M.com()
+            return a, c[1] - (y0 + y1) / 2, c[0] - (x0 + x1) / 2
 
-        lo = max(rng.r_hip_roll[0], -rng.r_ankle_roll[1])
-        hi = min(rng.r_hip_roll[1], -rng.r_ankle_roll[0])
-        r = _bisect(lambda v: setup(v)[1], lo, hi)
-        if r is None:
-            # SPEC v1.2 고관절 롤 안쪽 5°로는 무게중심을 발 가운데까지 못 옮긴다 → 범위 끝(발판 안이면 계산은 된다)
-            r = min((lo, hi), key=lambda v: abs(setup(v)[1]))
-            off = setup(r)[1]
-            note = f"고관절 롤 범위 끝 {r:.1f}° — 무게중심이 오른발 가운데에서 {abs(off):.0f} mm 안쪽"
-        else:
-            note = f"두 고관절 롤 {r:.1f}°, 두 발목 롤 {-r:.1f}°(다리 나란히)"
-        angles, _ = setup(r)
-        return angles, 0.0, ("r",), note
+        lo = max(rng.r_hip_roll[0], rng.l_hip_roll[0])
+        hi = min(rng.r_hip_roll[1], rng.l_hip_roll[1])
+        upright = _bisect(lambda v: setup(v, 0.0)[1], 0.0, 45.0)      # 몸통 똑바로일 때 필요한 롤(범위 무시, 보고용)
+        dp, lean, r = 0.0, 0.0, None
+        for _ in range(4):                  # 옆(롤·기울기)과 앞뒤(피치)를 번갈아 맞춘다
+            r = _bisect(lambda v: setup(v, dp)[1], lo, hi)
+            lean = 0.0
+            if r is None:
+                # 범위 안 롤로는 모자라면 롤을 범위 끝에 두고 몸통을 디딤 쪽으로 조금 기울인다(발목 롤 범위 안)
+                r = hi
+                lean = _bisect(lambda v: setup(r, dp, v)[1], 0.0, 10.0)
+                if lean is None or r + lean > -rng.r_ankle_roll[0]:
+                    raise RuntimeError("한 발 서기: 무게중심을 디딤 발 가운데 위에 둘 수 없다(롤·발목 롤 범위)")
+            dp = _bisect(lambda v: setup(r, v, lean)[2], -20.0, 20.0)
+            if dp is None:
+                raise RuntimeError("한 발 서기: 무게중심을 디딤 발 앞뒤 가운데에 둘 수 없다")
+        angles, ey, ex = setup(r, dp, lean)
+        note = (f"두 고관절 롤 {r:.1f}°(디딤 다리 안쪽), 몸통 디딤 쪽 {lean:.2f}°, 두 발목 롤 {-(r + lean):.1f}°, "
+                f"디딤 다리 피치 보정 {dp:+.1f}° — 무게중심이 디딤 발 가운데에서 옆 {ey * 1000:+.2f}·앞뒤 {ex * 1000:+.2f} mm. "
+                f"몸통 똑바로면 롤 {upright:.1f}° 필요" if upright is not None else "")
+        return angles, (0.0, lean), ("r",), note
     raise KeyError(name)
 
 
@@ -188,21 +220,35 @@ def self_contacts(M: Model):
     return sorted(contact_pairs(M.m, M.d))
 
 
-def run(P=None, placement="backpack"):
+def stage2_model(P):
+    """단계 2 부품 MJCF(부품 질량) + params 발바닥 사각형."""
+    from sim.scripts import gen_mjcf2
+    xml = gen_mjcf2.build_xml(P)
+    off = P.leg.axis_offsets.ankle_roll_sole
+    half = np.array(P.foot.size, float) / 2 / 1000
+    sole = {s: (np.array([off[0], off[1] * (1 if s == "l" else -1), off[2]], float) / 1000, half) for s in SIDES}
+    return Model(xml, sole)
+
+
+def run(P=None, placement="backpack", model="stage1"):
     P = P or load()
-    xml, _ = build_xml(P, placement)
-    M = Model(xml)
+    if model == "stage2":
+        M = stage2_model(P)
+    else:
+        xml, _ = build_xml(P, placement)
+        M = Model(xml)
     res = {}
     for name in P.poses:
         angles, beta, support, note = solve_pose(M, P, name)
-        M.place(angles, beta, support)
+        pitch, roll = beta if isinstance(beta, tuple) else (beta, 0.0)
+        M.place(angles, pitch, support, base_roll=roll)
         tau, resid, pts = M.torques(support)
         c = M.com()
         inside = []
         for s, p in pts:
             x0, x1, y0, y1 = M.foot_rect(s)
             inside.append(bool(x0 <= p[0] <= x1 and y0 <= p[1] <= y1))
-        res[name] = {"angles": angles, "base_pitch": beta, "support": support, "note": note, "tau": tau,
+        res[name] = {"angles": angles, "base_pitch": pitch, "base_roll": roll, "support": support, "note": note, "tau": tau,
                      "residual": resid, "com": c, "cop_inside": all(inside),
                      "foot_tilt": max(M.foot_tilt_deg(s) for s in support), "contacts": self_contacts(M)}
     return res
@@ -211,10 +257,11 @@ def run(P=None, placement="backpack"):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--placement", default="backpack")
+    ap.add_argument("--model", default="stage2", choices=("stage1", "stage2"))
     args = ap.parse_args()
     P = load()
     cont, peak = limits(P)
-    res = run(P, args.placement)
+    res = run(P, args.placement, args.model)
     names = list(next(iter(res.values()))["tau"])
     print(f"연속 {cont:.2f} N·m, 순간 {peak:.2f} N·m")
     print(" " * 18 + "".join(f"{n:>13s}" for n in res))

@@ -1,40 +1,75 @@
-"""몸통 부품(SPEC 7·8장): 뒤 반쪽, 앞 반쪽, 윗덮개 + 속(OpenCR, 배터리, XIAO·전원 허브) + 어깨 피치 서보 자리.
+"""몸통 부품(SPEC 7·8장, v1.3): 뒤 반쪽, 앞 반쪽, 윗덮개 + 속(OpenCR·커넥터 금지 공간, 배터리, XIAO·전원 허브).
 
-배치(OpenCR 가로, 단계 2 결정): 가운데 띠(x ±서보 폭/2)에 고관절 요 서보 2개(아래)와 목 팬 서보(위),
-그 앞 칸막이(frame.rib, 서보 앞면 나사), 칸막이 앞에 배터리(셀 3개를 좌우로 눕혀 3단), 가운데 띠 뒤에
-OpenCR(105 = 좌우, 부품 면이 가운데를 보고 아랫면은 뒤판 받침 위). 어깨 피치 서보는 옆벽 밖에 붙고 아이들러는
-옆벽 구멍에 들어간다. 출력은 반쪽마다 바닥을 베드에(벽·칸막이가 서고 지붕이 없다), 윗덮개는 판으로.
+배치
+- 가운데 띠(x ±서보 폭/2): 아래 고관절 요 서보 2개, 위 목 팬 서보(몸체 −y 쪽), 가운데 남는 띠에 전원 허브·XIAO.
+- 앞: 칸막이(서보 앞면 나사) → 배터리 칸(셀 3개 1열 3단, 셀 축 좌우) → 앞벽.
+- 뒤: OpenCR(105 = 좌우, 75 = 위아래). 부품 면이 가운데를 보고 TTL·RS485 포트 긴 변이 위, 뒤벽 받침 4개에 M3.
+  쓰는 커넥터(전원 입력 Deans, 허브로 가는 TTL 1, XIAO UART, micro-USB)는 짝 플러그 + 케이블 굽힘을 금지 공간으로 두고,
+  위로 꽂는 것은 가운데 띠의 빈 곳으로 들어간다. 뒤 반쪽을 떼면 OpenCR이 같이 빠지고 부품 면(커넥터)이 열린 쪽을 본다.
+- 고관절 요 서보(다리 하중)는 두 면으로 잡는다: 앞 칸막이(앞면 나사 4) + 옆벽 블록(가까운 끝면 나사 2, 앞·뒤 반쪽에 하나씩).
+  하중이 지나는 칸막이·옆벽(가운데 띠와 앞쪽)·블록은 print.min_wall_servo_mount 이상.
+출력은 반쪽마다 바닥을 베드에(벽·칸막이가 서고 지붕이 없다), 윗덮개는 판으로.
 """
 from __future__ import annotations
 
-from cad.parts.brackets import disc_cuts, face_cuts
-from cad.parts.prim import Part, Prim
-from cad.parts.servo_mount import cable_cuts, dims
 from cad.assemblies import robot as rb
+from cad.parts.brackets import face_cuts
+from cad.parts.prim import Part, Prim
+from cad.parts.servo_mount import cable_cuts, dims, face_holes
 
 
 def layout(P, F) -> dict:
     sw, sl, sd, a, b = dims(P)
-    fr, tp, oc = P.frame, P.torso_parts, P.opencr
+    fr, tp, oc, c = P.frame, P.torso_parts, P.opencr, P.torso.controller
     gs = fr.gap_static
     cell = P.battery.cell_d_max + 2 * tp.battery_wrap
     x_front = sw / 2 + fr.rib + gs + cell + gs + tp.shell
-    stack = oc.top_max + oc.pcb[2] + oc.bottom_max + oc.standoff_gap
-    x_back = -(sw / 2 + gs + stack + tp.shell)
-    half_w = oc.pcb[0] / 2 + gs + tp.shell
+    x_t = -(sw / 2 + gs + c.above_board + c.envelope_margin)          # OpenCR 부품 면(기판 윗면)
+    x_bot = x_t - c.board_t
+    x_back_in = x_bot - (c.below_board + c.envelope_margin) - oc.standoff_gap
+    x_back = x_back_in - tp.shell
     S, zt = F["S"], F["z_top"]
     g = P.servo.geometry
+    floor1 = S + g.horn.face_z - sd / 2
     return {
-        "xf": x_front, "xb": x_back, "hw": half_w, "S": S, "zt": zt,
-        "floor0": S + tp.floor_gap, "floor1": S + g.horn.face_z - sd / 2,      # 바닥 윗면 = 요 서보 혼 쪽 면
-        "lid0": zt - (g.horn.face_z - sd / 2), "lid1": zt - tp.floor_gap,     # 윗덮개 아랫면 = 팬 서보 혼 쪽 면
+        "xf": x_front, "xb": x_back, "x_back_in": x_back_in, "hw": c.size[0] / 2 + gs + tp.shell, "S": S, "zt": zt,
+        "floor0": S + tp.floor_gap, "floor1": floor1,
+        "lid0": zt - (g.horn.face_z - sd / 2), "lid1": zt - tp.floor_gap,
         "rib0": sw / 2, "rib1": sw / 2 + fr.rib, "cell": cell,
-        "pcb_top": -(sw / 2 + gs + oc.top_max),                              # OpenCR 부품 면(가운데를 봄)
+        "pcb_top": x_t, "pcb_bot": x_bot, "zb": floor1 + gs,
+        "wall_load": P.print.min_wall_servo_mount,
     }
 
 
+def board_point(P, T, xs, ys, zs=0.0):
+    """OpenCR STEP 좌표 → base: STEP x(75 쪽, +x = 포트 긴 변) → +z, STEP y → −y, STEP z(부품 면 법선) → +x."""
+    oc = P.opencr
+    y_mid = (oc.board_y[0] + oc.board_y[1]) / 2
+    return (T["pcb_top"] + zs, -(ys - y_mid), T["zb"] + (xs - oc.board_x[0]))
+
+
+def board_box(P, T, xr, yr, zr):
+    a = board_point(P, T, xr[0], yr[0], zr[0])
+    b = board_point(P, T, xr[1], yr[1], zr[1])
+    return Prim.box(a, b)
+
+
+def keepouts(P, T) -> dict:
+    """쓰는 커넥터의 금지 공간(짝 플러그 + 케이블 굽힘), base 좌표 상자."""
+    out = {}
+    for name, k in P.opencr.connectors.items():
+        if k.entry == "top":
+            out[name] = board_box(P, T, k.x, k.y, (0.0, k.mated + k.bend))
+        else:      # 짧은 변(STEP +y) 밖으로 꽂음 → base −y 쪽. 플러그 몸통이 단자보다 크니 단자 둘레로 넓힌다
+            w = P.opencr.usb_plug
+            cx = (k.x[0] + k.x[1]) / 2
+            out[name] = board_box(P, T, (cx - w[0] / 2, cx + w[0] / 2), (k.y[1], k.y[1] + k.mated + k.bend),
+                                  (P.opencr.usb_h / 2 - w[1] / 2, P.opencr.usb_h / 2 + w[1] / 2))
+    return out
+
+
 def plate_with_holes(x0, x1, y0, y1, z0, z1, holes, r) -> list:
-    """z 방향 판(상자)을 구멍(가운데 (x, y), 반지름 r) 둘레 정사각형을 비우고 상자 여러 개로(충돌 형상용).
+    """z 방향 판을 구멍(가운데 (x, y), 반지름 r) 둘레 정사각형을 비우고 상자 여러 개로(충돌 형상용).
     실제 둥근 구멍은 빼는 형상으로 따로 판다."""
     out = []
     xs = sorted({x0, x1} | {min(max(c, x0), x1) for hx, _ in holes for c in (hx - r, hx + r)})
@@ -50,33 +85,69 @@ def plate_with_holes(x0, x1, y0, y1, z0, z1, holes, r) -> list:
     return out
 
 
-def _shell_boxes(P, T, x0, x1, F):
-    tp = P.torso_parts
+def _walls(P, T, F, x0, x1):
+    """옆벽 2장(하중 구간은 두껍게)과 바닥."""
+    tp, fr = P.torso_parts, P.frame
     hw = T["hw"]
-    r = P.servo.geometry.horn.d / 2 + P.frame.gap
-    out = [
-        Prim.box((x0, -hw, T["floor0"]), (x1, -hw + tp.shell, T["lid0"])),    # 옆벽(−y)
-        Prim.box((x0, hw - tp.shell, T["floor0"]), (x1, hw, T["lid0"])),      # 옆벽(+y)
-    ]
-    out += plate_with_holes(x0, x1, -hw, hw, T["floor0"], T["floor1"], [(0.0, -F["hy"]), (0.0, F["hy"])], r)   # 바닥
+    xl = -P.servo.body[0] / 2 - fr.gap_static          # 이보다 앞(가운데 띠·앞쪽)은 하중 벽
+    out = []
+    for s in (-1, 1):
+        for a, b in ((x0, min(x1, xl)), (max(x0, xl), x1)):
+            if b <= a:
+                continue
+            t = T["wall_load"] if a >= xl else tp.shell
+            ya, yb = sorted((s * hw, s * (hw - t)))
+            out.append(Prim.box((a, ya, T["floor0"]), (b, yb, T["lid0"])))
+    r = P.servo.geometry.horn.d / 2 + fr.gap
+    out += plate_with_holes(x0, x1, -hw, hw, T["floor0"], T["floor1"], [(0.0, -F["hy"]), (0.0, F["hy"])], r)
     return out
 
 
-def _common_cuts(P, F, M, T, x0, x1):
-    """요 혼 구멍, 어깨 아이들러 구멍(옆벽), 나눔 나사 구멍."""
+def cable_hole_x(P) -> float:
+    """몸통 바닥·뚜껑 케이블 구멍 x: 서보 몸체(축 ±폭/2) 바로 뒤."""
+    return -(P.servo.body[0] / 2 + P.cables.hole_d / 2 + P.print.loose_clearance)
+
+
+def _floor_cuts(P, F, T):
     fr, tp = P.frame, P.torso_parts
     e = P.print.fit_clearance
     h = P.servo.geometry.horn
     cut = []
+    cb = P.cables
+    xc = cable_hole_x(P)
     for s in (-1, 1):
         cut.append(Prim.cyl((0.0, s * F["hy"], 0.0), h.d / 2 + fr.gap, "z", T["floor0"] - e, T["floor1"] + e))
+        # v0.7 다리 케이블 구멍(고관절 가지 + 정강이 가지 두 가닥): 요 축 뒤, 요 서보 몸체 바로 옆
+        cut.append(Prim.cyl((xc, s * F["hy"], 0.0), cb.hole_d / 2, "z", T["floor0"] - e, T["floor1"] + e))
         cut.append(Prim.cyl((0.0, 0.0, F["z_sh"]), tp.shoulder_hole_d / 2, "y",
-                            *sorted((s * (T["hw"] - tp.shell - e), s * (T["hw"] + e)))))
+                            *sorted((s * (T["hw"] - T["wall_load"] - e), s * (T["hw"] + e)))))
     return cut
 
 
+def _yaw_blocks(P, F, T, front: bool):
+    """고관절 요 서보 가까운 끝면(구멍 2개 중 이 반쪽 것) ↔ 옆벽 블록. 나사는 옆벽 구멍으로 밖에서 넣는다."""
+    fr = P.frame
+    add, cut = [], []
+    e = P.print.fit_clearance
+    for k in ("l_hip_yaw", "r_hip_yaw"):
+        sv = rb.all_mounts(P)[k]
+        for p in face_holes(P, sv, "+y"):
+            if (p[0] > 0) != front:
+                continue
+            s = 1 if p[1] > 0 else -1
+            y_face = p[1]
+            y_wall = s * (T["hw"] - T["wall_load"])
+            m = fr.hole_margin
+            add.append(Prim.box((p[0] - m, y_face, p[2] - m), (p[0] + m, y_wall, p[2] + m)))
+            ya, yb = sorted((y_face - s * e, s * (T["hw"] + e)))
+            cut.append(Prim.cyl(p, fr.frame_hole_d / 2, "y", ya, yb))
+            ya, yb = sorted((y_face + s * fr.frame_seat, s * (T["hw"] + e)))
+            cut.append(Prim.cyl(p, fr.cbore_d / 2, "y", ya, yb))
+    return add, cut
+
+
 def lid_bolt_xy(P, T) -> list:
-    """윗덮개 나사 자리(x, y): 앞·뒤 벽 안쪽 모서리(어깨 아이들러·OpenCR·배터리를 피함)."""
+    """윗덮개 나사 자리(x, y): 앞·뒤 벽 안쪽 모서리(어깨 아이들러·OpenCR 금지 공간·배터리를 피함)."""
     tp, m3 = P.torso_parts, P.fasteners_m3
     r = m3.insert.boss_d / 2
     yb = T["hw"] - r
@@ -85,11 +156,11 @@ def lid_bolt_xy(P, T) -> list:
 
 
 def _bosses(P, T, x0, x1, insert: bool):
-    """앞뒤 반쪽을 잇는 M3(축 x) 보스(가운데 띠, 옆벽에 붙임)와 윗덮개 M3(축 z) 보스."""
+    """앞뒤 반쪽을 잇는 M3(축 x) 보스(가운데 띠, 옆벽 안)와 윗덮개 M3(축 z) 보스."""
     tp, m3 = P.torso_parts, P.fasteners_m3
     r = m3.insert.boss_d / 2
     yb = T["hw"] - r
-    zs = (T["floor1"] + tp.bolt_inset, (T["floor1"] + T["lid0"]) / 2)
+    zs = (T["floor1"] + tp.floor_boss_dz, (T["floor1"] + T["lid0"]) / 2)   # 아래 보스: 요 서보 끝면 나사 머리 자리 아래
     add, cut = [], []
     e = P.print.fit_clearance
     for s in (-1, 1):
@@ -122,119 +193,135 @@ def _c_plate(P, F, M, side_x):
 
 
 def back_half(P, F, M) -> Part:
-    tp, oc, fr = P.torso_parts, P.opencr, P.frame
+    tp, oc, fr, c = P.torso_parts, P.opencr, P.frame, P.torso.controller
     T = layout(P, F)
     x0, x1 = T["xb"], 0.0
-    add = _shell_boxes(P, T, x0, x1, F)
+    add = _walls(P, T, F, x0, x1)
     add.append(Prim.box((x0, -T["hw"], T["floor0"]), (x0 + tp.shell, T["hw"], T["lid0"])))       # 뒤벽
-    cut = _common_cuts(P, F, M, T, x0, x1)
+    cut = _floor_cuts(P, F, T)
     ba, bc = _bosses(P, T, -P.servo.body[0] / 2, x1, insert=False)
     add += ba
     cut += bc
-    # OpenCR 받침(뒤벽에서 4개, 무도금 Ø4 구멍에 M3)
-    L, Wd = oc.pcb[0], oc.pcb[1]
-    px, pz = oc.holes.pitch
-    zc = T["floor1"] + fr.gap_static + Wd / 2
-    x_pcb_back = T["pcb_top"] - oc.pcb[2]
+    ya, yc = _yaw_blocks(P, F, T, front=False)
+    add += ya
+    cut += yc
+    # OpenCR 받침 4개(M3를 뒤벽 밖에서 받침·기판까지, 너트는 부품 면)
     m3 = P.fasteners_m3
-    for sy in (-1, 1):
-        for sz in (-1, 1):
-            p = (0.0, sy * px / 2, zc + sz * pz / 2)
-            add.append(Prim.cyl(p, m3.insert.boss_d / 2, "x", x0 + tp.shell, x_pcb_back))
-            # M3를 뒤벽 밖에서 받침·기판까지 넣고 기판 윗면에서 너트(OpenCR 구멍 Ø4.0)
-            cut.append(Prim.cyl(p, m3.clear_d / 2, "x", x0 - P.print.fit_clearance, x_pcb_back + P.print.fit_clearance))
-    # 포트(뒤벽, OpenCR 위쪽 띠): 충전 USB-C, 주 스위치. OpenCR micro-USB는 +y 옆벽(짧은 변 쪽)
     e = P.print.fit_clearance
-    z_port = (zc + Wd / 2 + T["lid0"]) / 2
+    hx = [oc.board_x[0] + oc.hole_inset, oc.board_x[1] - oc.hole_inset]
+    hy = [oc.board_y[0] + oc.hole_inset, oc.board_y[1] - oc.hole_inset]
+    for xs in hx:
+        for ys in hy:
+            p = board_point(P, T, xs, ys)
+            add.append(Prim.cyl(p, m3.insert.boss_d / 2, "x", T["x_back_in"], T["pcb_bot"]))
+            cut.append(Prim.cyl(p, m3.clear_d / 2, "x", x0 - e, T["pcb_bot"] + e))
+    # 옆벽: 짧은 변 밖으로 나온 전원 스위치·DC 잭(+y), micro-USB 플러그(−y) 자리
+    for name, k in oc.edge_parts.items():
+        lo, hi = board_box(P, T, k.x, k.y, k.z).grow(fr.gap).bounds()
+        cut.append(Prim.box((lo[0], lo[1], lo[2]), (hi[0], max(hi[1], T["hw"] + e), hi[2])))
+    lo, hi = keepouts(P, T)["micro_usb"].grow(fr.gap).bounds()
+    cut.append(Prim.box((lo[0], -T["hw"] - e, lo[2]), (hi[0], -T["hw"] + tp.shell + e, hi[2])))
+    # 뒤벽 포트(OpenCR 위쪽 띠): 충전 USB-C, 주 스위치. 통풍 홈
+    z_port = (T["zb"] + c.size[1] + T["lid0"]) / 2
     for (w, h), y in ((tp.port_usb_c, -P.servo.body[0]), (tp.port_switch, P.servo.body[0])):
         cut.append(Prim.box((x0 - e, y - w / 2, z_port - h / 2), (x0 + tp.shell + e, y + w / 2, z_port + h / 2)))
-    w, h = tp.port_opencr_usb
-    z_usb = zc - Wd / 2 + oc.usb_from_ports_edge
-    xu = T["pcb_top"] + oc.usb_h / 2
-    cut.append(Prim.box((xu - w / 2, T["hw"] - tp.shell - e, z_usb - h / 2), (xu + w / 2, T["hw"] + e, z_usb + h / 2)))
-    # 통풍 홈(뒤벽)
     v = tp.vent
+    zc = T["zb"] + c.size[1] / 2
     for k in range(v.n):
         yk = (k - (v.n - 1) / 2) * v.pitch
         cut.append(Prim.box((x0 - e, yk - v.w / 2, zc - v.l / 2), (x0 + tp.shell + e, yk + v.w / 2, zc + v.l / 2)))
     ca, cc = _c_plate(P, F, M, -1)
-    add += ca
-    cut += cc
-    mirrored = [p.mirror_y() for p in ca]
-    add += mirrored
-    cut += [p.mirror_y() for p in cc]
+    add += ca + [p.mirror_y() for p in ca]
+    cut += cc + [p.mirror_y() for p in cc]
     return Part("torso_back", "base_link", add, cut, kind="shell", print_up="+z",
-                note="바닥을 베드에. OpenCR 받침 4개, 뒤벽 포트·통풍, 어깨 서보 뒤판")
+                note="바닥을 베드에. OpenCR 받침 4개(부품 면이 앞), 요 서보 옆 블록, 뒤벽 포트·통풍, 어깨 서보 뒤판")
 
 
 def front_half(P, F, M) -> Part:
     tp, fr = P.torso_parts, P.frame
     T = layout(P, F)
     x0, x1 = 0.0, T["xf"]
-    add = _shell_boxes(P, T, x0, x1, F)
+    add = _walls(P, T, F, x0, x1)
     add.append(Prim.box((x1 - tp.shell, -T["hw"], T["floor0"]), (x1, T["hw"], T["lid0"])))       # 앞벽
     add.append(Prim.box((T["rib0"], -T["hw"], T["floor0"]), (T["rib1"], T["hw"], T["lid0"])))   # 칸막이
-    cut = _common_cuts(P, F, M, T, x0, x1)
+    cut = _floor_cuts(P, F, T)
     ba, bc = _bosses(P, T, x0, P.servo.body[0] / 2, insert=True)
     add += ba
     cut += bc
+    ya, yc = _yaw_blocks(P, F, T, front=True)
+    add += ya
+    cut += yc
     for k in ("l_hip_yaw", "r_hip_yaw", "neck_pan"):
         sv = rb.all_mounts(P)[k]
         face = "-x" if sv.base_axis("x")[0] < 0 else "+x"      # base +x(앞)를 보는 STEP 옆면
         cut += face_cuts(P, sv, face, fr.rib, seat=False)
         cut += cable_cuts(P, sv, fr.rib + fr.gap)
-    # 칸막이 배선 구멍(가운데 띠 ↔ 배터리 칸)
     e = P.print.fit_clearance
     w, h = tp.port_usb_c
     zc = (T["floor1"] + T["lid0"]) / 2
-    cut.append(Prim.box((T["rib0"] - e, -w, zc - h), (T["rib1"] + e, w, zc + h)))
+    cut.append(Prim.box((T["rib0"] - e, -w, zc - h), (T["rib1"] + e, w, zc + h)))     # 칸막이 배선 구멍
     ca, cc = _c_plate(P, F, M, 1)
-    add += ca
-    cut += cc
-    add += [p.mirror_y() for p in ca]
-    cut += [p.mirror_y() for p in cc]
+    add += ca + [p.mirror_y() for p in ca]
+    cut += cc + [p.mirror_y() for p in cc]
     return Part("torso_front", "base_link", add, cut, kind="shell", print_up="+z",
-                note="바닥을 베드에. 칸막이(요·팬 서보 앞면 나사), 배터리 칸, 어깨 서보 앞판")
+                note="바닥을 베드에. 칸막이(요·팬 서보 앞면 나사), 요 서보 옆 블록, 배터리 칸, 어깨 서보 앞판")
 
 
 def top_lid(P, F, M) -> Part:
-    tp, m3 = P.torso_parts, P.fasteners_m3
+    m3 = P.fasteners_m3
     T = layout(P, F)
     h = P.servo.geometry.horn
     add = plate_with_holes(T["xb"], T["xf"], -T["hw"], T["hw"], T["lid0"], T["lid1"], [(0.0, 0.0)],
                            h.d / 2 + P.frame.gap)
     e = P.print.fit_clearance
     cut = [Prim.cyl((0.0, 0.0, 0.0), h.d / 2 + P.frame.gap, "z", T["lid0"] - e, T["lid1"] + e)]
+    cut.append(Prim.cyl((cable_hole_x(P), 0.0, 0.0), P.cables.hole_d / 2, "z", T["lid0"] - e, T["lid1"] + e))   # v0.7 목 케이블
     for x, y in lid_bolt_xy(P, T):
         cut.append(Prim.cyl((x, y, 0.0), m3.clear_d / 2, "z", T["lid0"] - e, T["lid1"] + e))
     return Part("torso_top", "base_link", add, cut, kind="shell", print_up="+z", note="윗덮개(팬 혼 구멍)")
 
 
 def inner(P, F, M) -> list:
-    """속 부품(출력 안 함): OpenCR, 배터리(P28A 셀 3개 가정), XIAO·전원 허브(질량 예산)."""
-    oc, tp, fr = P.opencr, P.torso_parts, P.frame
+    """속 부품(출력 안 함): OpenCR(부품 포함 + 여유), 커넥터 금지 공간, 배터리, 전원 허브·XIAO, 몸통 배선 질량."""
+    oc, tp, fr, c = P.opencr, P.torso_parts, P.frame, P.torso.controller
     T = layout(P, F)
-    L, Wd = oc.pcb[0], oc.pcb[1]
-    z0 = T["floor1"] + fr.gap_static
-    x_top = T["pcb_top"]
-    pcb = Part("opencr", "base_link", [Prim.box((x_top - oc.pcb[2] - oc.bottom_max, -L / 2, z0),
-                                                (x_top + oc.top_max, L / 2, z0 + Wd))],
-               kind="pcb", printed=False, collide=False, mass=P.torso.controller.mass, note="OpenCR 1.0(부품 포함 상자)")
-    c = T["cell"]
+    m = c.envelope_margin
+    env = board_box(P, T, oc.board_x, oc.board_y, (-c.board_t - c.below_board - m, c.above_board + m))
+    out = [Part("opencr", "base_link", [env], kind="pcb", printed=False, collide=False, mass=c.mass,
+                note="OpenCR 1.0(부품 포함 + 실측 전 여유)")]
+    for name, box in keepouts(P, T).items():
+        out.append(Part(f"keepout_{name}", "base_link", [box], kind="keepout", printed=False, collide=False, mass=0.0,
+                        note="짝 플러그 + 케이블 굽힘 금지 공간"))
+    cell = T["cell"]
     from cad.assemblies.skeleton import battery_cells
     n = battery_cells(P)
     bl = P.battery.cell_l_max + 2 * tp.battery_wrap
-    bat = Part("battery", "base_link", [Prim.box((T["rib1"] + fr.gap_static, -bl / 2, z0),
-                                                 (T["rib1"] + fr.gap_static + c, bl / 2, z0 + n * c))],
-               kind="battery", printed=False, collide=False, mass=P.mass_budget_g.battery,
-               note="Molicel P28A 3S1P 가정(팩 주문 전)")
-    e = P.mass_split_g.electronics
-    zm = (T["floor1"] + T["lid0"]) / 2
+    z0 = T["floor1"] + fr.gap_static
+    out.append(Part("battery", "base_link", [Prim.box((T["rib1"] + fr.gap_static, -bl / 2, z0),
+                                                      (T["rib1"] + fr.gap_static + cell, bl / 2, z0 + n * cell))],
+                    kind="battery", printed=False, collide=False, mass=P.mass_budget_g.battery,
+                    note="Molicel P28A 3S1P, 1열 3단(팩 주문 그림 기준)"))
+    # 전원 허브·XIAO: 가운데 띠의 요 서보 아이들러 위 ~ 팬 서보 아이들러 아래
+    g = P.servo.geometry
+    z_lo = T["S"] + g.horn.face_z - g.idler.cap_top_z + fr.gap_static
+    hub, xiao = tp.hub, tp.xiao
     sw = P.servo.body[0]
-    misc = Part("electronics_misc", "base_link", [Prim.box((-sw / 2, -sw / 2, zm - sw / 2), (sw / 2, sw / 2, zm))],
-                kind="pcb", printed=False, collide=False, mass=e.torso_misc + e.cables_torso,
-                note="XIAO ESP32S3·전원 허브·스위치·충전 모듈·몸통 배선(질량 예산)")
-    return [pcb, bat, misc]
+    hb = Prim.box((-hub.size[0] / 2, -sw / 2 - hub.size[1] / 2, z_lo),
+                  (hub.size[0] / 2, -sw / 2 + hub.size[1] / 2, z_lo + hub.size[2]))
+    out.append(Part("power_hub", "base_link", [hb], kind="pcb", printed=False, collide=False, mass=0.0,
+                    note="전원 허브(직접 만드는 기판, 단계 4). 포트는 위로"))
+    lo, hi = hb.bounds()
+    out.append(Part("keepout_hub_ports", "base_link",
+                    [Prim.box((lo[0], lo[1], hi[2]), (hi[0], hi[1], hi[2] + hub.port_keepout))],
+                    kind="keepout", printed=False, collide=False, mass=0.0))
+    xb = Prim.box((-xiao.size[0] / 2, sw / 2 - xiao.size[1], z_lo), (xiao.size[0] / 2, sw / 2, z_lo + xiao.size[2]))
+    out.append(Part("xiao", "base_link", [xb], kind="pcb", printed=False, collide=False, mass=0.0, note="XIAO ESP32S3"))
+    e = P.mass_split_g.electronics
+    out.append(Part("electronics_misc", "base_link",
+                    [Prim.box((-sw / 2, -sw / 2, z_lo), (sw / 2, sw / 2, z_lo + hub.size[2]))],
+                    kind="pcb", printed=False, collide=False, mass=e.torso_misc + e.cables_torso,
+                    note="XIAO·전원 허브·스위치·충전 모듈·몸통 배선(질량 예산)"))
+    return out
 
 
 def parts(P, F, M) -> list:
