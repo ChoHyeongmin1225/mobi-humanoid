@@ -1,0 +1,179 @@
+{
+ "_note": "자동 생성 — python -m sim.stage3.gate32 bench-ref. 단계 3.2 R0 시뮬(10.2 V 이름값)에서 벤치에 걸 토크. walk_like = 같은 RMS·같은 평균 |τ|의 네모 파형(짐 torque_nm를 duty 동안, 주기 cycle_s = 걸음 두 번).",
+ "limits_nm": {
+  "XL430_rms": 0.28,
+  "XM430_rms": 0.76
+ },
+ "fwd_10": {
+  "joint": "r_knee",
+  "rms10_nm": 0.302,
+  "peak_nm": 0.581,
+  "random": {
+   "n_ok": 61,
+   "n": 64,
+   "rms10_p50_nm": 0.295,
+   "rms10_p90_nm": 0.45,
+   "rms10_max_nm": 0.524
+  },
+  "mean_abs_nm": 0.259,
+  "walk_like": {
+   "torque_nm": 0.352,
+   "duty": 0.734,
+   "cycle_s": 1.0
+  },
+  "gait": {
+   "knee": 40,
+   "step_s": 0.5,
+   "double_ratio": 0.1,
+   "step_height": 10,
+   "sway": 1.2,
+   "lean": 0.0,
+   "vx": 0.1
+  },
+  "hip_roll_rms10_nm": 0.574
+ },
+ "knee_turn": {
+  "joint": "r_knee",
+  "rms10_nm": 0.26,
+  "peak_nm": 0.593,
+  "random": {
+   "n_ok": 0,
+   "n": 0,
+   "rms10_p50_nm": null,
+   "rms10_p90_nm": null,
+   "rms10_max_nm": null
+  },
+  "mean_abs_nm": 0.205,
+  "walk_like": {
+   "torque_nm": 0.329,
+   "duty": 0.622,
+   "cycle_s": 1.0
+  },
+  "gait": {
+   "knee": 35,
+   "step_s": 0.5,
+   "double_ratio": 0.1,
+   "step_height": 10,
+   "sway": 1.2,
+   "lean": 0.0,
+   "vx": 0.0
+  },
+  "hip_roll_rms10_nm": 0.573
+ },
+ "knee_side40": {
+  "joint": "r_knee",
+  "rms10_nm": 0.339,
+  "peak_nm": 0.627,
+  "random": {
+   "n_ok": 62,
+   "n": 64,
+   "rms10_p50_nm": 0.324,
+   "rms10_p90_nm": 0.521,
+   "rms10_max_nm": 0.644
+  },
+  "mean_abs_nm": 0.274,
+  "walk_like": {
+   "torque_nm": 0.419,
+   "duty": 0.655,
+   "cycle_s": 1.2
+  },
+  "gait": {
+   "knee": 40,
+   "step_s": 0.6,
+   "double_ratio": 0.1,
+   "step_height": 10,
+   "sway": 0.8,
+   "lean": 0.0,
+   "vx": 0.0
+  },
+  "hip_roll_rms10_nm": 0.627
+ },
+ "knee_10": {
+  "joint": "r_knee",
+  "rms10_nm": 0.272,
+  "peak_nm": 0.521,
+  "random": {
+   "n_ok": 60,
+   "n": 64,
+   "rms10_p50_nm": 0.267,
+   "rms10_p90_nm": 0.421,
+   "rms10_max_nm": 0.538
+  },
+  "mean_abs_nm": 0.233,
+  "walk_like": {
+   "torque_nm": 0.318,
+   "duty": 0.734,
+   "cycle_s": 1.0
+  },
+  "gait": {
+   "knee": 35,
+   "step_s": 0.5,
+   "double_ratio": 0.1,
+   "step_height": 10,
+   "sway": 1.2,
+   "lean": 0.0,
+   "vx": 0.1
+  },
+  "hip_roll_rms10_nm": 0.57
+ },
+ "knee_09": {
+  "joint": "r_knee",
+  "rms10_nm": 0.254,
+  "peak_nm": 0.494,
+  "random": {
+   "n_ok": 60,
+   "n": 64,
+   "rms10_p50_nm": 0.244,
+   "rms10_p90_nm": 0.4,
+   "rms10_max_nm": 0.536
+  },
+  "mean_abs_nm": 0.22,
+  "walk_like": {
+   "torque_nm": 0.293,
+   "duty": 0.752,
+   "cycle_s": 1.0
+  },
+  "gait": {
+   "knee": 30,
+   "step_s": 0.5,
+   "double_ratio": 0.1,
+   "step_height": 10,
+   "sway": 1.0,
+   "lean": 0.0,
+   "vx": 0.09
+  },
+  "hip_roll_rms10_nm": 0.584
+ },
+ "knee_08": {
+  "joint": "r_knee",
+  "rms10_nm": 0.234,
+  "peak_nm": 0.599,
+  "random": {
+   "n_ok": 59,
+   "n": 64,
+   "rms10_p50_nm": 0.234,
+   "rms10_p90_nm": 0.37,
+   "rms10_max_nm": 0.498
+  },
+  "mean_abs_nm": 0.204,
+  "walk_like": {
+   "torque_nm": 0.269,
+   "duty": 0.757,
+   "cycle_s": 1.0
+  },
+  "gait": {
+   "knee": 25,
+   "step_s": 0.5,
+   "double_ratio": 0.1,
+   "step_height": 10,
+   "sway": 0.8,
+   "lean": 0.0,
+   "vx": 0.08
+  },
+  "hip_roll_rms10_nm": 0.585
+ },
+ "stand": {
+  "knee_rms_nm": 0.241,
+  "knee_deg": 30.0
+ }
+}

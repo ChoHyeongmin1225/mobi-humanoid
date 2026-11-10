@@ -3,6 +3,8 @@
     python -m bench.analyze
 
 - 발열: 60 °C에서 버틸 연속 토크(1차 온도 모델로 어림) ÷ 기준 전압 스톨 = actuators.cont_frac 후보(모델별).
+  XL430은 bench/sim_ref.json(단계 3.2 R0 무릎)의 보행·서기 토크를 계속 걸 때 60 °C까지 걸리는 시간도 낸다
+  — '무릎을 XL430으로 두고 보행 시간을 제한할지, XM430으로 바꿀지'(사용자 답 5)를 정하는 재료.
 - 속도: 전압마다 무부하 rpm → 전압 비례 가정(시뮬)과의 차, 부하 점으로 어림한 그 전압의 스톨.
 - 백래시·정확도: wiggle·flip의 백래시, accuracy의 최대 오차·히스테리시스.
 """
@@ -13,7 +15,37 @@ import statistics
 from collections import defaultdict
 
 from bench.common import RESULTS
+from bench.heat import sim_eval_torques, time_to_limit
 from bench.servo_bus import MODELS, model_ref
+
+
+def knee_table(items, model):
+    """XL430 발열 결과마다: 연속 한도 어림, R0 무릎 토크(sim_ref.json)를 계속 걸 때 60 °C까지 시간."""
+    pts = sim_eval_torques(model)
+    if not pts:
+        return [], []
+    out = ["", "무릎 판단 재료(1차 온도 모델, 시작 온도에서 60 °C까지 — 정지 버티기와 걸음처럼 결과를 따로):", "",
+           "| 파일 | 방식 | 연속 한도 어림 | " + " | ".join(f"{n} {x:.3f} N·m" for n, x in pts) + " |",
+           "| --- | --- | --- | " + " | ".join("---" for _ in pts) + " |"]
+    sugg = []
+    for n, d in items:
+        if not d.get("fit_tau_s") or d.get("fit_tinf_c") is None or d.get("temp_start_c") is None:
+            continue
+        rise = d["fit_tinf_c"] - d["temp_start_c"]
+        margin = d["max_temp_c"] - d["temp_start_c"]
+        cells = []
+        for name, x in pts:
+            tt = time_to_limit(rise, d["fit_tau_s"], d["rms_nm"], x, margin)
+            cells.append("계속 가능" if tt is None else f"{tt / 60:.1f}분")
+        kind = "정지" if d.get("duty", 1.0) >= 1.0 else f"걸음처럼(duty {d['duty']})"
+        out.append(f"| {n} | {kind} | {d['cont_torque_nm']} | " + " | ".join(cells) + " |")
+        walk = pts[0][1]
+        if d.get("cont_torque_nm") is not None:
+            ok = d["cont_torque_nm"] >= walk
+            sugg.append(f"{model} 무릎({kind}): 연속 한도 어림 {d['cont_torque_nm']} N·m "
+                        f"{'≥' if ok else '<'} R0 보행 무릎 {walk:.3f} N·m → "
+                        f"{'XL430 그대로 계속 걸을 수 있다' if ok else '보행 시간 제한 또는 XM430(사용자 결정)'}")
+    return out, sugg
 
 
 def main():
@@ -37,6 +69,9 @@ def main():
                     fr.append(d["cont_frac_of_ref_stall"])
             if fr:
                 sugg.append(f"{model}: 연속(10초 RMS) 한도 비 cont_frac ≈ {min(fr):.2f}(가장 낮은 값, 시뮬 지금 0.20)")
+            kt, ks = knee_table(items, model)
+            out += kt
+            sugg += ks
         elif test == "speed":
             out.append("| 파일 | 종류 | 전압 | rpm | 시뮬(전압 비례) rpm | 토크 | 스톨 어림 | 시뮬 스톨 |")
             out.append("| --- | --- | --- | --- | --- | --- | --- | --- |")

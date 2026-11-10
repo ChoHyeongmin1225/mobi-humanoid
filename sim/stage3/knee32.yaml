@@ -1,0 +1,520 @@
+# 자동 생성 — python -m sim.stage3.gate32 knee(·knee-side). R0 무릎 10초 RMS가 가장 낮은 걸음새(단계 3.2 답 3)
+option: R0
+target_rms: 0.27999999999999997
+found: true
+best:
+  gp:
+    knee: 25
+    step_s: 0.5
+    vx: 0.08
+    double_ratio: 0.1
+    step_height: 10
+    sway: 0.8
+    lean: 0.0
+  knee_rms: 0.234
+  knee_peak: 0.599
+  worst_other: 0.77
+  step_mm: 40.0
+  random_survive: 15
+  random_n: 16
+  random_knee_rms_max: 0.472
+  random_valid: 8
+by_speed:
+  '0.08':
+    gp:
+      knee: 25
+      step_s: 0.5
+      vx: 0.08
+      double_ratio: 0.1
+      step_height: 10
+      sway: 0.8
+      lean: 0.0
+    knee_rms: 0.234
+    knee_peak: 0.599
+    worst_other: 0.77
+    step_mm: 40.0
+    random_survive: 15
+    random_n: 16
+    random_knee_rms_max: 0.472
+    random_valid: 8
+  '0.09':
+    gp:
+      knee: 30
+      step_s: 0.5
+      vx: 0.09
+      double_ratio: 0.1
+      step_height: 10
+      sway: 1.0
+      lean: 0.0
+    knee_rms: 0.254
+    knee_peak: 0.494
+    worst_other: 0.768
+    step_mm: 45.0
+    random_survive: 15
+    random_n: 16
+    random_knee_rms_max: 0.476
+    random_valid: 8
+  '0.10':
+    gp:
+      knee: 35
+      step_s: 0.5
+      vx: 0.1
+      double_ratio: 0.1
+      step_height: 10
+      sway: 1.2
+      lean: 0.0
+    knee_rms: 0.272
+    knee_peak: 0.521
+    worst_other: 0.75
+    step_mm: 50.0
+    random_survive: 15
+    random_n: 16
+    random_knee_rms_max: 0.483
+    random_valid: 7
+by_knee:
+  '20':
+    '0.08':
+      knee_rms: 0.231
+      gp:
+        knee: 20
+        step_s: 0.4
+        vx: 0.08
+        double_ratio: 0.1
+        step_height: 10
+        sway: 0.8
+        lean: 0.0
+    '0.09':
+      knee_rms: 0.277
+      gp:
+        knee: 20
+        step_s: 0.35
+        vx: 0.09
+        double_ratio: 0.1
+        step_height: 10
+        sway: 0.8
+        lean: 0.0
+  '25':
+    '0.08':
+      knee_rms: 0.231
+      gp:
+        knee: 25
+        step_s: 0.4
+        vx: 0.08
+        double_ratio: 0.1
+        step_height: 10
+        sway: 1.0
+        lean: 0.0
+    '0.09':
+      knee_rms: 0.247
+      gp:
+        knee: 25
+        step_s: 0.4
+        vx: 0.09
+        double_ratio: 0.1
+        step_height: 10
+        sway: 1.0
+        lean: 0.0
+    '0.10':
+      knee_rms: 0.272
+      gp:
+        knee: 25
+        step_s: 0.4
+        vx: 0.1
+        double_ratio: 0.1
+        step_height: 10
+        sway: 1.0
+        lean: 0.0
+  '30':
+    '0.08':
+      knee_rms: 0.224
+      gp:
+        knee: 30
+        step_s: 0.4
+        vx: 0.08
+        double_ratio: 0.1
+        step_height: 10
+        sway: 1.2
+        lean: 0.0
+    '0.09':
+      knee_rms: 0.232
+      gp:
+        knee: 30
+        step_s: 0.4
+        vx: 0.09
+        double_ratio: 0.1
+        step_height: 10
+        sway: 1.2
+        lean: 0.0
+    '0.10':
+      knee_rms: 0.244
+      gp:
+        knee: 30
+        step_s: 0.4
+        vx: 0.1
+        double_ratio: 0.1
+        step_height: 10
+        sway: 1.2
+        lean: 0.0
+  '35':
+    '0.08':
+      knee_rms: 0.251
+      gp:
+        knee: 35
+        step_s: 0.5
+        vx: 0.08
+        double_ratio: 0.1
+        step_height: 10
+        sway: 1.2
+        lean: 0.0
+    '0.09':
+      knee_rms: 0.258
+      gp:
+        knee: 35
+        step_s: 0.5
+        vx: 0.09
+        double_ratio: 0.1
+        step_height: 10
+        sway: 1.2
+        lean: 0.0
+    '0.10':
+      knee_rms: 0.272
+      gp:
+        knee: 35
+        step_s: 0.5
+        vx: 0.1
+        double_ratio: 0.1
+        step_height: 10
+        sway: 1.2
+        lean: 0.0
+  '40':
+    '0.08':
+      knee_rms: 0.279
+      gp:
+        knee: 40
+        step_s: 0.6
+        vx: 0.08
+        double_ratio: 0.1
+        step_height: 10
+        sway: 1.2
+        lean: 0.0
+    '0.09':
+      knee_rms: 0.291
+      gp:
+        knee: 40
+        step_s: 0.6
+        vx: 0.09
+        double_ratio: 0.1
+        step_height: 10
+        sway: 1.2
+        lean: 0.0
+    '0.10':
+      knee_rms: 0.302
+      gp:
+        knee: 40
+        step_s: 0.5
+        vx: 0.1
+        double_ratio: 0.1
+        step_height: 10
+        sway: 1.2
+        lean: 0.0
+candidates:
+- gp:
+    knee: 30
+    step_s: 0.4
+    vx: 0.08
+    double_ratio: 0.1
+    step_height: 10
+    sway: 1.2
+    lean: 0.0
+  knee_rms: 0.224
+  knee_peak: 0.484
+  worst_other: 0.95
+  step_mm: 32.0
+  random_survive: 14
+  random_n: 16
+  random_knee_rms_max: 0.359
+  random_valid: 5
+- gp:
+    knee: 20
+    step_s: 0.4
+    vx: 0.08
+    double_ratio: 0.1
+    step_height: 10
+    sway: 0.8
+    lean: 0.0
+  knee_rms: 0.231
+  knee_peak: 0.632
+  worst_other: 0.788
+  step_mm: 32.0
+  random_survive: 11
+  random_n: 16
+  random_knee_rms_max: 0.357
+  random_valid: 7
+- gp:
+    knee: 25
+    step_s: 0.4
+    vx: 0.08
+    double_ratio: 0.1
+    step_height: 10
+    sway: 1.0
+    lean: 0.0
+  knee_rms: 0.231
+  knee_peak: 0.433
+  worst_other: 0.78
+  step_mm: 32.0
+  random_survive: 14
+  random_n: 16
+  random_knee_rms_max: 0.337
+  random_valid: 8
+- gp:
+    knee: 25
+    step_s: 0.5
+    vx: 0.08
+    double_ratio: 0.1
+    step_height: 10
+    sway: 0.8
+    lean: 0.0
+  knee_rms: 0.234
+  knee_peak: 0.599
+  worst_other: 0.77
+  step_mm: 40.0
+  random_survive: 15
+  random_n: 16
+  random_knee_rms_max: 0.472
+  random_valid: 8
+- gp:
+    knee: 30
+    step_s: 0.4
+    vx: 0.09
+    double_ratio: 0.1
+    step_height: 10
+    sway: 1.2
+    lean: 0.0
+  knee_rms: 0.232
+  knee_peak: 0.494
+  worst_other: 0.918
+  step_mm: 36.0
+  random_survive: 13
+  random_n: 16
+  random_knee_rms_max: 0.363
+  random_valid: 5
+- gp:
+    knee: 25
+    step_s: 0.4
+    vx: 0.09
+    double_ratio: 0.1
+    step_height: 10
+    sway: 1.0
+    lean: 0.0
+  knee_rms: 0.247
+  knee_peak: 0.472
+  worst_other: 0.778
+  step_mm: 36.0
+  random_survive: 12
+  random_n: 16
+  random_knee_rms_max: 0.344
+  random_valid: 8
+- gp:
+    knee: 30
+    step_s: 0.35
+    vx: 0.09
+    double_ratio: 0.1
+    step_height: 10
+    sway: 1.2
+    lean: 0.0
+  knee_rms: 0.253
+  knee_peak: 0.5
+  worst_other: 0.886
+  step_mm: 31.5
+  random_survive: 14
+  random_n: 16
+  random_knee_rms_max: 0.388
+  random_valid: 6
+- gp:
+    knee: 30
+    step_s: 0.5
+    vx: 0.09
+    double_ratio: 0.1
+    step_height: 10
+    sway: 1.0
+    lean: 0.0
+  knee_rms: 0.254
+  knee_peak: 0.494
+  worst_other: 0.768
+  step_mm: 45.0
+  random_survive: 15
+  random_n: 16
+  random_knee_rms_max: 0.476
+  random_valid: 8
+- gp:
+    knee: 30
+    step_s: 0.4
+    vx: 0.1
+    double_ratio: 0.1
+    step_height: 10
+    sway: 1.2
+    lean: 0.0
+  knee_rms: 0.244
+  knee_peak: 0.502
+  worst_other: 0.889
+  step_mm: 40.0
+  random_survive: 13
+  random_n: 16
+  random_knee_rms_max: 0.507
+  random_valid: 5
+- gp:
+    knee: 30
+    step_s: 0.35
+    vx: 0.1
+    double_ratio: 0.1
+    step_height: 10
+    sway: 1.2
+    lean: 0.0
+  knee_rms: 0.262
+  knee_peak: 0.514
+  worst_other: 0.861
+  step_mm: 35.0
+  random_survive: 12
+  random_n: 16
+  random_knee_rms_max: 0.388
+  random_valid: 6
+- gp:
+    knee: 25
+    step_s: 0.4
+    vx: 0.1
+    double_ratio: 0.1
+    step_height: 10
+    sway: 1.0
+    lean: 0.0
+  knee_rms: 0.272
+  knee_peak: 0.853
+  worst_other: 0.774
+  step_mm: 40.0
+  random_survive: 9
+  random_n: 16
+  random_knee_rms_max: 0.405
+  random_valid: 4
+- gp:
+    knee: 35
+    step_s: 0.5
+    vx: 0.1
+    double_ratio: 0.1
+    step_height: 10
+    sway: 1.2
+    lean: 0.0
+  knee_rms: 0.272
+  knee_peak: 0.521
+  worst_other: 0.75
+  step_mm: 50.0
+  random_survive: 15
+  random_n: 16
+  random_knee_rms_max: 0.483
+  random_valid: 7
+counts:
+  stage1: 1080
+  stage1_valid: 293
+  stage2: 10
+side_40:
+  best:
+    gp:
+      knee: 40
+      step_s: 0.6
+      double_ratio: 0.1
+      step_height: 10
+      sway: 0.8
+      lean: 0.0
+    knee_rms: 0.339
+    knee_peak: 0.627
+    worst_other: 0.825
+    random_survive: 15
+    random_n: 16
+    random_valid: 13
+    random_knee_rms_max: 0.568
+  candidates:
+  - gp:
+      knee: 35
+      step_s: 0.5
+      double_ratio: 0.1
+      step_height: 10
+      sway: 0.8
+      lean: 0.0
+    knee_rms: 0.315
+    knee_peak: 0.538
+    worst_other: 0.784
+    random_survive: 14
+    random_n: 16
+    random_valid: 12
+    random_knee_rms_max: 0.48
+  - gp:
+      knee: 35
+      step_s: 0.4
+      double_ratio: 0.1
+      step_height: 10
+      sway: 0.8
+      lean: 0.0
+    knee_rms: 0.331
+    knee_peak: 0.549
+    worst_other: 0.868
+    random_survive: 14
+    random_n: 16
+    random_valid: 13
+    random_knee_rms_max: 0.493
+  - gp:
+      knee: 35
+      step_s: 0.5
+      double_ratio: 0.1
+      step_height: 10
+      sway: 0.8
+      lean: 3.0
+    knee_rms: 0.339
+    knee_peak: 0.677
+    worst_other: 0.729
+    random_survive: 14
+    random_n: 16
+    random_valid: 9
+    random_knee_rms_max: 0.53
+  - gp:
+      knee: 40
+      step_s: 0.6
+      double_ratio: 0.1
+      step_height: 10
+      sway: 0.8
+      lean: 0.0
+    knee_rms: 0.339
+    knee_peak: 0.627
+    worst_other: 0.825
+    random_survive: 15
+    random_n: 16
+    random_valid: 13
+    random_knee_rms_max: 0.568
+  - gp:
+      knee: 35
+      step_s: 0.4
+      double_ratio: 0.1
+      step_height: 10
+      sway: 0.8
+      lean: 3.0
+    knee_rms: 0.342
+    knee_peak: 0.618
+    worst_other: 0.842
+    random_survive: 15
+    random_n: 16
+    random_valid: 9
+    random_knee_rms_max: 0.581
+  - gp:
+      knee: 35
+      step_s: 0.4
+      double_ratio: 0.2
+      step_height: 10
+      sway: 0.8
+      lean: 0.0
+    knee_rms: 0.345
+    knee_peak: 0.707
+    worst_other: 0.755
+    random_survive: 14
+    random_n: 16
+    random_valid: 11
+    random_knee_rms_max: 0.52
+  counts:
+    stage1: 360
+    stage1_valid: 47

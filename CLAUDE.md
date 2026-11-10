@@ -20,6 +20,10 @@
 - params는 SPEC 4장 블록 + 저장소가 더한 값이다. SPEC 값과 다르게 두려면 tests/test_params.py의
   SPEC_DEVIATIONS에 이유와 함께 적고 보고서에 쓴다(테스트가 대조).
 - 사용자 결정은 `docs/DECISIONS.md`에 적는다. GitHub(비공개)에는 전체 완성 후 한 번에 올린다(2026-11-10 결정).
+- 1호기는 다이나믹셀(R0: 고관절 롤 XM430-W350 + XL430 18개, OpenCR), 공개판은 검증 뒤 ST3215 계열(2026-11-10 결정).
+  옮길 때를 위한 규칙: 관절 축 위치·링크 길이는 params 하나로(서보 종류와 상관없이), 서보를 잡는 모양만 서보 종류별로
+  갈라지게 부품을 나눈다. 펌웨어 서보 통신은 한 층으로 감싸 Dynamixel 2.0을 먼저, Feetech STS를 같은 함수로 붙인다
+  (`bench/servo_bus.py` 두 드라이버 기준). 시뮬 `actuators`에 ST3215·HS를 두고 1호기 결과가 바뀔 때마다 C2를 같이 돌린다.
 - 보고서는 md 파일을 SendUserFile(display attach)로 보낸다.
 
 ## 실행 환경
@@ -50,10 +54,13 @@
 | 케이블 길이·그림(2.1 C) | `python -m cad.cables` |
 | 배터리 팩 주문 그림(2.1 H) | `python -m cad.battery_drawing` |
 | 정적 토크(한 발 서기 등) | `python -m sim.scripts.static_torque` (단계 2 부품 모델) |
-| 단계 3 모델 | `python -m sim.stage3.model` (약 20초) → `sim/mjcf/robot_stage3_{xl,xm,xc}.xml`·`sim/urdf/…` (고관절 롤·무릎 4개가 XL430·XM430·XC430) |
+| 단계 3 모델 | `python -m sim.stage3.model` (약 30초) → `sim/mjcf/robot_stage3_{xl,xm,xc,xlg,st,xmr}.xml`·`sim/urdf/…` (xmr = 1호기 R0, 고관절 롤만 XM430) |
 | 단계 3 보행 명령 → 감시 모델 | `python -m sim.stage3.gate --gait-poses` (5초) → `sim/collision/gait_poses.npz`, 그다음 `python -m sim.collision.build` (감시가 보행을 막지 않게 여유를 정함) |
 | 단계 3 토크 게이트 | `python -m sim.stage3.gate` (약 4분, 8프로세스, `--quick`은 무작위화 없이 1분 반) → `out/reports/stage3.json`, 그다음 `python -m sim.stage3.figures` → `docs/reports/stage3/*.png` |
 | 단계 3.1 걸음새 찾기 | `python -m sim.stage3.gate31 search` (약 10분, 8프로세스) → `sim/stage3/best31.yaml` (안 A·B·C·C2·R1·R2 × 보행 0.10·0.15·옆 40) |
 | 단계 3.1 게이트 | `python -m sim.stage3.gate31 gate` (약 25분, 10.2·11.1 V + 64벌) → `out/reports/stage31.json`, 그다음 `python -m sim.stage3.figures31` |
+| 단계 3.2 R0 걸음새 찾기 | `python -m sim.stage3.gate32 search` (약 2분) → `sim/stage3/best32.yaml` (R0만, R1·R2·C2는 best31) |
+| 단계 3.2 R0 무릎 낮추기 | `python -m sim.stage3.gate32 knee` (약 3분) → `sim/stage3/knee32.yaml`·`out/reports/knee32_grid.json`, 그다음 `knee-side`(옆걸음, 약 1분) |
+| 단계 3.2 게이트 | `python -m sim.stage3.gate32 gate` (약 10분, R0·R1·R2·C2, 동작 두 갈래 판정) → `out/reports/stage32.json`, 그다음 `gate32 stand`(서기 무릎 20·15° 비교, 1분 반)·`gate32 bench-ref`(→ `bench/sim_ref.json`)·`python -m sim.stage3.figures32` |
 | 서보 벤치 시험 | `bench/README.md` — `python -m bench.heat·speed·backlash`(`--dry-run`이면 가짜 서보), `python -m bench.analyze` |
 | 제조사 파일 | `python -m cad.vendor fetch` / `check` |

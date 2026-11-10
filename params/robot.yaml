@@ -598,6 +598,7 @@ stage3:                           # v0.7 단계 3 시뮬·게이트(SPEC 10장)
     C2: {label: "ST3215 + HS(고관절 피치만)", variant: st, default: ST3215, servos: {hip_pitch: ST3215HS}}   # 무릎도 ST3215(느리지만 RMS 한도가 큼)
     R1: {label: "참고: 롤·무릎 XM430-W350", variant: xm, default: XL430, servos: {hip_roll: XM430, knee: XM430}}
     R2: {label: "참고: 롤 XM430-W350·무릎 W210", variant: xm, default: XL430, servos: {hip_roll: XM430, knee: XM430W210}}
+    R0: {label: "1호기: 롤 XM430-W350 + XL430 18개", variant: xmr, default: XL430, servos: {hip_roll: XM430}}   # 단계 3.2 사용자 결정(무릎이 발열 시험을 못 넘으면 R1·R2처럼 무릎도 XM430)
   walks31:                        # 단계 3.1 보행(사용자 답 4): side_mm = 가는 쪽 발 한 걸음
     fwd_10: {vx: 0.10, gate: true}       # 게이트: 10.2 V·20초·64벌 중 61벌 이상 안 넘어짐
     fwd_15: {vx: 0.15}                   # 목표
@@ -608,6 +609,22 @@ stage3:                           # v0.7 단계 3 시뮬·게이트(SPEC 10장)
   gate_survive: 61                # 64벌 중
   connector_a: 3.0                # JST EH 핀 정격(A, AWG 22) — 허브 B3B-EH-A·서보 케이블(SPEC 7장). Feetech 커넥터 정격은 확인 필요
   single_leg31: {shift: 2.0, lift: 0.5, hold: 3.0, lower: 0.5, back: 2.0, stand: 2.0, lean_if_fail: 6.0}   # 사용자 답 2: 10초 창
+  motions32:                      # 단계 3.2 판정(사용자 답 1): 동작 두 갈래
+    continuous: [stand, fwd_10, fwd_15, side_40, side_60, turn_12]   # 순간 최대 < 그 전압 스톨 80%, 10초 창 RMS ≤ 연속 한도
+    short: [single_l, single_r, squat, wave, point, hug]             # 순간 최대 < 80%, 그 동작 한 번 + 나머지 서기로 채운 창 RMS ≤ 연속 한도
+    short_window_s: 60            # 1분에 한 번 넘게 되풀이하는 동작만 10초 창으로 본다
+  knee32:                         # 단계 3.2 답 3: R0 무릎 10초 RMS를 낮추는 걸음새 찾기(속도는 0.08 m/s까지)
+    option: R0
+    knee: [15, 20, 25, 30, 35, 40]
+    step_s: [0.3, 0.35, 0.4, 0.5, 0.6]
+    vx: [0.08, 0.09, 0.10]
+    double_ratio: [0.1, 0.2, 0.3, 0.4]
+    step_height: 10
+    top: 10                       # 2단(옆 흔들림·몸통 기울임)에 넘길 수
+    sway: [0.8, 1.0, 1.2]
+    lean: [0.0, 3.0]
+    random: 16                    # 3단: 앞 후보를 무작위 16벌로(15벌 이상 버티는 것만 답으로)
+    side: {knee: [25, 30, 35, 40, 45], step_s: [0.4, 0.5, 0.6], lean: [0.0, 3.0]}   # 옆걸음 40 mm(게이트)도 같은 방법(두 발 비율·옆 흔들림은 위 값)
   squat: {hip_pitch: -70, knee: 110, ankle_pitch: -40, down_s: 3, hold_s: 3}
   arms: {wave: {shoulder_roll: 160, elbow: 60, swing_deg: 30, hz: 1.0}, point: {shoulder_pitch: -90, hold_s: 3}, hug: {shoulder_pitch: -90, elbow: 90, hold_s: 3}}
   random: {head_mass: 0.15, com_mm: 5, friction: [0.5, 1.2], strength: 0.15, kp: 0.2, latency_ms: [5, 20], imu_noise_deg: 0.5, n: 64, seed: 3}   # 단계 3.1: 64벌(사용자 답 3)
@@ -716,6 +733,8 @@ grades:
   stage3.walk_s: 확정
   stage3.gate_survive: 확정
   stage3.random.n: 확정
+  stage3.options.R0: 확정         # 단계 3.2 사용자 결정(1호기 서보)
+  stage3.motions32: 확정          # 단계 3.2 사용자 답 1
   print.max_bridge: 확정
   print.support_on_mating_faces: 확정
   opencr: 확정                    # 공식 STEP 실측
