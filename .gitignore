@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# 다시 만들면 생기는 산출물(python -m cad.stage0)
+out/
+# 제조사 파일은 넣지 않는다 — python -m cad.vendor fetch로 받는다
+vendor/**/*.step
+vendor/**/*.stp
+vendor/**/*.pdf

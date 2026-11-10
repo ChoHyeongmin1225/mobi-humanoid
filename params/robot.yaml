@@ -1,0 +1,185 @@
+# params/robot.yaml  (단위 mm, g, deg)
+# 모든 치수의 단일 출처. 코드에 숫자를 직접 쓰지 않는다(SPEC 11장).
+# 값의 등급(SPEC 1장: 확정 · 제안 · 초기값 · TBD)은 맨 아래 grades 표에 있다.
+#
+# 바뀐 내역
+#   0.2  SPEC v1(2026-11-10) 4장 그대로
+#   0.3  단계 0(2026-11-10): project, servo.geometry(공식 STEP·도면에서 잰 형상), dummy_phone,
+#        print.density, grades를 더함. 0.2에 있던 값은 하나도 바꾸지 않았다.
+version: 0.3
+
+project:                          # v0.3
+  name: TBD                       # SPEC 12장 9번: 저장소·BLE 광고 이름. 폴더 이름 phone_humanoid는 임시
+
+servo:
+  model: XL430-W250-T
+  body: [28.5, 46.5, 34.0]        # 폭 x 높이 x 깊이
+  mass: 57.2
+  stall_torque_nm: {9.0: 1.0, 11.1: 1.4, 12.0: 1.5}
+  stall_current_a: {9.0: 1.0, 11.1: 1.3, 12.0: 1.4}
+  no_load_rpm: 57                 # 11.1V
+  gear_ratio: 258.5
+  standby_current_ma: 52
+  temp_stop_c: 60                 # PLA 브래킷 보호
+  step_file: vendor/robotis/XL430-W250.step   # ROBOTIS 공식 STEP
+  geometry:                       # v0.3 — 공식 STEP(XL-430_new.stp, ROBOTIS no=773)과 도면(no=772)에서 잰 형상
+    # 좌표계는 STEP 그대로: 원점 = 출력축 위, 몸체 두께(z) 가운데. +z = 혼 쪽 축, +y = 축에서 가까운 끝면 쪽, x = 폭.
+    # 몸체 범위: x ±body[0]/2, y [axis_to_top - body[1], axis_to_top], z ±body[2]/2
+    axis_to_top: 11.25            # 출력축 ~ 가까운 끝면(+y)
+    chamfer_long: 2.0             # z와 나란한 네 긴 모서리, 45°
+    chamfer_face: 0.3             # 혼 쪽·아이들러 쪽 면의 둘레, 45°
+    horn:                         # 출력 혼(관절과 함께 돈다)
+      d: 20.5
+      face_z: 19.0                # 프레임이 닿는 혼 판 면(몸체 면에서 2.0)
+      hub_d: 8.0
+      hub_top_z: 20.9             # 가운데 볼록 끝(몸체 면에서 3.9)
+      hub_chamfer: 0.3
+    idler:                        # 뒤쪽 아이들러(혼과 같은 축)
+      d: 20.5
+      face_z: -19.0               # 몸체 면에서 2.0
+      recess_d: 12.2              # 아이들러 판 가운데 오목
+      recess_depth: 1.2
+      cap_base_d: 10.6            # 마개 어깨(오목 안, 돌기 포함 바깥 지름)
+      cap_base_z: -18.8           # 어깨와 끝의 경계
+      cap_d: 7.9                  # 마개 끝
+      cap_top_z: -20.0            # 마개 끝면(몸체 면에서 3.0)
+      bore_d: 5.5                 # 속 빈 축 = 케이블 통로(e-manual)
+      bore_depth: 3.4
+    disc_pocket: {d: 20.8, depth: 1.5}   # 몸체 면에 혼·아이들러 판이 들어앉는 홈
+    disc_holes:                   # 혼·아이들러 판 공통(도면 4-M2.0 TAP DP3.5, 4-Ø1.7 DP3.5, P.C.D 16)
+      pcd: 16.0
+      depth: 3.5
+      count: 4                    # 종류마다 4개
+      tap_d: 2.0                  # M2 탭(0·90·180·270°)
+      tap_start_deg: 0
+      plain_d: 1.7                # 민구멍(45°부터)
+      plain_start_deg: 45
+    mount_holes:                  # 프레임용 Ø2.1, 깊이 4.0(도면 DP4.0 MAX) — 태핑 나사 자리
+      d: 2.1
+      depth: 4.0
+      side_yz: [[-4.0, -6.0], [-4.0, 6.0], [-28.0, -6.0], [-28.0, 6.0]]   # ±x 두 옆면에 각 4개
+      bottom_xz: [[-8.0, -6.0], [-8.0, 6.0], [8.0, -6.0], [8.0, 6.0]]    # -y 끝면 4개
+      top_xz: [[-8.0, 6.0], [8.0, 6.0]]                                  # +y 끝면 2개(혼 쪽 줄만)
+      front_xy: [[-11.0, -8.0], [11.0, -8.0]]                            # 혼 쪽 면 2개
+    corner_holes:                 # 혼 쪽·아이들러 쪽 면 네 모서리의 스페이서 구멍(밑에 케이스 나사 FHS M2.5×10)
+      d: 2.6
+      depth: 2.6                  # 구멍 바닥 = 나사 머리 윗면(스페이서 두께 3.9 안)
+      xy: [[-11.0, 8.0], [11.0, 8.0], [-11.0, -32.0], [11.0, -32.0]]
+    cover_screw: {d: 3.5, depth: 2.16, xy: [11.75, 0.0]}   # 혼 옆 구멍(속에 FHS M2.6×8 태핑 나사)
+    cable_window:                 # ±x 두 옆면 뒤쪽 아래 홈. JST B3B-EH 커넥터 케이블이 여기로 나온다 → 막지 않는다
+      y: [-19.3, -8.9]
+      z: [-17.0, -10.8]
+
+phone:
+  model: Galaxy S23 Ultra
+  size: [163.4, 78.1, 8.9]        # 맨 폰. 케이스를 끼우면 케이스 바깥 치수로 바꾼다
+  mass: 234                       # 233~234g 중 큰 값
+  display_px: [3088, 1440]
+  mount: landscape_rot90          # 마주 본 사람 기준 앞 카메라가 왼쪽 끝
+  corner_radius: TBD              # 실측
+  camera_window: TBD              # 뒷면 카메라 위치·크기 실측
+  right_end_openings: TBD         # 스피커·USB-C·S펜 위치 실측
+
+dummy_phone:                      # v0.3 — 개발용 더미 폰(5장). 외형은 phone.size, 총질량은 phone.mass
+  wall: 1.6                       # 옆벽(print.min_wall_structural 이상)
+  face: 1.2                       # 화면 쪽 판. 베드에 닿게 출력해 '화면 자리'를 매끈하게
+  lid: 1.2                        # 뒤 뚜껑(접착)
+  ledge: 1.0                      # 뚜껑이 얹히는 턱 너비
+  cells: [4, 2]                   # 추 칸(긴 변 방향 × 짧은 변 방향)
+  rib: 1.2                        # 칸막이 두께
+  ballast: {material: steel_ball, density: 7.85, packing: 0.60}   # 강철 볼(g/cm³, 채움률) + 순간접착제
+
+head:
+  width: 178
+  height: 92
+  border_min: 5.5
+  pad_thickness: 1.0              # EVA 폼 테이프
+  clearance: 0.3
+  bezel_above_glass: 1.5
+  corner_lip_overlap: 2.0
+  magnet: {d: 6, t: 2, grade: N52, pairs: 4}
+  pull_off_min_n: 30
+  qi_pocket: TBD                  # v1은 빈 자리
+
+neck:
+  height: 36
+
+torso:
+  size: [93, 61, 101]             # 폭 x 깊이 x 높이
+  size_max: [110, 75, 120]
+  controller: {model: OpenCR1.0, size: [105, 75], mass: 60, placement: TBD}   # 몸통 안 세로 또는 백팩
+
+arm:
+  shoulder_outer_width: 183
+  length: 169
+
+leg:
+  hip_spacing: 71
+  hip_roll_pitch_dz: 0            # 교차 못 하면 실제 거리
+  thigh: 70
+  shin: 70
+  ankle_pitch_height: 35
+
+foot:
+  size: [100, 60]
+  sole_pad: 2                     # 미끄럼 방지 고무 패드
+
+mass_budget_g:
+  servos: 1144
+  head: 340
+  battery: 170
+  electronics_cables: 180
+  other_prints: 500
+  total_max: 2400
+
+print:
+  printer: Cubicon Single Plus
+  bed: [240, 190, 200]
+  material: PLA
+  density: 1.24                   # v0.3 — PLA g/cm³. 출력 후 실측 질량으로 보정
+  nozzle: 0.4                     # 확인
+  layer: 0.2
+  fit_clearance: 0.25
+  loose_clearance: 0.5
+  min_wall_structural: 1.6
+  min_wall_servo_mount: 2.4
+  min_wall_shell: 1.2
+
+# 등급 표(v0.3). 키는 점으로 이은 경로이고, 가장 긴 접두어가 그 값의 등급이다.
+# 값이 TBD인 항목은 등급도 TBD여야 한다(로더가 검사).
+grades:
+  version: 확정
+  project: TBD
+  servo: 확정                     # ROBOTIS e-manual·공식 STEP·도면
+  servo.temp_stop_c: 제안          # 펌웨어 정지 온도(설계 선택)
+  servo.step_file: 확정
+  phone: 확정                     # 삼성 공식 사양(2장)
+  phone.mount: 제안               # 5장 폰 방향
+  phone.corner_radius: TBD
+  phone.camera_window: TBD
+  phone.right_end_openings: TBD
+  dummy_phone: 제안
+  head: 제안                      # 5장 폰 결합(제안 등급)
+  head.width: 초기값
+  head.height: 초기값
+  head.qi_pocket: TBD
+  neck: 초기값
+  torso: 초기값
+  torso.controller.model: 제안
+  torso.controller.size: 확정     # OpenCR 1.0 사양
+  torso.controller.mass: 확정
+  torso.controller.placement: TBD
+  arm: 초기값
+  leg: 초기값
+  foot: 초기값
+  foot.sole_pad: 제안
+  mass_budget_g: 초기값
+  print: 제안                     # 9장 출력 규칙
+  print.printer: 확정
+  print.bed: 확정
+  print.material: 확정
+  print.density: 초기값
+  print.nozzle: 초기값            # '확인' 표시가 있음
+  print.layer: 초기값
+  print.fit_clearance: 초기값      # 시험 출력으로 맞춘다
+  print.loose_clearance: 초기값

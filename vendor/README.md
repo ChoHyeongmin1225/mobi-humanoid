@@ -1,0 +1,17 @@
+# vendor — 제조사 공식 파일
+
+저장소에는 넣지 않는다(라이선스가 제조사 쪽이다). 받는 법:
+
+```bash
+source env.sh
+python -m cad.vendor fetch   # 없는 파일만 받고 sha256 확인
+python -m cad.vendor check
+```
+
+| 파일 | 출처 | 쓰는 곳 |
+| --- | --- | --- |
+| robotis/XL430-W250.step | ROBOTIS download.php?no=773 (XL430-W250 New STEP) | cad/parts/xl430.py 대조, 렌더 |
+| robotis/XL430-W250_drawing.pdf | ROBOTIS download.php?no=772 (도면) | 구멍 지름·깊이 확인 |
+| robotis/XL430_XC430_inertia.pdf | ROBOTIS download.php?no=2134 (관성, 참고용) | 단계 3 시뮬 |
+
+주소·sha256은 `cad/vendor.py`의 `FILES`에 있다.

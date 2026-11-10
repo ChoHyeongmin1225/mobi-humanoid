@@ -1,0 +1,141 @@
+"""params/robot.yaml 로드 테스트(단계 0 완료 기준)."""
+import math
+
+import pytest
+
+from cad.params import ParamsError, TBDError, is_tbd, load
+
+# 지금 TBD로 남은 항목(SPEC 12장). 하나를 정하거나 새로 TBD를 만들면 이 목록도 같이 고친다.
+EXPECTED_TBD = {
+    "project.name",
+    "phone.corner_radius",
+    "phone.camera_window",
+    "phone.right_end_openings",
+    "head.qi_pocket",
+    "torso.controller.placement",
+}
+
+
+@pytest.fixture(scope="module")
+def P():
+    return load()
+
+
+def test_loads_with_required_sections(P):
+    for key in ("servo", "phone", "dummy_phone", "head", "neck", "torso", "arm", "leg", "foot",
+                "mass_budget_g", "print", "grades"):
+        assert key in P
+    assert P.version >= 0.3
+
+
+def test_spec_values_unchanged(P):
+    """SPEC v1 4장 YAML 값이 그대로인지(0.3에서 더하기만 했다)."""
+    assert P.servo.body == (28.5, 46.5, 34.0)
+    assert P.servo.mass == 57.2
+    assert P.servo.stall_torque_nm[11.1] == 1.4
+    assert P.phone.size == (163.4, 78.1, 8.9)
+    assert P.phone.mass == 234
+    assert (P.head.width, P.head.height) == (178, 92)
+    assert P.head.magnet.d == 6 and P.head.magnet.pairs == 4
+    assert P.torso.size == (93, 61, 101)
+    assert (P.leg.thigh, P.leg.shin, P.leg.ankle_pitch_height) == (70, 70, 35)
+    assert P.foot.size == (100, 60)
+    assert P.print.bed == (240, 190, 200)
+    assert P.print.fit_clearance == 0.25
+
+
+def test_tbd_list(P):
+    assert set(P.tbd_paths()) == EXPECTED_TBD
+
+
+def test_tbd_cannot_be_used_as_number(P):
+    r = P.phone.corner_radius
+    assert is_tbd(r)
+    with pytest.raises(TBDError):
+        float(r)
+    with pytest.raises(TBDError):
+        _ = r + 1
+    with pytest.raises(TBDError):
+        bool(r)
+
+
+def test_read_only(P):
+    with pytest.raises(TypeError):
+        P.head["width"] = 180
+    with pytest.raises(TypeError):
+        P.head.width = 180
+
+
+def test_missing_key_message(P):
+    with pytest.raises(AttributeError, match="head.no_such_key"):
+        _ = P.head.no_such_key
+
+
+def test_every_value_has_valid_grade(P):
+    grades = {}
+    for path, v in P.leaves():
+        g = P.grade(path)
+        assert g in ("확정", "제안", "초기값", "TBD"), path
+        assert (g == "TBD") == is_tbd(v), path
+        grades[path] = g
+    assert grades["servo.geometry.horn.d"] == "확정"
+    assert grades["head.width"] == "초기값"
+    assert grades["head.magnet.d"] == "제안"
+
+
+def test_numbers_are_finite(P):
+    for path, v in P.leaves():
+        vals = v if isinstance(v, tuple) else (v,)
+        for x in vals:
+            if isinstance(x, float):
+                assert math.isfinite(x), path
+
+
+def test_bad_grade_rejected(tmp_path, P):
+    text = P.file.read_text(encoding="utf-8").replace("  neck: 초기값", "  neck: 아마도")
+    f = tmp_path / "robot.yaml"
+    f.write_text(text, encoding="utf-8")
+    with pytest.raises(ParamsError, match="등급이 아닙니다"):
+        load(f)
+
+
+def test_tbd_must_be_graded_tbd(tmp_path, P):
+    text = P.file.read_text(encoding="utf-8").replace("neck:\n  height: 36", "neck:\n  height: TBD")
+    f = tmp_path / "robot.yaml"
+    f.write_text(text, encoding="utf-8")
+    with pytest.raises(ParamsError, match="neck.height"):
+        load(f)
+
+
+# ---- SPEC 숫자끼리 맞는지(단계 0에서 볼 수 있는 것만) ----
+
+def test_mass_budget(P):
+    b = P.mass_budget_g
+    total = b.servos + b.head + b.battery + b.electronics_cables + b.other_prints
+    assert total <= b.total_max
+    assert b.servos == pytest.approx(20 * P.servo.mass, abs=0.5)  # SPEC 2장: XL430 20개
+
+
+def test_head_fits_bed_and_phone(P):
+    bed_x, bed_y, _ = P.print.bed
+    assert max(P.head.width, P.head.height) <= max(bed_x, bed_y)
+    assert min(P.head.width, P.head.height) <= min(bed_x, bed_y)
+    length, width, _ = P.phone.size
+    assert (P.head.width - length) / 2 >= P.head.border_min
+    assert (P.head.height - width) / 2 >= P.head.border_min
+
+
+def test_servo_geometry_consistent(P):
+    g = P.servo.geometry
+    W, H, D = P.servo.body
+    assert 0 < g.axis_to_top < H
+    assert g.horn.face_z > D / 2 and g.idler.face_z < -D / 2
+    assert g.horn.hub_top_z > g.horn.face_z and g.idler.cap_top_z < g.idler.face_z
+    assert g.disc_pocket.d > g.horn.d
+    assert g.mount_holes.depth > 0
+
+
+def test_dummy_phone_walls_follow_print_rules(P):
+    d, pr = P.dummy_phone, P.print
+    assert d.wall >= pr.min_wall_structural
+    assert d.face >= pr.min_wall_shell and d.lid >= pr.min_wall_shell and d.rib >= pr.min_wall_shell
