@@ -6,7 +6,11 @@
 #   0.2  SPEC v1(2026-11-10) 4장 그대로
 #   0.3  단계 0(2026-11-10): project, servo.geometry(공식 STEP·도면에서 잰 형상), dummy_phone,
 #        print.density, grades를 더함. 0.2에 있던 값은 하나도 바꾸지 않았다.
-version: 0.3
+#   0.4  단계 1(2026-11-10): 사용자 결정 3에 따라 dummy_phone 추를 황동 볼 + 2액형 에폭시로,
+#        뚜껑을 M2 접시머리 나사 + 열압입 인서트로 바꿈(뚜껑 1.2 → 1.8). fasteners, joints,
+#        joint_ranges(3장 범위를 부호로), skeleton(영점 자세 관절 위치), electronics(OpenCR·배터리
+#        배치 상자), mass_split_g(질량 예산 나누기), poses(정적 토크 자세), torque_gate, refs_mm를 더함.
+version: 0.4
 
 project:                          # v0.3
   name: TBD                       # SPEC 12장 9번: 저장소·BLE 광고 이름. 폴더 이름 phone_humanoid는 임시
@@ -83,11 +87,18 @@ phone:
 dummy_phone:                      # v0.3 — 개발용 더미 폰(5장). 외형은 phone.size, 총질량은 phone.mass
   wall: 1.6                       # 옆벽(print.min_wall_structural 이상)
   face: 1.2                       # 화면 쪽 판. 베드에 닿게 출력해 '화면 자리'를 매끈하게
-  lid: 1.2                        # 뒤 뚜껑(접착)
+  lid: 1.8                        # 뒤 뚜껑. v0.4: 1.2 → 1.8(M2 접시머리 머리 높이 1.2가 묻히고 0.6 남게)
   ledge: 1.0                      # 뚜껑이 얹히는 턱 너비
   cells: [4, 2]                   # 추 칸(긴 변 방향 × 짧은 변 방향)
   rib: 1.2                        # 칸막이 두께
-  ballast: {material: steel_ball, density: 7.85, packing: 0.60}   # 강철 볼(g/cm³, 채움률) + 순간접착제
+  ballast: {material: brass_ball, density: 8.5, packing: 0.60}   # v0.4: 황동 볼(자석에 안 붙음). g/cm³, 채움률
+  binder: {material: epoxy_2part, density: 1.15}                 # v0.4: 볼 사이를 메우는 2액형 에폭시(g/cm³)
+  screws: 6                       # v0.4: 뚜껑 M2 접시머리 나사 수(네 모서리 + 긴 변 가운데 2)
+  screw_length: 5                 # v0.4: M2×5 = 뚜껑 1.8 + 인서트 3.0 물림 + 0.2
+
+fasteners:                        # v0.4
+  m2_countersunk: {standard: DIN 965, d: 2.0, head_d: 3.8, head_h: 1.2, angle: 90}
+  m2_insert: {maker: CNC Kitchen, length: 3.0, outer_d: 3.6, hole_d: 3.2, wall_min: 1.3, hole_extra_depth: 1.0}
 
 head:
   width: 178
@@ -109,6 +120,12 @@ torso:
   size_max: [110, 75, 120]
   controller: {model: OpenCR1.0, size: [105, 75], mass: 60, placement: TBD}   # 몸통 안 세로 또는 백팩
 
+electronics:                      # v0.4 — OpenCR·배터리 배치 검토 상자(사용자 요청 5a, 대략)
+  opencr_h: 20                    # OpenCR 부품 포함 높이(사용자 가정). 크기·질량은 torso.controller
+  cell: {d: 18.0, l: 65.0}        # 18650 공칭 지름·길이. 셀을 고르면 실측값으로 바꾼다
+  cells: 3                        # 3S1P
+  gap: 1.0                        # 부품 사이·벽과의 틈
+
 arm:
   shoulder_outer_width: 183
   length: 169
@@ -123,6 +140,97 @@ leg:
 foot:
   size: [100, 60]
   sole_pad: 2                     # 미끄럼 방지 고무 패드
+
+joints:                           # v0.4 — SPEC 3장 관절표(ID·축·버스 가지). 범위는 joint_ranges
+  neck_pan: {id: 1, axis: z, branch: neck}
+  neck_tilt: {id: 2, axis: y, branch: neck}
+  r_shoulder_pitch: {id: 3, axis: y, branch: r_arm}
+  r_shoulder_roll: {id: 4, axis: x, branch: r_arm}
+  r_elbow: {id: 5, axis: x, branch: r_arm}
+  l_shoulder_pitch: {id: 6, axis: y, branch: l_arm}
+  l_shoulder_roll: {id: 7, axis: x, branch: l_arm}
+  l_elbow: {id: 8, axis: x, branch: l_arm}
+  r_hip_yaw: {id: 9, axis: z, branch: r_hip}
+  r_hip_roll: {id: 10, axis: x, branch: r_hip}
+  r_hip_pitch: {id: 11, axis: y, branch: r_hip}
+  r_knee: {id: 12, axis: y, branch: r_shin}
+  r_ankle_pitch: {id: 13, axis: y, branch: r_shin}
+  r_ankle_roll: {id: 14, axis: x, branch: r_shin}
+  l_hip_yaw: {id: 15, axis: z, branch: l_hip}
+  l_hip_roll: {id: 16, axis: x, branch: l_hip}
+  l_hip_pitch: {id: 17, axis: y, branch: l_hip}
+  l_knee: {id: 18, axis: y, branch: l_shin}
+  l_ankle_pitch: {id: 19, axis: y, branch: l_shin}
+  l_ankle_roll: {id: 20, axis: x, branch: l_shin}
+
+# v0.4 — SPEC 3장 범위를 관절 + 방향(축에 대한 오른손 법칙) 기준 [최소, 최대] deg로 바꾼 것.
+#   y축: + 이면 아래로 뻗은 끝이 뒤로 → 다리·팔 앞으로 = -, 무릎 굽힘 = +, 발끝 올림 = -, 고개 숙임 = +
+#   x축: + 이면 아래로 뻗은 끝이 +y(왼쪽)로 → 오른쪽 바깥 = -, 왼쪽 바깥 = +, 오른 팔꿈치 안쪽 = +
+#   z축: + 이면 위에서 보아 반시계
+joint_ranges:
+  neck_pan: [-90, 90]
+  neck_tilt: [-50, 20]            # 들기 50, 숙임 20
+  r_shoulder_pitch: [-180, 60]    # 앞으로 180, 뒤로 60
+  r_shoulder_roll: [-160, 10]     # 바깥 160, 안 10
+  r_elbow: [-20, 120]             # 바깥 20, 안쪽 120
+  l_shoulder_pitch: [-180, 60]
+  l_shoulder_roll: [-10, 160]
+  l_elbow: [-120, 20]
+  r_hip_yaw: [-45, 45]
+  r_hip_roll: [-45, 25]           # 바깥 45, 안 25
+  r_hip_pitch: [-100, 30]         # 앞으로 100, 뒤로 30
+  r_knee: [0, 130]
+  r_ankle_pitch: [-45, 60]        # 발끝 올림 45, 내림 60
+  r_ankle_roll: [-30, 30]
+  l_hip_yaw: [-45, 45]
+  l_hip_roll: [-25, 45]
+  l_hip_pitch: [-100, 30]
+  l_knee: [0, 130]
+  l_ankle_pitch: [-45, 60]
+  l_ankle_roll: [-30, 30]
+
+skeleton:                         # v0.4 — 영점 자세 관절 위치(base_link 기준 mm). 원점 = 좌우 고관절 피치 축 가운데
+  torso_bottom_z: 18              # 몸통(골반) 아랫면 = 고관절 요 혼 면. 그림 21(가랑이 182 − 피치 161) → 키 425 안으로 18
+  torso_x: 0                      # 몸통 상자 가운데 x
+  shoulder_drop: 17               # 몸통 윗면 ~ 어깨 피치·롤 축(그림 환산)
+  upper_arm: 70                   # 어깨 롤 축 ~ 팔꿈치 축(그림 환산 69)
+  neck_tilt_dz: 18                # 몸통 윗면 ~ 목 틸트 축(그림 환산, 목 36의 가운데)
+  head_depth: 23                  # 머리 두께(SPEC 4장 '약 23')
+  foot_dx: 0                      # 발목 축 ~ 발 가운데(앞 +). 그림 +2.5
+  foot_plate: 6                   # 발 판 두께(고무 패드 별도)
+  bracket: 3                      # 서보와 서보를 잇는 브래킷 두께(어깨 피치 출력면 ~ 롤 서보 등)
+  hand: [40, 36, 55]              # 벙어리장갑 손 상자(x, y, z)
+
+mass_split_g:                     # v0.4 — 질량 예산을 상자에 나눈 초기값(정적 토크 대략치용)
+  electronics: {torso_misc: 60, cables_torso: 20, cables_leg: 10, cables_arm: 10}   # + OpenCR 60 = 180
+  prints: {torso: 150, neck: 20, shoulder: 10, upper_arm: 15, forearm_hand: 30, hip: 20, thigh: 25, shin: 25, ankle: 5, foot: 35}   # 좌우 합 500
+
+poses:                            # v0.4 — 정적 토크 자세(deg). 오른쪽 기준, 왼쪽은 대칭. 균형은 코드가 맞춘다
+  stand: {knee: 30}                                 # 서기(무릎 조금 굽힘, 발바닥 평평·몸통 수직)
+  single_leg: {knee: 30, swing_hip_pitch: -30, swing_knee: 60}   # 오른발로 서기, 왼발 듦
+  squat: {knee: 110, ankle_pitch: -40}              # 쪼그려 앉기(몸통은 무게중심이 발 위에 오게 숙임)
+  arms_forward: {knee: 30, shoulder_pitch: -90}     # 팔 앞으로 수평
+  arms_side: {knee: 30, shoulder_roll_out: 90}      # 팔 옆으로 수평
+
+sweep:                            # v0.4 — 관절 범위 간섭 훑기(단계 1)
+  step_deg: 1
+  contexts:                       # 다른 관절을 이만큼 둔 채 한 번 더 훑는다(동작 맥락). 안기 = 팔 앞으로 + 팔꿈치 안쪽
+    r_elbow: {r_shoulder_pitch: -90}
+    l_elbow: {l_shoulder_pitch: -90}
+
+torque_gate:                      # v0.4 — SPEC 10장: 순간 최대 < 스톨의 80%, 10초 RMS ≤ 스톨의 20%
+  voltage: 11.1
+  peak_ratio: 0.8
+  continuous_ratio: 0.2
+
+refs_mm:                          # v0.4 — SPEC 4장 '그림 환산' 열(머리 폭 175로 환산). 단계 1 비교 기준
+  height: 408
+  height_allow: [410, 425]        # SPEC 4장 '전체 키: 결과값(410~425 허용)'
+  head: [175, 89]
+  shoulder_outer_width: 183
+  crotch_to_sole: 182
+  hip_pitch_height: 161
+  torso: [93, 61, 101]
 
 mass_budget_g:
   servos: 1144
@@ -159,6 +267,25 @@ grades:
   phone.camera_window: TBD
   phone.right_end_openings: TBD
   dummy_phone: 제안
+  dummy_phone.ballast.density: 초기값   # 황동 합금마다 8.4~8.7
+  dummy_phone.ballast.packing: 초기값
+  dummy_phone.binder.density: 초기값    # 에폭시 제품마다 다름
+  fasteners.m2_countersunk: 확정        # DIN 965
+  fasteners.m2_insert: 확정             # CNC Kitchen M2×3.0 표(3djake 판매 페이지)
+  fasteners.m2_insert.hole_extra_depth: 제안
+  electronics: 초기값
+  electronics.opencr_h: 초기값          # 사용자 가정
+  joints: 확정                          # SPEC 3장 이름·ID·축·버스 가지
+  joint_ranges: 초기값                  # SPEC 3장 '범위는 초기값, CAD 간섭 검사로 확정'
+  skeleton: 초기값
+  skeleton.bracket: 제안
+  skeleton.foot_plate: 제안
+  skeleton.hand: 제안
+  mass_split_g: 초기값
+  poses: 제안
+  sweep: 제안
+  torque_gate: 확정                     # SPEC 10장
+  refs_mm: 초기값                       # 그림 환산
   head: 제안                      # 5장 폰 결합(제안 등급)
   head.width: 초기값
   head.height: 초기값
