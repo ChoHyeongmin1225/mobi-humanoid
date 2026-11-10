@@ -12,9 +12,6 @@
 - 단계가 끝나면 렌더(정면·측면·위)와 짧은 보고서(바뀐 값, 남은 문제)를 `docs/reports/`에 쓰고 멈춘다.
   보고서는 한국어, 쉬운 말, 표로 쓴다. 사용자가 고를 것은 번호를 붙인다.
 - `out/`은 커밋하지 않는다(다시 만들면 생김). `docs/reports/stage*/`의 그림은 커밋한다.
-- `sim/mjcf/*.xml`은 생성 파일이다. 손으로 고치지 않고 `python -m sim.scripts.gen_mjcf`로 다시 만든다(테스트가 비교).
-- 사용자 결정은 `docs/DECISIONS.md`에 적는다. GitHub(비공개)에는 전체 완성 후 한 번에 올린다(2026-11-10 결정).
-- 보고서는 md 파일을 SendUserFile(display attach)로 보낸다.
 
 ## 실행 환경
 
@@ -27,15 +24,11 @@
 - 로봇: x 앞, y 왼쪽, z 위(REP-103). `base_link` 원점 = 좌우 고관절 피치 축 중간(SPEC 3장).
 - XL430: ROBOTIS STEP 좌표계 그대로 — 원점 = 출력축 위·몸체 두께 가운데, +z 혼 쪽, +y 축에서 가까운 끝면.
 - 폰: 원점 = 폰 가운데, +X 오른쪽 변, +Y 윗변(앞 카메라), +Z 화면. `phone.mount_location()`이 로봇 방향으로 돌린다.
-- 관절 각도: 축(x·y·z, 좌우 같은 축)에 대한 오른손 법칙. y축은 +면 아래로 뻗은 끝이 뒤로(다리·팔 앞으로 = −,
-  무릎 굽힘 = +, 발끝 올림 = −, 고개 숙임 = +). x축은 +면 끝이 +y로(오른쪽 바깥 = −, 왼쪽 바깥 = +).
-  params `joint_ranges`가 SPEC 3장 범위를 이 부호로 적은 것이다.
 
 ## 명령
 
 | 할 일 | 명령 |
 | --- | --- |
 | 단계 0 산출물 | `python -m cad.stage0` (약 3분, `--no-compare`면 10초) |
-| 단계 1 산출물 | `python -m cad.stage1` (약 15초) |
 | 테스트 | `python -m pytest -q` (약 3분), 빠른 것만 `-m "not slow"` |
 | 제조사 파일 | `python -m cad.vendor fetch` / `check` |

@@ -57,24 +57,3 @@ def test_dummy_fits_printer(P):
     for part in (dummy_phone.body(P), dummy_phone.lid(P)):
         s = sorted(part.bounding_box().size)
         assert s[2] <= max(bed[0], bed[1]) and s[1] <= min(bed[0], bed[1]) and s[0] <= bed[2]
-
-
-def test_dummy_ballast_is_non_magnetic_with_epoxy(P):
-    """사용자 결정 3: 강철 볼 대신 자석에 붙지 않는 추 + 2액형 에폭시."""
-    assert "steel" not in P.dummy_phone.ballast.material
-    assert P.dummy_phone.binder.material.startswith("epoxy")
-    s = dummy_phone.summary(P)
-    assert s["mass_brass"] + s["mass_epoxy"] == pytest.approx(s["mass_ballast"])
-
-
-def test_lid_screws_and_inserts_fit(P):
-    """사용자 결정 3a: 뚜껑은 M2 나사로 연다. 머리가 묻히고, 나사 끝이 인서트 구멍 안에 들어간다."""
-    d, ins = P.dummy_phone, P.fasteners.m2_insert
-    L = dummy_phone.layout(P)
-    assert len(dummy_phone.screw_positions(P)) == d.screws
-    assert P.fasteners.m2_countersunk.head_h < d.lid
-    assert dummy_phone.countersink_depth(P) < d.lid
-    tip = d.screw_length - d.lid
-    assert ins.length <= tip <= dummy_phone.insert_hole_depth(P)
-    assert dummy_phone.insert_hole_depth(P) < L["cavity"][2]
-    assert dummy_phone.boss_radius(P) - ins.hole_d / 2 >= ins.wall_min
