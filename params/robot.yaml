@@ -14,7 +14,11 @@
 #   0.5  단계 1(2026-11-10, SPEC v1.1): joints·joint_ranges(3장 범위를 부호로), skeleton(영점 자세 관절 위치),
 #        battery 셀 최대 치수, electronics(배치 비교 상자), mass_split_g, poses, sweep, torque_gate, refs_mm.
 #        머리 두께는 5장 구조(테 1.5 + 폰 8.9 + 카메라 1.8 + 뒤 테두리 2.0)에서 계산해 params에 두지 않는다.
-version: 0.5
+#   0.6  SPEC v1.2 + 단계 2(2026-11-10): joint_ranges를 v1.2 관절표로, 키 허용 435, OpenCR 실측(공식 STEP)과
+#        가로 배치, XM430 호환 값(공식 STEP·도면), 다리 길이(허벅지 61·정강이 72·발목 40, 서보가 들어가는 길이),
+#        골반 아래 29(요 혼 ~ 고관절 피치 축), 발(바깥 치우침 6·앞뒤 위치 12·안쪽 모서리 둥글림), 부품 설계 값(frame,
+#        hip, thigh, knee, ankle, arm_parts, neck_parts, head_parts, torso_parts), 출력 채움 비율.
+version: 0.6
 
 project:
   name: TBD                       # 정할 때까지 phone_humanoid
@@ -150,7 +154,7 @@ neck:
 torso:
   size: [93, 61, 101]             # 폭 x 깊이 x 높이
   size_max: [110, 75, 120]
-  controller: {model: OpenCR1.0, size: [105, 75], mass: 60, owned: true, placement: TBD}   # 몸통 안 세로 또는 백팩
+  controller: {model: OpenCR1.0, size: [105, 75], mass: 60, owned: true, placement: horizontal}   # v0.6 몸통 안, 105 = 좌우(단계 2 비교)
 
 battery:
   cell: Molicel INR18650-P28A     # 2.8Ah, 연속 방전 35A
@@ -163,7 +167,7 @@ battery:
   cell_l_max: 65.2                # v0.5 — 65.05 ± 0.15(최대)
 
 electronics:                      # v0.5 — OpenCR·배터리 배치 비교 상자(단계 1, 대략)
-  opencr_h: 20                    # OpenCR 부품 포함 높이(사용자 가정). 크기·질량은 torso.controller
+  opencr_h: 19.4                  # v0.6 OpenCR 부품 포함 두께 — 공식 STEP 실측 19.36(opencr 참고). 크기·질량은 torso.controller
   gap: 1.0                        # 부품 사이·벽과의 틈
 
 arm:
@@ -172,14 +176,17 @@ arm:
 
 leg:
   hip_spacing: 71
-  hip_roll_pitch_dz: 0            # 교차 못 하면 실제 거리
-  thigh: 70
-  shin: 70
-  ankle_pitch_height: 35
+  hip_roll_pitch_dz: 7            # 교차 못 하면 실제 거리. v0.6 롤 축이 피치 축보다 7 위(롤 서보를 피치 서보 뒤에 매달고
+                                  #   7 올려 고관절 뒤로 30°에서 정강이가 롤 서보 아래에 닿지 않게). 피치 축과 같은 x·y
+  thigh: 61                       # v0.6 (70) 고관절 피치 서보 끝 회전 반경 38 + 무릎 서보 앞쪽 반경 18.2 + 판 + 여유
+  shin: 72                        # v0.6 (70) 무릎 120°에서 발목 묶음이 고관절 롤 서보에 닿지 않는 길이
+  ankle_pitch_height: 40          # v0.6 (35) 발목 롤 서보(납작, 바깥으로 긴 쪽)가 롤 ±30°에서 발판에 닿지 않는 높이
 
 foot:
   size: [100, 60]
   sole_pad: 2                     # 미끄럼 방지 고무 패드
+  offset_y: 6                     # v0.6 SPEC 8장: 발목 축에서 바깥쪽으로 치우침
+  inner_corner_r: 20              # v0.6 안쪽 앞뒤 모서리 둥글림 반지름. 요 −30°에서 안 닿고 −35°에서 처음 닿음(정지턱 여유 5°), 면적 −2.9%
 
 joints:                           # v0.5 — SPEC 3장 관절표(ID·축·버스 가지). 범위는 joint_ranges
   neck_pan: {id: 1, axis: z, branch: neck}
@@ -211,34 +218,38 @@ joint_ranges:
   neck_pan: [-90, 90]
   neck_tilt: [-50, 20]            # 들기 50, 숙임 20
   r_shoulder_pitch: [-180, 60]    # 앞으로 180, 뒤로 60
-  r_shoulder_roll: [-160, 10]     # 바깥 160, 안 10
-  r_elbow: [-20, 120]             # 바깥 20, 안쪽 120
+  r_shoulder_roll: [-160, 5]      # 바깥 160, 안 5 (v1.2)
+  r_elbow: [-20, 100]             # 바깥 20, 안쪽 100 (v1.2)
   l_shoulder_pitch: [-180, 60]
-  l_shoulder_roll: [-10, 160]
-  l_elbow: [-120, 20]
-  r_hip_yaw: [-45, 45]
-  r_hip_roll: [-45, 25]           # 바깥 45, 안 25
-  r_hip_pitch: [-100, 30]         # 앞으로 100, 뒤로 30
-  r_knee: [0, 130]
+  l_shoulder_roll: [-5, 160]
+  l_elbow: [-100, 20]
+  r_hip_yaw: [-30, 30]            # v1.2 ±30 (보행 필수)
+  r_hip_roll: [-45, 5]            # v1.2 바깥 30 이상(목표 45), 안 5. 범위는 목표값, 필수값은 joint_required
+  r_hip_pitch: [-90, 30]          # 앞으로 90, 뒤로 30 (v1.2)
+  r_knee: [0, 120]                # v1.2
   r_ankle_pitch: [-45, 60]        # 발끝 올림 45, 내림 60
   r_ankle_roll: [-30, 30]
-  l_hip_yaw: [-45, 45]
-  l_hip_roll: [-25, 45]
-  l_hip_pitch: [-100, 30]
-  l_knee: [0, 130]
+  l_hip_yaw: [-30, 30]
+  l_hip_roll: [-5, 45]
+  l_hip_pitch: [-90, 30]
+  l_knee: [0, 120]
   l_ankle_pitch: [-45, 60]
   l_ankle_roll: [-30, 30]
 
+joint_required:                   # v0.6 SPEC v1.2 3장: 꼭 확보할 범위(목표와 다를 때만). [최소, 최대] deg
+  r_hip_roll: [-30, 5]
+  l_hip_roll: [-5, 30]
+
 skeleton:                         # v0.5 — 영점 자세 관절 위치(base_link 기준 mm). 원점 = 좌우 고관절 피치 축 가운데
-  torso_bottom_z: 18              # 몸통(골반) 아랫면 = 고관절 요 혼 면. 그림 21(가랑이 182 − 피치 161) → 키 425 안으로 18
+  torso_bottom_z: 30.5            # 몸통(골반) 아랫면 = 고관절 요 혼 면. v0.6 (18) 요 링크 윗판이 롤 45°에서 허벅지 판 위로 지나는 높이
   torso_x: 0                      # 몸통 상자 가운데 x
   shoulder_drop: 17               # 몸통 윗면 ~ 어깨 피치·롤 축(그림 환산)
   upper_arm: 70                   # 어깨 롤 축 ~ 팔꿈치 축(그림 환산 69)
-  neck_tilt_dz: 18                # 몸통 윗면 ~ 목 틸트 축(그림 환산, 목 36의 가운데)
-  foot_dx: 0                      # 발목 축 ~ 발 가운데(앞 +). 그림 +2.5
+  neck_tilt_dz: 17.25             # 몸통 윗면(팬 혼 면) ~ 목 틸트 축. v0.6 = 목 판 3 + 눕힌 틸트 서보 폭의 절반 14.25
+  foot_dx: 12                     # 발목 축 ~ 발 가운데(앞 +). 그림 +2.5. v0.6 발목 롤 서보를 피치 서보 앞에 두어 12
   foot_plate: 6                   # 발 판 두께(고무 패드 별도)
   bracket: 3                      # 서보와 서보를 잇는 브래킷 두께(어깨 피치 출력면 ~ 롤 서보 등)
-  hand: [40, 36, 55]              # 벙어리장갑 손 상자(x, y, z)
+  hand: [40, 33, 55]              # 벙어리장갑 손 상자(x, y, z). v0.6 폭 36 → 33: 팔을 위로 들 때 머리(181.7 폭) 옆을 지나게
 
 mass_split_g:                     # v0.5 — 질량 예산을 상자에 나눈 초기값(정적 토크 대략치용)
   electronics: {torso_misc: 60, cables_torso: 20, cables_leg: 10, cables_arm: 10}   # + OpenCR 60 = 180
@@ -264,7 +275,7 @@ torque_gate:                      # v0.5 — SPEC 10장: 순간 최대 < 스톨�
 
 refs_mm:                          # v0.5 — SPEC 4장 '그림 환산' 열(머리 폭 175로 환산). 단계 1 비교 기준
   height: 408
-  height_allow: [410, 425]        # SPEC 4장 '전체 키: 결과값(410~425 허용)'
+  height_allow: [410, 435]        # SPEC v1.2 4장 '전체 키: 결과값(410~435 허용)'
   head: [175, 89]
   shoulder_outer_width: 183
   crotch_to_sole: 182
@@ -288,9 +299,141 @@ print:
   layer: 0.2
   fit_clearance: 0.25
   loose_clearance: 0.5
+  fill: {bracket: 0.85, shell: 0.75, head: 0.8, hand: 0.35, foot: 0.75}   # v0.6 질량 추정용 실체 비율(벽 + 채움). 슬라이서 값으로 바꾼다
+  overhang_deg: 45                # 서포트 없이 뽑는 최대 기울기(9장)
   min_wall_structural: 1.6
   min_wall_servo_mount: 2.4
   min_wall_shell: 1.2
+
+# ---------------------------------------------------------------------------------------------------
+# v0.6 — 단계 2(부품 CAD) 값. 실측·공식 자료 값은 '확정', 설계 선택은 '제안'(grades 표)
+
+opencr:                           # OpenCR 1.0 REV H 공식 STEP 실측(vendor/robotis/OpenCR_REVH.step,
+                                  #   ROBOTIS-GIT/OpenCR-Hardware 커밋 4c56093c5a). 구멍 지름은 Gerber 드릴 표(Tool 14)
+  pcb: [105, 75, 1.65]            # 긴 변 × 짧은 변 × 기판 두께
+  top_max: 13.9                   # 윗면 위 가장 높은 부품: 긴 변 가장자리 전원 스위치(7.5 × 13.6 자리)
+  top_next: 11.0                  # 그다음: DC 잭(CUI PJ-102A). 전해 콘덴서 10.0
+  bottom_max: 3.81                # 아랫면 아래 가장 낮은 부품(9.7 × 5.0 자리). 스루홀 핀 꼬리는 1.9 이하
+  holes: {d: 4.0, pitch: [96, 66], inset: 4.5}   # 무도금 4개(긴 변 방향 96, 짧은 변 방향 66), 가장자리에서 4.5
+  standoff_gap: 0.5               # 아랫면 부품 ~ 받침 면 여유
+  usb_from_ports_edge: 35.4       # micro-USB 가운데 ~ TTL·RS485 포트가 있는 긴 변(STEP x ∈ [−1, 7], 그 변은 x = 38.4)
+  usb_h: 2.7                      # micro-USB 높이(윗면 위)
+
+servo_xm430:                      # XM430-W350-T — 고관절 롤·무릎 브래킷 호환(SPEC v1.2). 공식 STEP(ROBOTIS no=158)·도면(no=157)·e-manual
+  body: [28.5, 46.5, 34.0]        # XL430과 같다(축 ~ 가까운 끝면 11.25도 같다)
+  mass: 82
+  stall_torque_nm: {11.1: 3.8, 12.0: 4.1}
+  horn: {d: 19.5, face_z: 19.0, hub_d: 8.0, hub_top_z: 21.0, screw_head_d: 4.5, screw_top_z: 23.7}
+  horn_holes: {count: 8, pcd: 16.0, thread_d: 2.0, depth_max: 2.0}   # M2 탭 8개(45° 간격). XL430은 탭 4 + Ø1.7 4
+  idler: {face_z: -19.0, recess_d: 12.2, recess_depth: 0.5}          # 아이들러 면이 평평(XL430처럼 마개가 나오지 않음)
+  frame_thread: {d: 2.5, depth_max: 3.0}   # 옆·끝·혼 쪽 면 구멍이 M2.5 탭. 자리(좌표)는 XL430 mount_holes와 같다
+
+frame:                            # 브래킷 공통 설계 값
+  plate: 3.0                      # 서보 면에 붙는 판 두께(9장 서보 고정부 2.4 이상)
+  rib: 2.4                        # 몸통 안 칸막이(서보 고정부 최소)
+  gap: 0.75                       # 서로 다른 링크의 평행한 면 사이 틈(관절이 돌 때 미끄러지는 면)
+  gap_static: 0.3                 # 같은 몸통 안 부품끼리(움직이지 않음)
+  sweep_gap: 1.0                  # 도는 서보 끝 회전 반경 바깥 여유
+  disc_r: 12.5                    # 혼·아이들러에 붙는 판의 둘레 반지름(혼 Ø20.5, 나사 PCD 16 + 머리)
+  horn_seat: 2.2                  # 혼·아이들러 나사 자리 두께: XL M2×5 → 물림 2.8(2.5~3.5), XM M2×4 → 1.8(≤ 2.0)
+  frame_seat: 2.0                 # 옆면 나사 자리: XL M2.6×5 태핑 → 3.0(3.0~4.0), XM M2.5×4 → 2.0(≤ 3.0)
+  horn_hole_d: 2.4                # M2 통과 구멍(PCD 16 위 45° 간격 8개: XL 탭 4 + XM 탭 8 겸용)
+  frame_hole_d: 3.1               # M2.6 태핑(XL)·M2.5(XM) 겸용 통과 구멍
+  hub_hole_d: 8.6                 # 혼 가운데 돌기 Ø8 + 여유(XM 가운데 나사 머리 Ø4.5도 지난다)
+  xm_screw_hole_d: 5.5            # 혼 반대편 판에 XM 가운데 나사 머리(혼 면에서 4.7)가 지나는 구멍
+  cap_recess_d: 9.0               # XL 아이들러 마개 Ø7.9 — 판을 뚫는다(얇은 바닥을 남기지 않음)
+  cbore_d: 4.8                    # 나사 머리 자리(M2.6 냄비머리 Ø4.5)
+  hole_margin: 4.0                # 구멍 가운데 ~ 판 끝(머리 자리 Ø4.8 둘레에 1.6 남게)
+  cable_margin: 1.0               # 서보 케이블 홈(cable_window) 둘레 여유 — 판이 홈을 막지 않게 따 낸다
+
+hip:                              # 고관절 묶음: 롤 서보를 피치 서보 뒤에 매달고(혼 앞쪽) 요 링크가 롤 혼·아이들러를 위에서 잡는다
+  side_notch_z: -5.0              # 롤 링크 바깥 옆판이 요 링크 앞판 옆을 지나는 구간의 윗면(롤 축 기준). 롤 45°에서 요 판과 안 닿게
+
+shin:
+  top_x0: -0.5                    # 무릎 서보 윗판 뒤 끝 x(무릎 축 기준). 무릎을 굽힐 때 허벅지 가로대 밑을 지나게
+  web_x1: 3.0                     # 발목 옆판 다리 앞 끝 x(발목 축 기준). 발끝 올림 45°에서 발목 롤 서보가 지나가게
+
+thigh:
+  cross_x0: 4.0                   # 허벅지 앞 가로대 뒤 끝(고관절 피치 축 기준 x). 뒤로 30°에서 롤 서보·롤 링크와 안 닿게
+  web_x0: 0.0                     # 허벅지 옆판 몸통 뒤 끝 x(무릎 120°에서 정강이 판이 지나가는 쪽을 비움)
+
+ankle:
+  web_half: 6.0                   # 발의 롤 혼·아이들러 판이 발판까지 내려가는 다리 폭의 절반(롤 ±30°에 블록과 안 닿게)
+
+foot_parts:
+  outer_corner_r: 5.0             # 바깥 모서리 둥글림
+  pad_inset: 3.0                  # 고무 패드 둘레 들임
+
+arm_parts:
+  hand_chamfer: 8.0               # 벙어리장갑 손 모서리 45° 모따기(손끝을 베드에 두고 서포트 없이)
+  shoulder_plate: 4.0             # 어깨 피치 혼 판 두께(팔을 위로 들 때 아래팔이 머리 옆을 지나게 팔을 1 밖으로)
+
+head_parts:                       # 머리 트레이·앞 테(5장). 폰·패드·여유는 phone·head 값을 쓴다
+  window_margin: 6.0              # 뒤판 창 = 트레이 안쪽 구멍에서 이만큼 들인 큰 창(카메라 섬 위치 미실측, 12장 3번)
+  window_bottom: 16.0             # 창 아래쪽만 더 남김(틸트 브래킷 나사 자리)
+  bezel_depth: 4.0                # 앞 테가 유리면 뒤로 들어가는 깊이(자석 보스·걸쇠 자리). 앞 테 = 유리 뒤 4 + 앞 1.5
+  bezel_corner: 14.0              # 앞 테 모서리 립 길이(각 변을 따라)
+  hook: {w: 10.0, t: 1.8, reach: 4.0, catch: 0.8, x: 45.0}   # 아래 걸쇠 폭·두께·뒤로 뻗는 길이·걸림 턱, 가운데에서 좌우 거리
+                                  #   (선반 5.65 안에 홈 위아래 벽 1.2 이상 남게)
+  magnet_fit: 0.15                # 자석 구멍 = 지름 + 0.15(9장 0.1~0.2), 깊이 = 두께 + 0.15
+  magnet_edge: 2.0                # 자석 가장자리 ~ 폰 외곽선(5장 2mm 이상)
+  notch: {w: 14.0, d: 2.0}        # 위쪽 손톱 홈
+  button_gap: 1.5                 # 윗변 왼쪽 절반(전원·볼륨) 앞 벽을 폰에서 띄우는 거리
+  right_open: 0.75                # 오른쪽 끝 벽을 비우는 길이 비율(유심 쪽 모서리만 남김)
+  mount: {h: 16.0, t: 6.0, bolt_dx: 12.0}   # 틸트 브래킷 받침판(뒤판 뒤). 접시머리 M3 2개를 트레이 안에서 받침판 인서트로
+
+torso_parts:                      # 몸통 앞·뒤 덮개(x = 0에서 나눔) + 안 칸막이
+  shell: 1.6                      # 바깥벽(하중을 받는 다리가 달린다)
+  floor: 1.6                      # 바닥(요 혼 면에서 0.4 띄움)
+  floor_gap: 0.4
+  fillet: 8.0                     # 세로 모서리 둥글림
+  split_bolts: 6                  # M3 + 열압입 인서트
+  bolt_inset: 6.0
+  vent: {w: 3.0, l: 24.0, n: 5, pitch: 7.0}   # 통풍 홈
+  battery_wrap: 0.5               # 셀 3개 둘레 수축 튜브·BMS 여유(팩 실측 전)
+  shoulder_hole_d: 22.0           # 어깨 서보 아이들러가 들어가는 옆벽 구멍
+  port_usb_c: [10.0, 4.5]         # 뒤 덮개 충전 USB-C 구멍
+  port_switch: [12.0, 7.0]        # 주 스위치 구멍
+  port_opencr_usb: [9.0, 5.0]     # OpenCR micro-USB 구멍(옆쪽)
+
+fasteners_m3:                     # 부품끼리(9장): M3 + 열압입 인서트(CNC Kitchen M3 표준)
+  clear_d: 3.4
+  head_d: 5.6
+  insert: {hole_d: 4.0, length: 5.7, boss_d: 6.4}
+
+stage2_checks:                    # v0.6 — 단계 2 검사 설정(치수 아님)
+  stop_margin: 5                  # 범위 끝 너머 더 돌려 보는 각도(SPEC 8장 기구 정지턱 = 범위 + 5°)
+  knee_hip_pitch: [0, -10, -20, -25, -30]   # 무릎 최대 각도를 잴 고관절 피치(앞으로 굽힘)
+  interference_mm3: 1.0           # CAD 정밀 간섭: 겹친 부피가 이보다 크면 간섭
+  small_hole_r: 5.0               # 이보다 작은 가로 구멍 윗면은 오버행으로 세지 않음(다리 놓기)
+  bridge_max: 20.0                # 아래를 보는 수평면 중 짧은 폭이 이 이하면 다리 놓기(서포트 없이)
+  bed_tol: 0.2
+  mesh_tol: 0.05                  # STL·벽 두께용 삼각망 허용 오차(mm)
+  mesh_ang: 0.2
+  rays: 3000                      # 벽 두께 표본 광선 수
+  seed: 0
+  thick_tol: 0.05
+
+stage2_poses:                     # v0.6 — 접촉을 따로 확인하는 자세(deg, 나머지 관절 0). 오른쪽 기준 부호는 SPEC 3장
+  squat: {l_hip_pitch: -70, r_hip_pitch: -70, l_knee: 110, r_knee: 110, l_ankle_pitch: -40, r_ankle_pitch: -40}
+  squat_deep: {l_hip_pitch: -80, r_hip_pitch: -80, l_knee: 120, r_knee: 120, l_ankle_pitch: -45, r_ankle_pitch: -45}
+  step_swing: {r_hip_pitch: -30, r_knee: 60, r_ankle_pitch: -30}
+  turn_same: {l_hip_yaw: 30, r_hip_yaw: 30}
+  turn_inward: {l_hip_yaw: -30, r_hip_yaw: 30}
+  turn_outward: {l_hip_yaw: 30, r_hip_yaw: -30}
+  roll_in_both: {l_hip_roll: -5, r_hip_roll: 5}
+  arms_forward: {l_shoulder_pitch: -90, r_shoulder_pitch: -90}
+  arms_up: {l_shoulder_pitch: -180, r_shoulder_pitch: -180}
+  arms_side: {l_shoulder_roll: 90, r_shoulder_roll: -90}
+  hug: {l_shoulder_pitch: -90, r_shoulder_pitch: -90, l_elbow: -100, r_elbow: 100}
+  wave: {r_shoulder_roll: -160, r_elbow: 60}
+  look_up_turn: {neck_pan: 90, neck_tilt: -50}
+
+stage2_render:                    # v0.6 — 보고서 그림 설정
+  px: 1000
+  pose_px: 700
+  margin: 0.08
+  poses: [squat, step_swing, arms_up, hug, wave]
 
 # 등급 표(v0.3). 키는 점으로 이은 경로이고, 가장 긴 접두어가 그 값의 등급이다.
 # 값이 TBD인 항목은 등급도 TBD여야 한다(로더가 검사).
@@ -329,7 +472,7 @@ grades:
   torso.controller.size: 확정     # OpenCR 1.0 사양
   torso.controller.mass: 확정
   torso.controller.owned: 확정     # 연구실 보유
-  torso.controller.placement: TBD
+  torso.controller.placement: 제안   # v0.6 단계 2 비교로 가로(105 = 좌우)
   battery: 확정                   # 7장 확정
   battery.cell: 제안              # 셀 모델은 제안(2장)
   battery.mass: 초기값            # 실측으로 갱신
@@ -361,3 +504,28 @@ grades:
   print.layer: 초기값
   print.fit_clearance: 초기값      # 시험 출력으로 맞춘다
   print.loose_clearance: 초기값
+  print.fill: 초기값
+  print.overhang_deg: 확정        # 9장
+  joint_required: 확정            # SPEC v1.2 3장
+  opencr: 확정                    # 공식 STEP 실측
+  opencr.standoff_gap: 제안
+  servo_xm430: 확정               # ROBOTIS 공식 STEP·도면·e-manual
+  frame: 제안
+  frame.horn_seat: 제안            # 9장 물림 규칙에서 계산
+  hip: 제안
+  thigh: 제안
+  shin: 제안
+  ankle: 제안
+  foot_parts: 제안
+  arm_parts: 제안
+  head_parts: 제안
+  head_parts.magnet_fit: 확정      # 9장
+  torso_parts: 제안
+  stage2_checks: 제안
+  stage2_poses: 제안
+  stage2_render: 제안
+  torso_parts.battery_wrap: 초기값
+  fasteners_m3: 확정              # CNC Kitchen M3 표준 인서트, ISO 273 통과 구멍
+  fasteners_m3.insert.boss_d: 제안
+  foot.offset_y: 확정              # SPEC 8장(약 6)
+  foot.inner_corner_r: 제안

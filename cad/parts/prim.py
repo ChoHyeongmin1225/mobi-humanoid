@@ -1,0 +1,140 @@
+"""단계 2 부품을 이루는 기본 형상(상자·원기둥)과 부품 묶음.
+
+좌표는 모두 base_link 영점 자세(mm, x 앞, y 왼쪽, z 위). 부품 = 붙이는 형상(add)의 합 − 빼는 형상(cut).
+add 형상은 그대로 충돌 형상(MJCF box·cylinder)이 된다. 구멍·홈을 무시하므로 간섭 검사는 보수적이다.
+왼쪽(+y) 부품을 만들고 오른쪽은 xz 평면 거울상으로 만든다(서보 구멍 배치가 좌우 대칭이라 그대로 맞는다).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field, replace
+from functools import cached_property
+
+from build123d import Box, Cone, Cylinder, Plane, Pos, Rot, mirror
+
+XYZ = ("x", "y", "z")
+_AX = {a: i for i, a in enumerate(XYZ)}
+
+
+def axis_index(a: str) -> int:
+    return _AX[a]
+
+
+@dataclass(frozen=True)
+class Prim:
+    """상자(size = 세 변) 또는 원기둥(size = (반지름, 길이), axis 방향)."""
+
+    kind: str
+    center: tuple
+    size: tuple
+    axis: str = "z"
+
+    @staticmethod
+    def box(a, b) -> "Prim":
+        lo = tuple(min(p, q) for p, q in zip(a, b))
+        hi = tuple(max(p, q) for p, q in zip(a, b))
+        return Prim("box", tuple((p + q) / 2 for p, q in zip(lo, hi)), tuple(q - p for p, q in zip(lo, hi)))
+
+    @staticmethod
+    def cyl(center, r, axis, lo, hi) -> "Prim":
+        """axis 방향 원기둥. center는 나머지 두 축 좌표를 주는 점, lo·hi는 그 축 위 양 끝."""
+        c = list(center)
+        k = _AX[axis]
+        c[k] = (lo + hi) / 2
+        return Prim("cyl", tuple(c), (r, abs(hi - lo)), axis)
+
+    @staticmethod
+    def cone(center, axis, z0, r0, z1, r1) -> "Prim":
+        """axis 방향 원뿔대(접시머리 자리 따기용, 빼는 형상에만). 축 좌표 z0에서 반지름 r0, z1에서 r1."""
+        if z1 < z0:
+            z0, r0, z1, r1 = z1, r1, z0, r0
+        c = list(center)
+        c[_AX[axis]] = (z0 + z1) / 2
+        return Prim("cone", tuple(c), (r0, r1, z1 - z0), axis)
+
+    def bounds(self):
+        if self.kind == "box":
+            h = [s / 2 for s in self.size]
+        else:
+            r, ln = (max(self.size[0], self.size[1]), self.size[2]) if self.kind == "cone" else self.size
+            h = [r, r, r]
+            h[_AX[self.axis]] = ln / 2
+        return (tuple(c - d for c, d in zip(self.center, h)), tuple(c + d for c, d in zip(self.center, h)))
+
+    def mirror_y(self) -> "Prim":
+        x, y, z = self.center
+        size = self.size
+        if self.kind == "cone" and self.axis == "y":
+            size = (size[1], size[0], size[2])
+        return replace(self, center=(x, -y, z), size=size)
+
+    def grow(self, d: float) -> "Prim":
+        """모든 방향으로 d만큼 키운다(음수면 줄인다)."""
+        if self.kind == "box":
+            return replace(self, size=tuple(max(s + 2 * d, 0.0) for s in self.size))
+        r, ln = self.size
+        return replace(self, size=(max(r + d, 0.0), max(ln + 2 * d, 0.0)))
+
+    def volume(self) -> float:
+        if self.kind == "box":
+            a, b, c = self.size
+            return a * b * c
+        import math
+        r, ln = self.size
+        return math.pi * r * r * ln
+
+    def solid(self):
+        # 원기둥·원뿔의 국소 +z를 축의 + 방향으로 돌리는 회전(원뿔은 아래쪽 반지름이 축 좌표가 작은 쪽)
+        rot = {"x": Rot(0, 90, 0), "y": Rot(-90, 0, 0), "z": Rot(0, 0, 0)}[self.axis]
+        if self.kind == "box":
+            return Pos(*self.center) * Box(*self.size)
+        if self.kind == "cone":
+            r0, r1, ln = self.size
+            return Pos(*self.center) * rot * Cone(r0, r1, ln)
+        r, ln = self.size
+        return Pos(*self.center) * rot * Cylinder(r, ln)
+
+
+def union(solids):
+    out = None
+    for s in solids:
+        out = s if out is None else out + s
+    return out
+
+
+@dataclass
+class Part:
+    """부품 하나. kind는 색·채움·질량 분류(bracket, shell, head, hand, foot, servo, horn, phone, battery, pcb, magnet)."""
+
+    name: str
+    link: str
+    add: list
+    cut: list = field(default_factory=list)
+    kind: str = "bracket"
+    printed: bool = True
+    print_up: str = "+z"          # 출력할 때 베드에서 위를 보는 로봇 방향(STL을 이 방향으로 돌려 내보낸다)
+    collide: bool = True
+    mass: float | None = None     # 출력하지 않는 부품의 질량(g)
+    solid_fn: object = None       # 정밀 형상 함수(없으면 add − cut)
+    note: str = ""
+
+    @cached_property
+    def solid(self):
+        if self.solid_fn is not None:
+            return self.solid_fn()
+        s = union(p.solid() for p in self.add)
+        for c in self.cut:
+            s = s - c.solid()
+        return s
+
+    def mirror(self, name: str, link: str) -> "Part":
+        """xz 평면 거울상(오른쪽 부품). 형상은 왼쪽 형상을 뒤집어 만든다."""
+        src = self
+        return Part(name=name, link=link, add=[p.mirror_y() for p in self.add], cut=[p.mirror_y() for p in self.cut],
+                    kind=self.kind, printed=self.printed, print_up=_mirror_dir(self.print_up), collide=self.collide,
+                    mass=self.mass, solid_fn=lambda: mirror(src.solid, about=Plane.XZ), note=self.note)
+
+
+def _mirror_dir(d: str) -> str:
+    if d[1] == "y":
+        return ("-" if d[0] == "+" else "+") + "y"
+    return d
