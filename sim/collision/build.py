@@ -26,6 +26,7 @@ XML = ROOT / "sim" / "mjcf" / "robot_stage2.xml"
 OUT_YAML = ROOT / "sim" / "collision" / "obb.yaml"
 FIG = ROOT / "docs" / "reports" / "stage21"
 REP = ROOT / "out" / "reports" / "stage21_collision.json"
+GAIT = ROOT / "sim" / "collision" / "gait_poses.npz"      # 단계 3 보행 명령(python -m sim.stage3.gate --gait-poses)
 SQRT3 = math.sqrt(3)
 
 
@@ -443,6 +444,29 @@ def needed_poses(P) -> dict:
     return out
 
 
+def mirror_pose(P, angles: dict) -> dict:
+    """좌우 거울 자세: l_ ↔ r_, x축(롤)·z축(요) 관절은 부호를 바꾸고 y축(피치)은 그대로(관절 부호 규칙)."""
+    out = {}
+    for j, v in angles.items():
+        k = ("r_" + j[2:]) if j.startswith("l_") else ("l_" + j[2:]) if j.startswith("r_") else j
+        out[k] = v if P.joints[j].axis == "y" else -v
+    return out
+
+
+def gait_poses(P=None):
+    """단계 3 이름값 보행의 명령 목표(정책 주기마다, 범위로 자른 값)와 그 거울 자세 — 꼭 써야 하는 동작.
+    거울을 더해 좌우 같은 쌍의 여유가 같게 나오게 한다(보행이 조금 비대칭이라 한쪽만 줄어드는 일을 막음). 파일이 없으면 빈 목록."""
+    if not GAIT.exists():
+        return [], []
+    P = P or load()
+    z = np.load(GAIT)
+    J = [str(j) for j in z["joints"]]
+    Q = z["poses"].astype(float) / 100.0
+    poses = [dict(zip(J, map(float, q))) for q in Q]
+    labels = [str(x) for x in z["labels"]]
+    return poses + [mirror_pose(P, a) for a in poses], labels + [lb + "_m" for lb in labels]
+
+
 def _pairs_named(boxes, pairs, ks):
     return sorted({tuple(sorted((boxes[pairs[k][0]]["part"], boxes[pairs[k][1]]["part"]))) for k in ks})
 
@@ -482,6 +506,8 @@ def build(P, fast=False, t0=None):
     for sp in specs:
         structured += [c[2] for c in map_poses(sp, ranges, step)[2] if c[3]]
     structured += list(needed.values())
+    gp, gl = gait_poses(P)
+    structured += gp
     poses = random_poses(ranges, n_s, rng) + structured
     best, where = min_distance(m, boxes, cand, poses, sc.margin_mm + cb.search_slack_mm)
     sel = np.nonzero(best <= sc.margin_mm + cb.search_slack_mm)[0]
@@ -495,10 +521,17 @@ def build(P, fast=False, t0=None):
     pairs = pairs[live]
     kids = [k for k, ok in zip(kids, live) if ok]
 
+    # 단계 3 보행: 기본 여유(5 mm)로 막히는 명령 목표를 꼭 써야 하는 자세에 더한다(이름 gait3_…).
+    gait_needed = {}
+    if gp:
+        g_hits, _ = pair_hits(m, boxes, pairs, np.full(len(pairs), float(sc.margin_mm)), gp, F, kids)
+        gait_needed = {f"gait3_{lb}": a for lb, a, h in zip(gl, gp, g_hits) if h}
+        _log(t0, f"단계 3 보행 명령 {len(gp)}자세 중 기본 여유로 막히는 {len(gait_needed)}자세를 꼭 써야 하는 자세에 더함")
+
     # 쌍마다 여유: 꼭 써야 하는 자세에서 막지 않게 줄이되 margin_min 아래로는 두지 않는다(고운 상자 거리로).
     margins = np.full(len(pairs), float(sc.margin_mm))
     reduced, stuck = {}, {}
-    for name, ang in needed.items():
+    for name, ang in {**needed, **gait_needed}.items():
         dist = pose_distances(m, boxes, pairs, ang, F, kids)
         for k in np.nonzero(dist <= margins)[0]:
             new = math.floor((dist[k] - 1e-6) / cb.margin_step_mm) * cb.margin_step_mm
@@ -508,7 +541,14 @@ def build(P, fast=False, t0=None):
             else:
                 margins[k] = cb.margin_min_mm
                 stuck.setdefault(name, []).append(int(k))
-    _log(t0, f"여유를 줄인 쌍 {len(reduced)}개, 3 mm로도 막히는 자세 {sorted(stuck)}")
+    _log(t0, f"여유를 줄인 쌍 {len(reduced)}개, 3 mm로도 막히는 자세 {sorted(stuck)[:20]}{' …' if len(stuck) > 20 else ''}"
+             f" ({len(stuck)}개)")
+    gait_after = {}
+    if gp:
+        a_hits, _ = pair_hits(m, boxes, pairs, margins, gp, F, kids)
+        gait_after = {"poses": len(gp), "needed": len(gait_needed), "blocked_after": int(sum(bool(h) for h in a_hits)),
+                      "blocked_labels": [lb for lb, h in zip(gl, a_hits) if h][:50]}
+        _log(t0, f"단계 3 보행 명령: 여유를 정한 뒤 막히는 자세 {gait_after['blocked_after']}개")
 
     # 확인: 새 무작위 자세에서 (1) MJCF 접촉이면 막는가, (2) 모든 후보 쌍으로 본 감시와 같은가.
     rng_v = np.random.default_rng(cb.seed + 1)
@@ -535,7 +575,8 @@ def build(P, fast=False, t0=None):
     _log(t0, f"OpenCR 어림 {timing}")
     return {"m": m, "ranges": ranges, "shapes": shapes, "boxes": boxes, "F": F, "kids": kids, "pairs": pairs,
             "margins": margins, "cand": len(cand), "best": best[sel], "reduced": reduced, "stuck": stuck,
-            "needed": needed, "val": val, "timing": timing, "specs": specs, "samples": len(poses)}
+            "needed": needed, "gait_needed": gait_needed, "gait": gait_after, "val": val, "timing": timing,
+            "specs": specs, "samples": len(poses)}
 
 
 def mcu_timing(P, n_boxes, n_fine, n_pairs, n_link_pairs, cost, narrow, n_allowed, cost_any):
@@ -764,7 +805,9 @@ def write_yaml(P, R):
     sha = hashlib.sha256(XML.read_bytes()).hexdigest()
     doc = {
         "about": "자기 충돌 감시 모델(SPEC v1.3 3장·6장). 자동 생성 — python -m sim.collision.build. 손으로 고치지 않는다.",
-        "source": {"mjcf": str(XML.relative_to(ROOT)), "sha256": sha, "params_version": str(P.version)},
+        "source": {"mjcf": str(XML.relative_to(ROOT)), "sha256": sha, "params_version": str(P.version),
+                   **({"gait_poses": str(GAIT.relative_to(ROOT)), "gait_sha256": hashlib.sha256(GAIT.read_bytes()).hexdigest()}
+                      if GAIT.exists() else {})},
         "units": "mm, deg",
         "box_axes": "link",
         "fine_format": ("요소 = and 상자들의 공통 부분이면서 union 상자들의 합(union이 없으면 and 상자 하나). "
@@ -795,6 +838,11 @@ def write_cases(R, sweeps, needed):
     cases = []
     for n, r in needed.items():
         cases.append({"name": n, "pose": R["needed"][n], "blocked": bool(r["blocked"] or r["range"])})
+    # 단계 3 보행: 쌍의 여유를 마지막으로 정한 자세만(시험이 빠르게)
+    last = sorted({v[-1] for v in R["reduced"].values() if v and v[-1].startswith("gait3_")})
+    for n in last:
+        cases.append({"name": n, "pose": {k: round(v, 2) for k, v in R["gait_needed"][n].items() if abs(v) > 1e-9},
+                      "blocked": False})
     for s in sweeps:
         if s["first_block"] is None:
             continue
@@ -917,7 +965,7 @@ def main(fast=False):
            "sweeps": sweeps, "needed": needed, "yaw": yaw,
            "squat": {k: (v if not isinstance(v, dict) else {kk: vv for kk, vv in v.items() if kk != "pose"})
                      for k, v in squat.items()},
-           "sha256": sha, "cases": n_cases, "fig": str(fig.relative_to(ROOT)), "fast": fast}
+           "sha256": sha, "cases": n_cases, "fig": str(fig.relative_to(ROOT)), "fast": fast, "gait3": R["gait"]}
     REP.parent.mkdir(parents=True, exist_ok=True)
     REP.write_text(json.dumps(rep, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
     _log(t0, f"끝: {OUT_YAML.relative_to(ROOT)}, {fig.relative_to(ROOT)}, {REP.relative_to(ROOT)}")
