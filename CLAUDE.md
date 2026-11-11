@@ -67,6 +67,7 @@
 | 단계 3.4 A 정지턱 힘 표 | `python -m sim.scripts.stops34` (10초) → `out/reports/stage34_stops.json`·`.md` — 정지 각·서보 틈·설계 하중 응력(붙은 면·내민 끝)·처짐, 무릎 120° 훑기. 정지턱 모양을 바꾸면 `cad.stage2`(출력 검사 — 서포트)·`cad.slicer_mass`·`gen_mjcf2`·`sim.stage3.model`·`sim.collision.build` → `monitor33` |
 | 단계 3.4 A 토크 끔 무너짐 | `python -m sim.scripts.collapse34` (1분) → `out/reports/stage34_collapse.json` — 앉은 자세에서 토크를 끈 채 뒤·옆으로, 서보끼리 닿음 |
 | 단계 3.4 B~D 시뮬 | `python -m sim.stage3.gate34 target` (B 앞뒤 목표 0~+8 mm, 약 50분) → `joints` (C 관절별·옆 쏠림 적분, 10분) → `robust` (D 엔코더·백래시, 4분) → params `stage3.com_x_est.target_mm`를 고른 값으로 → `gate` (3.4 게이트 표, 12분) → `bench-ref` → `python -m sim.stage3.figures34`. 외장 덮개 자리값은 params `exterior.placeholder_on` |
+| 단계 3.5 외장 초안 | `python -m cad.stage35` (40초) → `docs/reports/stage35/draft_*.png`(refs와 같은 방향 나란히)·`out/reports/stage35_draft.json`(덮개 질량, 관절 하나씩 훑은 덮개 틈). 덮개·손·몸통·머리 모양은 `cad/parts/covers.py`, 값은 params `covers`. 확인 전 초안이라 부품 목록·MJCF·감시 모델에는 아직 넣지 않았다 |
 | 벤치 무릎 받침 | `python -m cad.bench_holder` → `out/bench/knee_holder.stl`(서보는 받침에 나사로, 받침 손잡이를 바이스에) |
 | 서보 벤치 시험 | `bench/README.md` — `python -m bench.heat·speed·backlash`(`--dry-run`이면 가짜 서보), `python -m bench.analyze`(무릎 판단 한 줄) |
 | 제조사 파일 | `python -m cad.vendor fetch` / `check` |
