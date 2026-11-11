@@ -608,7 +608,7 @@ stops:                            # v0.8 기구 정지턱(2.1 답 3, SPEC 9장):
 exterior:                         # v0.9 외장(사용자 지시 2026-11-11 — DECISIONS, SPEC v1.9로 들어갈 예정). 덮개는 3.5에서 그린다
   cover_max_g: 60                 # 덮개 전체(손 모양·몸통·머리 테 둥글림 포함) 상한
   non_servo_max_g: 1445           # 외장 포함 서보 뺀 질량 상한(1,430 → 3.4 A 질량 답으로 1,445, R0 2,639·R3 2,654)
-  placeholder_on: false           # 3.4 B~D 시뮬은 켠다 — 덮개가 붙을 링크의 앞·바깥 면 가운데에 반씩 질량 점(단계 3 모델)
+  placeholder_on: true            # 3.4 B~D 시뮬은 켠다 — 덮개가 붙을 링크의 앞·바깥 면 가운데에 반씩 질량 점(단계 3 모델)
   placeholder_g: {thigh: 6, shin: 6, upper_arm: 5, forearm: 8}   # 한쪽 링크별 자리값 g(양쪽 합 50, 아래팔은 손 모양 바뀜 포함)
 
 stop_fillet: {eps: 0.05, mount_tol: 0.01}   # v0.9 정지턱 둥글림(STL만) 설정 — 상자마다 둥글릴 때 반지름을 변 절반보다 eps 작게, 붙는 면에 놓인 모서리 판정 거리(mm)
@@ -722,7 +722,7 @@ stage3:                           # v0.7 단계 3 시뮬·게이트(SPEC 10장)
   gate: {peak: 1.12, rms: 0.28, rms_window_s: 10}   # 스톨 1.4의 80%·20%
   voltage: {nominal: 11.1}        # 판정 전압은 actuation.judge_voltage(10.2 V). 11.1 V 결과도 같이 적는다(단계 3.1 답 1)
   peak_frac: 0.8                  # 순간 최대 한도 = 그 전압의 스톨 × 0.8
-  gait: {knee: 50, step_s: 0.4, double_ratio: 0.15, step_height: 10, preview_s: 1.6, imu_kp: 0.3, imu_kd: 0.1, imu_hip_kd: 0.0, gravity_ff: true, sway: 1.0, lean: 0.0, bias: {ki_y: 0.0, ki_x: 0.0, tau_f: 1.0, max_mm: 10, source: load, load_gain: 0.07}}   # 보행 기본(단계 3 격자에서 고름). 무릎 60이면 뒷발 발목 피치가 −40°를 넘어 감시(정강이–발, 결정 4)가 막는다
+  gait: {knee: 50, step_s: 0.4, double_ratio: 0.15, step_height: 10, preview_s: 1.6, imu_kp: 0.3, imu_kd: 0.1, imu_hip_kd: 0.0, gravity_ff: true, sway: 1.0, lean: 0.0, bias: {ki_y: 0.3, ki_x: 0.0, tau_f: 1.0, max_mm: 10, source: load, load_gain: 0.07}}   # 보행 기본(단계 3 격자에서 고름). 무릎 60이면 뒷발 발목 피치가 −40°를 넘어 감시(정강이–발, 결정 4)가 막는다. v0.9 옆 쏠림 적분 ki_y 0.3 켬(단계 3.4 B 사용자 답 — 발목 롤 RMS 90% 1.08·1.18 → 1.01·1.00)
   walks:                          # 게이트 보행(SPEC 10장). 빠진 값은 gait 기본. 옆걸음은 가는 쪽 발이 2·vy·T 벌리고 다른 발이 붙는다
     fwd_10: {vx: 0.10, step_s: 0.5}   # 앞으로 0.10 m/s, 걸음 50 mm
     fwd_15: {vx: 0.15}            # 걸음 60 mm(뒷발 발목 −39°)
@@ -731,7 +731,7 @@ stage3:                           # v0.7 단계 3 시뮬·게이트(SPEC 10장)
     side_60: {vy: 0.075, knee: 60}   # 되는 가장 큰 옆걸음 60 mm. 무릎 50이면 다리가 닿지 않는다
     turn_12: {wz: 12}             # 걸음마다 12°(초당 30°)
   single_leg_hold_s: 3
-  com_x_est: {enabled: true, source: load, ki: 0.3, tau_f: 1.0, max_mm: 8, max_mm_measured: 4, limit_event_s: 3.0, pre_s: 6.0, imu_gated: true, stand_imu: false, target_mm: 0.0}   # v0.8 단계 3.3 앞뒤 무게중심 쏠림 추정(사용자 지시): 두 발목 피치 하중 − 계획 앞먹임(N·m)을 거르고 ÷ (m·g)로 적분해 기준 자세(계획 무게중심 x)를 옮긴다. source imu = 몸통 피치. pre_s = 동작 전 서서 수렴하는 시간(기록 안 함). v0.9 기본 켬(SPEC v1.5 — IMU 발목 보정이 켜졌을 때만 돌고 꺼지면 값을 유지(imu_gated), 무게중심 실측 뒤 ±4 mm(max_mm_measured), 한계에 limit_event_s 넘게 붙으면 EVENT — 펌웨어 단계 4). target_mm = 추정이 맞추는 앞뒤 목표(앞 +, 단계 3.4 B에서 정함). ki 1.0·tau_f 0.5는 발목 서보가 무른 벌(kp −15~−20%)에서 몸 앞뒤 흔들림과 맞물려 서기 2/64가 넘어져 느리게(수렴 약 6 s). 서기 시나리오는 추정을 켜면 IMU 발목 보정도 켠다(stand_imu = 추정 없이 보정만 — 켬/끔 비교의 '끔')
+  com_x_est: {enabled: true, source: load, ki: 0.3, tau_f: 1.0, max_mm: 8, max_mm_measured: 4, limit_event_s: 3.0, pre_s: 6.0, imu_gated: true, stand_imu: false, target_mm: 0.0}   # v0.8 단계 3.3 앞뒤 무게중심 쏠림 추정(사용자 지시): 두 발목 피치 하중 − 계획 앞먹임(N·m)을 거르고 ÷ (m·g)로 적분해 기준 자세(계획 무게중심 x)를 옮긴다. source imu = 몸통 피치. pre_s = 동작 전 서서 수렴하는 시간(기록 안 함). v0.9 기본 켬(SPEC v1.5 — IMU 발목 보정이 켜졌을 때만 돌고 꺼지면 값을 유지(imu_gated), 무게중심 실측 뒤 ±4 mm(max_mm_measured), 한계에 limit_event_s 넘게 붙으면 EVENT — 펌웨어 단계 4). target_mm = 추정이 맞추는 앞뒤 목표(앞 +) — 단계 3.4 B 사용자 답 0 mm(+2 mm면 낮춘 걸음새 60/64, DECISIONS). ki 1.0·tau_f 0.5는 발목 서보가 무른 벌(kp −15~−20%)에서 몸 앞뒤 흔들림과 맞물려 서기 2/64가 넘어져 느리게(수렴 약 6 s). 서기 시나리오는 추정을 켜면 IMU 발목 보정도 켠다(stand_imu = 추정 없이 보정만 — 켬/끔 비교의 '끔')
   options:                        # 단계 3.1 값싼 안(사용자 답). variant = MJCF 질량 경우, servos = 관절 끝 이름 → 서보(나머지 default)
     A: {label: "XL430 20개", variant: xl, default: XL430}
     B: {label: "XL430 + 고관절 롤 2:1", variant: xlg, default: XL430, gear: {joints: [hip_roll], ratio: 2, eff: 0.9, backlash_deg: 0.5, mass_g: 20, k_nm_rad: 150, c_nms_rad: 0.05}}   # 벨트 강성은 어림(GT2 6 mm 짧은 구간)

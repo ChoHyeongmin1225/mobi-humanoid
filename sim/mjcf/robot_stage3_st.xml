@@ -165,6 +165,8 @@
           <geom name="l_upper_arm__4" type="cylinder" size="0.0125 0.0015" quat="0.7071068 0 0.7071068 0" pos="-0.0205 0 -0.07" mass="0.00136863" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
           <geom name="l_upper_arm__5" type="box" size="0.0015 0.0125 0.035" pos="-0.0205 0 -0.035" mass="0.00487926" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
           <geom name="l_upper_arm__6" type="box" size="0.022 0.0125 0.0015" pos="0 0 -0.0405214" mass="0.00306696" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+          <geom name="l_upper_arm__cover0" type="sphere" size="0.002" pos="0.022 0 -0.035" mass="0.0025" contype="0" conaffinity="0" group="2"/>
+          <geom name="l_upper_arm__cover1" type="sphere" size="0.002" pos="0 0.0125 -0.035" mass="0.0025" contype="0" conaffinity="0" group="2"/>
           <geom name="l_upper_arm__fasteners" type="sphere" size="0.003" pos="0 0 0" mass="0.00573333" contype="0" conaffinity="0" group="2"/>
           <body name="l_forearm" pos="0 0 -0.07">
             <joint name="l_elbow" type="hinge" axis="1 0 0" range="-105 25" armature="0.006" frictionloss="0.01" damping="0"/>
@@ -182,6 +184,8 @@
             <geom name="l_forearm__11" type="box" size="0.002825 0.0015 0.0104725" pos="-0.019575 -0.01575 -0.0280275" mass="0.000186862" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
             <geom name="l_forearm__12" type="box" size="0.002575 0.0015 0.0104725" pos="-0.019825 -0.01275 -0.0280275" mass="0.000170325" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
             <geom name="l_elbow_servo__0" type="box" size="0.017 0.01425 0.02325" pos="0 0 -0.012" mass="0.07" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="l_forearm__cover0" type="sphere" size="0.002" pos="0.0224 0.0015 -0.043875" mass="0.004" contype="0" conaffinity="0" group="2"/>
+            <geom name="l_forearm__cover1" type="sphere" size="0.002" pos="0 0.02025 -0.043875" mass="0.004" contype="0" conaffinity="0" group="2"/>
             <geom name="l_forearm__fasteners" type="sphere" size="0.003" pos="0 0 0" mass="0.00633333" contype="0" conaffinity="0" group="2"/>
           </body>
         </body>
@@ -206,6 +210,8 @@
           <geom name="r_upper_arm__4" type="cylinder" size="0.0125 0.0015" quat="0.7071068 0 0.7071068 0" pos="-0.0205 0 -0.07" mass="0.00136863" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
           <geom name="r_upper_arm__5" type="box" size="0.0015 0.0125 0.035" pos="-0.0205 0 -0.035" mass="0.00487926" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
           <geom name="r_upper_arm__6" type="box" size="0.022 0.0125 0.0015" pos="0 0 -0.0405214" mass="0.00306696" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+          <geom name="r_upper_arm__cover0" type="sphere" size="0.002" pos="0.022 0 -0.035" mass="0.0025" contype="0" conaffinity="0" group="2"/>
+          <geom name="r_upper_arm__cover1" type="sphere" size="0.002" pos="0 -0.0125 -0.035" mass="0.0025" contype="0" conaffinity="0" group="2"/>
           <geom name="r_upper_arm__fasteners" type="sphere" size="0.003" pos="0 0 0" mass="0.00573333" contype="0" conaffinity="0" group="2"/>
           <body name="r_forearm" pos="0 0 -0.07">
             <joint name="r_elbow" type="hinge" axis="1 0 0" range="-25 105" armature="0.006" frictionloss="0.01" damping="0"/>
@@ -223,6 +229,8 @@
             <geom name="r_forearm__11" type="box" size="0.002825 0.0015 0.0104725" pos="-0.019575 0.01575 -0.0280275" mass="0.000186862" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
             <geom name="r_forearm__12" type="box" size="0.002575 0.0015 0.0104725" pos="-0.019825 0.01275 -0.0280275" mass="0.000170325" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
             <geom name="r_elbow_servo__0" type="box" size="0.017 0.01425 0.02325" pos="0 0 -0.012" mass="0.07" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="r_forearm__cover0" type="sphere" size="0.002" pos="0.0224 -0.0015 -0.043875" mass="0.004" contype="0" conaffinity="0" group="2"/>
+            <geom name="r_forearm__cover1" type="sphere" size="0.002" pos="0 -0.02025 -0.043875" mass="0.004" contype="0" conaffinity="0" group="2"/>
             <geom name="r_forearm__fasteners" type="sphere" size="0.003" pos="0 0 0" mass="0.00633333" contype="0" conaffinity="0" group="2"/>
           </body>
         </body>
@@ -274,6 +282,8 @@
             <geom name="l_thigh__6" type="box" size="0.00425 0.0224 0.0017" pos="0.00825 0 -0.0407214" mass="0.00121361" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
             <geom name="l_thigh__7" type="box" size="0.0065 0.0017 0.007172" pos="-0.006 0.0207 -0.032172" mass="0.000594286" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
             <geom name="l_thigh__8" type="box" size="0.0065 0.0017 0.007172" pos="-0.006 -0.0207 -0.032172" mass="0.000594286" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="l_thigh__cover0" type="sphere" size="0.002" pos="0.0125 0 -0.0305" mass="0.003" contype="0" conaffinity="0" group="2"/>
+            <geom name="l_thigh__cover1" type="sphere" size="0.002" pos="0 0.0224 -0.0305" mass="0.003" contype="0" conaffinity="0" group="2"/>
             <geom name="l_thigh__fasteners" type="sphere" size="0.003" pos="0 0 0" mass="0.00406667" contype="0" conaffinity="0" group="2"/>
             <body name="l_shin" pos="0 0 -0.061">
               <joint name="l_knee" type="hinge" axis="0 1 0" range="-5 120" armature="0.006" frictionloss="0.01" damping="0"/>
@@ -286,6 +296,8 @@
               <geom name="l_shin__6" type="cylinder" size="0.0125 0.0015" quat="0.7071068 -0.7071068 0 0" pos="0 0.0205 -0.072" mass="0.0015156" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
               <geom name="l_shin__7" type="box" size="0.00425 0.017 0.000285" pos="0.00825 0 0.017285" mass="0.000169538" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
               <geom name="l_knee_servo__0" type="box" size="0.02325 0.017 0.01425" pos="0.012 0 0" mass="0.07" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+              <geom name="l_shin__cover0" type="sphere" size="0.002" pos="0.03825 0 -0.033465" mass="0.003" contype="0" conaffinity="0" group="2"/>
+              <geom name="l_shin__cover1" type="sphere" size="0.002" pos="0.012875 0.022 -0.033465" mass="0.003" contype="0" conaffinity="0" group="2"/>
               <geom name="l_shin__fasteners" type="sphere" size="0.003" pos="0 0 0" mass="0.00486667" contype="0" conaffinity="0" group="2"/>
               <body name="l_ankle_link" pos="0 0 -0.072">
                 <joint name="l_ankle_pitch" type="hinge" axis="0 1 0" range="-48 65" armature="0.006" frictionloss="0.01" damping="0"/>
@@ -380,6 +392,8 @@
             <geom name="r_thigh__6" type="box" size="0.00425 0.0224 0.0017" pos="0.00825 0 -0.0407214" mass="0.00121361" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
             <geom name="r_thigh__7" type="box" size="0.0065 0.0017 0.007172" pos="-0.006 -0.0207 -0.032172" mass="0.000594286" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
             <geom name="r_thigh__8" type="box" size="0.0065 0.0017 0.007172" pos="-0.006 0.0207 -0.032172" mass="0.000594286" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="r_thigh__cover0" type="sphere" size="0.002" pos="0.0125 0 -0.0305" mass="0.003" contype="0" conaffinity="0" group="2"/>
+            <geom name="r_thigh__cover1" type="sphere" size="0.002" pos="0 -0.0224 -0.0305" mass="0.003" contype="0" conaffinity="0" group="2"/>
             <geom name="r_thigh__fasteners" type="sphere" size="0.003" pos="0 0 0" mass="0.00406667" contype="0" conaffinity="0" group="2"/>
             <body name="r_shin" pos="0 0 -0.061">
               <joint name="r_knee" type="hinge" axis="0 1 0" range="-5 120" armature="0.006" frictionloss="0.01" damping="0"/>
@@ -392,6 +406,8 @@
               <geom name="r_shin__6" type="cylinder" size="0.0125 0.0015" quat="0.7071068 -0.7071068 0 0" pos="0 -0.0205 -0.072" mass="0.0015156" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
               <geom name="r_shin__7" type="box" size="0.00425 0.017 0.000285" pos="0.00825 0 0.017285" mass="0.000169538" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
               <geom name="r_knee_servo__0" type="box" size="0.02325 0.017 0.01425" pos="0.012 0 0" mass="0.07" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+              <geom name="r_shin__cover0" type="sphere" size="0.002" pos="0.03825 0 -0.033465" mass="0.003" contype="0" conaffinity="0" group="2"/>
+              <geom name="r_shin__cover1" type="sphere" size="0.002" pos="0.012875 -0.022 -0.033465" mass="0.003" contype="0" conaffinity="0" group="2"/>
               <geom name="r_shin__fasteners" type="sphere" size="0.003" pos="0 0 0" mass="0.00486667" contype="0" conaffinity="0" group="2"/>
               <body name="r_ankle_link" pos="0 0 -0.072">
                 <joint name="r_ankle_pitch" type="hinge" axis="0 1 0" range="-48 65" armature="0.006" frictionloss="0.01" damping="0"/>

@@ -41,6 +41,7 @@ class ComX:
         self.target = float(c.get("target_mm", 0.0)) / 1000   # v0.9 추정이 맞추는 앞뒤 목표(앞 +, 단계 3.4 B)
         self.gated = bool(c.get("imu_gated", False))           # v0.9 IMU 발목 보정이 켜졌을 때만 돈다(꺼지면 값을 유지)
         self.imu = True                                         # 부르는 쪽이 IMU 발목 보정 상태를 넣는다
+
         self.event_s = float(c.get("limit_event_s", math.inf))
         self.at_limit_s, self.events = 0.0, 0                   # 한계에 붙은 시간·EVENT 수(펌웨어는 단계 4)
         self.mg = float(sim.m.body_subtreemass[1]) * 9.81
@@ -364,11 +365,15 @@ class Walker:
                 filt += dtp / self.bias_tau * (meas - filt)
                 self.bias[1] = float(np.clip(self.bias[1] + self.ki_y * filt[1] * dtp, -self.bias_max, self.bias_max))
                 self.bias[0] = float(np.clip(self.bias[0] - self.ki_x * filt[0] * dtp, -self.bias_max, self.bias_max))
-                row = row + self.plan_DQ[0][k] * self.bias[0] + self.plan_DQ[1][k] * self.bias[1]
+                psi = 0.5 * (tr["foot"]["l"][k][3] + tr["foot"]["r"][k][3])   # 계획 머리 방향 — 쏠림은 몸 좌표, 계획 미분은 세계 좌표
+                c_, s_ = math.cos(psi), math.sin(psi)
+                wx, wy = c_ * self.bias[0] - s_ * self.bias[1], s_ * self.bias[0] + c_ * self.bias[1]
+                row = row + self.plan_DQ[0][k] * wx + self.plan_DQ[1][k] * wy
                 self.bias_log.append(self.bias.copy())
             if self.cx.on and k:
                 bx = self.cx.update(sim, self.kp_n, self.last_row, FF[k - 1], dtp)
-                row = row + self.plan_DQ[0][k] * bx
+                psi = 0.5 * (tr["foot"]["l"][k][3] + tr["foot"]["r"][k][3])   # 추정은 발(몸) 앞뒤 — 계획 머리 방향으로 돌려 넣는다(회전)
+                row = row + (self.plan_DQ[0][k] * math.cos(psi) + self.plan_DQ[1][k] * math.sin(psi)) * bx
             if k < nb:
                 a = _cos((k + 1) / nb)
                 row = (1 - a) * start + a * row
