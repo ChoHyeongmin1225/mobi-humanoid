@@ -25,6 +25,17 @@
 - 흰 배경, 그림자·글자·치수선 없음. 부품 윤곽선은 렌더가 그린 선이다(따라 그리기용).
 - 색은 읽기 쉽게 고른 것이다: 출력물 중간 회색, 서보 검정, 혼 은색, 폰 짙은 회색. 실제 색은 v1.9대로 짙은 회색 한 색이다.
 
+### 실제 색 렌더(정면·3/4 앞, 그림자 없음/있음)
+
+`python -m cad.stage35_skeleton --color` (40초). 자세·축척·그림 크기는 위 렌더와 같다.
+
+| 파일 | 내용 |
+| --- | --- |
+| [skeleton_front_color.png](stage35_skeleton/skeleton_front_color.png) | 정면, 실제 색 — 출력물 짙은 회색, 서보 검정, 혼 은색(혼은 브래킷 원판 뒤에 있어 거의 가려짐), 폰·케이스는 검정 어림 |
+| [skeleton_iso_color.png](stage35_skeleton/skeleton_iso_color.png) | 3/4 앞, 같은 색 |
+| [skeleton_front_color_shadow.png](stage35_skeleton/skeleton_front_color_shadow.png) | 정면 + 그림자. 주 조명이 그림 왼쪽 위 앞에서 비스듬히 온다. 바로 앞에서 비추면 앞면이 모두 밝아 그림자가 보이지 않기 때문이다. 앞으로 나온 몸통·무릎 상자 등이 옆으로 그림자를 드리운다. 정면에서는 바닥이 옆으로 누워 바닥 그림자가 없다 |
+| [skeleton_iso_color_shadow.png](stage35_skeleton/skeleton_iso_color_shadow.png) | 3/4 앞 + 그림자. 주 조명은 로봇 앞·조금 오른쪽 위, 높이 약 48°다. 부품끼리 진 그림자와 발바닥 높이 바닥에 진 그림자를 넣었다. 바닥 자체는 흰 배경과 같은 색이라 그림자만 보인다 |
+
 ![정면](stage35_skeleton/skeleton_front_dims.png)
 
 ![옆](stage35_skeleton/skeleton_side_dims.png)

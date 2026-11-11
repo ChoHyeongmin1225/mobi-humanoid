@@ -47,6 +47,13 @@ COLOR = {"print": (0.60, 0.62, 0.65, 1.0), "servo": (0.10, 0.10, 0.11, 1.0), "ho
          "phone": (0.22, 0.22, 0.24, 1.0), "screen": (0.04, 0.04, 0.05, 1.0), "pad": (0.32, 0.32, 0.34, 1.0),
          "magnet": (0.55, 0.56, 0.60, 1.0)}
 HIDDEN = ("cover", "keepout", "battery", "pcb")      # 머리 뒤 덮개(3.6 초안) + 몸통 속(그림에서 안 보임)
+# 실제 색 판(v1.9: 출력물 짙은 회색 한 색, 서보 검정, 혼 은색 — cad.stage35와 같은 값). 폰·케이스는 검정 어림
+REAL_COLOR = {"print": (0.26, 0.265, 0.28, 1.0), "servo": (0.07, 0.07, 0.08, 1.0), "horn": (0.62, 0.63, 0.66, 1.0),
+              "phone": (0.05, 0.05, 0.06, 1.0), "screen": (0.01, 0.01, 0.015, 1.0), "pad": (0.12, 0.12, 0.12, 1.0),
+              "magnet": (0.55, 0.56, 0.60, 1.0)}
+# 그림자 판 주 조명이 가는 방향(그림 설정). 정면: 그림 왼쪽 위 앞에서 비스듬히(앞으로 나온 몸통·무릎 상자가 옆으로 그림자를 드리워
+# 보이게 — 바로 앞에서 비추면 앞면이 모두 밝아 그림자가 안 보인다). 3/4 앞: 로봇 앞·조금 오른쪽 위에서(바닥 그림자가 발에서 뒤로)
+LIGHT_DIRS = {"front": (-0.5, 0.6, -0.62), "iso": (-0.6, 0.3, -0.75)}
 DIM_RGB = (0, 84, 196)
 DIM_FONT = 40
 DIM_MARGIN = (560, 230, 640, 300)    # 치수선 판 둘레 여백 px(왼, 위, 오른, 아래)
@@ -155,17 +162,16 @@ def posed_solid(p, links, angles):
     return s
 
 
-def _color(p):
-    if p.kind in COLOR:
-        return COLOR[p.kind]
-    return COLOR["print"]
+def _color(p, palette=None):
+    pal = palette or COLOR
+    return pal.get(p.kind, pal["print"])
 
 
-def scene(P, A, angles):
+def scene(P, A, angles, palette=None):
     parts = skeleton_parts(P, A, "case")
     solids = {p.name: posed_solid(p, A["links"], angles) for p in parts}
     solids = {k: v for k, v in solids.items() if v is not None}
-    items = [render.Item(p.name, solids[p.name], _color(p)) for p in parts if p.name in solids]
+    items = [render.Item(p.name, solids[p.name], _color(p, palette)) for p in parts if p.name in solids]
     return parts, solids, items
 
 
@@ -182,17 +188,38 @@ def view_dirs():
             "iso": ((math.cos(el) * math.cos(az), -math.cos(el) * math.sin(az), math.sin(el)), (0, 0, 1))}
 
 
+def _bounds(solids):
+    lo, hi = _bbox(solids, list(solids))
+    h = float(max(abs(lo[0]), abs(hi[0]), abs(lo[1]), abs(hi[1]), MIN_PX / (2 * PPM * (1 + 2 * PAD))))
+    return (np.array([-h, -h, lo[2]]), np.array([h, h, hi[2]]))
+
+
 def renders(P, A):
     """네 방향 렌더(같은 축척, 정면·옆·뒤는 같은 경계 — 그림 크기·발바닥 줄·가운데 축이 같다)."""
     parts, solids, items = scene(P, A, walk_pose(P))
-    lo, hi = _bbox(solids, list(solids))
-    h = float(max(abs(lo[0]), abs(hi[0]), abs(lo[1]), abs(hi[1]), MIN_PX / (2 * PPM * (1 + 2 * PAD))))
-    bounds = (np.array([-h, -h, lo[2]]), np.array([h, h, hi[2]]))
+    bounds = _bounds(solids)
     out = {}
     for v, (d, up) in view_dirs().items():
         img, info = render.render_view(items, d, up, ppm=PPM, margin=PAD, bounds=bounds)
         out[v] = (img, info)
     return parts, solids, out
+
+
+def color_renders(P, A):
+    """실제 색 정면·3/4 앞 — 그림자 없음/있음. 축척·경계는 renders()와 같다(같은 크기 그림). 3/4 앞 그림자 판은 바닥(발바닥 높이)에
+    진 그림자도 흰 배경 위에 얹는다. 정면은 바닥이 옆으로 누워 보이지 않아 부품끼리 그림자만."""
+    parts, solids, items = scene(P, A, walk_pose(P), REAL_COLOR)
+    bounds = _bounds(solids)
+    sole = float(bounds[0][2])
+    eps = P.stop_fillet.eps
+    dirs = view_dirs()
+    out = {}
+    for v in ("front", "iso"):
+        d, up = dirs[v]
+        out[f"{v}_color"] = render.render_view(items, d, up, ppm=PPM, margin=PAD, bounds=bounds)[0]
+        out[f"{v}_color_shadow"] = render.render_view(items, d, up, ppm=PPM, margin=PAD, bounds=bounds, shadow=True,
+                                                      floor_z=(sole - eps) if v == "iso" else None, light_dir=LIGHT_DIRS[v])[0]
+    return out
 
 
 # ================================================================ 치수선
@@ -832,12 +859,18 @@ def map_figure(P, rows, path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--renders", action="store_true", help="렌더만")
+    ap.add_argument("--color", action="store_true", help="실제 색 정면·3/4 앞(그림자 없음/있음)만")
     ap.add_argument("--cached", action="store_true", help="여유 계산은 지난 값(CACHE)으로 요약·그림만")
     args = ap.parse_args()
     t0 = time.time()
     P = load()
     A = rb.assembly(P)
     FIG.mkdir(parents=True, exist_ok=True)
+    if args.color:
+        for k, img in color_renders(P, A).items():
+            render.save_png(img, FIG / f"skeleton_{k}.png")
+            _log(t0, f"skeleton_{k}.png {img.shape[1]} × {img.shape[0]}")
+        return
     parts, solids, views = renders(P, A)
     for v, (img, info) in views.items():
         render.save_png(img, FIG / f"skeleton_{v}.png")
