@@ -611,6 +611,18 @@ exterior:                         # v0.9 외장(사용자 지시 2026-11-11 — 
   placeholder_on: true            # 3.4 B~D 시뮬은 켠다 — 덮개가 붙을 링크의 앞·바깥 면 가운데에 반씩 질량 점(단계 3 모델)
   placeholder_g: {thigh: 6, shin: 6, upper_arm: 5, forearm: 8}   # 한쪽 링크별 자리값 g(양쪽 합 50, 아래팔은 손 모양 바뀜 포함)
 
+covers:                           # 단계 3.5 외장 덮개 초안(사용자 확인 전 — 생김새는 사용자가 정함). cad/parts/covers.py, 그림·질량·훑기 cad/stage35.py
+                                  #   벽 = print.min_wall_shell, 덮개 ~ 같은 링크 브래킷·겹 덮개 사이 = frame.gap, 덮개 ~ 도는 다른 링크 = stop_check.servo_gap_min
+  overhang: 1.0                   # 덮개가 브래킷 판 끝(혼 판 원·판 가장자리)보다 더 나가는 길이
+  corner_r: 6.0                   # 판 덮개 모서리 둥글림(STL·렌더만 — 충돌 형상은 상자 그대로라 보수적)
+  arm_outer_above_elbow: 5.5      # 위팔 바깥 덮개 아래 끝 = 팔꿈치 축 위 이만큼(바깥 25° 정지턱 자세에서 아래팔 바깥 정지턱 바깥 면이 이 판 아래 안쪽 모서리 옆을 지나감 — 틈 1.0이 되는 4.7, 올림)
+  arm_outer_below_shoulder: 16.0  # 위팔 바깥 덮개 위 끝 = 어깨 롤 축 아래 이만큼(팔을 옆으로 165°까지 들면 덮개 위 끝이 어깨 브래킷·어깨 피치 서보 위를 지나간다 — 축 아래 14.5 + 틈).
+                                  #   뒤 끝은 윗덮개 어깨 막이 위 막대 앞 끝 + 틈(165°에서 바깥 판이 막대 바깥을 지나감 — covers.arm_covers)
+  forearm_outer_below_elbow: 10.0 # 아래팔 바깥 덮개 위 끝 = 팔꿈치 축 아래 이만큼(바깥 25°에서 위팔 바깥 덮개 아래 끝과 틈)
+  mitten: {plan_r: 13.0, thumb_r: 8.0, thumb_out: 5.0, thumb_z: 0.5}   # 손: 세로 모서리 둥글림(위에서 본 둥근 장갑), 엄지(앞·안쪽 모서리) 반지름·손 앞면보다 나온 길이·높이(손 아래 끝에서 손 높이 비율). 아래 모서리 45° 모따기는 arm_parts.hand_chamfer 그대로(서포트 없이)
+  bezel_edge_r: 2.0               # 머리 앞 테 앞면 바깥 둘레 둥글림(유리 앞 1.5 나온 안쪽 면은 그대로). 네 모서리 반지름은 자석 자리 벽(min_wall_shell)을 지키는 최대 = 머리 끝 ~ 자석 가운데
+  filament: {cover: black, torso: black, head: black, hand: black, foot: black, bracket: grey}   # 출력 목록 필라멘트 색(사용자 지시 — 덮개·몸통·머리 테 검정, 브래킷 회색)
+
 stop_fillet: {eps: 0.05, mount_tol: 0.01}   # v0.9 정지턱 둥글림(STL만) 설정 — 상자마다 둥글릴 때 반지름을 변 절반보다 eps 작게, 붙는 면에 놓인 모서리 판정 거리(mm)
 
 stop_check:                       # v0.9 정지턱 점검(SPEC v1.5 8장, 3.3 답 4) — 치수 아님
@@ -913,6 +925,8 @@ grades:
   stop_fillet: 제안               # v0.9 둥글림 계산 허용 오차
   exterior: 확정                  # 사용자 지시(2026-11-11 외장)·3.4 A 질량 답
   exterior.placeholder_on: 제안
+  covers: 제안                     # 단계 3.5 외장 초안(사용자 확인 전)
+  covers.filament: 확정            # 사용자 지시(2026-11-11 외장 — 색)
   stop_check: 제안
   stop_check.servo_gap_min: 확정   # SPEC v1.5 8장
   stop_check.stall_12v6_nm: 확정  # 사용자 값(3.3 답 4)
