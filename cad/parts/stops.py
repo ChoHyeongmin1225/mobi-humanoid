@@ -12,21 +12,69 @@ DISABLED: set = set()           # 설계 도구가 다시 풀 부품(그 부품 
 
 
 def stop_prims(P, name: str) -> list:
+    """상자 [[lo], [hi]] 또는 둥근 모서리 원기둥 {cyl: [x, y, z], r, axis, span: [lo, hi]}(닿는 모서리를 둥글린 곳 — MJCF에도 같은 모양)."""
     if "stops" not in P or name not in P.stops or name in DISABLED:
         return []
-    return [Prim.box(tuple(a), tuple(b)) for a, b in P.stops[name]]
+    out = []
+    for e in P.stops[name]:
+        if isinstance(e, dict) or hasattr(e, "cyl"):
+            out.append(Prim.cyl(tuple(e["cyl"]), float(e["r"]), str(e["axis"]), float(e["span"][0]), float(e["span"][1])))
+        else:
+            a, b = e
+            out.append(Prim.box(tuple(a), tuple(b)))
+    return out
+
+
+def _rounded(P, prims: list, r: float, keep_z: float, keep_y: float):
+    """붙인 상자들의 합을 한 덩어리로 보고 모서리를 r로 둥글린다(STL만 — MJCF는 상자 그대로라 보수적).
+    덮개 윗면(z = keep_z)·몸통 옆벽 바깥 면(|y| = keep_y)에 놓인 모서리(그 면에 붙는 곳)와 원기둥(이미 둥근 닿는 모서리) 둘레
+    이음 모서리는 둔다. 실패하면 상자마다 둥글린다."""
+    from build123d import fillet
+    eps, tol = float(P.stop_fillet.eps), float(P.stop_fillet.mount_tol)
+    body = union(p.solid() for p in prims)
+    cyls = [p for p in prims if p.kind == "cyl"]
+
+    def keep(e):
+        c = e.center()
+        for q in cyls:
+            k = "xyz".index(q.axis)
+            pc = [c.X, c.Y, c.Z]
+            if sum((pc[i] - q.center[i]) ** 2 for i in range(len(pc)) if i != k) <= (q.size[0] + r) ** 2:
+                return True
+        bb = e.bounding_box()
+        if abs(bb.min.Z - keep_z) < tol and abs(bb.max.Z - keep_z) < tol:
+            return True
+        return abs(abs(bb.min.Y) - keep_y) < tol and abs(abs(bb.max.Y) - keep_y) < tol
+    try:
+        return fillet([e for e in body.edges() if not keep(e)], radius=r)
+    except Exception:                                    # build123d가 못 둥글리면 상자마다
+        out = []
+        for p in prims:
+            sol = p.solid()
+            if p.kind == "box":
+                rr = min(r, min(p.size) / 2 - eps)
+                sol = fillet(sol.edges(), radius=rr) if rr > 0 else sol
+            out.append(sol)
+        return union(out)
 
 
 def with_stops(P, part: Part) -> Part:
-    """정지턱 상자를 더한 부품. 정밀 형상 함수가 있는 부품(아래팔)은 그 형상에 상자를 더한다."""
+    """정지턱 상자를 더한 부품. 정밀 형상 함수가 있는 부품(아래팔)은 그 형상에 상자를 더한다.
+    params stop_round[부품] = {r, skip}면 앞 skip개를 뺀 정지턱(어깨 막이)의 모서리를 r로 둥글린다(SPEC v1.5 3.3 답 1)."""
     extra = stop_prims(P, part.name)
     if not extra:
         return part
+    rnd = P.stop_round.get(part.name) if "stop_round" in P else None
     fn = part.solid_fn
     solid_fn = None
-    if fn is not None:
+    if rnd is not None:
+        k, r, kz, ky = int(rnd["skip"]), float(rnd["r"]), float(rnd["keep_z"]), float(rnd["keep_y"])
+
+        def solid_fn(part=part, plain=tuple(extra[:k]), rounded=tuple(extra[k:]), r=r, kz=kz, ky=ky):
+            base = part.solid
+            return union([base, *(p.solid() for p in plain), _rounded(P, list(rounded), r, kz, ky)])
+    elif fn is not None:
         def solid_fn(fn=fn, extra=tuple(extra)):
             return union([fn(), *(p.solid() for p in extra)])
     return Part(part.name, part.link, list(part.add) + extra, part.cut, part.kind, part.printed, part.print_up,
                 part.collide, part.mass, solid_fn, part.note)
-

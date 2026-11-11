@@ -36,7 +36,8 @@ def test_motion_classes_cover_scenarios(P):
     cont, short = set(m.continuous), set(m.short)
     assert not cont & short
     assert set(g32.STATICS) <= cont | short
-    assert set(P.stage3.walks31) <= cont
+    assert set(P.stage3.walks31) <= cont | short
+    assert "side_40" in short                                         # SPEC v1.5 바꾸는 것 5: 옆걸음 40 mm는 짧은 동작
     assert float(m.short_window_s) == 60
 
 

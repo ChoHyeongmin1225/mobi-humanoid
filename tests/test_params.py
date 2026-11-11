@@ -15,6 +15,8 @@ EXPECTED_TBD = {
 # SPEC 4장 블록과 일부러 다르게 둔 값(경로: 이유). 단계에서 값을 바꾸면 여기와 보고서에 적는다.
 SPEC_DEVIATIONS = {
     "leg.axis_offsets": "SPEC은 TBD — 단계 2.1 E에서 CAD 프레임으로 잼(사용자 지시). tests/test_ik.py가 CAD와 대조",
+    "mass_budget_g.non_servo_max": "3.4 A 사용자 답(2026-11-11, DECISIONS): 정지턱을 v1.8 하중으로 고친 1,380.3 g + 5-1 여유 → 1,385(SPEC v1.8은 1,370)",
+    "mass_budget_g.total_max": "위와 같은 답: R0 총 2,579(= 서보 1,193.6 + 1,385, SPEC v1.8은 2,564)",
 }   # v0.8: 골반 아래 32.5·요 차 24는 SPEC v1.4가 받아들여 더는 예외가 아니다
 
 

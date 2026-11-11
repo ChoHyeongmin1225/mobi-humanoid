@@ -69,6 +69,23 @@ def short_judge(res, stand, window_s):
     return res
 
 
+def walk_short_judge(res, stand, window_s, walk_s):
+    """걷는 짧은 동작(옆걸음 40 mm, SPEC v1.5 바꾸는 것 5): 한 번은 walk_s(10초) 이하 — 가장 무거운 10초 창 RMS를 그 한 번으로 보고
+    나머지를 같은 조건 서기로 채운 창(window_s) RMS ≤ 연속 한도, 순간 최대 < 80%. stand = 같은 안·전압·무작위 벌 서기 결과."""
+    worst, worst10 = 0.0, 0.0
+    for j, v in res["joints"].items():
+        s = stand["joints"][j]["rms_all"] if stand else 0.0
+        v["rms60"] = round(math.sqrt((v["rms"] ** 2 * walk_s + s * s * (window_s - walk_s)) / window_s), 3)
+        v["stand_rms"] = round(s, 3)
+        v["pass10"] = v["pass"]
+        v["pass"] = bool(v["peak"] < v["peak_lim"] and v["rms60"] <= v["rms_lim"])
+        worst = max(worst, v["peak"] / v["peak_lim"], v["rms60"] / v["rms_lim"])
+        worst10 = max(worst10, v["peak"] / v["peak_lim"], v["rms"] / v["rms_lim"])
+    res["worst"], res["worst10"] = round(worst, 3), round(worst10, 3)
+    res["window_s"], res["short_walk_s"] = window_s, walk_s
+    return res
+
+
 def _static32(args):
     """정적 시나리오 하나. 관절마다 순간 최대·10초 RMS(judge) + Σ τ² dt·전체 RMS(1분 창 계산용).
     args[5](있으면) = 서기 무릎 각(stand_knee 덮어쓰기, 서기 자세 비교용)."""
@@ -371,6 +388,19 @@ def gate(options=OPTIONS, jobs=8, n_random=None, log=print, out=None, traces_pat
             sr.append(short_judge(r, stand if stand["ok"] else None, W))
         res[o]["random"]["single_r"] = sr
         res[o]["random"]["stand"] = [rstat[(o, "stand", i)] for i in range(len(cases))]
+    walk_s = float(P.stage3.motions32.walk_short_s)
+    for o in options:                                   # 걷는 짧은 동작(옆걸음 40): 한 번 10초 + 서기로 채운 1분 창
+        for wkey, skey in (("walk", "static"), ("walk_nominal_v", "static_nominal_v")):
+            stand = res[o][skey].get("stand")
+            for scen, r in res[o][wkey].items():
+                if base_scen(scen) in short and r.get("joints"):
+                    walk_short_judge(r, stand if stand and stand.get("ok") else None, W, walk_s)
+        for scen, rows in res[o]["random"].items():
+            if scen in short and scen not in STATICS:
+                for i, r in enumerate(rows):
+                    st = rstat.get((o, "stand", i))
+                    if r.get("joints"):
+                        walk_short_judge(r, st if st and st.get("ok") else None, W, walk_s)
     for o in options:                                   # 보고서·그림에 쓰지 않는 큰 값은 덜어 낸다
         for key in ("static", "static_nominal_v"):
             for r in res[o][key].values():

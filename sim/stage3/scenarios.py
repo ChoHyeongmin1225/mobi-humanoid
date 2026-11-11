@@ -38,6 +38,11 @@ class ComX:
         self.on = bool(c.enabled if on is None else on)   # YAML 키 "on"은 참값이 되어 enabled로
         self.src, self.ki, self.tau = str(c.source), float(c.ki), float(c.tau_f)
         self.max = float(c.max_mm) / 1000
+        self.target = float(c.get("target_mm", 0.0)) / 1000   # v0.9 추정이 맞추는 앞뒤 목표(앞 +, 단계 3.4 B)
+        self.gated = bool(c.get("imu_gated", False))           # v0.9 IMU 발목 보정이 켜졌을 때만 돈다(꺼지면 값을 유지)
+        self.imu = True                                         # 부르는 쪽이 IMU 발목 보정 상태를 넣는다
+        self.event_s = float(c.get("limit_event_s", math.inf))
+        self.at_limit_s, self.events = 0.0, 0                   # 한계에 붙은 시간·EVENT 수(펌웨어는 단계 4)
         self.mg = float(sim.m.body_subtreemass[1]) * 9.81
         J = sim.joints
         self.idx = [J.index("l_ankle_pitch"), J.index("r_ankle_pitch")]
@@ -45,9 +50,13 @@ class ComX:
         self.log = []
 
     def update(self, sim, kp, cmd_deg, ff_deg, dt, zc=0.25):
-        """cmd_deg·ff_deg: 직전에 보낸 목표와 그 안의 앞먹임(deg, sim.joints 순서 배열). 반환: 계획 무게중심 x 이동(m)."""
+        """cmd_deg·ff_deg: 직전에 보낸 목표와 그 안의 앞먹임(deg, sim.joints 순서 배열). 반환: 계획 무게중심 x 이동(m).
+        추정 오차는 e − target(목표만큼 앞에 서게). imu_gated면 IMU 발목 보정이 꺼진 동안 적분을 멈추고 값을 유지한다.
+        한계(±max)에 limit_event_s 넘게 붙으면 EVENT를 한 번 센다."""
         if not self.on:
             return 0.0
+        if self.gated and not self.imu:
+            return self.b
         if self.src == "imu":
             _, pitch, _ = sim.imu()
             e = pitch * zc                                    # 몸통이 앞으로 기울면(+) 실제 무게중심이 앞
@@ -55,8 +64,14 @@ class ComX:
             q = sim.joint_angles()
             tau = sum(kp[i] * (math.radians(cmd_deg[i]) - q[i]) - kp[i] * math.radians(ff_deg[i]) for i in self.idx)
             e = tau / self.mg                                 # 실제 무게중심이 모델보다 뒤(e < 0)면 하중 차도 음수(서기 시험으로 확인)
-        self.filt += dt / self.tau * (e - self.filt)
+        self.filt += dt / self.tau * ((e - self.target) - self.filt)
         self.b = float(np.clip(self.b - self.ki * self.filt * dt, -self.max, self.max))
+        if abs(self.b) >= self.max - 1e-9:
+            self.at_limit_s += dt
+            if self.at_limit_s > self.event_s and self.at_limit_s - dt <= self.event_s:
+                self.events += 1
+        else:
+            self.at_limit_s = 0.0
         self.log.append((self.filt, self.b))
         return self.b
 
@@ -109,6 +124,8 @@ class Walker:
         self.load_gain = float(b.get("load_gain", 0.07))    # 하중(N·m) → 롤 각(rad)과 같은 크기로(이득을 같이 쓰려고)
         self.bias = np.zeros(2)                     # 추정한 쏠림을 되돌리는 계획 무게중심 이동(x, y, m)
         self.cx = ComX(P, sim)                      # 앞뒤 무게중심 쏠림 추정(단계 3.3)
+        self.cx.imu = bool(self.kp_imu or self.kd_imu)   # v0.9 IMU 발목 보정이 켜졌을 때만 추정(imu_gated)
+        sim._cx = self.cx                                 # 결과 정리(추정 값·EVENT)에서 읽는다
         self.origin = np.array([base[0], base[1]])
         self.feet0 = _feet_now(sim)                 # 계획 발 자리(설정 자세) — 추정의 자세 기준은 settle 뒤 처진 실제 자리가 아니라 계획 값
         self.ik_miss = 0

@@ -12,7 +12,7 @@ from __future__ import annotations
 import math
 
 from cad.parts.brackets import disc_cuts, face_cuts
-from cad.parts.prim import Part, Prim
+from cad.parts.prim import Part, Prim, carve
 from cad.parts.servo_mount import cable_cuts, dims
 
 
@@ -122,6 +122,10 @@ def bezel(P, F, L, X) -> Part:
     cut = [Prim.cyl((0.0, sy * L["mag_y"], L["mag_z"]), L["rm"], "x", X["s"] - e, X["s"] + depth) for sy in (-1, 1)]
     n = hp.notch
     cut.append(Prim.box((X["s"] - e, -n.w / 2, z1 - n.d), (X["f"] + e, n.w / 2, z1 + e)))
+    # 틸트 서보 윗면 쪽 국소 턱(단계 3.4, SPEC v1.5 8장): +25° 정지턱 자세에서 아래 막대 앞·아래 모서리가 서보에서 1.0 넘게 뜨게.
+    # 붙이는 상자에서 덜어 내 MJCF 충돌 형상에도 들어간다. 걸쇠·자석·립·손톱 홈과 겹치지 않는 가운데만
+    t = hp.tilt_servo_notch
+    add = carve(add, Prim.box((X["f"] - t.x, -t.y_half, z0 - e), (X["f"] + e, t.y_half, z0 + t.z)))
     return Part("head_bezel", "head", add, cut, kind="head", print_up="-x",
                 note="앞면을 베드에(립이 첫 층). 걸쇠 혀는 위로 선다")
 

@@ -25,26 +25,33 @@ RE_G = re.compile(r"^; total filament used \[g\] = ([0-9.]+)", re.M)
 RE_T = re.compile(r"^; estimated printing time \(normal mode\) = (.+)$", re.M)
 
 
-def slicer_args(P):
+def infill_for(P, name: str) -> float:
+    """부품 채움(%) — 아래팔(손 포함)만 forearm_infill(SPEC v1.5 9장), 나머지는 infill."""
+    s = P.print.slicer_mass_settings
+    return float(s.forearm_infill) if "forearm" in name and "forearm_infill" in s else float(s.infill)
+
+
+def slicer_args(P, infill=None):
     s, ps = P.print.slicer_mass_settings, P.print.slicer
     bx, by, bz = P.print.bed
     return ["--bed-shape", f"0x0,{bx}x0,{bx}x{by},0x{by}", "--max-print-height", str(bz), "--center", f"{bx / 2},{by / 2}",
             "--nozzle-diameter", str(P.print.nozzle), "--layer-height", str(P.print.layer),
             "--first-layer-height", str(P.print.layer), "--perimeters", str(s.walls),
             "--top-solid-layers", str(s.top_bottom_layers), "--bottom-solid-layers", str(s.top_bottom_layers),
-            "--fill-density", f"{s.infill}%", "--fill-pattern", ps.pattern, "--filament-diameter", str(ps.filament_d),
+            "--fill-density", f"{s.infill if infill is None else infill:g}%", "--fill-pattern", ps.pattern, "--filament-diameter", str(ps.filament_d),
             "--filament-density", str(P.print.density), "--skirts", "0", "--brim-width", "0",
             "--support-material" if ps.supports_in_mass else "--no-support-material"]
 
 
-def slice_one(P, stl: Path, tmp: Path) -> dict:
+def slice_one(P, stl: Path, tmp: Path, infill=None) -> dict:
     out = tmp / (stl.stem + ".gcode")
-    r = subprocess.run([str(SLICER), "--export-gcode", "--output", str(out), *slicer_args(P), str(stl)],
+    infill = infill_for(P, stl.stem) if infill is None else infill
+    r = subprocess.run([str(SLICER), "--export-gcode", "--output", str(out), *slicer_args(P, infill), str(stl)],
                        capture_output=True, text=True, timeout=600)
     if r.returncode != 0 or not out.exists():
         raise RuntimeError(f"{stl.name}: 슬라이서 실패\n{r.stdout[-400:]}\n{r.stderr[-400:]}")
     g = out.read_text(errors="ignore")
-    return {"g": float(RE_G.search(g).group(1)), "time": RE_T.search(g).group(1).strip()}
+    return {"g": float(RE_G.search(g).group(1)), "time": RE_T.search(g).group(1).strip(), "infill": infill}
 
 
 def fastener_counts(P, A) -> dict:

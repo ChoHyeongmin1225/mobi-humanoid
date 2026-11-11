@@ -16,11 +16,11 @@ def P():
 
 
 def test_spec_v14_values(P):
-    """SPEC v1.4: 서기 무릎 20°, 발끝 올림 43°(−48° 접촉 = 정지턱), 요 차 24, 질량 상한 2,550, 1호기 서보 배치."""
+    """SPEC v1.4: 서기 무릎 20°, 발끝 올림 43°(−48° 접촉 = 정지턱), 요 차 24, 1호기 서보 배치. 질량 상한(v1.4 2,550)은
+    단계 3.4 A 사용자 답으로 바뀌어 tests/test_stage34.py가 본다."""
     assert P.stance.stand_knee_deg == 20
     assert P.joint_ranges.l_ankle_pitch[0] == -43 and P.joint_ranges.r_ankle_pitch[0] == -43
     assert P.self_collision.yaw_diff_max == 24
-    assert P.mass_budget_g.total_max == 2550
     assert P.actuation.hip_roll == "XM430-W350-T" and P.actuation.knee == "XL430-W250-T"
     assert tuple(P.actuation.knee_candidates) == ("XC430-W240-T", "XM430-W210-T", "XM430-W350-T")
     from sim.stage3.scenarios import stand_pose
@@ -62,7 +62,7 @@ def test_stops_at_range_plus_5(P):
             continue                                               # 무릎 펴는 쪽은 아래에서 따로
         beyond = None if r["hit"] is None else abs(r["hit"] - r["end"])
         pla = all(a in printed and b in printed for _, _, a, b in r["pairs"])
-        if beyond is None or not (4.5 <= beyond <= 5.5) or not pla:
+        if beyond is None or not (4.5 - 1e-6 <= beyond <= 5.5 + 1e-6) or not pla:     # 0.5° 간격이라 첫 닿음은 (5.0, 5.5]
             bad.append((r["joint"], r["dir"], beyond, r["pairs"][:2]))
     assert not bad, bad
     d = mujoco.MjData(m)
@@ -75,15 +75,53 @@ def test_stops_at_range_plus_5(P):
 
 
 def test_stop_boxes_thick_enough(P):
-    """정지턱 상자 면 두께 2.4 이상(2.1 답 3). 판 위에 얹은 얇은 채움·받침(1 mm 미만 — 고관절 롤 홈 채움, 무릎 받침)과
-    붙이려고 겹친 이음은 그 판이 두께를 가지므로 닿는 면(두 번째로 작은 변)만 본다."""
-    for part, boxes in P.stops.items():
-        for a, b in boxes:
-            size = sorted(abs(q - p) for p, q in zip(a, b))
-            if size[0] < 1.0:
-                assert size[1] >= 2.4 - 1e-6 or size[0] <= 0.35, (part, a, b)
+    """정지턱 상자 면 두께 2.4 이상(2.1 답 3). 판 위에 얹은 얇은 채움·받침(1 mm 미만 — 고관절 롤 홈 채움, 무릎 받침)은 닿는 면
+    (두 번째로 작은 변)만 본다. 2.4보다 얇은 상자는 그 얇은 쪽 면이 같은 부품의 다른 상자(판·정지턱)에 80% 넘게 붙어 있고
+    붙은 상자와 합친 두께가 2.4 이상이어야 한다(판에 덧댄 것·판 옆면 이음 — 홀로 선 얇은 벽은 안 된다). 둥근 모서리 원기둥은 뺀다."""
+    from cad.assemblies import robot as rb
+    from cad.parts.stops import stop_prims
+    A = rb.assembly(P)
+    parts = {p.name: p for p in A["parts"]}
+    n = 12                                                          # 면 위 표본 격자
+    for name in P.stops:
+        part = parts[name]
+        extra = stop_prims(P, name)
+        first = len(part.add) - len(extra)
+        for i, q in enumerate(extra):
+            if q.kind != "box":
                 continue
-            assert size[0] >= 2.4 - 1e-6, (part, a, b)
+            lo, hi = (np.array(v) for v in q.bounds())
+            size = hi - lo
+            order = np.argsort(size)
+            if size[order[0]] < 1.0:
+                assert size[order[1]] >= 2.4 - 1e-6 or size[order[0]] <= 0.35, (name, i, lo, hi)
+                continue
+            if size[order[0]] >= 2.4 - 1e-6:
+                continue
+            k = int(order[0])
+            uv = [t for t in range(3) if t != k]
+            others = [o for j, o in enumerate(part.add) if j != first + i and o.kind == "box"]
+            covered, thick = 0, []
+            for a in range(n):
+                for b in range(n):
+                    pt = lo.copy()
+                    pt[uv[0]] = lo[uv[0]] + (a + 0.5) / n * size[uv[0]]
+                    pt[uv[1]] = lo[uv[1]] + (b + 0.5) / n * size[uv[1]]
+                    hit = None
+                    for side, face in ((-1, lo[k]), (1, hi[k])):
+                        probe = pt.copy()
+                        probe[k] = face + side * 0.1
+                        for o in others:
+                            olo, ohi = (np.array(v) for v in o.bounds())
+                            if np.all(probe >= olo - 1e-6) and np.all(probe <= ohi + 1e-6):
+                                hit = max(ohi[k], hi[k]) - min(olo[k], lo[k])
+                                break
+                        if hit is not None:
+                            break
+                    if hit is not None:
+                        covered += 1
+                        thick.append(hit)
+            assert covered >= 0.8 * n * n and min(thick) >= 2.4 - 1e-6, (name, i, lo, hi, covered / (n * n))
 
 
 def test_comx_estimator_moves_plan_against_error(P):
