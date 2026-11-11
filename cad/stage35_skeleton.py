@@ -1,4 +1,5 @@
 """단계 3.5 다시 — 덮개 밑그림: 스켈레톤 렌더와 부위별 덮개 여유(SPEC v1.9, 2026-11-11 사용자: 3.5·3.6 초안 승인 안 함).
+v1.11: 1호기는 이 스켈레톤 모양 그대로 확정(덮개·마감 없음). 덮개 여유 표는 공개판 선택 부품(덮개)을 다시 볼 때 쓴다(finish.cover_clearance_report).
 
     python -m cad.stage35_skeleton            # 약 4분 → docs/reports/stage35_skeleton/*.png,
                                               #   out/reports/stage35_skeleton.json·stage35_skeleton_tables.md
@@ -29,6 +30,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from cad import ROOT, render
+from cad import scene as cad_scene      # 이 파일에 scene() 함수가 따로 있다
 from cad.assemblies import robot as rb
 from cad.params import load
 from cad.parts.servo_mount import dims as servo_dims
@@ -46,8 +48,8 @@ ISO_AZ, ISO_EL = 45.0, 15.0   # 3/4 앞: 로봇 오른쪽 앞 45°, 위 15°
 COLOR = {"print": (0.60, 0.62, 0.65, 1.0), "servo": (0.10, 0.10, 0.11, 1.0), "horn": (0.82, 0.83, 0.86, 1.0),
          "phone": (0.22, 0.22, 0.24, 1.0), "screen": (0.04, 0.04, 0.05, 1.0), "pad": (0.32, 0.32, 0.34, 1.0),
          "magnet": (0.55, 0.56, 0.60, 1.0)}
-HIDDEN = ("cover", "keepout", "battery", "pcb")      # 머리 뒤 덮개(3.6 초안) + 몸통 속(그림에서 안 보임)
-# 실제 색 판(v1.9: 출력물 짙은 회색 한 색, 서보 검정, 혼 은색 — cad.stage35와 같은 값). 폰·케이스는 검정 어림
+HIDDEN = ("keepout", "battery", "pcb")      # 몸통 속(그림에서 안 보임). v1.11: 머리 뒤 덮개는 본 모델에서 뺐다
+# 실제 색 판(finish.color: 출력물 짙은 회색 한 색, 서보 검정, 혼 은색). 폰·케이스는 검정 어림
 REAL_COLOR = {"print": (0.26, 0.265, 0.28, 1.0), "servo": (0.07, 0.07, 0.08, 1.0), "horn": (0.62, 0.63, 0.66, 1.0),
               "phone": (0.05, 0.05, 0.06, 1.0), "screen": (0.01, 0.01, 0.015, 1.0), "pad": (0.12, 0.12, 0.12, 1.0),
               "magnet": (0.55, 0.56, 0.60, 1.0)}
@@ -122,16 +124,14 @@ def _log(t0, msg):
 
 
 def _font(size):
-    from cad import stage35
-    return stage35._font(size)
+    return cad_scene.font(size)
 
 
 # ================================================================ 부품·자세
 def skeleton_parts(P, A, which: str = "case") -> list:
     """구조 부품만(HIDDEN 종류 뺌) — 머리는 which 폰 자리(아래 받침을 그 폰 아래 끝으로), 화면은 그림만, 눈 없음."""
-    from cad import stage35
     base = [p for p in A["parts"] if p.kind not in HIDDEN]
-    return stage35.scene_parts(P, A, base, which, eyes=False)
+    return cad_scene.scene_parts(P, A, base, which)
 
 
 def walk_pose(P) -> dict:
@@ -376,10 +376,9 @@ def _geom_pts(m, g):
 
 
 def build_model(P, A):
-    """여유 계산 모델: 구조 부품(머리 뒤 덮개·몸통 속 부품 뺌), 폰은 가장 큰 외곽(설계·충돌 기준)."""
-    from cad import stage35
+    """여유 계산 모델: 구조 부품(몸통 속 부품 뺌), 폰은 가장 큰 외곽(설계·충돌 기준)."""
     parts = [p for p in A["parts"] if p.kind not in HIDDEN]
-    return stage35._model(P, A, parts), {p.name: p for p in parts}
+    return cad_scene.mjcf_model(P, A, parts, "stage35_skeleton"), {p.name: p for p in parts}
 
 
 def pose_sets(P, m):
@@ -679,7 +678,7 @@ def summarize(P, A, poses, acc):
     """부위·방향마다: 덮개를 올릴 수 있는 넓이(거리 ≥ 틈 + 벽인 칸), 그 넓이에서 보통 남는 여유(중앙값), 늘 막힌 곳(0° 자세에서
     이미 틈 + 벽보다 가까운 칸)을 뺀 곳에서 움직일 때 가장 가까이 오는 것(거리·어디·자세·상대), 막힌 넓이의 주된 상대."""
     m, d, names, body_of, gpts, rb_, regions, obst, lift = _setup(P, A)
-    gap, wall = P.stop_check.servo_gap_min, P.exterior.wall
+    gap, wall = P.stop_check.servo_gap_min, P.print.min_wall_shell      # 덮개 벽 = 외피 최소(9장 1.2)
     need = gap + wall
     rows = []
     for r in regions:

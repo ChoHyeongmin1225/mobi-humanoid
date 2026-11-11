@@ -125,20 +125,24 @@ def test_stop_boxes_thick_enough(P):
 
 
 def test_comx_estimator_moves_plan_against_error(P):
-    """앞뒤 무게중심 추정: 실제 무게중심이 모델보다 4 mm 뒤면 계획을 앞(+)으로 옮기고(b > 0) 서기 무릎 RMS가 줄어든다."""
+    """앞뒤 무게중심 추정: 실제 무게중심이 모델보다 4 mm 뒤면 오차 없을 때보다 계획을 3 mm 넘게 앞(+)으로 옮기고, 추정을 끈 때보다 서기 무릎 RMS가
+    줄어든다. v0.10(덮개 없음·머리 1 mm 뒤·몸통 뒤 +2 mm)부터 이름값 서기 무게중심이 목표(0 mm)보다 약 2.8 mm 앞이라 오차가 없어도 추정이 계획을
+    뒤로 옮긴다(b ≈ −2.8). 그래서 줄어드는 양(0.029 N·m)이 아니라 오차에 대한 반응(b 차)을 본다(전에는 0.03 N·m 넘게 줄어야 했다)."""
     from sim.stage3 import gate31 as g31
     from sim.stage3 import scenarios as sc
     from sim.stage3.gate import _Override, judge
     opt = g31.resolve(P, "R0")
     kw = {"volts": 10.2, "kinds": opt["kinds"], "gear": None}
-    out = {}
-    for on in (False, True):
+    out, b = {}, {}
+    for err, on in ((-4.0, False), (-4.0, True), (0.0, True)):
         with _Override(P.stage3.com_x_est, {"enabled": on, "stand_imu": True}):   # 끔도 IMU 발목 보정(추정만 다르게)
-            sim, ok = sc.stand(P, opt["variant"], rand={"com_mm": np.array([-4.0, 0.0, 0.0])}, sim_kw=kw)
+            sim, ok = sc.stand(P, opt["variant"], rand={"com_mm": np.array([err, 0.0, 0.0])}, sim_kw=kw)
         st, _ = judge(P, sim)
-        out[on] = max(v["rms"] for j, v in st.items() if j.endswith("knee"))
+        out[(err, on)] = max(v["rms"] for j, v in st.items() if j.endswith("knee"))
+        b[(err, on)] = float(sim._cx.b) * 1000 if on else 0.0
         assert ok
-    assert out[True] < out[False] - 0.03
+    assert out[(-4.0, True)] < out[(-4.0, False)]
+    assert b[(-4.0, True)] - b[(0.0, True)] > 3.0
 
 
 def test_heat_cont_c_and_rate():

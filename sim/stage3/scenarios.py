@@ -95,7 +95,8 @@ class Walker:
         P = self.P
         self.G = {s: ik.geometry(P, s) for s in ("l", "r")}
         self.knee = P.stage3.gait.knee if knee is None else knee
-        mc = mujoco.MjModel.from_xml_path(str(ROOT / "sim" / "mjcf" / f"robot_stage3_{sim.variant}.xml"))
+        from sim.stage3.servo import MODEL_OVERRIDE
+        mc = mujoco.MjModel.from_xml_path(str(MODEL_OVERRIDE.get(sim.variant) or ROOT / "sim" / "mjcf" / f"robot_stage3_{sim.variant}.xml"))
         mc.opt.disableflags |= int(mujoco.mjtDisableBit.mjDSBL_CONTACT) | int(mujoco.mjtDisableBit.mjDSBL_FRICTIONLOSS)
         self.mc, self.dc = mc, mujoco.MjData(mc)
         sp = [servo_params(P, sim.kinds[j], volts=sim.volts) for j in sim.joints]
@@ -275,6 +276,8 @@ class Walker:
                 if prev is None:
                     raise
                 out, pelvis, yaw, roll = prev
+                if extra:                                # v0.10: 다리는 직전 해, 팔·목 목표는 지금 값(멈췄다 튀지 않게)
+                    out = dict(out, **extra)
             Q[k] = [out.get(j, 0.0) for j in J]
             for ax, ki in ((0, self.ki_x or self.cx.on), (1, self.ki_y)):
                 if ki:                                   # 계획 무게중심을 1 mm 옮긴 목표 → 관절 목표의 기울기(deg/m)

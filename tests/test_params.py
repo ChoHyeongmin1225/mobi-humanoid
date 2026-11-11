@@ -25,11 +25,16 @@ def P():
     return load()
 
 
+def _ver(v) -> tuple:
+    """판 번호 → 수 묶음('0.10' → (0, 10)). params는 문자열로 둔다(YAML 수 0.10은 0.1)."""
+    return tuple(int(x) for x in str(v).split("."))
+
+
 def test_loads_with_required_sections(P):
     for key in ("servo", "phone", "dummy_phone", "head", "neck", "torso", "arm", "leg", "foot",
                 "mass_budget_g", "print", "grades"):
         assert key in P
-    assert P.version >= 0.3
+    assert _ver(P.version) >= (0, 3)
 
 
 def test_spec_values_unchanged(P):
@@ -120,6 +125,9 @@ def test_mass_budget(P):
     b = P.mass_budget_g
     total = b.servos + b.head + b.battery + b.electronics_cables + b.other_prints
     assert total <= b.total_max
+    struct, head_extra, head_parts = 1385, 15, 45      # SPEC v1.10 4장 글: 구조(3.4 답) + 머리 +15, 머리 부품 예산 45
+    assert b.non_servo_max == struct + head_extra + b.assembly_margin + b.exterior and b.exterior == 0
+    assert b.head == P.phone.mass_max + head_parts and P.head.mass_max == b.head and P.head.rear_cover is False
     assert b.servos == pytest.approx(16 * P.servo.mass + 2 * P.actuators.XC430.mass + 2 * P.servo_xm430.mass, abs=0.5)  # v1.9 R3
 
 
@@ -157,7 +165,10 @@ def _spec_block():
     from cad import ROOT
 
     text = (ROOT / "SPEC.md").read_text(encoding="utf-8")
-    return yaml.safe_load(re.search(r"```yaml\n(.*?)```", text, re.S).group(1))
+    block = re.search(r"```yaml\n(.*?)```", text, re.S).group(1)
+    spec = yaml.safe_load(block)
+    spec["version"] = re.search(r"^version: *([0-9.]+)", block, re.M).group(1)     # 0.10이 0.1로 읽히지 않게 글자 그대로
+    return spec
 
 
 def _diff(spec, ours, path=""):
@@ -183,7 +194,7 @@ def _diff(spec, ours, path=""):
 def test_spec_section4_block_is_merged(P):
     """params = SPEC 4장 블록 + 저장소가 더한 값. SPEC 값과 다른 곳은 SPEC_DEVIATIONS에 이유와 함께만."""
     spec = _spec_block()
-    assert spec["version"] <= P.version
+    assert _ver(spec["version"]) <= _ver(P.version)
     all_diffs = _diff({k: v for k, v in spec.items() if k != "version"}, P)
     diffs = [d for d in all_diffs if d.split(":")[0] not in SPEC_DEVIATIONS]
     assert not diffs, "\n".join(diffs)

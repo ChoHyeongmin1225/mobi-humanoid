@@ -80,7 +80,7 @@ def test_single_leg_holds_estimator(monkeypatch):
     assert sim._cx.hold is False
 
 
-# ---------------------------------------------------------------- 3.5·3.6 초안 형상 규칙(SPEC v1.9 5장·8장)
+# ---------------------------------------------------------------- 3.5 스켈레톤 확정(SPEC v1.11): 덮개·마감 없음
 @pytest.fixture(scope="module")
 def PA():
     from cad.assemblies import robot as rb
@@ -88,55 +88,29 @@ def PA():
     return P, rb.assembly(P)
 
 
-def test_shoulder_cap_vents_meet_open_fraction(PA):
-    """어깨 캡 윗면은 서보 윗면 위 1.0 mm(2 mm 띄움이 아님)라 통풍 홈이 서보 윗면의 exterior.servo_vent_open_frac 이상."""
-    from cad.parts import covers as cv
-    from cad.parts import torso
-    from cad.parts.servo_mount import body_prim
+def test_no_covers_in_model(PA):
+    """v1.11: 본 모델에 덮개(머리 뒤 덮개 포함)가 없고, 외장·덮개 params와 초안 코드는 git 기록에만."""
+    from cad import ROOT
     P, A = PA
-    lo, hi = body_prim(P, A["mounts"]["l_shoulder_pitch"]).bounds()
-    sc, g = P.covers.shoulder_cap, P.stop_check.servo_gap_min
-    y0 = torso.layout(P, A["frames"])["hw"]
-    y1 = cv.bbox(A["parts"], "l_shoulder")[0][1] - g - sc.end_in
-    n = int((y1 - y0 - sc.vent_pitch) // sc.vent_pitch)
-    ys0, ys1 = max(lo[1], y0), min(hi[1], y1)
-    slots = [(y0 + sc.vent_pitch * (k + 1) - sc.vent_w / 2, y0 + sc.vent_pitch * (k + 1) + sc.vent_w / 2) for k in range(n)]
-    open_y = sum(max(0.0, min(b, ys1) - max(a, ys0)) for a, b in slots)
-    assert open_y / (ys1 - ys0) >= P.exterior.servo_vent_open_frac
+    assert not [p.name for p in A["parts"] if p.kind == "cover" or "cover" in p.name]
+    assert "exterior" not in P and "covers" not in P and "rear_cover" not in P.head_parts
+    assert P.finish.head_rear_cover == "removed" and P.head.rear_cover is False
+    assert not (ROOT / "cad" / "parts" / "covers.py").exists() and not (ROOT / "cad" / "stage35.py").exists()
 
 
-def test_caps_stand_off_from_brackets(PA):
-    """무릎·고관절 캡은 브래킷 앞판에서 exterior.cap_standoff(2 mm) 띄운다(사용자 답 3.5-1)."""
-    from cad.parts import covers as cv
-    from cad.parts.servo_mount import dims
-    P, A = PA
-    cov = {p.name: p for p in cv.parts(P, A["frames"], A["parts"])}
-    _, _, _, _, b = dims(P)
-    knee_x0 = cov["l_knee_cap"].add[0].bounds()[0][0]
-    hip_x0 = cov["l_hip_cap"].add[0].bounds()[0][0]
-    assert knee_x0 == pytest.approx(b + P.frame.plate + P.exterior.cap_standoff)
-    assert hip_x0 == pytest.approx(P.servo.body[0] / 2 + P.frame.plate + P.exterior.cap_standoff)
-
-
-def test_head_hides_behind_smallest_phone_and_height(PA):
-    """받침판·뒤 덮개가 정면에서 가장 작은 폰 뒤에 숨고(여유 ≥ 0), 키가 SPEC 범위(410~435) 안 — 가장 작은·1호기·가장 큰 폰."""
-    from cad import stage35
+def test_rest_bar_keeps_skeleton_front(PA):
+    """아래 받침 좌우 막대 앞면 = 폰 뒷면 − bar.phone_gap(지운 뒤 덮개 앞 테 자리 그대로)."""
     from cad.parts import head as hd
     P, A = PA
-    hid = stage35.hidden_check(P, A)
-    for k in ("plate_top", "plate_bottom", "cover_top", "cover_bottom", "cover_side"):
-        assert hid[k] >= 0, k
-    lo, hi = P.head.rest_height_range
-    for w in ("min", "case", "max"):
-        assert lo <= hd.rest_height(P, w) <= hi
-        h = hd.extent(P, A["frames"], A["mounts"], w)["top"] - A["frames"]["sole"]
-        assert 410 <= h <= 435, (w, h)
+    L = hd.layout(P, A["frames"], A["mounts"])
+    rest = next(p for p in A["parts"] if p.name == "head_rest")
+    x1 = max(pr.bounds()[1][0] for pr in rest.add if pr.bounds()[1][0] < L["x_pb"])
+    assert x1 == pytest.approx(L["x_pb"] - P.head_parts.bar.phone_gap)
 
 
 def test_no_private_photo_in_committed_figures():
     """DARwIn-OP 사진(남의 사진)을 끼운 그림은 out/에만 — docs/reports에는 두지 않는다(SPEC v1.9 0장)."""
-    from cad import ROOT, stage35
-    assert "out" in stage35.PRIVATE.relative_to(ROOT).parts
+    from cad import ROOT
     assert not [p for p in (ROOT / "docs").rglob("*") if "darwin" in p.name.lower()]
 
 

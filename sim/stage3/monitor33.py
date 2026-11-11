@@ -14,7 +14,7 @@ from sim.stage3 import gate32 as g32
 from sim.stage3.gate33 import BEST
 
 OUT = ROOT / "out" / "reports" / "stage33_monitor.json"
-OPTS = ("R0", "R3", "C2")
+OPTS = ("R0", "R3", "R4", "C2")     # v0.10: R4(R3 + 발목 롤 XC430)도
 
 
 def _one(args):

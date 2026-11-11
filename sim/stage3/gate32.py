@@ -297,7 +297,7 @@ def gaits_for(P, option):
     for f in BEST_FILES:
         if f.exists():
             best.update(yaml.safe_load(f.read_text(encoding="utf-8")) or {})
-    B = best.get(option) or {}
+    B = best.get(option) or best.get((P.stage3.options[option].get("gaits_from") if option in P.stage3.options else None)) or {}
     g = {"fwd_10": B.get("fwd_10"), "fwd_15": B.get("fwd_15"), "side_40": B.get("side_40")}
     g["side_60"] = g["side_40"]
     g["turn_12"] = g["fwd_10"]

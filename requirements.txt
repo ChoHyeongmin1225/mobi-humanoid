@@ -8,3 +8,4 @@ matplotlib==3.11.2          # 보고서 그림
 mujoco==4.0.0               # 오프스크린 렌더(MUJOCO_GL=egl), 단계 1부터 MJCF
 pillow==13.0.0
 pytest==9.2.0
+imageio-ffmpeg==0.8.1        # 단계 3.6 영상(H.264 ffmpeg 바이너리 포함 — apt 없이)

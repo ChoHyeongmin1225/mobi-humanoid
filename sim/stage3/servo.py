@@ -10,6 +10,8 @@
   넘긴다(관절 토크 = 서보 토크 × 비 × 효율). 서보 판정(발열·순간)은 서보 축 토크로 한다.
 - 전류: 모터 전류 I = |τ| / kt, 공급 전류 = max(0, I²R + τω) / V + 대기 전류(H 브리지를 손실 없는 변환기로 봄).
 목표는 정책 주기(50 Hz)로 바뀌고 지연(latency) 뒤에 서보에 닿는다. 물리는 params stage3.dt.
+단계 3.6: Goal PWM 비(pwm_frac — 넘어짐 반사·토크 끔, 쓸 수 있는 토크 = 스톨 × (PWM 비 − |속도| ÷ 무부하 속도)), 물리 단계마다 부르는
+on_step(폰 하중·영상), 모델 파일 바꾸기(xml_path 또는 MODEL_OVERRIDE — 1호기 어림 폰·바닥 접촉 모델).
 """
 from __future__ import annotations
 
@@ -21,6 +23,9 @@ import numpy as np
 
 from cad import ROOT
 from cad.params import load
+
+
+MODEL_OVERRIDE: dict = {}      # variant → MJCF 경로(단계 3.6). 비어 있으면 sim/mjcf/robot_stage3_{variant}.xml
 
 
 def cont_limit(P, kind: str) -> float:
@@ -90,11 +95,12 @@ def option_kinds(P, option: str, joints, override: dict | None = None) -> dict:
 class Sim:
     """MJCF 하나 + 서보 모델(+감속) + 지연 + 기록."""
 
-    def __init__(self, variant="xl", P=None, rand=None, volts=None, kinds: dict | None = None, gear=None):
+    def __init__(self, variant="xl", P=None, rand=None, volts=None, kinds: dict | None = None, gear=None, xml_path=None):
         from sim.stage3.model import servo_kind
         self.P = P = P or load()
         self.variant = variant
-        self.m = mujoco.MjModel.from_xml_path(str(ROOT / "sim" / "mjcf" / f"robot_stage3_{variant}.xml"))
+        path = xml_path or MODEL_OVERRIDE.get(variant) or ROOT / "sim" / "mjcf" / f"robot_stage3_{variant}.xml"
+        self.m = mujoco.MjModel.from_xml_path(str(path))
         self.d = mujoco.MjData(self.m)
         r = rand or {}
         self.volts = float(P.actuation.judge_voltage if volts is None else volts)
@@ -167,6 +173,8 @@ class Sim:
         if "com_mm" in r:                         # 전신 무게중심 치우침(SPEC 10장 ±5 mm): 몸통 질량 중심을 전체/몸통 질량 비만큼 옮긴다
             b = self.m.body("base_link").id
             self.m.body_ipos[b] += np.asarray(r["com_mm"]) / 1000.0 * self.m.body_subtreemass[b] / self.m.body_mass[b]
+        self.pwm_frac = np.ones(len(self.joints))           # Goal PWM ÷ PWM 한도(1 = 보통, 100/885 = 넘어짐 반사, 0 = 토크 끔)
+        self.on_step = None                                 # 물리 단계마다 on_step(sim)
         self.target = np.zeros(len(self.joints))
         self.prev_target = None
         self.interp_from = None
@@ -256,7 +264,7 @@ class Sim:
                     qs[gi] = q[gi]                     # 엔코더는 출력축(백래시 바깥). 역기전력·속도 한계는 모터 쪽 속도
             if self.enc_q:
                 qs = np.round(qs / self.enc_q) * self.enc_q
-            lim = np.minimum(self.stall * np.maximum(0.0, 1 - np.abs(vs) / self.w0), self.cur_lim)
+            lim = np.minimum(self.stall * np.maximum(0.0, self.pwm_frac - np.abs(vs) / self.w0), self.cur_lim)
             raw = self.kp * (gs - qs) - self.kd * vs
             tau = np.clip(raw, -lim, lim)
             if record:
@@ -277,6 +285,8 @@ class Sim:
                 self.th_s += self.dt * self.om_s
             d.ctrl[:] = ctrl
             mujoco.mj_step(m, d)
+            if self.on_step is not None:
+                self.on_step(self)
             if d.nefc:
                 limc = (d.efc_type[:d.nefc] == mujoco.mjtConstraint.mjCNSTR_LIMIT_JOINT) & (d.efc_force[:d.nefc] != 0)
                 if limc.any():

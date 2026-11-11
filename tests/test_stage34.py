@@ -29,18 +29,16 @@ def test_spec_v18_values(P):
 
 
 def test_mass_limits_user_answer(P):
-    """SPEC v1.9: 서보를 뺀 상한 1,465 g = 구조 1,385(3.4 A 답) + 외장 70 + 머리 +10, R3 총 2,674 g. 단계 3 R3 모델(xmc — 새 머리,
-    외장 자리값이 켜져 있으면 그것까지)이 그 안. 실제 덮개 질량은 3.5 마감에서 모델에 넣는다."""
-    import re
+    """SPEC v1.10: 서보를 뺀 상한 1,465 g = 구조 1,385(3.4 A 답) + 머리 +15 + 조립 여유 65(외장 0), R3 총 2,674 g. 단계 3 R3 모델(xmc —
+    덮개 없음, 외장 자리값 0)이 그 안이고 자리값 덩어리가 없다."""
     b = P.mass_budget_g
-    assert b.non_servo_max == 1465 and b.total_max == 2674 and b.exterior == 70 and P.exterior.mass_max == 70
-    assert sum(P.exterior.placeholder_g.values()) * 2 <= P.exterior.mass_max
+    assert b.non_servo_max == 1465 and b.total_max == 2674 and b.exterior == 0 and b.assembly_margin == 65 and b.head == 325
+    assert P.finish.sim_exterior_placeholder_g == 0 and P.finish.covers == "none"
     servo = 16 * P.actuators.XL430.mass + 2 * P.actuators.XC430.mass + 2 * P.actuators.XM430.mass
     path = md.OUT / "robot_stage3_xmc.xml"
     m = mujoco.MjModel.from_xml_path(str(path))
-    cover = sum(float(x) for x in re.findall(r'name="[^"]*__cover\d"[^>]*mass="([0-9.e-]+)"', path.read_text(encoding="utf-8"))) * 1000.0
+    assert "__cover" not in path.read_text(encoding="utf-8")
     r3 = m.body_subtreemass[1] * 1000.0
-    assert (cover > 0) == bool(P.exterior.placeholder_on)
     assert r3 <= b.total_max
     assert r3 - servo <= b.non_servo_max
 
@@ -169,23 +167,13 @@ def test_cop_log_and_options(P):
         sv.LOG_COP, sv.ENCODER_DEG, sv.BACKLASH_DEG = False, 0.0, 0.0
 
 
-def test_cover_placeholder(P):
-    """외장 자리값(3.4 B~D): 허벅지·정강이·위팔·아래팔마다 앞 면·바깥 면 가운데에 반씩, 양쪽 합 50 g."""
-    from cad.assemblies import robot as rb
-    from sim.stage3.model import cover_placeholder
+def test_no_exterior_placeholder(P):
+    """v1.11: 외장 자리값은 0이고, 0이 아니면 모델을 만들지 않는다(덮개 자리값 코드는 git 기록에만)."""
     from sim.stage3.gate import _Override
-    A = rb.assembly(P)
-    with _Override(P.exterior, {"placeholder_on": True}):
-        tot, n = 0.0, 0
-        for L in A["links"].values():
-            pts = cover_placeholder(P, L, [p for p in A["parts"] if p.link == L.name])
-            n += len(pts)
-            tot += sum(g for _, g in pts)
-            if pts:
-                (front, _), (outer, _) = pts
-                assert front[0] > 0                                       # 앞 면(+x)
-                assert (outer[1] > 0) == L.name.startswith("l_")          # 바깥 면(왼쪽 +y, 오른쪽 −y)
-    assert n == 16 and tot == pytest.approx(2 * sum(P.exterior.placeholder_g.values()))
+    assert md.exterior_placeholder_g(P) == 0.0
+    with _Override(P.finish, {"sim_exterior_placeholder_g": 50}):
+        with pytest.raises(ValueError):
+            md.exterior_placeholder_g(P)
 
 
 @pytest.mark.slow

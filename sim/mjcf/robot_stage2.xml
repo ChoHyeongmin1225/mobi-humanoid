@@ -7,33 +7,33 @@
     <light directional="true" pos="0 0 2" dir="-0.3 0.3 -1" diffuse="0.5 0.5 0.5"/>
     <body name="base_link" pos="0 0 0.173">
       <freejoint name="root"/>
-      <geom name="torso_back__0" type="box" size="0.011725 0.0008 0.0493" pos="-0.026275 -0.0536 0.0822" mass="0.00296" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__1" type="box" size="0.007275 0.0012 0.0493" pos="-0.007275 -0.0532 0.0822" mass="0.00275488" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__2" type="box" size="0.011725 0.0008 0.0493" pos="-0.026275 0.0536 0.0822" mass="0.00296" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__3" type="box" size="0.007275 0.0012 0.0493" pos="-0.007275 0.0532 0.0822" mass="0.00275488" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__4" type="box" size="0.0135 0.00395 0.0008" pos="-0.0245 -0.05045 0.0337" mass="0.000273063" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__5" type="box" size="0.0135 0.011 0.0008" pos="-0.0245 -0.0355 0.0337" mass="0.000760429" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__6" type="box" size="0.0135 0.0245 0.0008" pos="-0.0245 0 0.0337" mass="0.00169368" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__7" type="box" size="0.0135 0.011 0.0008" pos="-0.0245 0.0355 0.0337" mass="0.000760429" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__8" type="box" size="0.0135 0.00395 0.0008" pos="-0.0245 0.05045 0.0337" mass="0.000273063" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__9" type="box" size="0.0055 0.00395 0.0008" pos="-0.0055 -0.05045 0.0337" mass="0.000111248" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__10" type="box" size="0.0055 0.0245 0.0008" pos="-0.0055 0 0.0337" mass="0.000690019" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__11" type="box" size="0.0055 0.00395 0.0008" pos="-0.0055 0.05045 0.0337" mass="0.000111248" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__12" type="box" size="0.0008 0.0544 0.0493" pos="-0.0372 0 0.0822" mass="0.0137334" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__13" type="cylinder" size="0.0036 0.007125" quat="0.7071068 0 0.7071068 0" pos="-0.007125 -0.0508 0.039" mass="0.000464218" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__14" type="cylinder" size="0.0036 0.007125" quat="0.7071068 0 0.7071068 0" pos="-0.007125 -0.0508 0.083" mass="0.000464218" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__15" type="cylinder" size="0.0036 0.007125" quat="0.7071068 0 0.7071068 0" pos="-0.007125 0.0508 0.039" mass="0.000464218" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__16" type="cylinder" size="0.0036 0.007125" quat="0.7071068 0 0.7071068 0" pos="-0.007125 0.0508 0.083" mass="0.000464218" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__17" type="cylinder" size="0.0036 0.00585" quat="1 0 0 0" pos="-0.0328 -0.0508 0.12565" mass="0.000381147" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__18" type="cylinder" size="0.0036 0.00585" quat="1 0 0 0" pos="-0.0328 0.0508 0.12565" mass="0.000381147" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__19" type="box" size="0.004 0.002625 0.004" pos="-0.008 0.049375 0.0455" mass="0.000268838" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__20" type="box" size="0.004 0.002625 0.004" pos="-0.008 -0.049375 0.0455" mass="0.000268838" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__21" type="cylinder" size="0.0036 0.00265" quat="0.7071068 0 0.7071068 0" pos="-0.03375 0.048 0.0393" mass="0.000172656" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__22" type="cylinder" size="0.0036 0.00265" quat="0.7071068 0 0.7071068 0" pos="-0.03375 -0.048 0.0393" mass="0.000172656" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__23" type="cylinder" size="0.0036 0.00265" quat="0.7071068 0 0.7071068 0" pos="-0.03375 0.048 0.1053" mass="0.000172656" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__24" type="cylinder" size="0.0036 0.00265" quat="0.7071068 0 0.7071068 0" pos="-0.03375 -0.048 0.1053" mass="0.000172656" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__25" type="box" size="0.0015 0.01485 0.021625" pos="-0.01575 0.06765 0.106125" mass="0.0030833" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_back__26" type="box" size="0.0015 0.01485 0.021625" pos="-0.01575 -0.06765 0.106125" mass="0.0030833" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__0" type="box" size="0.012725 0.0008 0.0493" pos="-0.027275 -0.0536 0.0822" mass="0.00322073" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__1" type="box" size="0.007275 0.0012 0.0493" pos="-0.007275 -0.0532 0.0822" mass="0.00276198" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__2" type="box" size="0.012725 0.0008 0.0493" pos="-0.027275 0.0536 0.0822" mass="0.00322073" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__3" type="box" size="0.007275 0.0012 0.0493" pos="-0.007275 0.0532 0.0822" mass="0.00276198" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__4" type="box" size="0.0145 0.00395 0.0008" pos="-0.0255 -0.05045 0.0337" mass="0.000294046" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__5" type="box" size="0.0145 0.011 0.0008" pos="-0.0255 -0.0355 0.0337" mass="0.000818861" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__6" type="box" size="0.0145 0.0245 0.0008" pos="-0.0255 0 0.0337" mass="0.00182383" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__7" type="box" size="0.0145 0.011 0.0008" pos="-0.0255 0.0355 0.0337" mass="0.000818861" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__8" type="box" size="0.0145 0.00395 0.0008" pos="-0.0255 0.05045 0.0337" mass="0.000294046" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__9" type="box" size="0.0055 0.00395 0.0008" pos="-0.0055 -0.05045 0.0337" mass="0.000111535" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__10" type="box" size="0.0055 0.0245 0.0008" pos="-0.0055 0 0.0337" mass="0.000691797" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__11" type="box" size="0.0055 0.00395 0.0008" pos="-0.0055 0.05045 0.0337" mass="0.000111535" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__12" type="box" size="0.0008 0.0544 0.0493" pos="-0.0392 0 0.0822" mass="0.0137688" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__13" type="cylinder" size="0.0036 0.007125" quat="0.7071068 0 0.7071068 0" pos="-0.007125 -0.0508 0.039" mass="0.000465414" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__14" type="cylinder" size="0.0036 0.007125" quat="0.7071068 0 0.7071068 0" pos="-0.007125 -0.0508 0.083" mass="0.000465414" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__15" type="cylinder" size="0.0036 0.007125" quat="0.7071068 0 0.7071068 0" pos="-0.007125 0.0508 0.039" mass="0.000465414" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__16" type="cylinder" size="0.0036 0.007125" quat="0.7071068 0 0.7071068 0" pos="-0.007125 0.0508 0.083" mass="0.000465414" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__17" type="cylinder" size="0.0036 0.00585" quat="1 0 0 0" pos="-0.0348 -0.0508 0.12565" mass="0.000382129" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__18" type="cylinder" size="0.0036 0.00585" quat="1 0 0 0" pos="-0.0348 0.0508 0.12565" mass="0.000382129" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__19" type="box" size="0.004 0.002625 0.004" pos="-0.008 0.049375 0.0455" mass="0.000269531" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__20" type="box" size="0.004 0.002625 0.004" pos="-0.008 -0.049375 0.0455" mass="0.000269531" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__21" type="cylinder" size="0.0036 0.00315" quat="0.7071068 0 0.7071068 0" pos="-0.03525 0.048 0.0393" mass="0.000205762" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__22" type="cylinder" size="0.0036 0.00315" quat="0.7071068 0 0.7071068 0" pos="-0.03525 -0.048 0.0393" mass="0.000205762" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__23" type="cylinder" size="0.0036 0.00315" quat="0.7071068 0 0.7071068 0" pos="-0.03525 0.048 0.1053" mass="0.000205762" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__24" type="cylinder" size="0.0036 0.00315" quat="0.7071068 0 0.7071068 0" pos="-0.03525 -0.048 0.1053" mass="0.000205762" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__25" type="box" size="0.0015 0.01485 0.021625" pos="-0.01575 0.06765 0.106125" mass="0.00309125" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_back__26" type="box" size="0.0015 0.01485 0.021625" pos="-0.01575 -0.06765 0.106125" mass="0.00309125" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
       <geom name="torso_front__0" type="box" size="0.019225 0.0012 0.0493" pos="0.019225 -0.0532 0.0822" mass="0.00754216" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
       <geom name="torso_front__1" type="box" size="0.019225 0.0012 0.0493" pos="0.019225 0.0532 0.0822" mass="0.00754216" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
       <geom name="torso_front__2" type="box" size="0.0055 0.00395 0.0008" pos="0.0055 -0.05045 0.0337" mass="0.000115253" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
@@ -56,35 +56,35 @@
       <geom name="torso_front__19" type="box" size="0.004 0.002625 0.004" pos="0.008 -0.049375 0.0455" mass="0.000278516" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
       <geom name="torso_front__20" type="box" size="0.0015 0.01485 0.021625" pos="0.01575 0.06765 0.106125" mass="0.00319429" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
       <geom name="torso_front__21" type="box" size="0.0015 0.01485 0.021625" pos="0.01575 -0.06765 0.106125" mass="0.00319429" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__0" type="box" size="0.0135 0.0217 0.0008" pos="-0.0245 -0.0327 0.1323" mass="0.00161805" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__1" type="box" size="0.0135 0.011 0.0008" pos="-0.0245 0 0.1323" mass="0.000820207" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__2" type="box" size="0.0135 0.0217 0.0008" pos="-0.0245 0.0327 0.1323" mass="0.00161805" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__3" type="box" size="0.011 0.0217 0.0008" pos="0 -0.0327 0.1323" mass="0.00131841" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__4" type="box" size="0.011 0.0217 0.0008" pos="0 0.0327 0.1323" mass="0.00131841" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__5" type="box" size="0.013725 0.0217 0.0008" pos="0.024725 -0.0327 0.1323" mass="0.00164501" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__6" type="box" size="0.013725 0.011 0.0008" pos="0.024725 0 0.1323" mass="0.000833878" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__7" type="box" size="0.013725 0.0217 0.0008" pos="0.024725 0.0327 0.1323" mass="0.00164501" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__8" type="box" size="0.003 0.004 0.001275" pos="-0.02312 0.038 0.134125" mass="0.000105633" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__9" type="box" size="0.003 0.004 0.001275" pos="-0.02312 -0.038 0.134125" mass="0.000105633" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__10" type="box" size="0.0055 0.0062 0.005" pos="-0.0235 0.0482 0.1365" mass="0.00117715" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__11" type="box" size="0.0055 0.0153 0.006" pos="-0.0235 0.0697 0.1355" mass="0.00348588" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__12" type="box" size="0.00925 0.0025 0.0115" pos="-0.02725 0.0825 0.1335" mass="0.00183606" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__13" type="box" size="0.00175 0.0041 0.015615" pos="-0.03475 0.0891 0.133085" mass="0.000773519" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__14" type="box" size="0.00125 0.0041 0.0005" pos="-0.03525 0.0891 0.11697" mass="1.76918e-05" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__15" type="cylinder" size="0.001 0.0041" quat="0.7071068 -0.7071068 0 0" pos="-0.034 0.0891 0.11747" mass="2.22321e-05" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__16" type="box" size="0.008008 0.0021 0.00185" pos="-0.024992 0.0911 0.14685" mass="0.000214794" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__17" type="box" size="0.0055 0.0062 0.005" pos="-0.0235 -0.0482 0.1365" mass="0.00117715" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__18" type="box" size="0.0055 0.0153 0.006" pos="-0.0235 -0.0697 0.1355" mass="0.00348588" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__19" type="box" size="0.00925 0.0025 0.0115" pos="-0.02725 -0.0825 0.1335" mass="0.00183606" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__20" type="box" size="0.00175 0.0041 0.015615" pos="-0.03475 -0.0891 0.133085" mass="0.000773519" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__21" type="box" size="0.00125 0.0041 0.0005" pos="-0.03525 -0.0891 0.11697" mass="1.76918e-05" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__22" type="cylinder" size="0.001 0.0041" quat="0.7071068 -0.7071068 0 0" pos="-0.034 -0.0891 0.11747" mass="2.22321e-05" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="torso_top__23" type="box" size="0.008008 0.0021 0.00185" pos="-0.024992 -0.0911 0.14685" mass="0.000214794" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-      <geom name="opencr__0" type="box" size="0.010675 0.0525 0.0375" pos="-0.025225 0 0.0723" mass="0.06" rgba="0.15 0.5 0.3 1" contype="0" conaffinity="0" group="1"/>
-      <geom name="keepout_power_in__0" type="box" size="0.01525 0.0068 0.00375" pos="-0.0142 0.035347 0.105605" mass="0" rgba="0.82 0.83 0.86 1" contype="0" conaffinity="0" group="1"/>
-      <geom name="keepout_ttl_to_hub__0" type="box" size="0.00805 0.005 0.0019" pos="-0.0214 0.021847 0.107155" mass="0" rgba="0.82 0.83 0.86 1" contype="0" conaffinity="0" group="1"/>
-      <geom name="keepout_uart_xiao__0" type="box" size="0.007 0.00235 0.005" pos="-0.02245 -0.049603 0.058955" mass="0" rgba="0.82 0.83 0.86 1" contype="0" conaffinity="0" group="1"/>
-      <geom name="keepout_micro_usb__0" type="box" size="0.0045 0.0165 0.006" pos="-0.0281 -0.068953 0.074355" mass="0" rgba="0.82 0.83 0.86 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="torso_top__0" type="box" size="0.0145 0.0217 0.0008" pos="-0.0255 -0.0327 0.1323" mass="0.00173944" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_top__1" type="box" size="0.0145 0.011 0.0008" pos="-0.0255 0 0.1323" mass="0.000881742" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_top__2" type="box" size="0.0145 0.0217 0.0008" pos="-0.0255 0.0327 0.1323" mass="0.00173944" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_top__3" type="box" size="0.011 0.0217 0.0008" pos="0 -0.0327 0.1323" mass="0.00131957" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_top__4" type="box" size="0.011 0.0217 0.0008" pos="0 0.0327 0.1323" mass="0.00131957" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_top__5" type="box" size="0.013725 0.0217 0.0008" pos="0.024725 -0.0327 0.1323" mass="0.00164647" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_top__6" type="box" size="0.013725 0.011 0.0008" pos="0.024725 0 0.1323" mass="0.000834615" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_top__7" type="box" size="0.013725 0.0217 0.0008" pos="0.024725 0.0327 0.1323" mass="0.00164647" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_top__8" type="box" size="0.003 0.004 0.001275" pos="-0.02312 0.038 0.134125" mass="0.000105726" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_top__9" type="box" size="0.003 0.004 0.001275" pos="-0.02312 -0.038 0.134125" mass="0.000105726" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_top__10" type="box" size="0.0055 0.0062 0.005" pos="-0.0235 0.0482 0.1365" mass="0.00117819" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_top__11" type="box" size="0.0055 0.0153 0.006" pos="-0.0235 0.0697 0.1355" mass="0.00348896" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_top__12" type="box" size="0.00925 0.0025 0.0115" pos="-0.02725 0.0825 0.1335" mass="0.00183768" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_top__13" type="box" size="0.00175 0.0041 0.015615" pos="-0.03475 0.0891 0.133085" mass="0.000774203" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_top__14" type="box" size="0.00125 0.0041 0.0005" pos="-0.03525 0.0891 0.11697" mass="1.77074e-05" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_top__15" type="cylinder" size="0.001 0.0041" quat="0.7071068 -0.7071068 0 0" pos="-0.034 0.0891 0.11747" mass="2.22518e-05" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_top__16" type="box" size="0.008008 0.0021 0.00185" pos="-0.024992 0.0911 0.14685" mass="0.000214984" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_top__17" type="box" size="0.0055 0.0062 0.005" pos="-0.0235 -0.0482 0.1365" mass="0.00117819" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_top__18" type="box" size="0.0055 0.0153 0.006" pos="-0.0235 -0.0697 0.1355" mass="0.00348896" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_top__19" type="box" size="0.00925 0.0025 0.0115" pos="-0.02725 -0.0825 0.1335" mass="0.00183768" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_top__20" type="box" size="0.00175 0.0041 0.015615" pos="-0.03475 -0.0891 0.133085" mass="0.000774203" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_top__21" type="box" size="0.00125 0.0041 0.0005" pos="-0.03525 -0.0891 0.11697" mass="1.77074e-05" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_top__22" type="cylinder" size="0.001 0.0041" quat="0.7071068 -0.7071068 0 0" pos="-0.034 -0.0891 0.11747" mass="2.22518e-05" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="torso_top__23" type="box" size="0.008008 0.0021 0.00185" pos="-0.024992 -0.0911 0.14685" mass="0.000214984" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+      <geom name="opencr__0" type="box" size="0.011675 0.0525 0.0375" pos="-0.026225 0 0.0723" mass="0.06" rgba="0.15 0.5 0.3 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="keepout_power_in__0" type="box" size="0.01525 0.0068 0.00375" pos="-0.0152 0.035347 0.105605" mass="0" rgba="0.82 0.83 0.86 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="keepout_ttl_to_hub__0" type="box" size="0.00805 0.005 0.0019" pos="-0.0224 0.021847 0.107155" mass="0" rgba="0.82 0.83 0.86 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="keepout_uart_xiao__0" type="box" size="0.007 0.00235 0.005" pos="-0.02345 -0.049603 0.058955" mass="0" rgba="0.82 0.83 0.86 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="keepout_micro_usb__0" type="box" size="0.0045 0.0165 0.006" pos="-0.0291 -0.068953 0.074355" mass="0" rgba="0.82 0.83 0.86 1" contype="0" conaffinity="0" group="1"/>
       <geom name="battery__0" type="box" size="0.0098 0.0331 0.0294" pos="0.02675 0 0.0642" mass="0.17" rgba="0.92 0.55 0.15 1" contype="0" conaffinity="0" group="1"/>
       <geom name="power_hub__0" type="box" size="0.013 0.02 0.0008" pos="0 -0.01425 0.0726" mass="0" rgba="0.15 0.5 0.3 1" contype="0" conaffinity="0" group="1"/>
       <geom name="keepout_hub_ports__0" type="box" size="0.013 0.02 0.00805" pos="0 -0.01425 0.08145" mass="0" rgba="0.82 0.83 0.86 1" contype="0" conaffinity="0" group="1"/>
@@ -121,34 +121,30 @@
         <geom name="neck_tilt_servo__0" type="box" size="0.02325 0.017 0.01425" pos="0.012 0 0.01725" mass="0.0572" rgba="0.1 0.1 0.11 1" contype="1" conaffinity="1"/>
         <body name="head" pos="0 0 0.01725">
           <joint name="neck_tilt" type="hinge" axis="0 1 0" range="-50 20"/>
-          <geom name="head_tilt_bracket__0" type="box" size="0.003 0.022 0.009" pos="-0.0133013 0 0.0643154" mass="0.00394329" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
-          <geom name="head_tilt_bracket__1" type="box" size="0.003 0.022 0.003" pos="-0.01048 0 0.02063" mass="0.00131443" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
-          <geom name="head_tilt_bracket__2" type="cylinder" size="0.0125 0.0015" quat="0.7071068 -0.7071068 0 0" pos="0 0.0205 0" mass="0.00122201" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
-          <geom name="head_tilt_bracket__3" type="box" size="0.01299 0.0015 0.009205" pos="-0.00049 0.0205 0.009205" mass="0.00119069" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
-          <geom name="head_tilt_bracket__4" type="box" size="0.00441064 0.0015 0.0274527" pos="-0.0118906 0.0205 0.0458627" mass="0.00120573" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
-          <geom name="head_tilt_bracket__5" type="cylinder" size="0.0125 0.0015" quat="0.7071068 -0.7071068 0 0" pos="0 -0.0205 0" mass="0.00122201" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
-          <geom name="head_tilt_bracket__6" type="box" size="0.01299 0.0015 0.009205" pos="-0.00049 -0.0205 0.009205" mass="0.00119069" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
-          <geom name="head_tilt_bracket__7" type="box" size="0.00441064 0.0015 0.0274527" pos="-0.0118906 -0.0205 0.0458627" mass="0.00120573" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
-          <geom name="head_mount__0" type="cylinder" size="0.0295 0.002" quat="0.7071068 0 0.7071068 0" pos="-0.00830128 0 0.0643154" mass="0.0085334" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-          <geom name="head_rest__0" type="box" size="0.003 0.029 0.003" pos="-0.0195513 0 0.0338154" mass="0.00192833" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-          <geom name="head_rest__1" type="box" size="0.004775 0.003 0.003" pos="-0.0117763 -0.026 0.0338154" mass="0.00031751" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-          <geom name="head_rest__2" type="box" size="0.003 0.019 0.003" pos="-0.0100013 -0.042 0.0338154" mass="0.00126339" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-          <geom name="head_rest__3" type="box" size="0.004775 0.003 0.003" pos="-0.0117763 0.026 0.0338154" mass="0.00031751" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-          <geom name="head_rest__4" type="box" size="0.003 0.019 0.003" pos="-0.0100013 0.042 0.0338154" mass="0.00126339" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-          <geom name="head_rest__5" type="box" size="0.003 0.006 0.007" pos="-0.0100013 -0.055 0.0238154" mass="0.000930918" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-          <geom name="head_rest__6" type="box" size="0.00985 0.006 0.0015" pos="0.00284872 -0.055 0.0183154" mass="0.000654967" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-          <geom name="head_rest__7" type="box" size="0.003 0.006 0.007" pos="-0.0100013 0.055 0.0238154" mass="0.000930918" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-          <geom name="head_rest__8" type="box" size="0.00985 0.006 0.0015" pos="0.00284872 0.055 0.0183154" mass="0.000654967" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-          <geom name="head_rest__9" type="box" size="0.003 0.006 0.015" pos="-0.0195513 0 0.0518154" mass="0.00199482" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
-          <geom name="head_rear_cover__0" type="box" size="0.0006 0.0627 0.0312" pos="-0.0236513 0 0.0643154" mass="0.00867759" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
-          <geom name="head_rear_cover__1" type="box" size="0.008625 0.0627 0.0006" pos="-0.0156263 0 0.0949154" mass="0.00239885" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
-          <geom name="head_rear_cover__2" type="box" size="0.008625 0.0006 0.0312" pos="-0.0156263 -0.0621 0.0643154" mass="0.00119369" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
-          <geom name="head_rear_cover__3" type="box" size="0.008625 0.0006 0.0312" pos="-0.0156263 0.0621 0.0643154" mass="0.00119369" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
-          <geom name="phone__0" type="box" size="0.008 0.0875 0.0425" pos="0.00269872 0 0.0643154" mass="0.28" rgba="0.03 0.03 0.04 1" contype="1" conaffinity="1"/>
-          <geom name="magsafe_ring__0" type="cylinder" size="0.028 0.00125" quat="0.7071068 0 0.7071068 0" pos="-0.00755128 0 0.0643154" mass="0.012" rgba="0.6 0.6 0.65 1" contype="0" conaffinity="0" group="1"/>
-          <geom name="head_friction_pad__0" type="cylinder" size="0.0295 0.0005" quat="0.7071068 0 0.7071068 0" pos="-0.00580128 0 0.0643154" mass="0" rgba="0.12 0.12 0.12 1" contype="0" conaffinity="0" group="1"/>
-          <geom name="head_rest_pads__0" type="box" size="0.009 0.006 0.001" pos="0.00369872 -0.055 0.0208154" mass="0" rgba="0.12 0.12 0.12 1" contype="0" conaffinity="0" group="1"/>
-          <geom name="head_rest_pads__1" type="box" size="0.009 0.006 0.001" pos="0.00369872 0.055 0.0208154" mass="0" rgba="0.12 0.12 0.12 1" contype="0" conaffinity="0" group="1"/>
+          <geom name="head_tilt_bracket__0" type="box" size="0.003 0.022 0.009" pos="-0.014286 0 0.0638562" mass="0.00396393" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
+          <geom name="head_tilt_bracket__1" type="box" size="0.003 0.022 0.003" pos="-0.01048 0 0.02063" mass="0.00132131" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
+          <geom name="head_tilt_bracket__2" type="cylinder" size="0.0125 0.0015" quat="0.7071068 -0.7071068 0 0" pos="0 0.0205 0" mass="0.0012284" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
+          <geom name="head_tilt_bracket__3" type="box" size="0.01299 0.0015 0.009205" pos="-0.00049 0.0205 0.009205" mass="0.00119692" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
+          <geom name="head_tilt_bracket__4" type="box" size="0.00490298 0.0015 0.0272231" pos="-0.012383 0.0205 0.0456331" mass="0.00133607" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
+          <geom name="head_tilt_bracket__5" type="cylinder" size="0.0125 0.0015" quat="0.7071068 -0.7071068 0 0" pos="0 -0.0205 0" mass="0.0012284" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
+          <geom name="head_tilt_bracket__6" type="box" size="0.01299 0.0015 0.009205" pos="-0.00049 -0.0205 0.009205" mass="0.00119692" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
+          <geom name="head_tilt_bracket__7" type="box" size="0.00490298 0.0015 0.0272231" pos="-0.012383 -0.0205 0.0456331" mass="0.00133607" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
+          <geom name="head_mount__0" type="cylinder" size="0.0295 0.002" quat="0.7071068 0 0.7071068 0" pos="-0.00928595 0 0.0638562" mass="0.0085334" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+          <geom name="head_rest__0" type="box" size="0.003 0.029 0.003" pos="-0.020536 0 0.0333562" mass="0.00192833" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+          <geom name="head_rest__1" type="box" size="0.004775 0.003 0.003" pos="-0.012761 -0.026 0.0333562" mass="0.00031751" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+          <geom name="head_rest__2" type="box" size="0.003 0.019 0.003" pos="-0.010986 -0.042 0.0333562" mass="0.00126339" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+          <geom name="head_rest__3" type="box" size="0.004775 0.003 0.003" pos="-0.012761 0.026 0.0333562" mass="0.00031751" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+          <geom name="head_rest__4" type="box" size="0.003 0.019 0.003" pos="-0.010986 0.042 0.0333562" mass="0.00126339" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+          <geom name="head_rest__5" type="box" size="0.003 0.006 0.007" pos="-0.010986 -0.055 0.0233562" mass="0.000930918" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+          <geom name="head_rest__6" type="box" size="0.00985 0.006 0.0015" pos="0.00186405 -0.055 0.0178562" mass="0.000654967" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+          <geom name="head_rest__7" type="box" size="0.003 0.006 0.007" pos="-0.010986 0.055 0.0233562" mass="0.000930918" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+          <geom name="head_rest__8" type="box" size="0.00985 0.006 0.0015" pos="0.00186405 0.055 0.0178562" mass="0.000654967" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+          <geom name="head_rest__9" type="box" size="0.003 0.006 0.015" pos="-0.020536 0 0.0513562" mass="0.00199482" rgba="0.3 0.31 0.34 1" contype="1" conaffinity="1"/>
+          <geom name="phone__0" type="box" size="0.008 0.0875 0.0425" pos="0.00171405 0 0.0638562" mass="0.28" rgba="0.03 0.03 0.04 1" contype="1" conaffinity="1"/>
+          <geom name="magsafe_ring__0" type="cylinder" size="0.028 0.00125" quat="0.7071068 0 0.7071068 0" pos="-0.00853595 0 0.0638562" mass="0.012" rgba="0.6 0.6 0.65 1" contype="0" conaffinity="0" group="1"/>
+          <geom name="head_friction_pad__0" type="cylinder" size="0.0295 0.0005" quat="0.7071068 0 0.7071068 0" pos="-0.00678595 0 0.0638562" mass="0" rgba="0.12 0.12 0.12 1" contype="0" conaffinity="0" group="1"/>
+          <geom name="head_rest_pads__0" type="box" size="0.009 0.006 0.001" pos="0.00271405 -0.055 0.0203562" mass="0" rgba="0.12 0.12 0.12 1" contype="0" conaffinity="0" group="1"/>
+          <geom name="head_rest_pads__1" type="box" size="0.009 0.006 0.001" pos="0.00271405 0.055 0.0203562" mass="0" rgba="0.12 0.12 0.12 1" contype="0" conaffinity="0" group="1"/>
           <geom name="neck_tilt_horn__0" type="cylinder" size="0.01025 0.000875" quat="0.7071068 -0.7071068 0 0" pos="0 0.018125 0" mass="0" rgba="0.55 0.56 0.58 1" contype="1" conaffinity="1"/>
           <geom name="neck_tilt_horn__1" type="cylinder" size="0.004 0.00095" quat="0.7071068 -0.7071068 0 0" pos="0 0.01995 0" mass="0" rgba="0.55 0.56 0.58 1" contype="1" conaffinity="1"/>
           <geom name="neck_tilt_idler__0" type="cylinder" size="0.01025 0.000875" quat="0.7071068 -0.7071068 0 0" pos="0 -0.018125 0" mass="0" rgba="0.55 0.56 0.58 1" contype="1" conaffinity="1"/>
@@ -258,7 +254,7 @@
         <geom name="l_hip_yaw_link__2" type="box" size="0.0017 0.0125 0.01125" pos="-0.0197 0 -0.01425" mass="0.00162283" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
         <geom name="l_hip_yaw_link__3" type="cylinder" size="0.0125 0.0017" quat="0.7071068 0 0.7071068 0" pos="-0.0611 0 -0.0255" mass="0.00141618" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
         <geom name="l_hip_yaw_link__4" type="box" size="0.0017 0.0125 0.01125" pos="-0.0611 0 -0.01425" mass="0.00162283" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
-        <geom name="l_hip_yaw_link__5" type="box" size="0.002 0.004 0.0055" pos="-0.05103 0 0.0025" mass="0.000298685" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
+        <geom name="l_hip_yaw_link__5" type="box" size="0.002 0.004 0.0055" pos="-0.053655 0 0.0025" mass="0.000298685" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
         <geom name="l_hip_yaw_link__6" type="box" size="0.01235 0.010775 0.0015" pos="-0.00265 0.023025 -0.0015" mass="0.00135499" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
         <geom name="l_hip_yaw_link__7" type="box" size="0.003 0.0019625 0.0025" pos="0.0067 0.0318375 -0.0005" mass="9.99152e-05" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
         <geom name="l_hip_yaw_horn__0" type="cylinder" size="0.01025 0.000875" quat="1 0 0 0" pos="0 0 0.000875" mass="0" rgba="0.55 0.56 0.58 1" contype="1" conaffinity="1"/>
@@ -387,7 +383,7 @@
         <geom name="r_hip_yaw_link__2" type="box" size="0.0017 0.0125 0.01125" pos="-0.0197 0 -0.01425" mass="0.00162283" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
         <geom name="r_hip_yaw_link__3" type="cylinder" size="0.0125 0.0017" quat="0.7071068 0 0.7071068 0" pos="-0.0611 0 -0.0255" mass="0.00141618" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
         <geom name="r_hip_yaw_link__4" type="box" size="0.0017 0.0125 0.01125" pos="-0.0611 0 -0.01425" mass="0.00162283" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
-        <geom name="r_hip_yaw_link__5" type="box" size="0.002 0.004 0.0055" pos="-0.05103 0 0.0025" mass="0.000298685" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
+        <geom name="r_hip_yaw_link__5" type="box" size="0.002 0.004 0.0055" pos="-0.053655 0 0.0025" mass="0.000298685" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
         <geom name="r_hip_yaw_link__6" type="box" size="0.01235 0.010775 0.0015" pos="-0.00265 -0.023025 -0.0015" mass="0.00135499" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
         <geom name="r_hip_yaw_link__7" type="box" size="0.003 0.0019625 0.0025" pos="0.0067 -0.0318375 -0.0005" mass="9.99152e-05" rgba="0.82 0.83 0.86 1" contype="1" conaffinity="1"/>
         <geom name="r_hip_yaw_horn__0" type="cylinder" size="0.01025 0.000875" quat="1 0 0 0" pos="0 0 0.000875" mass="0" rgba="0.55 0.56 0.58 1" contype="1" conaffinity="1"/>
