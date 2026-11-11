@@ -156,7 +156,7 @@ def render_view(items, direction, up, px: int = 900, margin: float = 0.08, ss: i
     img = Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8))
     if ss > 1:
         img = img.resize((W, H), Image.LANCZOS)
-    info = {"px_per_mm": scale, "size": (W, H)}
+    info = {"px_per_mm": scale, "size": (W, H), "center": center, "cx": cx, "cy": cy}   # world_to_px로 점 → 픽셀
     return np.asarray(img), info
 
 

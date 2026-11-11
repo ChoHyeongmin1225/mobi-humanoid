@@ -66,6 +66,14 @@ def hip_roll_servo_mass(P) -> float:
     return float(P.servo_xm430.mass) if "XM430" in str(P.actuation.hip_roll) else float(P.servo.mass)
 
 
+def knee_servo_mass(P) -> float:
+    """SPEC v1.9 actuation: 1호기 무릎(R3 = XC430-W240) 질량."""
+    k = str(P.actuation.knee)
+    if "XC430" in k:
+        return float(P.actuators.XC430.mass)
+    return float(P.servo_xm430.mass) if "XM430" in k else float(P.servo.mass)
+
+
 def _servo_box(P, name, axis, length_axis, center, module=True, mass=None, collide=False, kind="servo"):
     """서보(또는 서보 모듈) 상자. axis = 출력축, length_axis = 몸체 길이 방향."""
     sw, sl, sd, hp, ip, _, w = _servo_dims(P)
@@ -93,8 +101,15 @@ def battery_cells(P) -> int:
 
 
 def head_depth(P) -> float:
-    """머리 두께 = 테가 유리보다 앞으로 나온 만큼 + 폰 두께 + 카메라 돌출 + 뒤 테두리 여유(SPEC 5장)."""
-    return (P.head.bezel_above_glass + P.phone.size[2] + P.phone.camera.bump + P.head.back_rim_beyond_camera)
+    """머리 두께(v1.9 MagSafe 받침) = 1호기 폰(케이스) + 마찰 패드 + 받침판 + 받침 + 받침 막대(상자 모델 어림)."""
+    from cad.parts import phone
+    hp = P.head_parts
+    return phone.size(P, "case")[2] + P.head.friction_pad + hp.plate_t + hp.backing.t + hp.bar.d
+
+
+def _phone_size(P):
+    from cad.parts import phone
+    return phone.size(P, "case")
 
 
 def frames(P=None) -> dict:
@@ -114,7 +129,7 @@ def frames(P=None) -> dict:
     return {
         "torso_bottom": tb, "torso_top": tt, "knee": knee, "ankle": ankle, "sole": sole,
         "neck_pan": tt, "neck_tilt": tt + sk.neck_tilt_dz, "head_bottom": head_bottom,
-        "head_top": head_bottom + P.head.height, "shoulder_z": shoulder_z, "shoulder_face_y": sp_face,
+        "head_top": head_bottom + _phone_size(P)[1], "shoulder_z": shoulder_z, "shoulder_face_y": sp_face,
         "shoulder_roll_y": roll_y, "elbow_z": shoulder_z - sk.upper_arm, "fingertip_z": shoulder_z - P.arm.length,
         "hip_y": P.leg.hip_spacing / 2,
     }
@@ -212,21 +227,16 @@ def build(P=None, placement="backpack") -> dict:
         _servo_box(P, "neck_tilt_module", "y", "x", (-off, 0.0, tilt_z), mass=P.servo.mass + ms.prints.neck,
                    collide=True),
     ])
-    # 머리 = 뒤 트레이 + 폰 + 폰 둘레 테(위·아래·좌·우 4조각). 테 앞면은 유리면보다 bezel_above_glass 앞
-    ph_len, ph_w, ph_t = P.phone.size
-    HW, HH = P.head.width, P.head.height
-    front_d = ph_t + P.head.bezel_above_glass  # 폰 + 테 앞으로 나온 만큼
-    tray_d = P.phone.camera.bump + P.head.back_rim_beyond_camera  # 뒤 테두리 = 카메라 돌출 + 2 mm(SPEC 5장)
-    m_phone = P.phone.mass
+    # 머리(v1.9) = 폰(1호기 케이스 외곽) + 그 뒤 받침(받침판·받침·막대를 상자 하나로). 질량: 폰 = 폰 + 케이스 상한, 나머지 = 머리 예산 − 폰
+    ph_len, ph_w, ph_t = _phone_size(P)
+    m_phone = P.phone.mass_max
     m_rest = P.mass_budget_g.head - m_phone
-    head_cz = F["head_bottom"] + HH / 2
-    # 머리 상자 안의 x 위치(머리 뒷면 = 0 기준)
+    head_cz = F["head_bottom"] + ph_w / 2
+    back_d = head_depth(P) - ph_t
+    pd = P.head_parts.plate_d
+    tray_d = back_d
     parts = [  # (이름, 크기, 가운데(x 뒷면 기준, y, z 머리 가운데 기준), 종류)
-        ("head_tray", (tray_d, HW, HH), (tray_d / 2, 0.0, 0.0), "head"),
-        ("head_bezel_top", (front_d, HW, (HH - ph_w) / 2), (tray_d + front_d / 2, 0.0, (HH / 2 + ph_w / 2) / 2), "head"),
-        ("head_bezel_bottom", (front_d, HW, (HH - ph_w) / 2), (tray_d + front_d / 2, 0.0, -(HH / 2 + ph_w / 2) / 2), "head"),
-        ("head_bezel_right", (front_d, (HW - ph_len) / 2, ph_w), (tray_d + front_d / 2, -(HW / 2 + ph_len / 2) / 2, 0.0), "head"),
-        ("head_bezel_left", (front_d, (HW - ph_len) / 2, ph_w), (tray_d + front_d / 2, (HW / 2 + ph_len / 2) / 2, 0.0), "head"),
+        ("head_mount", (back_d, pd, pd), (back_d / 2, 0.0, 0.0), "head"),
     ]
     vols = [sz[0] * sz[1] * sz[2] for _, sz, _, _ in parts]
     masses = [m_rest * v / sum(vols) for v in vols]
@@ -283,7 +293,7 @@ def build(P=None, placement="backpack") -> dict:
         add(f"{side}_thigh", f"{side}_hip_roll_link", f"{side}_hip_pitch", (0.0, hy, 0.0), [
             Box(f"{side}_thigh", (leg_x, leg_y, -thigh_bot), (0.0, hy, thigh_bot / 2), ms.prints.thigh + cable, True,
                 "shell"),
-            _servo_box(P, f"{side}_knee_servo", "y", "z", (0.0, hy, knee + off), module=False),
+            _servo_box(P, f"{side}_knee_servo", "y", "z", (0.0, hy, knee + off), module=False, mass=knee_servo_mass(P)),
         ])
         shin_bot = ankle - (P.servo.geometry.axis_to_top + w)
         add(f"{side}_shin", f"{side}_thigh", f"{side}_knee", (0.0, hy, knee), [

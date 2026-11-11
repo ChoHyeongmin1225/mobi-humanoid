@@ -20,7 +20,7 @@
 - params는 SPEC 4장 블록 + 저장소가 더한 값이다. SPEC 값과 다르게 두려면 tests/test_params.py의
   SPEC_DEVIATIONS에 이유와 함께 적고 보고서에 쓴다(테스트가 대조).
 - 사용자 결정은 `docs/DECISIONS.md`에 적는다. GitHub(비공개)에는 전체 완성 후 한 번에 올린다(2026-11-10 결정).
-- 1호기는 다이나믹셀(R0: 고관절 롤 XM430-W350 + XL430 18개, OpenCR), 공개판은 검증 뒤 ST3215 계열(2026-11-10 결정).
+- 1호기는 다이나믹셀(R3: 고관절 롤 XM430-W350 + 무릎 XC430-W240 + XL430 16개, OpenCR — SPEC v1.9, R0·R4는 비교), 공개판은 검증 뒤 ST3215 계열(2026-11-10 결정).
   옮길 때를 위한 규칙: 관절 축 위치·링크 길이는 params 하나로(서보 종류와 상관없이), 서보를 잡는 모양만 서보 종류별로
   갈라지게 부품을 나눈다. 펌웨어 서보 통신은 한 층으로 감싸 Dynamixel 2.0을 먼저, Feetech STS를 같은 함수로 붙인다
   (`bench/servo_bus.py` 두 드라이버 기준). 시뮬 `actuators`에 ST3215·HS를 두고 1호기 결과가 바뀔 때마다 C2를 같이 돌린다.
@@ -67,7 +67,8 @@
 | 단계 3.4 A 정지턱 힘 표 | `python -m sim.scripts.stops34` (10초) → `out/reports/stage34_stops.json`·`.md` — 정지 각·서보 틈·설계 하중 응력(붙은 면·내민 끝)·처짐, 무릎 120° 훑기. 정지턱 모양을 바꾸면 `cad.stage2`(출력 검사 — 서포트)·`cad.slicer_mass`·`gen_mjcf2`·`sim.stage3.model`·`sim.collision.build` → `monitor33` |
 | 단계 3.4 A 토크 끔 무너짐 | `python -m sim.scripts.collapse34` (1분) → `out/reports/stage34_collapse.json` — 앉은 자세에서 토크를 끈 채 뒤·옆으로, 서보끼리 닿음 |
 | 단계 3.4 B~D 시뮬 | `python -m sim.stage3.gate34 target` (B 앞뒤 목표 0~+8 mm, 약 50분) → `joints` (C 관절별·옆 쏠림 적분, 10분) → `robust` (D 엔코더·백래시, 4분) → params `stage3.com_x_est.target_mm`를 고른 값으로 → `gate` (3.4 게이트 표, 12분) → `bench-ref` → `python -m sim.stage3.figures34`. 외장 덮개 자리값은 params `exterior.placeholder_on` |
-| 단계 3.5 외장 초안 | `python -m cad.stage35` (40초) → `docs/reports/stage35/draft_*.png`(refs와 같은 방향 나란히)·`out/reports/stage35_draft.json`(덮개 질량, 관절 하나씩 훑은 덮개 틈). 덮개·손·몸통·머리 모양은 `cad/parts/covers.py`, 값은 params `covers`. 확인 전 초안이라 부품 목록·MJCF·감시 모델에는 아직 넣지 않았다 |
+| 단계 3.5·3.6 초안 v2(승인 안 됨) | `python -m cad.stage35` (1분 반) → `docs/reports/stage35_36/*.png`(refs와 같은 방향 나란히, 머리 정면 폰 셋)·`out/reports/stage35_36_draft.json`(덮개·머리 질량, 관절 하나씩 훑은 틈, 보행 손–다리). DARwIn-OP 사진을 끼운 그림은 `out/reports/stage35_36_private/`에만(커밋 안 함). 덮개·손·몸통 모양은 `cad/parts/covers.py`(params `covers`) — 2026-11-11 사용자가 승인하지 않음(새 참고 그림으로 다시) |
+| 단계 3.5 덮개 밑그림 | `python -m cad.stage35_skeleton` (약 6분, 8프로세스; `--renders` 40초, `--cached` 표·지도만 40초) → `docs/reports/stage35_skeleton/`(스켈레톤 정면·옆·뒤·3/4 앞, 치수선 판, 여유 지도)·`out/reports/stage35_skeleton.json`·`_tables.md` — 부위 상자 면을 5 mm 칸으로 나눠 범위 안·꼭 써야 하는 자세·보행에서 다른 부품까지 거리 |
 | 벤치 무릎 받침 | `python -m cad.bench_holder` → `out/bench/knee_holder.stl`(서보는 받침에 나사로, 받침 손잡이를 바이스에) |
 | 서보 벤치 시험 | `bench/README.md` — `python -m bench.heat·speed·backlash`(`--dry-run`이면 가짜 서보), `python -m bench.analyze`(무릎 판단 한 줄) |
 | 제조사 파일 | `python -m cad.vendor fetch` / `check` |

@@ -13,7 +13,7 @@ def P():
 
 def test_phone_envelope_matches_spec(P):
     bb = phone.envelope(P).bounding_box()
-    length, width, thickness = P.phone.size
+    length, width, thickness = P.phone.s23_ultra.size
     assert (bb.size.X, bb.size.Y, bb.size.Z) == pytest.approx((width, length, thickness), abs=1e-6)
     assert not phone.is_envelope(P)  # 모서리 반경 실측값(SPEC v1.1)으로 둥글림
     e = phone.envelope(P)
@@ -32,7 +32,7 @@ def test_mount_orientation(P):
 def test_dummy_same_outside_as_phone(P):
     b = dummy_phone.body(P)
     assert len(b.solids()) == 1
-    bb, pb = b.bounding_box(), phone.envelope(P).bounding_box()
+    bb, pb = b.bounding_box(), phone.envelope(P, "dummy").bounding_box()
     assert tuple(bb.min) == pytest.approx(tuple(pb.min), abs=1e-6)
     assert tuple(bb.max) == pytest.approx(tuple(pb.max), abs=1e-6)
 
@@ -40,7 +40,7 @@ def test_dummy_same_outside_as_phone(P):
 def test_dummy_mass_and_ballast_fit(P):
     s = dummy_phone.summary(P)
     assert s["mass_total"] == pytest.approx(P.dummy_phone.mass)
-    assert P.dummy_phone.mass == P.phone.mass
+    assert P.dummy_phone.mass == P.phone.mass_max and tuple(P.dummy_phone.envelope) == tuple(P.phone.envelope_max)   # v1.9
     assert s["mass_ballast"] > 0
     assert 0 < s["fill"] <= 1, "추가 칸에 다 들어가지 않는다"
     # 무게중심은 폰 가운데(가로·세로)

@@ -16,9 +16,9 @@
   </link>
   <link name="head">
     <inertial>
-      <origin xyz="0.000497063 -0.000527208 0.0625262" rpy="0 0 0" />
-      <mass value="0.312834" />
-      <inertia ixx="0.000986444" ixy="-2.93504e-07" ixz="-2.5022e-06" iyy="0.000236178" iyz="-1.23005e-06" izz="0.000759092" />
+      <origin xyz="8.20294e-05 3.93042e-20 0.0616632" rpy="0 0 0" />
+      <mass value="0.344811" />
+      <inertia ixx="0.000995212" ixy="0" ixz="-3.47257e-06" iyy="0.000248191" iyz="0" izz="0.000787621" />
     </inertial>
   </link>
   <link name="l_shoulder">

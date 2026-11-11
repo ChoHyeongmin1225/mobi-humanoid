@@ -21,8 +21,8 @@ def test_spec_v14_values(P):
     assert P.stance.stand_knee_deg == 20
     assert P.joint_ranges.l_ankle_pitch[0] == -43 and P.joint_ranges.r_ankle_pitch[0] == -43
     assert P.self_collision.yaw_diff_max == 24
-    assert P.actuation.hip_roll == "XM430-W350-T" and P.actuation.knee == "XL430-W250-T"
-    assert tuple(P.actuation.knee_candidates) == ("XC430-W240-T", "XM430-W210-T", "XM430-W350-T")
+    assert P.actuation.hip_roll == "XM430-W350-T" and P.actuation.knee == "XC430-W240-T"          # v1.9 1호기 R3
+    assert tuple(P.actuation.knee_candidates) == ("XL430-W250-T", "XM430-W210-T", "XM430-W350-T")
     from sim.stage3.scenarios import stand_pose
     st = stand_pose(P)
     assert st["l_knee"] == 20 and st["l_hip_pitch"] == -10 and st["l_ankle_pitch"] == -10

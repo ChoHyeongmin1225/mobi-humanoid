@@ -29,21 +29,20 @@ def test_spec_v18_values(P):
 
 
 def test_mass_limits_user_answer(P):
-    """3.4 A 사용자 답(2026-11-11): 서보를 뺀 상한 1,385 g(R0 총 2,579 g), 외장 포함 1,445 g. 단계 3 R0 모델(xmr) 질량이 그 안 —
-    외장 덮개 자리값(exterior.placeholder_on, 3.4 B~D)이 켜져 있으면 그것을 빼고 1,385, 넣고 1,445와 비교."""
+    """SPEC v1.9: 서보를 뺀 상한 1,465 g = 구조 1,385(3.4 A 답) + 외장 70 + 머리 +10, R3 총 2,674 g. 단계 3 R3 모델(xmc — 새 머리,
+    외장 자리값이 켜져 있으면 그것까지)이 그 안. 실제 덮개 질량은 3.5 마감에서 모델에 넣는다."""
     import re
     b = P.mass_budget_g
-    assert b.non_servo_max == 1385 and b.total_max == 2579 and P.exterior.non_servo_max_g == 1445
-    assert sum(P.exterior.placeholder_g.values()) * 2 <= P.exterior.cover_max_g
-    servo = 18 * P.actuators.XL430.mass + 2 * P.actuators.XM430.mass
-    path = md.OUT / "robot_stage3_xmr.xml"
+    assert b.non_servo_max == 1465 and b.total_max == 2674 and b.exterior == 70 and P.exterior.mass_max == 70
+    assert sum(P.exterior.placeholder_g.values()) * 2 <= P.exterior.mass_max
+    servo = 16 * P.actuators.XL430.mass + 2 * P.actuators.XC430.mass + 2 * P.actuators.XM430.mass
+    path = md.OUT / "robot_stage3_xmc.xml"
     m = mujoco.MjModel.from_xml_path(str(path))
     cover = sum(float(x) for x in re.findall(r'name="[^"]*__cover\d"[^>]*mass="([0-9.e-]+)"', path.read_text(encoding="utf-8"))) * 1000.0
-    r0 = m.body_subtreemass[1] * 1000.0
+    r3 = m.body_subtreemass[1] * 1000.0
     assert (cover > 0) == bool(P.exterior.placeholder_on)
-    assert r0 - cover <= b.total_max
-    assert r0 - cover - servo <= b.non_servo_max
-    assert r0 - servo <= P.exterior.non_servo_max_g
+    assert r3 <= b.total_max
+    assert r3 - servo <= b.non_servo_max
 
 
 def test_design_torque(P):

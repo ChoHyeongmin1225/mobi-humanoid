@@ -168,7 +168,7 @@ def _holes_on(P, sv, face):
     return face_holes(P, sv, face)
 
 
-def foot(P, F, M) -> Part:
+def foot(P, F, M, outer_r=None) -> Part:
     """발판(6 + 고무 2) + 롤 혼(뒤)·아이들러(앞) 판. 발은 발목 축에서 바깥으로 foot.offset_out, 앞으로 foot.offset_fwd."""
     fr = P.frame
     pl, dr = fr.plate, fr.disc_r
@@ -179,7 +179,7 @@ def foot(P, F, M) -> Part:
     z_pad = sole + P.foot.sole_pad
     z_top = z_pad + P.skeleton.foot_plate
     add = rounded_rect(cx - fx / 2, cx + fx / 2, cy - fy / 2, cy + fy / 2, z_pad, z_top,
-                       P.foot.inner_corner_r, P.foot_parts.outer_corner_r)
+                       P.foot.inner_corner_r, P.foot_parts.outer_corner_r if outer_r is None else outer_r)
     x_h = _horn_x(P, roll, "horn")[0]
     x_i = _horn_x(P, roll, "idler")[0]
     w = P.ankle.web_half
@@ -209,14 +209,14 @@ def rounded_rect(x0, x1, y0, y1, z0, z1, r_lo, r_hi) -> list:
     return out
 
 
-def foot_pad(P, F, M) -> Part:
+def foot_pad(P, F, M, outer_r=None) -> Part:
     """미끄럼 방지 고무 패드(출력 안 함). 발판 둘레에서 pad_inset 들임."""
     hy, sole = F["hy"], F["sole"]
     fx, fy = P.foot.size
     cx, cy = P.foot.offset_fwd, hy + P.foot.offset_out
     d = P.foot_parts.pad_inset
     add = rounded_rect(cx - fx / 2 + d, cx + fx / 2 - d, cy - fy / 2 + d, cy + fy / 2 - d, sole,
-                       sole + P.foot.sole_pad, max(P.foot.inner_corner_r - d, d), max(P.foot_parts.outer_corner_r - d, d))
+                       sole + P.foot.sole_pad, max(P.foot.inner_corner_r - d, d), max((P.foot_parts.outer_corner_r if outer_r is None else outer_r) - d, d))
     return Part("l_foot_pad", "l_foot", add, kind="pad", printed=False, mass=0.0, note="고무 패드(사서 붙임)")
 
 
