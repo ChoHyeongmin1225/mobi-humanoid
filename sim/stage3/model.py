@@ -1,6 +1,6 @@
 """단계 3 모델(SPEC 10장): 단계 2 부품 기본 형상 + 슬라이서 질량 + 나사·부속(관절 근처) + 서보 종류 → MJCF·URDF.
 
-    python -m sim.stage3.model            # sim/mjcf/robot_stage3_{xl,xm,xc,xlg,st,xmr,xmc}.xml, sim/urdf/…
+    python -m sim.stage3.model            # sim/mjcf/robot_stage3_{xl,xm,xc,xlg,st,xmr,xmc,xmca}.xml, sim/urdf/…
 
 - 출력 부품 질량 = params print_mass_g(슬라이서, 오른쪽은 거울). 관성은 그 부품의 기본 형상(상자·원기둥)에 부피 비로 나눈
   질량에서 MuJoCo가 잡는다(= CAD 형상을 슬라이서 질량에 맞춤).
@@ -8,7 +8,8 @@
   자리에 작은 구로 둔다.
 - 서보: variant 'xl'은 20개 모두 XL430, 'xm'은 고관절 롤·무릎 4개를 XM430(질량·반사 관성), 'xc'는 그 4개를 같은 외형의
   XC430-W240(SPEC 10장 대안 서보, 나사 자리는 XL430과 같음), 'xmr'(단계 3.2 1호기 R0)은 고관절 롤 2개만 XM430,
-  'xmc'(단계 3.3 R3)는 R0에 무릎 2개를 XC430-W240으로.
+  'xmc'(단계 3.3 R3)는 R0에 무릎 2개를 XC430-W240으로, 'xmca'(단계 3.6 R4)는 R3에 발목 롤 2개도 XC430-W240으로.
+  외장 덮개 자리값은 없다(v1.11 finish.sim_exterior_placeholder_g = 0 — 3.4의 50 g 자리값 코드는 git 기록 5478c64에).
   액추에이터는 토크 모터이고 위치 제어·속도-토크 한계는 sim.stage3.servo가 매 물리 단계 계산한다.
 - 바닥에 닿는 것은 발바닥 상자(발 크기, 패드 아랫면)뿐이다. 자기 충돌은 감시(obb.yaml)가 막는다고 보고 끈다.
 - MJCF 관절 한계는 기구 정지턱 자리(명령 범위 ± 5°)다. 명령 범위는 펌웨어처럼 sim.stage3.servo가 목표를 자른다 — 범위 끝에서
@@ -40,9 +41,11 @@ def _f(v):
 VARIANTS = {"xl": "XL430", "xm": "XM430", "xc": "XC430",      # 단계 3: 고관절 롤·무릎 4개의 서보
             "xlg": "XL430", "st": "ST3215",                      # 단계 3.1: XL430 + 고관절 롤 2:1 감속(질량만), 서보 20개 ST3215(70 g)
             "xmr": "XM430",                                      # 단계 3.2: 1호기 R0 — 고관절 롤 2개만 XM430-W350
-            "xmc": "XC430"}                                      # 단계 3.3: R3 — R0 + 무릎 2개 XC430-W240
+            "xmc": "XC430",                                      # 단계 3.3: R3 — R0 + 무릎 2개 XC430-W240
+            "xmca": "XC430"}                                     # 단계 3.6: R4 — R3 + 발목 롤 2개 XC430-W240(SPEC v1.9 비교, 구매 판단은 단계 5)
 VARIANT_KINDS = {"xmr": {"hip_roll": "XM430"},                  # 관절 끝 이름 → 서보(나머지 XL430)
-                 "xmc": {"hip_roll": "XM430", "knee": "XC430"}}
+                 "xmc": {"hip_roll": "XM430", "knee": "XC430"},
+                 "xmca": {"hip_roll": "XM430", "knee": "XC430", "ankle_roll": "XC430"}}
 
 
 def xm_joints(variant: str) -> tuple:
@@ -112,7 +115,7 @@ def fastener_by_link(P, A, variant: str) -> dict:
                 if abs(c.size[0] - rk) < 0.02:
                     w = fm[k] * (xl_disc / xm_disc if k == "m2" else 1.0)   # XL은 판마다 탭 4개만 쓴다
                     out[p.link] = out.get(p.link, 0.0) + w
-    if variant in ("xm", "xmr", "xmc"):
+    if variant in ("xm", "xmr", "xmc", "xmca"):
         extra = (xm_disc - xl_disc) * fm.m2
         for L in A["links"].values():
             if L.joint and any(L.joint.endswith(j) for j in xm_joints(variant)):
@@ -138,22 +141,12 @@ def fastener_by_link(P, A, variant: str) -> dict:
     return out
 
 
-def cover_placeholder(P, L, parts) -> list:
-    """외장 덮개 질량 자리값(params exterior, 3.4 B~D): 덮개가 붙을 링크(허벅지·정강이·위팔·아래팔)의 앞 면과 바깥 면 가운데에 반씩.
-    면은 그 링크 부품 기본 형상을 감싼 상자(영점 자세 base 좌표)로 정한다. 반환 [(링크 좌표 m, g)]."""
-    ex = P.get("exterior") if hasattr(P, "get") else None
-    if not ex or not ex.placeholder_on:
-        return []
-    key = L.name[2:] if L.name[:2] in ("l_", "r_") else L.name
-    if key not in ex.placeholder_g or not parts:
-        return []
-    g = float(ex.placeholder_g[key]) / 2
-    lo = np.min([pr.bounds()[0] for p in parts for pr in p.add], axis=0)
-    hi = np.max([pr.bounds()[1] for p in parts for pr in p.add], axis=0)
-    c = (lo + hi) / 2
-    out_y = hi[1] if L.name.startswith("l_") else lo[1]
-    pts = [(hi[0], c[1], c[2]), (c[0], out_y, c[2])]
-    return [(tuple((q[k] - L.origin[k]) * MM for k in range(len(q))), g) for q in pts]
+def exterior_placeholder_g(P) -> float:
+    """시뮬 외장 자리값(v1.11 finish: 0). 덮개를 다시 넣는 판(공개판 선택 부품)은 3.4 자리값 코드(git 5478c64)를 되살려 쓴다."""
+    g = float(P.finish.sim_exterior_placeholder_g)
+    if g:
+        raise ValueError(f"finish.sim_exterior_placeholder_g = {g}: 덮개 자리값을 나눌 코드가 없다(v1.11은 0)")
+    return g
 
 
 def to_xml(P, A, masses, fasteners, variant, name) -> str:
@@ -202,10 +195,6 @@ def to_xml(P, A, masses, fasteners, variant, name) -> str:
                     shape = f'type="cylinder" size="{_f([r * MM, ln / 2 * MM])}" quat="{q}"'
                 out.append(f'{ind}  <geom name="{p.name}__{i}" {shape} pos="{_f(rel)}" mass="{gm:.6g}" '
                            f'contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>')
-        cov = cover_placeholder(P, L, by_link.get(L.name, []))
-        for k, (pos, g) in enumerate(cov):
-            out.append(f'{ind}  <geom name="{L.name}__cover{k}" type="sphere" size="0.002" pos="{_f(pos)}" mass="{g * G:.6g}" '
-                       f'contype="0" conaffinity="0" group="2"/>')
         fm = fasteners.get(L.name, 0.0)
         if fm > 0:
             out.append(f'{ind}  <geom name="{L.name}__fasteners" type="sphere" size="0.003" pos="0 0 0" mass="{fm * G:.6g}" '
@@ -244,13 +233,18 @@ def to_xml(P, A, masses, fasteners, variant, name) -> str:
     return "\n".join(lines) + "\n"
 
 
-def build(P=None, variant="xl"):
+def build(P=None, variant="xl", phone="max"):
+    """phone: 설계(감시·게이트)는 가장 큰 대상 폰(max). 'case'(1호기 어림 phone.render_outline)·'min'은 단계 3.6 영상·키 확인용 —
+    폰 외곽과 아래 받침 자리만 바뀌고 폰 질량은 params(mass_max) 그대로."""
     P = P or load()
     A = rb.assembly(P, cad_mass=True)
+    if phone != "max":
+        from cad import scene
+        A = dict(A, parts=[p for p in scene.scene_parts(P, A, A["parts"], phone) if p.name != "screen"])
     masses = part_masses(P, A, variant)
     fast = fastener_by_link(P, A, variant)
     xml = to_xml(P, A, masses, fast, variant, f"phone_humanoid_stage3_{variant}")
-    cov = sum(g for L in A["links"].values() for _, g in cover_placeholder(P, L, [p for p in A["parts"] if p.link == L.name]))
+    cov = exterior_placeholder_g(P)
     return xml, {"masses": masses, "fasteners": fast, "cover_placeholder_g": cov,
                  "total_g": sum(masses.values()) + sum(fast.values()) + cov}
 

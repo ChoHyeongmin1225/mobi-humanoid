@@ -393,16 +393,18 @@ def _pct(vals, q):
     return round(float(np.percentile(v, q)), 2) if v else None
 
 
-def bench_ref(log=print):
+def bench_ref(log=print, gate_path=None, traces_path=None, label=None):
     """3.4 게이트 출력(stage34_gate.json·흔적)에서 R0 무릎 판단 토크(무작위를 앞뒤 오차 0으로 맞춘 예측의 90%)와 걸음처럼 파형
-    → bench/sim_ref.json(3.3과 같은 꼴, 같은 방법). 1호기 설정(앞뒤 추정 켬·목표 params, 옆 쏠림 적분 params) 그대로."""
+    → bench/sim_ref.json(3.3과 같은 꼴, 같은 방법). 1호기 설정(앞뒤 추정 켬·목표 params, 옆 쏠림 적분 params) 그대로.
+    gate_path·traces_path·label: 다른 단계 게이트(3.6)에서 같은 방법으로."""
     P = load()
-    R = json.loads(OUT_G.read_text(encoding="utf-8"))
-    Z = np.load(TRACES_G)
+    R = json.loads((gate_path or OUT_G).read_text(encoding="utf-8"))
+    Z = np.load(traces_path or TRACES_G)
     joints = [str(j) for j in Z["joints"]]
     cases = random_cases(P, R["n_random"], P.stage3.random.seed)
     O = R["options"]["R0"]
-    out = {"_note": "자동 생성 — python -m sim.stage3.gate34 bench-ref. 단계 3.4 R0 시뮬(10.2 V, 서기 무릎 20°, 정지턱·외장 덮개 자리값 50 g, "
+    label = label or "python -m sim.stage3.gate34 bench-ref. 단계 3.4 R0 시뮬(10.2 V, 서기 무릎 20°, 정지턱·외장 덮개 자리값 50 g, "
+    out = {"_note": "자동 생성 — " + label +
                     f"앞뒤 추정 켬·목표 {float(P.stage3.com_x_est.target_mm):+.0f} mm, 옆 쏠림 적분 ki_y {float(P.stage3.gait.bias.ki_y)}). "
                     "rms10_nm = 이름값, com0 = 무작위 64벌을 앞뒤 무게중심 오차 0으로 맞춘 선형 예측(판단 토크 = p90, 사용자 답 1). "
                     "walk_like = 같은 RMS·같은 평균 |τ|의 네모 파형(짐 torque_nm를 duty 동안, 주기 cycle_s = 걸음 두 번).",

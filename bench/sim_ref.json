@@ -1,5 +1,5 @@
 {
- "_note": "자동 생성 — python -m sim.stage3.gate34 bench-ref. 단계 3.4 R0 시뮬(10.2 V, 서기 무릎 20°, 정지턱·외장 덮개 자리값 50 g, 앞뒤 추정 켬·목표 +0 mm, 옆 쏠림 적분 ki_y 0.3). rms10_nm = 이름값, com0 = 무작위 64벌을 앞뒤 무게중심 오차 0으로 맞춘 선형 예측(판단 토크 = p90, 사용자 답 1). walk_like = 같은 RMS·같은 평균 |τ|의 네모 파형(짐 torque_nm를 duty 동안, 주기 cycle_s = 걸음 두 번).",
+ "_note": "자동 생성 — python -m sim.stage3.gate36 bench-ref. 단계 3.6 R0 시뮬(10.2 V, 서기 무릎 20°, 정지턱, 덮개 없음 — 외장 자리값 0, 머리 뒤 덮개 뺌, 앞뒤 추정 켬·목표 +0 mm, 옆 쏠림 적분 ki_y 0.3). rms10_nm = 이름값, com0 = 무작위 64벌을 앞뒤 무게중심 오차 0으로 맞춘 선형 예측(판단 토크 = p90, 사용자 답 1). walk_like = 같은 RMS·같은 평균 |τ|의 네모 파형(짐 torque_nm를 duty 동안, 주기 cycle_s = 걸음 두 번).",
  "limits_nm": {
   "XL430_rms": 0.28,
   "XC430_rms": 0.351,
@@ -8,29 +8,29 @@
  "fwd_10": {
   "joint": "r_knee",
   "rms10_nm": 0.309,
-  "peak_nm": 0.6,
+  "peak_nm": 0.601,
   "mean_abs_nm": 0.26,
   "walk_like": {
    "torque_nm": 0.367,
-   "duty": 0.709,
+   "duty": 0.707,
    "cycle_s": 1.0
   },
   "random": {
    "n_ok": 64,
    "n": 64,
-   "rms10_p50_nm": 0.33,
-   "rms10_p90_nm": 0.387,
+   "rms10_p50_nm": 0.329,
+   "rms10_p90_nm": 0.386,
    "rms10_max_nm": 0.411
   },
   "com0": {
    "n": 64,
-   "r2": 0.868,
-   "per_mm_com_x": -0.0117,
+   "r2": 0.864,
+   "per_mm_com_x": -0.0115,
    "p50": 0.337,
-   "p90": 0.346,
-   "max": 0.353,
-   "raw_p50": 0.33,
-   "raw_p90": 0.387,
+   "p90": 0.345,
+   "max": 0.352,
+   "raw_p50": 0.329,
+   "raw_p90": 0.386,
    "raw_max": 0.411
   },
   "gait": {
@@ -45,31 +45,31 @@
  },
  "knee_10": {
   "joint": "r_knee",
-  "rms10_nm": 0.281,
-  "peak_nm": 0.553,
-  "mean_abs_nm": 0.234,
+  "rms10_nm": 0.283,
+  "peak_nm": 0.557,
+  "mean_abs_nm": 0.233,
   "walk_like": {
-   "torque_nm": 0.339,
-   "duty": 0.69,
+   "torque_nm": 0.343,
+   "duty": 0.68,
    "cycle_s": 1.0
   },
   "random": {
-   "n_ok": 64,
+   "n_ok": 60,
    "n": 64,
-   "rms10_p50_nm": 0.304,
-   "rms10_p90_nm": 0.356,
-   "rms10_max_nm": 0.371
+   "rms10_p50_nm": 0.302,
+   "rms10_p90_nm": 0.35,
+   "rms10_max_nm": 0.374
   },
   "com0": {
-   "n": 64,
-   "r2": 0.839,
-   "per_mm_com_x": -0.0096,
-   "p50": 0.311,
+   "n": 60,
+   "r2": 0.825,
+   "per_mm_com_x": -0.0097,
+   "p50": 0.312,
    "p90": 0.324,
    "max": 0.334,
-   "raw_p50": 0.304,
-   "raw_p90": 0.356,
-   "raw_max": 0.371
+   "raw_p50": 0.302,
+   "raw_p90": 0.35,
+   "raw_max": 0.374
   },
   "gait": {
    "knee": 35,
@@ -83,31 +83,31 @@
  },
  "knee_09": {
   "joint": "r_knee",
-  "rms10_nm": 0.253,
-  "peak_nm": 0.52,
-  "mean_abs_nm": 0.22,
+  "rms10_nm": 0.256,
+  "peak_nm": 0.57,
+  "mean_abs_nm": 0.221,
   "walk_like": {
-   "torque_nm": 0.292,
-   "duty": 0.753,
+   "torque_nm": 0.296,
+   "duty": 0.748,
    "cycle_s": 1.0
   },
   "random": {
-   "n_ok": 64,
+   "n_ok": 63,
    "n": 64,
-   "rms10_p50_nm": 0.277,
-   "rms10_p90_nm": 0.327,
-   "rms10_max_nm": 0.346
+   "rms10_p50_nm": 0.276,
+   "rms10_p90_nm": 0.326,
+   "rms10_max_nm": 0.347
   },
   "com0": {
-   "n": 64,
-   "r2": 0.852,
-   "per_mm_com_x": -0.0089,
-   "p50": 0.285,
+   "n": 63,
+   "r2": 0.847,
+   "per_mm_com_x": -0.0087,
+   "p50": 0.286,
    "p90": 0.297,
    "max": 0.304,
-   "raw_p50": 0.277,
-   "raw_p90": 0.327,
-   "raw_max": 0.346
+   "raw_p50": 0.276,
+   "raw_p90": 0.326,
+   "raw_max": 0.347
   },
   "gait": {
    "knee": 30,
@@ -121,31 +121,31 @@
  },
  "knee_08": {
   "joint": "r_knee",
-  "rms10_nm": 0.231,
-  "peak_nm": 0.657,
-  "mean_abs_nm": 0.201,
+  "rms10_nm": 0.235,
+  "peak_nm": 0.691,
+  "mean_abs_nm": 0.202,
   "walk_like": {
-   "torque_nm": 0.266,
-   "duty": 0.755,
+   "torque_nm": 0.273,
+   "duty": 0.74,
    "cycle_s": 1.0
   },
   "random": {
-   "n_ok": 63,
+   "n_ok": 60,
    "n": 64,
-   "rms10_p50_nm": 0.255,
-   "rms10_p90_nm": 0.313,
-   "rms10_max_nm": 0.334
+   "rms10_p50_nm": 0.258,
+   "rms10_p90_nm": 0.317,
+   "rms10_max_nm": 0.344
   },
   "com0": {
-   "n": 63,
-   "r2": 0.806,
-   "per_mm_com_x": -0.009,
-   "p50": 0.268,
-   "p90": 0.277,
+   "n": 60,
+   "r2": 0.821,
+   "per_mm_com_x": -0.0098,
+   "p50": 0.271,
+   "p90": 0.279,
    "max": 0.287,
-   "raw_p50": 0.255,
-   "raw_p90": 0.313,
-   "raw_max": 0.334
+   "raw_p50": 0.258,
+   "raw_p90": 0.317,
+   "raw_max": 0.344
   },
   "gait": {
    "knee": 25,
@@ -159,31 +159,31 @@
  },
  "knee_side40": {
   "joint": "l_knee",
-  "rms10_nm": 0.35,
-  "peak_nm": 0.589,
-  "mean_abs_nm": 0.281,
+  "rms10_nm": 0.351,
+  "peak_nm": 0.588,
+  "mean_abs_nm": 0.282,
   "walk_like": {
-   "torque_nm": 0.437,
-   "duty": 0.644,
+   "torque_nm": 0.439,
+   "duty": 0.642,
    "cycle_s": 1.2
   },
   "random": {
    "n_ok": 62,
    "n": 64,
-   "rms10_p50_nm": 0.356,
+   "rms10_p50_nm": 0.355,
    "rms10_p90_nm": 0.421,
-   "rms10_max_nm": 0.454
+   "rms10_max_nm": 0.453
   },
   "com0": {
    "n": 62,
-   "r2": 0.955,
-   "per_mm_com_x": -0.0149,
+   "r2": 0.953,
+   "per_mm_com_x": -0.0147,
    "p50": 0.371,
    "p90": 0.382,
-   "max": 0.392,
-   "raw_p50": 0.356,
+   "max": 0.393,
+   "raw_p50": 0.355,
    "raw_p90": 0.421,
-   "raw_max": 0.454
+   "raw_max": 0.453
   },
   "gait": {
    "knee": 40,
@@ -196,24 +196,24 @@
   }
  },
  "stand": {
-  "knee_rms_nm": 0.18,
+  "knee_rms_nm": 0.19,
   "knee_deg": 20.0,
   "com0": {
    "n": 64,
-   "r2": 0.954,
+   "r2": 0.941,
    "per_mm_com_x": -0.0081,
-   "p50": 0.186,
-   "p90": 0.192,
-   "max": 0.194,
-   "raw_p50": 0.18,
-   "raw_p90": 0.215,
-   "raw_max": 0.233
+   "p50": 0.196,
+   "p90": 0.202,
+   "max": 0.205,
+   "raw_p50": 0.19,
+   "raw_p90": 0.225,
+   "raw_max": 0.243
   }
  },
  "judge": {
-  "gate_gait_nm": 0.346,
+  "gate_gait_nm": 0.345,
   "low_gait_nm": 0.324,
-  "stand_nm": 0.192,
+  "stand_nm": 0.202,
   "walk_share": 0.2,
   "ambient_ref_c": 25.0,
   "ambient_hot_c": 30.0,

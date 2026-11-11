@@ -1,5 +1,6 @@
-"""목·머리 부품(SPEC v1.9 5장 MagSafe 받침 — 단계 3.6 초안): 목 브래킷, 틸트 브래킷, 받침판(자석 링 모듈 홈·폰 감지 스위치 자리),
-아래 받침(막대 + 패드 팔, 세로 홈 + 손나사로 높이), 머리 뒤 덮개, 폰(가장 큰 대상 폰), 링 모듈·마찰 패드·받침 패드(사서 붙임).
+"""목·머리 부품(SPEC v1.9 5장 MagSafe 받침, v1.11 단계 3.5 스켈레톤 그대로): 목 브래킷, 틸트 브래킷, 받침판(자석 링 모듈 홈·폰 감지 스위치 자리),
+아래 받침(막대 + 패드 팔, 세로 홈 + 손나사로 높이), 폰(가장 큰 대상 폰), 링 모듈·마찰 패드·받침 패드(사서 붙임).
+머리 뒤 덮개는 없다(v1.10 — 받침판·아래 받침·틸트 브래킷이 그대로 머리 뒤 모양).
 
 자리(영점 자세, base 좌표, 설계 폰 = 가장 큰 대상 폰 phone.envelope_max)
 - 받침판 가운데(링 중심)는 설계 폰 가운데. 받침판 앞면 + 마찰 패드(head.friction_pad) = 폰 뒷면.
@@ -9,7 +10,7 @@
 - 아래 받침 막대는 폰 뒤(틸트 브래킷 받침 뒤), 폰 아래 끝보다 위에 있고, 링 중심에서 좌우 head.rest_pads.x 자리 팔만 내려와
   폰 아래 끝을 받친다 — 정면에서는 폰과 패드 두 개 끝만 보인다. 높이는 막대 혀의 세로 홈 + 손나사(head.rest_height_range),
   부품 목록에는 설계 폰(가운데 맞춤) 자리로 둔다. 다른 폰은 rest_shift()만큼 올린다.
-- 받침판·뒤 덮개는 정면에서 가장 작은 대상 폰(가운데 맞춤) 뒤에 숨는다(cad/stage35 그림으로 확인).
+- 받침판·아래 받침·틸트 브래킷은 정면에서 가장 작은 대상 폰(가운데 맞춤) 뒤에 숨는다(cad/stage36 hidden_check).
 """
 from __future__ import annotations
 
@@ -73,17 +74,13 @@ def head_layout(P, F, M, x_pb: float = 0.0) -> dict:
     x_bk = x_pr - hp.backing.t                           # 받침 뒷면
     x_bar1 = x_bk - P.print.fit_clearance                # 막대·혀 앞면(받침 뒷면을 미끄러진다)
     x_bar0 = x_bar1 - hp.bar.d
-    rc = hp.rear_cover
-    t = P.exterior.wall
     z_pad = z_ring - rest_height(P, "max")               # 받침 패드 윗면(설계 폰)
     z_bar0 = z_pad + hp.bar.drop
     y_arm = max(abs(v) for v in P.head.rest_pads.x) + P.head.rest_pads.width / 2
-    half_h = hp.plate_d / 2 + rc.gap + t                 # 뒤 덮개 바깥 높이의 반(받침판을 감쌈)
-    half_w = y_arm + rc.gap + t                          # 바깥 폭의 반(막대 끝을 감쌈)
     return {
         "L": L, "W": W, "T": T, "z_bottom": z_bottom, "z_ring": z_ring, "z_pad": z_pad, "x_pb": x_pb, "x_pf": x_pf,
         "x_pr": x_pr, "x_bk": x_bk, "x_bar0": x_bar0, "x_bar1": x_bar1, "z_bar0": z_bar0, "y_arm": y_arm,
-        "cover": {"x0": x_pb - rc.gap - t, "x1": x_bar0 - rc.gap - t, "half_w": half_w, "half_h": half_h},
+        "x_rest_front": x_pb - hp.bar.phone_gap,          # 폰 바로 뒤 좌우 막대 앞면
         "tilt_top": hi_s[2], "tilt_x": (lo_s[0], hi_s[0]),
     }
 
@@ -182,7 +179,7 @@ def rest_bar(P, F, L) -> Part:
     ya = L["y_arm"]
     zp = L["z_pad"] - hp.rest_pad_t                        # 팔 윗면(패드 아랫면)
     yk = P.servo.geometry.horn.face_z + P.frame.plate + g  # 틸트 브래킷 옆판 바깥 + 틈 — 여기서 앞으로 꺾는다
-    xf1 = L["cover"]["x0"]                                 # 앞 끝 = 뒤 덮개 앞 테
+    xf1 = L["x_rest_front"]                                # 앞 끝 = 폰 뒷면 − bar.phone_gap
     xf0 = xf1 - b.d
     add = [Prim.box((x0, -yk - b.d, z0), (x1, yk + b.d, zt))]                       # 가운데(받침 뒤)
     for s_ in (-1, 1):
@@ -205,44 +202,6 @@ def rest_bar(P, F, L) -> Part:
     return Part("head_rest", "head", add, [slot], kind="head", print_up="+x",
                 note="가운데 막대·혀 뒷면을 베드에(꺾임은 벽으로 선다). 폰 뒤로 나온 좌우 막대·다리·팔 아래는 서포트(맞닿지 않는 면 — 초안, "
                      "마감에서 출력 갈비로 줄인다). 패드는 EVA를 팔 윗면에. 세로 홈으로 링 중심 아래 31~44 mm")
-
-
-def rear_cover(P, F, L) -> Part:
-    """머리 뒤 덮개: 받침판·받침·막대를 뒤·위·옆에서 감싼 둥근 통(앞·아래가 열림). 손나사 구멍."""
-    hp = P.head_parts
-    rc = hp.rear_cover
-    c = L["cover"]
-    t = P.exterior.wall
-    zr = L["z_ring"]
-    x0, x1 = c["x1"], c["x0"]                              # x0 = 뒤 바깥 면, x1 = 앞 테
-    hw, hh = c["half_w"], c["half_h"]
-    add = [
-        Prim.box((x0, -hw, zr - hh), (x0 + t, hw, zr + hh)),          # 뒤판
-        Prim.box((x0, -hw, zr + hh - t), (x1, hw, zr + hh)),          # 위판
-        Prim.box((x0, -hw, zr - hh), (x1, -hw + t, zr + hh)),         # 옆판
-        Prim.box((x0, hw - t, zr - hh), (x1, hw, zr + hh)),
-    ]
-    zs = zr + hp.thumb_screw_z
-    e = P.print.fit_clearance
-    m3 = P.fasteners_m3
-    cut = [Prim.cyl((0.0, 0.0, zs), m3.clear_d / 2 + P.print.loose_clearance, "x", x0 - e, x0 + t + e)]
-
-    def solid():
-        from build123d import Axis, Box, Pos, fillet
-        outer = Pos((x0 + x1) / 2, 0.0, zr) * Box(x1 - x0, 2 * hw, 2 * hh)
-        outer = fillet(outer.edges().filter_by(Axis.X), rc.r_corner)
-        back = [ed for ed in outer.edges() if abs(ed.center().X - x0) < P.stop_fillet.eps]
-        outer = fillet(back, rc.r_back)
-        inner = Pos((x0 + t + x1 + e) / 2, 0.0, zr) * Box(x1 + e - x0 - t, 2 * (hw - t), 2 * (hh - t))
-        inner = fillet(inner.edges().filter_by(Axis.X), rc.r_corner - t)
-        inner = fillet([ed for ed in inner.edges() if abs(ed.center().X - (x0 + t)) < P.stop_fillet.eps], rc.r_back - t)
-        s = outer - inner
-        s = s - Pos((x0 + x1) / 2, 0.0, zr - hh) * Box(x1 - x0 + 2 * e, 2 * (hw - t), 2 * t)     # 아래 열림(브래킷·막대 팔)
-        for cc in cut:
-            s = s - cc.solid()
-        return s
-    return Part("head_rear_cover", "head", add, cut, kind="cover", print_up="+x", solid_fn=solid,
-                note="외장(벽 exterior.wall). 뒤판 바깥 면을 베드에 — 둘레 벽이 서고 서포트 없음. 앞·아래가 열림")
 
 
 def phone_part(P, F, L, which: str = "max") -> Part:
@@ -286,7 +245,7 @@ def bought(P, F, L) -> list:
 
 def _build(P, F, M, x_pb):
     L = head_layout(P, F, M, x_pb)
-    head = [tilt_bracket(P, F, L, M), mount_plate(P, F, L), rest_bar(P, F, L), rear_cover(P, F, L), phone_part(P, F, L)]
+    head = [tilt_bracket(P, F, L, M), mount_plate(P, F, L), rest_bar(P, F, L), phone_part(P, F, L)]
     return L, head, bought(P, F, L)
 
 
@@ -311,5 +270,5 @@ def extent(P, F, M, which: str = "case") -> dict:
 
 def parts(P, F, M) -> list:
     L = layout(P, F, M)
-    return [neck_bracket(P, F, M), tilt_bracket(P, F, L, M), mount_plate(P, F, L), rest_bar(P, F, L), rear_cover(P, F, L),
+    return [neck_bracket(P, F, M), tilt_bracket(P, F, L, M), mount_plate(P, F, L), rest_bar(P, F, L),
             phone_part(P, F, L)] + bought(P, F, L)

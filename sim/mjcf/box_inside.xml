@@ -21,8 +21,8 @@
         <geom name="neck_tilt_module" type="box" size="0.02565 0.02285 0.01665" pos="-0.012 0 0.01725" mass="0.0752" rgba="0.36 0.37 0.4 1" contype="1" conaffinity="1"/>
         <body name="head" pos="0 0 0.01725">
           <joint name="neck_tilt" type="hinge" axis="0 1 0" range="-50 20"/>
-          <geom name="head_mount" type="box" size="0.0085 0.0295 0.0295" pos="-0.013125 0 0.06015" mass="0.04" rgba="0.5 0.52 0.56 1" contype="1" conaffinity="1"/>
-          <geom name="phone" type="box" size="0.0065 0.0835 0.041" pos="0.001875 0 0.06015" mass="0.28" rgba="0.06 0.07 0.09 1" contype="1" conaffinity="1"/>
+          <geom name="head_mount" type="box" size="0.0085 0.0295 0.0295" pos="-0.0129231 0 0.06015" mass="0.045" rgba="0.5 0.52 0.56 1" contype="1" conaffinity="1"/>
+          <geom name="phone" type="box" size="0.0065 0.0835 0.041" pos="0.00207692 0 0.06015" mass="0.28" rgba="0.06 0.07 0.09 1" contype="1" conaffinity="1"/>
         </body>
       </body>
       <body name="r_shoulder" pos="0 -0.0915 0.1165">
