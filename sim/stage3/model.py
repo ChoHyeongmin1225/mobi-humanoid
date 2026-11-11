@@ -138,6 +138,24 @@ def fastener_by_link(P, A, variant: str) -> dict:
     return out
 
 
+def cover_placeholder(P, L, parts) -> list:
+    """외장 덮개 질량 자리값(params exterior, 3.4 B~D): 덮개가 붙을 링크(허벅지·정강이·위팔·아래팔)의 앞 면과 바깥 면 가운데에 반씩.
+    면은 그 링크 부품 기본 형상을 감싼 상자(영점 자세 base 좌표)로 정한다. 반환 [(링크 좌표 m, g)]."""
+    ex = P.get("exterior") if hasattr(P, "get") else None
+    if not ex or not ex.placeholder_on:
+        return []
+    key = L.name[2:] if L.name[:2] in ("l_", "r_") else L.name
+    if key not in ex.placeholder_g or not parts:
+        return []
+    g = float(ex.placeholder_g[key]) / 2
+    lo = np.min([pr.bounds()[0] for p in parts for pr in p.add], axis=0)
+    hi = np.max([pr.bounds()[1] for p in parts for pr in p.add], axis=0)
+    c = (lo + hi) / 2
+    out_y = hi[1] if L.name.startswith("l_") else lo[1]
+    pts = [(hi[0], c[1], c[2]), (c[0], out_y, c[2])]
+    return [(tuple((q[k] - L.origin[k]) * MM for k in range(len(q))), g) for q in pts]
+
+
 def to_xml(P, A, masses, fasteners, variant, name) -> str:
     links, parts = A["links"], A["parts"]
     st = P.stage3
@@ -184,6 +202,10 @@ def to_xml(P, A, masses, fasteners, variant, name) -> str:
                     shape = f'type="cylinder" size="{_f([r * MM, ln / 2 * MM])}" quat="{q}"'
                 out.append(f'{ind}  <geom name="{p.name}__{i}" {shape} pos="{_f(rel)}" mass="{gm:.6g}" '
                            f'contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>')
+        cov = cover_placeholder(P, L, by_link.get(L.name, []))
+        for k, (pos, g) in enumerate(cov):
+            out.append(f'{ind}  <geom name="{L.name}__cover{k}" type="sphere" size="0.002" pos="{_f(pos)}" mass="{g * G:.6g}" '
+                       f'contype="0" conaffinity="0" group="2"/>')
         fm = fasteners.get(L.name, 0.0)
         if fm > 0:
             out.append(f'{ind}  <geom name="{L.name}__fasteners" type="sphere" size="0.003" pos="0 0 0" mass="{fm * G:.6g}" '
@@ -228,7 +250,9 @@ def build(P=None, variant="xl"):
     masses = part_masses(P, A, variant)
     fast = fastener_by_link(P, A, variant)
     xml = to_xml(P, A, masses, fast, variant, f"phone_humanoid_stage3_{variant}")
-    return xml, {"masses": masses, "fasteners": fast, "total_g": sum(masses.values()) + sum(fast.values())}
+    cov = sum(g for L in A["links"].values() for _, g in cover_placeholder(P, L, [p for p in A["parts"] if p.link == L.name]))
+    return xml, {"masses": masses, "fasteners": fast, "cover_placeholder_g": cov,
+                 "total_g": sum(masses.values()) + sum(fast.values()) + cov}
 
 
 def to_urdf(m, name, P) -> str:

@@ -94,6 +94,33 @@ class Prim:
         return Pos(*self.center) * rot * Cylinder(r, ln)
 
 
+def carve(prims: list, hole: "Prim") -> list:
+    """붙이는 상자들에서 상자 hole을 덜어 낸다(국소 홈·턱 — 단계 3.4). 겹치는 상자는 hole 바깥 조각 상자(최대 6개)로 바꾸므로
+    STL과 MJCF 충돌 형상에 같이 들어간다. 원기둥이 hole과 겹치면 안 된다(상자로만 판다)."""
+    hlo, hhi = hole.bounds()
+    out = []
+    for p in prims:
+        lo, hi = p.bounds()
+        if any(hi[k] <= hlo[k] or lo[k] >= hhi[k] for k in range(len(XYZ))):
+            out.append(p)
+            continue
+        if p.kind != "box":
+            raise ValueError(f"carve: {p.kind}가 홈과 겹침 {lo}~{hi}")
+        a, b = list(lo), list(hi)
+        for k in range(len(XYZ)):                      # 축마다 홈 바깥 두 조각을 떼어 내고 남은 가운데로 다음 축
+            if a[k] < hlo[k]:
+                q = list(b)
+                q[k] = hlo[k]
+                out.append(Prim.box(tuple(a), tuple(q)))
+                a[k] = hlo[k]
+            if b[k] > hhi[k]:
+                q = list(a)
+                q[k] = hhi[k]
+                out.append(Prim.box(tuple(q), tuple(b)))
+                b[k] = hhi[k]
+    return out
+
+
 def union(solids):
     out = None
     for s in solids:

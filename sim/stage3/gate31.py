@@ -190,7 +190,8 @@ def summarize(P, sim, w, tr, ok, probe, cfg, opt):
             "yaw_deg": round(math.degrees(2 * math.atan2(sim.d.qpos[6], sim.d.qpos[3])), 1),
             "plan_yaw_deg": round(math.degrees(tr["foot"]["l"][-1][3]), 1), "ik_miss": w.ik_miss, "plan_speed_ratio": vr,
             "branch": br, "total_peak_a": round(float(total.max()), 2), "total_mean_a": round(float(total.mean()), 2),
-            "bias_mm": [round(float(x) * 1000, 2) for x in w.bias], "volts": sim.volts, "cost": servo_cost(P, opt["kinds"]),
+            "bias_mm": [round(float(x) * 1000, 2) for x in w.bias], "comx_b_mm": round(float(w.cx.b) * 1000, 2) if w.cx.on else None,
+            "comx_events": w.cx.events if w.cx.on else None, "volts": sim.volts, "cost": servo_cost(P, opt["kinds"]),
             "kinds": opt["kinds"], **probe.summary()}
 
 

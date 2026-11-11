@@ -309,11 +309,11 @@
 - name: sweep neck_tilt - -51
   pose: {neck_tilt: -51.0}
   blocked: true
-- name: sweep l_shoulder_pitch + 60
-  pose: {l_shoulder_pitch: 60.0}
+- name: sweep l_shoulder_pitch + 32
+  pose: {l_shoulder_pitch: 32.0}
   blocked: false
-- name: sweep l_shoulder_pitch + 61
-  pose: {l_shoulder_pitch: 61.0}
+- name: sweep l_shoulder_pitch + 33
+  pose: {l_shoulder_pitch: 33.0}
   blocked: true
 - name: sweep l_shoulder_pitch - -151
   pose: {l_shoulder_pitch: -151.0}
@@ -345,11 +345,11 @@
 - name: sweep l_elbow - -18
   pose: {l_elbow: -18.0}
   blocked: true
-- name: sweep r_shoulder_pitch + 60
-  pose: {r_shoulder_pitch: 60.0}
+- name: sweep r_shoulder_pitch + 32
+  pose: {r_shoulder_pitch: 32.0}
   blocked: false
-- name: sweep r_shoulder_pitch + 61
-  pose: {r_shoulder_pitch: 61.0}
+- name: sweep r_shoulder_pitch + 33
+  pose: {r_shoulder_pitch: 33.0}
   blocked: true
 - name: sweep r_shoulder_pitch - -151
   pose: {r_shoulder_pitch: -151.0}
@@ -417,11 +417,11 @@
 - name: sweep l_hip_pitch - -91
   pose: {l_hip_pitch: -91.0}
   blocked: true
-- name: sweep l_knee + 97
-  pose: {l_knee: 97.0}
+- name: sweep l_knee + 99
+  pose: {l_knee: 99.0}
   blocked: false
-- name: sweep l_knee + 98
-  pose: {l_knee: 98.0}
+- name: sweep l_knee + 100
+  pose: {l_knee: 100.0}
   blocked: true
 - name: sweep l_ankle_pitch + 60
   pose: {l_ankle_pitch: 60.0}
@@ -483,11 +483,11 @@
 - name: sweep r_hip_pitch - -91
   pose: {r_hip_pitch: -91.0}
   blocked: true
-- name: sweep r_knee + 97
-  pose: {r_knee: 97.0}
+- name: sweep r_knee + 99
+  pose: {r_knee: 99.0}
   blocked: false
-- name: sweep r_knee + 98
-  pose: {r_knee: 98.0}
+- name: sweep r_knee + 100
+  pose: {r_knee: 100.0}
   blocked: true
 - name: sweep r_ankle_pitch + 60
   pose: {r_ankle_pitch: 60.0}

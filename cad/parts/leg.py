@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 from cad.parts.brackets import disc_cuts, face_coord, face_cuts
-from cad.parts.prim import Part, Prim
+from cad.parts.prim import Part, Prim, carve
 from cad.parts.servo_mount import cable_cuts, dims
 
 
@@ -69,7 +69,8 @@ def roll_link(P, F, M) -> Part:
     cut.append(Prim.cyl((0.0, hy, zr), fr.xm_screw_hole_d / 2, "x", x_b - pl - P.print.fit_clearance,
                         x_b + P.print.fit_clearance))
     return Part("l_hip_roll_link", "l_hip_roll_link", add, cut, kind="bracket", print_up="-z",
-                note="피치 서보 위쪽 U + 롤 서보 옆판. 윗판을 베드에(뒤집어서)")
+                note="피치 서보 위쪽 U + 롤 서보 옆판. 윗판 쪽을 베드에(뒤집어서) — 단계 3.4: 고관절 피치 −95° 앞 덮개·출력 갈비 3개 윗면이 "
+                     "베드, 윗판(나사 자리 면)은 갈비 사이 다리 놓기. 롤 옆판 윗 끝 띠 2곳(3 × 35, 맞닿지 않는 면)만 서포트")
 
 
 def thigh(P, F, M) -> Part:
@@ -116,8 +117,9 @@ def shin(P, F, M) -> Part:
     cut += face_cuts(P, knee, top_face, pl, xm=True) + face_cuts(P, knee, "-y", pl, xm=True)
     cut += cable_cuts(P, knee, pl + fr.gap)
     cut += disc_cuts(P, ank, "horn", pl) + disc_cuts(P, ank, "idler", pl)
-    return Part("l_shin", "l_shin", add, cut, kind="bracket", print_up="-z",
-                note="무릎 서보 상자(윗판·앞벽 나사) + 발목 혼 옆판. 윗판을 베드에. 아랫판 아래만 서포트(서보와 띄운 면)")
+    return Part("l_shin", "l_shin", add, cut, kind="bracket", print_up="-x",
+                note="무릎 서보 상자(윗판·앞벽 나사) + 발목 혼 옆판. 앞벽 바깥면을 베드에(단계 3.4: 서포트 0, 옆판 길이 방향 굽힘이 층 안 — "
+                     "윗판을 베드에 두던 v1.2 방향은 아랫판 아래 서포트에 무릎 받침이 윗판 위로 솟아 나사 자리 면이 떴다)")
 
 
 def ankle_block(P, F, M) -> Part:
@@ -185,6 +187,10 @@ def foot(P, F, M) -> Part:
         add.append(Prim.cyl((0.0, hy, za), dr, "x", x0, x1))
         add.append(Prim.box((x0, hy - w, z_top), (x1, hy + w, za)))
     cut = disc_cuts(P, roll, "horn", pl) + disc_cuts(P, roll, "idler", pl)
+    # 발목 롤 서보 아래 국소 홈(단계 3.4, SPEC v1.5 8장): +35° 정지턱 자세에서 서보 아래 바깥 모서리와 발판 윗면 틈 1.0 이상.
+    # 발바닥 면은 그대로, 윗면만 판다(붙이는 상자에서 덜어 내 MJCF 충돌 형상에도 들어간다)
+    pk = P.foot_parts.roll_servo_pocket
+    add = carve(add, Prim.box((pk.x[0], hy + pk.y[0], z_top - pk.depth), (pk.x[1], hy + pk.y[1], z_top + P.print.fit_clearance)))
     return Part("l_foot", "l_foot", add, cut, kind="foot", print_up="+z",
                 note="발판을 베드에. 안쪽 앞뒤 모서리 둥글림은 solid에서")
 

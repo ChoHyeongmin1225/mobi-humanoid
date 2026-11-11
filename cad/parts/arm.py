@@ -38,8 +38,8 @@ def shoulder(P, F, M) -> Part:
     cut += [Prim.cyl(p, fr.cbore_d / 2, "y", y0 - e, y0 + pl - fr.frame_seat) for p in pts]
     cut += face_cuts(P, roll, "+y", fr.plate)
     cut += cable_cuts(P, roll, pl + fr.gap)
-    return Part("l_shoulder", "l_shoulder", add, cut, kind="bracket", print_up="-z",
-                note="어깨 피치 혼에 붙는 팔 결합부(표준 인터페이스). 윗판을 베드에(뒤집어서)")
+    return Part("l_shoulder", "l_shoulder", add, cut, kind="bracket", print_up="+y",
+                note="어깨 피치 혼에 붙는 팔 결합부(표준 인터페이스). 혼 판을 베드에(단계 3.4: 정지턱 힘이 층 안으로 — 윗판·탭은 세로 벽)")
 
 
 def upper_arm(P, F, M) -> Part:

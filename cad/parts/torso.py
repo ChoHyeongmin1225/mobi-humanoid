@@ -278,7 +278,8 @@ def top_lid(P, F, M) -> Part:
     cut.append(Prim.cyl((cable_hole_x(P), 0.0, 0.0), P.cables.hole_d / 2, "z", T["lid0"] - e, T["lid1"] + e))   # v0.7 목 케이블
     for x, y in lid_bolt_xy(P, T):
         cut.append(Prim.cyl((x, y, 0.0), m3.clear_d / 2, "z", T["lid0"] - e, T["lid1"] + e))
-    return Part("torso_top", "base_link", add, cut, kind="shell", print_up="+z", note="윗덮개(팬 혼 구멍)")
+    return Part("torso_top", "base_link", add, cut, kind="shell", print_up="+x",
+                note="윗덮개(팬 혼 구멍) + 어깨 피치 막이. 뒤 끝을 베드에 세워 출력(단계 3.4: 막이가 덮개 위아래로 걸쳐 눕히면 덮개 두 면 — 팬 서보·몸통에 닿는 아랫면, 볼트 자리 윗면 — 에 서포트가 생긴다. 세우면 서포트 0, 막이 기둥·팔 힘이 층 안)")
 
 
 def inner(P, F, M) -> list:

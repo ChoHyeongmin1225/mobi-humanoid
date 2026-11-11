@@ -1,6 +1,7 @@
 """단계 3 서보·시뮬 틀(SPEC 10장 액추에이터·주기, 단계 3.1 전압·서보 종류·감속).
 
-서보(관절마다): τ = kp·(목표 − 현재) − kd·속도, |τ| ≤ 스톨(V) × max(0, 1 − |속도| ÷ 무부하 속도(V)).
+서보(관절마다): τ = kp·(목표 − 현재) − kd·속도, |τ| ≤ min(스톨(V) × max(0, 1 − |속도| ÷ 무부하 속도(V)), 전류 제한 토크).
+- 전류 제한 토크(SPEC v1.8): XM430을 전류 기반 위치 제어(모드 5)로 돌려 EEPROM 전류 제한으로 묶은 값 — 고관절 롤 1.6, 무릎 XM430 2.0 N·m.
 - 스톨·무부하 속도는 기준 전압 v_ref 값을 전압에 비례해 줄인다(단계 3.1 사용자 답 1: 판정은 10.2 V).
 - kp = (P 게인 / 128) / PWM 전체 × 스톨(V) ÷ (한 펄스 rad): 위치 오차 → PWM 비율 → 그 전압의 스톨. 서보 종류가 달라도
   같은 비율 게인(Feetech도 같은 0.088° 엔코더라 같은 꼴로 둠 — 실제 게인은 벤치에서 맞춘다).
@@ -45,6 +46,30 @@ def servo_params(P, kind: str, strength: float = 1.0, kp_scale: float = 1.0, vol
             "kt": s.stall / s.stall_a, "R": s.v_ref / s.stall_a, "idle_a": s.idle_a, "armature": s.armature}
 
 
+XM_MODEL = {"XM430": "XM430-W350-T", "XM430W210": "XM430-W210-T"}   # actuators 이름 → e-manual 모델(actuation.kt_nm_per_a 키)
+LOG_COP = False      # 단계 3.4 B: 정책 주기마다 발마다 압력 중심(발끝 쪽 ZMP 여유) 기록 — sim.stage3.gate34가 일꾼 프로세스에서 켠다
+ENCODER_DEG = 0.0    # 단계 3.4 D: 출력축 엔코더 양자화(°, X 계열 0.088). 0이면 끔
+BACKLASH_DEG = 0.0   # 단계 3.4 D: 서보 안 기어 백래시(°, 모든 관절 — 감속 비 1의 데드밴드). 0이면 끔
+BACKLASH_K = 200.0   # 백래시 바깥 기어 강성(N·m/rad) — 위치 제어 강성(kp 약 6)보다 훨씬 굳게 둬 데드밴드만 본다
+BACKLASH_C = 0.01
+
+
+def current_limit_nm(P, joint: str, kind: str) -> float:
+    """XM430 전류 제한(EEPROM 38, 전류 기반 위치 제어 모드 5)이 묶는 토크 N·m(SPEC v1.8). 고관절 롤 = actuation.hip_roll_current_limit,
+    무릎이 XM430이면 actuation.knee_xm430_current_limit(2.0 N·m 아래). 토크 = 등록값 × 단위 × kt 최댓값. 그 밖은 제한 없음(inf)."""
+    a = P.actuation
+    model = XM_MODEL.get(kind)
+    if model is None:
+        return math.inf
+    if joint.endswith("hip_roll"):
+        reg = a.hip_roll_current_limit.register
+    elif joint.endswith("knee"):
+        reg = a.knee_xm430_current_limit[model]
+    else:
+        return math.inf
+    return float(reg) * float(a.current_unit_ma) / 1000.0 * max(a.kt_nm_per_a[model])
+
+
 def option_kinds(P, option: str, joints, override: dict | None = None) -> dict:
     """단계 3.1 안 → 관절마다 서보 종류. override = {관절 끝 이름: 종류}(비교에서 관절별로 고를 때)."""
     o = P.stage3.options[option]
@@ -77,6 +102,11 @@ class Sim:
         self.kinds = {j: (kinds or {}).get(j, servo_kind(P, j, variant)) for j in self.joints}
         sp = [servo_params(P, self.kinds[j], r.get("strength", {}).get(j, 1.0), r.get("kp", {}).get(j, 1.0), self.volts)
               for j in self.joints]
+        # XM430 전류 제한(SPEC v1.8, 모드 5): 토크 상한 = 전류 제한 토크. 순간 최대 한도도 그 값을 넘지 않는다(제한 = 순간 최대 × 1.25가 여유)
+        self.cur_lim = np.array([current_limit_nm(P, j, self.kinds[j]) for j in self.joints])
+        for i, s_ in enumerate(sp):
+            s_["cur_lim"] = float(self.cur_lim[i])
+            s_["peak_lim"] = min(s_["peak_lim"], float(self.cur_lim[i]))
         self.sp = sp
         self.kp = np.array([s["kp"] for s in sp])
         self.kd = np.array([s["kd"] for s in sp])
@@ -88,6 +118,12 @@ class Sim:
         # 실행 때 서보 종류의 회전자 관성(같은 MJCF 질량에 다른 서보를 끼울 때)
         for i in range(len(self.joints)):
             self.m.dof_armature[self.vadr[i]] = sp[i]["armature"]
+        self.bl_output = False
+        if BACKLASH_DEG and not gear:             # 단계 3.4 D: 서보 안 기어 백래시(엔코더는 출력축 — P항은 출력각)
+            gear = {"joints": list(self.joints), "ratio": 1.0, "eff": 1.0, "backlash_deg": float(BACKLASH_DEG),
+                    "k_nm_rad": BACKLASH_K, "c_nms_rad": BACKLASH_C}
+            self.bl_output = True
+        self.enc_q = math.radians(ENCODER_DEG) if ENCODER_DEG else 0.0
         # 감속: {관절 번호: (비, 효율, 백래시 rad, 강성, 감쇠)}
         self.gear = {}
         if gear:
@@ -135,6 +171,14 @@ class Sim:
         self.queue = deque()
         self.log_tau, self.log_q, self.log_t, self.log_i = [], [], [], []
         self.log_pose = []                                  # 정책 주기마다 (시간, qpos 전체) — 그림용
+        self.cop_log = [] if LOG_COP else None
+        if self.cop_log is not None:
+            m = self.m
+            self.sole = {s: m.geom(f"{s}_foot__sole").id for s in ("l", "r")}
+            self.sole_body = {s: int(m.geom_bodyid[g]) for s, g in self.sole.items()}
+            self.toe_x = {s: float(m.geom_pos[g][0] + m.geom_size[g][0]) for s, g in self.sole.items()}
+            self.floor_id = m.geom("floor").id
+            self.mg = float(m.body_subtreemass[1]) * 9.81
 
     # ---------------------------------------------------------------- 자세
     def set_pose(self, angles_deg: dict, base_z=None):
@@ -174,8 +218,10 @@ class Sim:
     def joint_angles(self):
         """제어기가 읽는 관절각(rad) — 감속 관절은 서보 엔코더 ÷ 비(백래시를 모른다)."""
         q = self.d.qpos[self.qadr].copy()
-        if len(self.gi):
+        if len(self.gi) and not self.bl_output:
             q[self.gi] = self.th_s / self.gN
+        if self.enc_q:
+            q = np.round(q / self.enc_q) * self.enc_q
         return q
 
     # ---------------------------------------------------------------- 진행
@@ -204,7 +250,11 @@ class Sim:
             qs, vs, gs = q.copy(), v.copy(), goal.copy()        # 서보 쪽 각·속도·목표
             if len(gi):
                 qs[gi], vs[gi], gs[gi] = self.th_s, self.om_s, self.gN * goal[gi]
-            lim = self.stall * np.maximum(0.0, 1 - np.abs(vs) / self.w0)
+                if self.bl_output:
+                    qs[gi] = q[gi]                     # 엔코더는 출력축(백래시 바깥). 역기전력·속도 한계는 모터 쪽 속도
+            if self.enc_q:
+                qs = np.round(qs / self.enc_q) * self.enc_q
+            lim = np.minimum(self.stall * np.maximum(0.0, 1 - np.abs(vs) / self.w0), self.cur_lim)
             raw = self.kp * (gs - qs) - self.kd * vs
             tau = np.clip(raw, -lim, lim)
             if record:
@@ -239,6 +289,41 @@ class Sim:
                 self.log_i.append(isup)
         if record:
             self.log_pose.append((d.time, d.qpos.copy()))
+        if record and self.cop_log is not None:
+            self._log_cop()
+
+    def _log_cop(self):
+        """발마다 바닥 접촉 수직력과 압력 중심(발 좌표 x) → (시각, 왼발 하중/mg, 왼발 발끝 여유 mm, 오른발 …)."""
+        m, d = self.m, self.d
+        f6 = np.zeros(6)
+        acc = {s: [0.0, 0.0] for s in ("l", "r")}
+        for i in range(d.ncon):
+            c = d.contact[i]
+            if self.floor_id not in (c.geom1, c.geom2):
+                continue
+            for s, g in self.sole.items():
+                if g in (c.geom1, c.geom2):
+                    mujoco.mj_contactForce(m, d, i, f6)
+                    b = self.sole_body[s]
+                    x = float((d.xmat[b].reshape(3, 3).T @ (c.pos - d.xpos[b]))[0])
+                    acc[s][0] += f6[0]
+                    acc[s][1] += f6[0] * x
+        row = [float(d.time)]
+        for s in ("l", "r"):
+            fz, mx = acc[s]
+            row += [fz / self.mg, (self.toe_x[s] - mx / fz) * 1000.0 if fz > 1e-6 else math.nan]
+        self.cop_log.append(row)
+
+    def toe_margin(self, load_frac=0.3):
+        """발끝 쪽 ZMP 여유 mm: 발마다 무게의 load_frac 넘게 실린 순간의 압력 중심 → 발바닥 앞 끝. {min, p5} 또는 None."""
+        if not self.cop_log:
+            return None
+        a = np.array(self.cop_log)
+        vals = np.concatenate([a[a[:, k] > load_frac, k + 1] for k in (1, 3)])
+        vals = vals[~np.isnan(vals)]
+        if not len(vals):
+            return None
+        return {"min": round(float(vals.min()), 1), "p5": round(float(np.percentile(vals, 5)), 1)}
 
     def cur_target(self):
         if self.interp_from is None or self.prev_target is None:
