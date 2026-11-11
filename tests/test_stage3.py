@@ -35,7 +35,7 @@ def test_model_mass_matches_slicer_budget(P):
     servo_xm = n * (P.actuators.XM430.mass - P.actuators.XL430.mass) / 1000
     assert servo_xm < kg["xm"] - kg["xl"] < servo_xm + 0.005     # + XM430 혼 원판 나사(판마다 탭 8개)
     assert kg["xc"] - kg["xl"] == pytest.approx(n * (P.actuators.XC430.mass - P.actuators.XL430.mass) / 1000, abs=1e-6)
-    assert 2.3 < kg["xl"] < 2.6
+    assert 2.3 < kg["xl"] < 2.7          # v1.9 머리(폰 + 케이스 280 g까지)
 
 
 def test_servo_model_formula(P):

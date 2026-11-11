@@ -8,16 +8,16 @@ from cad.params import ParamsError, TBDError, is_tbd, load
 # 지금 TBD로 남은 항목(SPEC 12장). 하나를 정하거나 새로 TBD를 만들면 이 목록도 같이 고친다.
 EXPECTED_TBD = {
     "project.name",
-    "phone.camera.position",
-    "head.qi_pocket",
+    "phone.outline_with_case",       # SPEC v1.9: 1호기 케이스 실측 전
+    "phone.mass_with_case",
+    "phone.front_camera_offset",     # 앱 설정값(폰마다)
 }
 
 # SPEC 4장 블록과 일부러 다르게 둔 값(경로: 이유). 단계에서 값을 바꾸면 여기와 보고서에 적는다.
 SPEC_DEVIATIONS = {
     "leg.axis_offsets": "SPEC은 TBD — 단계 2.1 E에서 CAD 프레임으로 잼(사용자 지시). tests/test_ik.py가 CAD와 대조",
-    "mass_budget_g.non_servo_max": "3.4 A 사용자 답(2026-11-11, DECISIONS): 정지턱을 v1.8 하중으로 고친 1,380.3 g + 5-1 여유 → 1,385(SPEC v1.8은 1,370)",
-    "mass_budget_g.total_max": "위와 같은 답: R0 총 2,579(= 서보 1,193.6 + 1,385, SPEC v1.8은 2,564)",
-}   # v0.8: 골반 아래 32.5·요 차 24는 SPEC v1.4가 받아들여 더는 예외가 아니다
+}   # v0.8: 골반 아래 32.5·요 차 24는 SPEC v1.4가 받아들여 더는 예외가 아니다. v0.9(SPEC v1.9): 질량 상한 1,465·2,674는
+    #   SPEC이 받아들여 더는 예외가 아니다
 
 
 @pytest.fixture(scope="module")
@@ -37,11 +37,10 @@ def test_spec_values_unchanged(P):
     assert P.servo.body == (28.5, 46.5, 34.0)
     assert P.servo.mass == 57.2
     assert P.servo.stall_torque_nm[11.1] == 1.4
-    assert P.phone.size == (163.4, 78.1, 8.9)
-    assert P.phone.mass == 234
-    assert (P.head.width, P.head.height) == (182.6, 92)                         # v1.3 확정
-    assert P.head.magnet.d == 6 and P.head.magnet.pairs == 2 and P.head.magnet.where == "top_corners"
-    assert P.phone.corner_radius == 1.5 and P.phone.camera.bump == 1.8
+    assert P.phone.s23_ultra.size == (163.4, 78.1, 8.9) and P.phone.s23_ultra.mass == 234
+    assert P.phone.s23_ultra.corner_radius == 1.5
+    assert P.phone.envelope_max == (175, 85, 16) and P.phone.envelope_min == (145, 65, 8) and P.phone.mass_max == 280   # v1.9
+    assert P.head.plate_d_max == 64 and P.head.rest_height_range == (31, 44) and P.head.pull_off_min_n == 10
     assert P.battery.cell.startswith("Molicel") and P.torso.controller.owned is True
     assert P.torso.size == (108.8, 74.5, 101)                                    # v1.3(단계 2 결과)
     assert (P.leg.thigh, P.leg.shin, P.leg.ankle_pitch_height) == (61, 72, 40)   # v0.6 단계 2(SPEC_DEVIATIONS)
@@ -55,7 +54,7 @@ def test_tbd_list(P):
 
 
 def test_tbd_cannot_be_used_as_number(P):
-    r = P.phone.camera.position
+    r = P.phone.outline_with_case
     assert is_tbd(r)
     with pytest.raises(TBDError):
         float(r)
@@ -85,8 +84,8 @@ def test_every_value_has_valid_grade(P):
         assert (g == "TBD") == is_tbd(v), path
         grades[path] = g
     assert grades["servo.geometry.horn.d"] == "확정"
-    assert grades["head.width"] == "확정"            # v1.3
-    assert grades["head.magnet.d"] == "확정"  # 5장 확정(SPEC v1.1)
+    assert grades["head.plate_d_max"] == "확정"      # v1.9 5장
+    assert grades["head_parts.ring.od"] == "초기값"   # 3.6 초안: 제품 자료를 못 받아 자리값(SPEC v1.9 지시)
     assert grades["dummy_phone.lid_t"] == "제안"
 
 
@@ -121,16 +120,17 @@ def test_mass_budget(P):
     b = P.mass_budget_g
     total = b.servos + b.head + b.battery + b.electronics_cables + b.other_prints
     assert total <= b.total_max
-    assert b.servos == pytest.approx(18 * P.servo.mass + 2 * P.servo_xm430.mass, abs=0.5)  # SPEC v1.4 2장: XL430 18 + XM430 2
+    assert b.servos == pytest.approx(16 * P.servo.mass + 2 * P.actuators.XC430.mass + 2 * P.servo_xm430.mass, abs=0.5)  # v1.9 R3
 
 
 def test_head_fits_bed_and_phone(P):
+    """v1.9 MagSafe 받침: 받침판 지름 ≤ 64, 더미 폰(가장 큰 폰)이 베드에 들어간다, 받침 높이 범위가 대상 폰 폭 범위를 덮는다."""
     bed_x, bed_y, _ = P.print.bed
-    assert max(P.head.width, P.head.height) <= max(bed_x, bed_y)
-    assert min(P.head.width, P.head.height) <= min(bed_x, bed_y)
-    length, width, _ = P.phone.size
-    assert (P.head.width - length) / 2 >= P.head.border_min
-    assert (P.head.height - width) / 2 >= P.head.border_min
+    assert P.head_parts.plate_d <= P.head.plate_d_max
+    l_, w_, _ = P.dummy_phone.envelope
+    assert max(l_, w_) <= max(bed_x, bed_y) and min(l_, w_) <= min(bed_x, bed_y)
+    lo, hi = P.head.rest_height_range
+    assert lo <= P.phone.envelope_min[1] / 2 and P.phone.envelope_max[1] / 2 <= hi
 
 
 def test_servo_geometry_consistent(P):
@@ -184,6 +184,8 @@ def test_spec_section4_block_is_merged(P):
     """params = SPEC 4장 블록 + 저장소가 더한 값. SPEC 값과 다른 곳은 SPEC_DEVIATIONS에 이유와 함께만."""
     spec = _spec_block()
     assert spec["version"] <= P.version
-    diffs = [d for d in _diff({k: v for k, v in spec.items() if k != "version"}, P)
-             if d.split(":")[0] not in SPEC_DEVIATIONS]
+    all_diffs = _diff({k: v for k, v in spec.items() if k != "version"}, P)
+    diffs = [d for d in all_diffs if d.split(":")[0] not in SPEC_DEVIATIONS]
     assert not diffs, "\n".join(diffs)
+    stale = [k for k in SPEC_DEVIATIONS if not any(d.split(":")[0] == k for d in all_diffs)]
+    assert not stale, f"SPEC과 같아져 예외 목록에서 지울 것: {stale}"

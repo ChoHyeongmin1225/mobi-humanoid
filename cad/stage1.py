@@ -54,13 +54,18 @@ def world_bounds(links, P, pad=0.0):
 
 
 # ---------------- 키·머리 폭·다리 길이·어깨 폭 ----------------
+def _phone_len(P) -> float:
+    from cad.parts import phone
+    return phone.size(P, "case")[0]                       # v1.9: 머리 폭 = 1호기 폰(케이스) 길이
+
+
 def metrics(P, links, cal):
     F = sk.frames(P)
     sole = F["sole"]
     lo, hi = sk.bounds(links)
     model = {
         "height": F["head_top"] - sole,
-        "head_width": P.head.width,
+        "head_width": _phone_len(P),
         "hip_pitch_height": -sole,
         "crotch_to_sole": F["torso_bottom"] - sole,
         "shoulder_outer_width": P.arm.shoulder_outer_width,

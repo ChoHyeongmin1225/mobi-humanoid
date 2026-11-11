@@ -1,4 +1,5 @@
-"""더미 폰(개발용, SPEC 5장) — 폰과 같은 외형, 속에 추를 넣어 dummy_phone.mass를 맞춘다.
+"""더미 폰(개발용, SPEC v1.9 5장) — 가장 큰 대상 폰 외곽(dummy_phone.envelope), 속에 추를 넣어 dummy_phone.mass를 맞춘다.
+뒤에 MagSafe 스티커 링(dummy_phone.sticker_ring)을 붙인다(사서 붙임 — 그림에만).
 
 - 몸체(body): 화면 쪽 판(face) + 옆벽(wall) + 추 칸막이(cells, rib) + 나사 보스. 뒤가 열려 있고 뚜껑 턱(ledge)이 있다.
   두께 값은 params dummy_phone(뚜껑 두께는 lid_t — lid는 SPEC의 '나사 뚜껑' 방식).
@@ -8,7 +9,7 @@
 - 추(ballast): 황동 볼(자석에 붙지 않음)을 칸마다 넣고 2액형 에폭시로 굳힌다(SPEC 5장).
   출력물·인서트·나사를 단 껍데기를 먼저 저울로 재고, 남은 무게를 황동 + 에폭시로 채워 dummy_phone.mass를 맞춘다.
 
-외형은 cad/parts/phone.envelope()를 그대로 쓴다. 좌표계도 폰과 같다(+Z = 화면 쪽).
+외형은 cad/parts/phone.envelope(which='dummy')를 그대로 쓴다. 좌표계도 폰과 같다(+Z = 화면 쪽).
 """
 from __future__ import annotations
 
@@ -25,7 +26,7 @@ def layout(P=None) -> dict:
     """몸체 안쪽 치수와 높이(폰 좌표계 z)."""
     P = P or load()
     d = P.dummy_phone
-    w, l, t = phone_part.dims(P)
+    w, l, t = phone_part.dims(P, 'dummy')
     z_back = -t / 2
     z_seat = z_back + d.lid_t  # 뚜껑 윗면 = 턱·칸막이·보스 윗면
     z_face = t / 2 - d.face  # 화면 쪽 판의 안쪽 면
@@ -90,7 +91,7 @@ def body(P=None):
     L = layout(P)
     cw, cl, ch = L["cavity"]
     ow, ol, oh = L["opening"]
-    b = phone_part.envelope(P)
+    b = phone_part.envelope(P, 'dummy')
     b = b - Pos(0, 0, (L["z_seat"] + L["z_face"]) / 2) * Box(cw, cl, ch)
     b = b - Pos(0, 0, (L["z_back"] + L["z_seat"]) / 2) * Box(ow, ol, oh)
     for r in _ribs(P, L) + _bosses(P, L):

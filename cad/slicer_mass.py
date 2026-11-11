@@ -103,13 +103,13 @@ def run(P=None, log=print):
     fm = P.fastener_mass_g
     cnt = fastener_counts(P, A)
     pads = pad_mass(P, A)
-    n_mag = 2 * int(P.head.magnet.pairs)                  # 쌍마다 트레이·앞 테에 하나씩
+    ring = sum(p.mass or 0.0 for p in A["parts"] if p.kind == "magnet")   # v0.9 MagSafe 링 모듈(머리 자석 6×3은 없앰)
     # 혼·아이들러 판 구멍은 XM 호환으로 8개씩 뚫었지만 XL430은 탭 4개만 쓴다(나머지 4는 Ø1.7 민구멍).
     n_disc = cnt["m2"] // int(P.servo_xm430.horn_holes.count)
     used = dict(cnt, m2=n_disc * int(P.servo.geometry.disc_holes.count))
     fasteners = {k: used[k] * fm[k] for k in used}
     xm_extra_m2 = 2 * len(P.servo.xm430_ready) * (int(P.servo_xm430.horn_holes.count) - int(P.servo.geometry.disc_holes.count))
-    misc = {"magnets": n_mag * fm.magnet, "pads": sum(pads.values()), "cable_misc": fm.cable_misc}
+    misc = {"magsafe_ring": ring, "pads": sum(pads.values()), "cable_misc": fm.cable_misc}
     line = sum(fasteners.values()) + sum(misc.values())
     prints = sum(r["slicer_g"] for r in rows)
     head_prints = sum(r["slicer_g"] for r in rows if r["link"] == "head")

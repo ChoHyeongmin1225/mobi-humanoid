@@ -168,7 +168,11 @@ def trajectory(P, steps, dt: float, settle_s: float = 0.6, zc: float = 0.21, ste
             yw = (1 - sm) * dd["fr"].yaw + sm * dd["to"].yaw
             foot[dd["swing"]][k] = [p[0], p[1], h * (0.5 - 0.5 * math.cos(2 * math.pi * a)), yw]   # 들고 놓을 때 속도 0
     com, vel = com_from_zmp(zmp, dt, zc, g.preview_s)
-    return {"t": np.arange(N) * dt, "zmp": zmp, "com": com, "com_vel": vel, "foot": foot, "phase": phase, "zc": zc}
+    a, b = steps[-2], steps[-1]
+    turn = bool(math.isclose(a.x + b.x, 0.0, abs_tol=1e-12) and math.isclose(a.y + b.y, 0.0, abs_tol=1e-12)
+                and not math.isclose(b.yaw, 0.0, abs_tol=1e-12))    # 몸이 제자리에서 돌기만 함(앞뒤 추정 유지 — SPEC v1.9 10장)
+    return {"t": np.arange(N) * dt, "zmp": zmp, "com": com, "com_vel": vel, "foot": foot, "phase": phase, "zc": zc,
+            "turn_in_place": turn}
 
 
 def leg_targets(P, G, pelvis_xyz, pelvis_yaw, pelvis_roll, ankle_xyz, foot_yaw):

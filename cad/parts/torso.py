@@ -146,8 +146,10 @@ def _yaw_blocks(P, F, T, front: bool):
     return add, cut
 
 
-def lid_bolt_xy(P, T) -> list:
+def lid_bolt_xy(P, T, bolts=None) -> list:
     """윗덮개 나사 자리(x, y): 앞·뒤 벽 안쪽 모서리(어깨 아이들러·OpenCR 금지 공간·배터리를 피함)."""
+    if bolts is not None:                                   # 외장 초안(둥근 모서리)이 안쪽으로 옮긴 자리
+        return list(bolts)
     tp, m3 = P.torso_parts, P.fasteners_m3
     r = m3.insert.boss_d / 2
     yb = T["hw"] - r
@@ -155,7 +157,7 @@ def lid_bolt_xy(P, T) -> list:
     return [(x, s * yb) for x in xs for s in (-1, 1)]
 
 
-def _bosses(P, T, x0, x1, insert: bool):
+def _bosses(P, T, x0, x1, insert: bool, bolts=None):
     """앞뒤 반쪽을 잇는 M3(축 x) 보스(가운데 띠, 옆벽 안)와 윗덮개 M3(축 z) 보스."""
     tp, m3 = P.torso_parts, P.fasteners_m3
     r = m3.insert.boss_d / 2
@@ -169,7 +171,7 @@ def _bosses(P, T, x0, x1, insert: bool):
             d = m3.insert.hole_d if insert else m3.clear_d
             cut.append(Prim.cyl((0.0, s * yb, z), d / 2, "x", x0 - e, x1 + e))
     side = 1 if x1 > 0 else -1
-    for x, y in lid_bolt_xy(P, T):
+    for x, y in lid_bolt_xy(P, T, bolts):
         if (x > 0) == (side > 0):
             add.append(Prim.cyl((x, y, 0.0), r, "z", T["lid0"] - m3.insert.length - tp.bolt_inset, T["lid0"]))
             cut.append(Prim.cyl((x, y, 0.0), m3.insert.hole_d / 2, "z", T["lid0"] - m3.insert.length, T["lid0"] + e))
@@ -192,14 +194,14 @@ def _c_plate(P, F, M, side_x):
     return add, cut
 
 
-def back_half(P, F, M) -> Part:
+def back_half(P, F, M, bolts=None) -> Part:
     tp, oc, fr, c = P.torso_parts, P.opencr, P.frame, P.torso.controller
     T = layout(P, F)
     x0, x1 = T["xb"], 0.0
     add = _walls(P, T, F, x0, x1)
     add.append(Prim.box((x0, -T["hw"], T["floor0"]), (x0 + tp.shell, T["hw"], T["lid0"])))       # 뒤벽
     cut = _floor_cuts(P, F, T)
-    ba, bc = _bosses(P, T, -P.servo.body[0] / 2, x1, insert=False)
+    ba, bc = _bosses(P, T, -P.servo.body[0] / 2, x1, insert=False, bolts=bolts)
     add += ba
     cut += bc
     ya, yc = _yaw_blocks(P, F, T, front=False)
@@ -237,7 +239,7 @@ def back_half(P, F, M) -> Part:
                 note="바닥을 베드에. OpenCR 받침 4개(부품 면이 앞), 요 서보 옆 블록, 뒤벽 포트·통풍, 어깨 서보 뒤판")
 
 
-def front_half(P, F, M) -> Part:
+def front_half(P, F, M, bolts=None) -> Part:
     tp, fr = P.torso_parts, P.frame
     T = layout(P, F)
     x0, x1 = 0.0, T["xf"]
@@ -245,7 +247,7 @@ def front_half(P, F, M) -> Part:
     add.append(Prim.box((x1 - tp.shell, -T["hw"], T["floor0"]), (x1, T["hw"], T["lid0"])))       # 앞벽
     add.append(Prim.box((T["rib0"], -T["hw"], T["floor0"]), (T["rib1"], T["hw"], T["lid0"])))   # 칸막이
     cut = _floor_cuts(P, F, T)
-    ba, bc = _bosses(P, T, x0, P.servo.body[0] / 2, insert=True)
+    ba, bc = _bosses(P, T, x0, P.servo.body[0] / 2, insert=True, bolts=bolts)
     add += ba
     cut += bc
     ya, yc = _yaw_blocks(P, F, T, front=True)
@@ -267,7 +269,7 @@ def front_half(P, F, M) -> Part:
                 note="바닥을 베드에. 칸막이(요·팬 서보 앞면 나사), 요 서보 옆 블록, 배터리 칸, 어깨 서보 앞판")
 
 
-def top_lid(P, F, M) -> Part:
+def top_lid(P, F, M, bolts=None) -> Part:
     m3 = P.fasteners_m3
     T = layout(P, F)
     h = P.servo.geometry.horn
@@ -276,7 +278,7 @@ def top_lid(P, F, M) -> Part:
     e = P.print.fit_clearance
     cut = [Prim.cyl((0.0, 0.0, 0.0), h.d / 2 + P.frame.gap, "z", T["lid0"] - e, T["lid1"] + e)]
     cut.append(Prim.cyl((cable_hole_x(P), 0.0, 0.0), P.cables.hole_d / 2, "z", T["lid0"] - e, T["lid1"] + e))   # v0.7 목 케이블
-    for x, y in lid_bolt_xy(P, T):
+    for x, y in lid_bolt_xy(P, T, bolts):
         cut.append(Prim.cyl((x, y, 0.0), m3.clear_d / 2, "z", T["lid0"] - e, T["lid1"] + e))
     return Part("torso_top", "base_link", add, cut, kind="shell", print_up="+x",
                 note="윗덮개(팬 혼 구멍) + 어깨 피치 막이. 뒤 끝을 베드에 세워 출력(단계 3.4: 막이가 덮개 위아래로 걸쳐 눕히면 덮개 두 면 — 팬 서보·몸통에 닿는 아랫면, 볼트 자리 윗면 — 에 서포트가 생긴다. 세우면 서포트 0, 막이 기둥·팔 힘이 층 안)")

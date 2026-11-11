@@ -3,7 +3,7 @@
     from cad.params import load
     P = load()
     P.servo.body            # [28.5, 46.5, 34.0]
-    P.grade("head.width")   # '초기값'
+    P.grade("phone.render_outline")   # '초기값'
 
 - 값은 점 표기 속성으로 읽고, 고칠 수 없다(코드가 실행 중에 치수를 바꾸지 못하게).
 - 'TBD' 값은 TBD 객체가 된다. 숫자로 쓰려 하면 TBDError가 나서 실측 전 값을 몰래 쓰지 못한다.
@@ -181,7 +181,7 @@ def _validate(P: Params) -> None:
             raise ParamsError(f"{path}: 값이 TBD인데 등급이 '{g}'입니다")
         if not _has_tbd(v) and g == "TBD":
             raise ParamsError(f"{path}: 값이 정해졌는데 등급이 TBD입니다 — grades를 고칩니다")
-    for path in ("servo.body", "phone.size", "print.bed"):
+    for path in ("servo.body", "phone.envelope_max", "phone.envelope_min", "phone.s23_ultra.size", "print.bed"):
         v = P.get_path(path)
         if not (isinstance(v, tuple) and len(v) == 3 and all(isinstance(x, (int, float)) and x > 0 for x in v)):
             raise ParamsError(f"{path}: 양수 3개여야 합니다({v!r})")

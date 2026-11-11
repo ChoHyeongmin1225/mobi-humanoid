@@ -8,7 +8,7 @@
     <geom name="floor" type="plane" size="0.5 0.5 0.01" rgba="0.85 0.85 0.82 1" contype="1" conaffinity="1"/>
     <body name="base_link" pos="0 0 0.173">
       <freejoint name="root"/>
-      <geom name="torso" type="box" size="0.03725 0.0544 0.0505" pos="0 0 0.083" mass="0.248" rgba="0.66 0.68 0.72 1" contype="1" conaffinity="1"/>
+      <geom name="torso" type="box" size="0.03725 0.0544 0.0505" pos="0 0 0.083" mass="0.263" rgba="0.66 0.68 0.72 1" contype="1" conaffinity="1"/>
       <geom name="battery" type="box" size="0.0279 0.0326 0.0093" pos="0 0 0.0788" mass="0.17" rgba="0.92 0.55 0.15 1" contype="0" conaffinity="0" group="1"/>
       <geom name="opencr" type="box" size="0.009675 0.0525 0.0375" pos="-0.049125 0 0.083" mass="0.06" rgba="0.2 0.62 0.36 1" contype="0" conaffinity="0" group="1"/>
       <geom name="backpack" type="box" size="0.011875 0.0547 0.0397" pos="-0.049125 0 0.083" mass="0" rgba="0.66 0.68 0.72 1" contype="1" conaffinity="1"/>
@@ -22,12 +22,8 @@
         <geom name="neck_tilt_module" type="box" size="0.02565 0.02285 0.01665" pos="-0.012 0 0.01725" mass="0.0752" rgba="0.36 0.37 0.4 1" contype="1" conaffinity="1"/>
         <body name="head" pos="0 0 0.01725">
           <joint name="neck_tilt" type="hinge" axis="0 1 0" range="-50 20"/>
-          <geom name="head_tray" type="box" size="0.0019 0.0913 0.046" pos="-0.0054839 0 0.06515" mass="0.045844" rgba="0.5 0.52 0.56 1" contype="1" conaffinity="1"/>
-          <geom name="head_bezel_top" type="box" size="0.0052 0.0913 0.003475" pos="0.0016161 0 0.107675" mass="0.00947828" rgba="0.5 0.52 0.56 1" contype="1" conaffinity="1"/>
-          <geom name="head_bezel_bottom" type="box" size="0.0052 0.0913 0.003475" pos="0.0016161 0 0.022625" mass="0.00947828" rgba="0.5 0.52 0.56 1" contype="1" conaffinity="1"/>
-          <geom name="head_bezel_right" type="box" size="0.0052 0.0048 0.03905" pos="0.0016161 -0.0865 0.06515" mass="0.00559972" rgba="0.5 0.52 0.56 1" contype="1" conaffinity="1"/>
-          <geom name="head_bezel_left" type="box" size="0.0052 0.0048 0.03905" pos="0.0016161 0.0865 0.06515" mass="0.00559972" rgba="0.5 0.52 0.56 1" contype="1" conaffinity="1"/>
-          <geom name="phone" type="box" size="0.00445 0.0817 0.03905" pos="0.000866105 0 0.06515" mass="0.234" rgba="0.06 0.07 0.09 1" contype="1" conaffinity="1"/>
+          <geom name="head_mount" type="box" size="0.0085 0.0295 0.0295" pos="-0.013125 0 0.06015" mass="0.04" rgba="0.5 0.52 0.56 1" contype="1" conaffinity="1"/>
+          <geom name="phone" type="box" size="0.0065 0.0835 0.041" pos="0.001875 0 0.06015" mass="0.28" rgba="0.06 0.07 0.09 1" contype="1" conaffinity="1"/>
         </body>
       </body>
       <body name="r_shoulder" pos="0 -0.0915 0.1165">
@@ -65,7 +61,7 @@
           <body name="r_thigh" pos="0 0 0">
             <joint name="r_hip_pitch" type="hinge" axis="0 1 0" range="-90 30"/>
             <geom name="r_thigh" type="box" size="0.01665 0.02285 0.037325" pos="0 0 -0.037325" mass="0.0185" rgba="0.66 0.68 0.72 1" contype="1" conaffinity="1"/>
-            <geom name="r_knee_servo" type="box" size="0.01425 0.017 0.02325" pos="0 0 -0.049" mass="0.0572" rgba="0.36 0.37 0.4 1" contype="0" conaffinity="0" group="1"/>
+            <geom name="r_knee_servo" type="box" size="0.01425 0.017 0.02325" pos="0 0 -0.049" mass="0.065" rgba="0.36 0.37 0.4 1" contype="0" conaffinity="0" group="1"/>
             <body name="r_shin" pos="0 0 -0.061">
               <joint name="r_knee" type="hinge" axis="0 1 0" range="0 115"/>
               <geom name="r_shin" type="box" size="0.01665 0.02285 0.042825" pos="0 0 -0.042825" mass="0.028" rgba="0.66 0.68 0.72 1" contype="1" conaffinity="1"/>
@@ -93,7 +89,7 @@
           <body name="l_thigh" pos="0 0 0">
             <joint name="l_hip_pitch" type="hinge" axis="0 1 0" range="-90 30"/>
             <geom name="l_thigh" type="box" size="0.01665 0.02285 0.037325" pos="0 0 -0.037325" mass="0.0185" rgba="0.66 0.68 0.72 1" contype="1" conaffinity="1"/>
-            <geom name="l_knee_servo" type="box" size="0.01425 0.017 0.02325" pos="0 0 -0.049" mass="0.0572" rgba="0.36 0.37 0.4 1" contype="0" conaffinity="0" group="1"/>
+            <geom name="l_knee_servo" type="box" size="0.01425 0.017 0.02325" pos="0 0 -0.049" mass="0.065" rgba="0.36 0.37 0.4 1" contype="0" conaffinity="0" group="1"/>
             <body name="l_shin" pos="0 0 -0.061">
               <joint name="l_knee" type="hinge" axis="0 1 0" range="0 115"/>
               <geom name="l_shin" type="box" size="0.01665 0.02285 0.042825" pos="0 0 -0.042825" mass="0.028" rgba="0.66 0.68 0.72 1" contype="1" conaffinity="1"/>

@@ -126,7 +126,7 @@ def phone_figures(P, t0):
         panels.append((img, title, info["px_per_mm"] if name != "등각" else None))
     _log(t0, "폰 렌더")
     corner = ("모서리 반경이 TBD라 각진 상자(실제 폰을 감싸는 바깥 모양)로 그렸다." if phone.is_envelope(P)
-              else f"모서리 반경 {P.phone.corner_radius} mm(실측). 카메라 섬·구멍은 그리지 않았다.")
+              else f"모서리 반경 {P.phone.s23_ultra.corner_radius} mm(실측). 카메라 섬·구멍은 그리지 않았다.")
     note = ("로봇 좌표계(x 앞, y 왼쪽, z 위)로 장착 방향만 맞춘 그림(위치는 단계 1·2). 정면 그림의 왼쪽 끝 = 폰 윗변 = 앞 카메라 쪽. "
             + corner)
     return figures.panel_sheet(panels, RENDER_DIR / "phone.png",

@@ -142,8 +142,7 @@ def placement_compare(P, t0):
     F0 = A0["frames"]
     h_now = rb.frames(P)
     from cad.parts import head as head_mod
-    L = head_mod.head_layout(P, F0)
-    total_now = (F0["head_bottom"] + L["H"]) - F0["sole"]
+    total_now = head_mod.extent(P, F0, A0["mounts"])["top"] - F0["sole"]
     for name in ("horizontal", "vertical"):
         if name == "horizontal":
             width = c.size[0] + 2 * (fr.gap_static + tp.shell)
@@ -262,13 +261,13 @@ def com(A):
 def sizes(P, A):
     from cad.parts import head as head_mod, torso as torso_mod
     F = A["frames"]
-    L = head_mod.head_layout(P, F)
+    X = head_mod.extent(P, F, A["mounts"])
     T = torso_mod.layout(P, F)
     return {
-        "height": F["head_bottom"] + L["H"] - F["sole"], "head": (L["W"], L["H"]),
+        "height": X["top"] - F["sole"], "head": (X["L"], X["W"]),
         "torso": (T["xf"] - T["xb"], 2 * T["hw"], F["z_top"] - F["S"]),
         "shoulder_w": 2 * F["y_face"], "hip_pitch_h": -F["sole"], "crotch": F["S"] - F["sole"],
-        "neck": F["head_bottom"] - F["z_top"], "thigh": -F["knee"], "shin": F["knee"] - F["ankle"],
+        "neck": X["bottom"] - F["z_top"], "thigh": -F["knee"], "shin": F["knee"] - F["ankle"],
         "ankle_h": F["ankle"] - F["sole"], "hip_dz": F["z_roll"], "arm_outer": 2 * (F["y_roll"] + P.arm.hand_width / 2),
     }
 
@@ -341,7 +340,7 @@ def render_all(P, A, t0) -> dict:
     # 머리·목
     head = [p for p in parts if p.link in ("head", "neck")]
     panels = views(head, "head", None, names=("front", "side", "back", "iso"))
-    figs["head"] = figures.panel_sheet(panels, FIG / "head.png", "머리(트레이·앞 테·틸트 브래킷·폰)와 목 브래킷",
+    figs["head"] = figures.panel_sheet(panels, FIG / "head.png", "머리(MagSafe 받침판·받침·뒤 덮개·틸트 브래킷·폰)와 목 브래킷",
                                        ncols=len(panels))
     # 몸통 속(앞 반쪽·윗덮개 빼고)
     body = [p for p in parts if p.link == "base_link" and p.name not in ("torso_front", "torso_top")]
@@ -401,8 +400,8 @@ def write_checks(P, A, data):
     w("| --- | --- | --- | --- |")
     w(f"| 키(발바닥 ~ 머리 끝) | {S['height']:.1f} | 허용 {ref.height_allow[0]}~{ref.height_allow[1]} | "
       f"{'안' if ref.height_allow[0] <= S['height'] <= ref.height_allow[1] else '밖'} |")
-    w(f"| 머리 폭 × 높이 | {S['head'][0]:.1f} × {S['head'][1]:.1f} | 시작값 {P.head.width} × {P.head.height} | "
-      f"{S['head'][0] - P.head.width:+.1f} × {S['head'][1] - P.head.height:+.1f} |")
+    w(f"| 머리 폭 × 높이(1호기 폰 케이스 어림) | {S['head'][0]:.1f} × {S['head'][1]:.1f} | 대상 폰 {P.phone.envelope_min[0]}~{P.phone.envelope_max[0]} × "
+      f"{P.phone.envelope_min[1]}~{P.phone.envelope_max[1]} | — |")
     w(f"| 몸통 깊이 × 폭 × 높이 | {S['torso'][0]:.1f} × {S['torso'][1]:.1f} × {S['torso'][2]:.1f} | 최대 "
       f"{P.torso.size_max[1]} × {P.torso.size_max[0]} × {P.torso.size_max[2]} | |")
     w(f"| 어깨 바깥 폭(피치 출력면 사이) | {S['shoulder_w']:.1f} | {P.arm.shoulder_outer_width}(187까지) | |")
@@ -492,7 +491,7 @@ def write_checks(P, A, data):
     w("| 묶음 | 추정 | 예산 |")
     w("| --- | --- | --- |")
     w(f"| 서보 20 | {M.get('servos', 0):.0f} | {b.servos} |")
-    w(f"| 머리(폰 + 트레이·앞 테·틸트 브래킷·자석) | {M.get('phone', 0) + M.get('head_prints', 0):.0f} | {b.head} |")
+    w(f"| 머리(폰·케이스 상한 + 받침·덮개·틸트 브래킷·링 모듈) | {M.get('phone', 0) + M.get('head_prints', 0):.0f} | {b.head} |")
     w(f"| 배터리 | {M.get('battery', 0):.0f} | {b.battery} |")
     w(f"| 전장·배선(OpenCR, XIAO·허브, 몸통·팔다리 배선) | {M.get('electronics', 0) + M.get('cables_limbs', 0):.0f} | {b.electronics_cables} |")
     w(f"| 나머지 출력물 | {M.get('prints', 0):.0f} | {b.other_prints} |")

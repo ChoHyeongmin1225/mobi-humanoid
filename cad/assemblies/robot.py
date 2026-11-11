@@ -54,13 +54,18 @@ def frames(P=None) -> dict:
         "S": S, "hy": P.leg.hip_spacing / 2, "z_roll": P.leg.hip_roll_pitch_dz, "knee": -T, "ankle": z_a,
         "sole": z_a - A, "z_top": z_top, "z_sh": z_sh, "y_face": y_face, "y_roll": y_face + P.arm_parts.shoulder_plate + sw / 2,
         "z_el": z_sh - sk.upper_arm, "fingertip": z_sh - P.arm.length, "z_tilt": z_tilt, "head_bottom": head_bottom,
-        "head_top": head_bottom + P.head.height,
+        "head_top": head_bottom + _phone_w(P),                # 어림(1호기 폰 폭) — 머리 자리는 cad/parts/head.layout
         # 서보 몸체 면 ~ 앞뒤 판·틈을 지나 맞은편 서보 혼 면까지(고관절 롤·발목 롤 서보를 피치 서보 앞뒤에 둘 때)
         "x_stack": sw / 2 + fr.plate + fr.gap + fr.plate_xm,          # 롤 혼 판은 XM 호환 두께
         "x_stack_ankle": sw / 2 + fr.plate + fr.gap + fr.plate,
         "near_r": near,
         "far_r": ((sl - g.axis_to_top) ** 2 + (sw / 2) ** 2) ** 0.5,
     }
+
+
+def _phone_w(P) -> float:
+    from cad.parts import phone
+    return phone.size(P, "case")[1]
 
 
 def mounts(P=None) -> dict:

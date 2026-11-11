@@ -44,6 +44,7 @@ class ComX:
 
         self.event_s = float(c.get("limit_event_s", math.inf))
         self.at_limit_s, self.events = 0.0, 0                   # 한계에 붙은 시간·EVENT 수(펌웨어는 단계 4)
+        self.hold = False                                       # v0.9(SPEC v1.9) 제자리 회전·한 발 서기 동안 부르는 쪽이 켠다
         self.mg = float(sim.m.body_subtreemass[1]) * 9.81
         J = sim.joints
         self.idx = [J.index("l_ankle_pitch"), J.index("r_ankle_pitch")]
@@ -53,10 +54,11 @@ class ComX:
     def update(self, sim, kp, cmd_deg, ff_deg, dt, zc=0.25):
         """cmd_deg·ff_deg: 직전에 보낸 목표와 그 안의 앞먹임(deg, sim.joints 순서 배열). 반환: 계획 무게중심 x 이동(m).
         추정 오차는 e − target(목표만큼 앞에 서게). imu_gated면 IMU 발목 보정이 꺼진 동안 적분을 멈추고 값을 유지한다.
-        한계(±max)에 limit_event_s 넘게 붙으면 EVENT를 한 번 센다."""
+        한계(±max)에 limit_event_s 넘게 붙으면 EVENT를 한 번 센다. hold(제자리 회전·한 발 서기, SPEC v1.9 10장)면 적분을 멈추고
+        값을 유지하며, 한계 시간도 세지 않는다('한계 3초' 알림은 걷기·서기에서만)."""
         if not self.on:
             return 0.0
-        if self.gated and not self.imu:
+        if self.hold or (self.gated and not self.imu):
             return self.b
         if self.src == "imu":
             _, pitch, _ = sim.imu()
@@ -332,6 +334,13 @@ class Walker:
 
     def run_traj(self, tr, arm_fn=None, roll_fn=None, yaw_fn=None, record=True, offset=None, blend_s=0.4):
         """trajectory()(정책 주기 dt) 결과를 따라 걷는다. 처음 blend_s 동안 직전 목표에서 이어 붙인다. 넘어지면 False."""
+        self.cx.hold = bool(tr.get("turn_in_place", False))   # v0.9(SPEC v1.9): 제자리 회전 동안 앞뒤 추정 유지
+        try:
+            return self._run_traj(tr, arm_fn, roll_fn, yaw_fn, record, offset, blend_s)
+        finally:
+            self.cx.hold = False
+
+    def _run_traj(self, tr, arm_fn, roll_fn, yaw_fn, record, offset, blend_s):
         sim = self.sim
         off = np.array(self.origin if offset is None else offset, float)
         Q, FF, LEAD = self.precompute(tr, off, arm_fn, roll_fn, yaw_fn)
@@ -531,6 +540,7 @@ def single_leg(P, variant="xl", stance="r", rand=None, lean_min=0.0, phases=None
     w.pre_stand()                                    # 앞뒤 무게중심 추정을 켰을 때만(서서 수렴, 기록 안 함)
     for dur, ph in phases:
         n = int(round(dur * hz))
+        w.cx.hold = ph not in ("rest", "stand")          # v0.9(SPEC v1.9): 한 발 서기 동작(옮기기~돌아오기) 동안 앞뒤 추정 유지
         for k in range(n):
             a = _cos((k + 1) / n)
             ft = {s: feet[s].copy() for s in feet}
@@ -558,7 +568,9 @@ def single_leg(P, variant="xl", stance="r", rand=None, lean_min=0.0, phases=None
             sim.command(tg)
             sim.step_policy(True)
             if sim.fallen():
+                w.cx.hold = False
                 return sim, False, lean_used
+    w.cx.hold = False
     return sim, True, lean_used
 
 

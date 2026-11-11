@@ -123,7 +123,7 @@ def fastener_by_link(P, A, variant: str) -> dict:
     for L in A["links"].values():                                   # 단계 3.1 (B) 감속 질량
         if L.joint and gear_mass_g(P, L.joint, variant):
             out[L.name] = out.get(L.name, 0.0) + gear_mass_g(P, L.joint, variant)
-    out["head"] = out.get("head", 0.0) + 2 * int(P.head.magnet.pairs) * fm.magnet
+    # v0.9(SPEC v1.9): 머리 자석 6×3은 없앴다 — MagSafe 링 모듈은 부품 목록(magsafe_ring, 질량 head_parts.ring.mass)에 있다
     out["base_link"] = out.get("base_link", 0.0) + fm.cable_misc
     # 팔다리 서보 케이블(질량 예산 mass_split_g.electronics): 그 팔·다리 링크에 고르게
     from sim.scripts.sweep2 import limb
