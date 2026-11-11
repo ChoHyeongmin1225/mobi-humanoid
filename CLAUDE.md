@@ -68,7 +68,7 @@
 | 단계 3.4 A 토크 끔 무너짐 | `python -m sim.scripts.collapse34` (1분) → `out/reports/stage34_collapse.json` — 앉은 자세에서 토크를 끈 채 뒤·옆으로, 서보끼리 닿음 |
 | 단계 3.4 B~D 시뮬 | `python -m sim.stage3.gate34 target` (B 앞뒤 목표 0~+8 mm, 약 50분) → `joints` (C 관절별·옆 쏠림 적분, 10분) → `robust` (D 엔코더·백래시, 4분) → params `stage3.com_x_est.target_mm`를 고른 값으로 → `gate` (3.4 게이트 표, 12분) → `bench-ref` → `python -m sim.stage3.figures34`. 외장 덮개 자리값은 params `exterior.placeholder_on` |
 | 단계 3.5·3.6 초안 v2(승인 안 됨) | `python -m cad.stage35` (1분 반) → `docs/reports/stage35_36/*.png`(refs와 같은 방향 나란히, 머리 정면 폰 셋)·`out/reports/stage35_36_draft.json`(덮개·머리 질량, 관절 하나씩 훑은 틈, 보행 손–다리). DARwIn-OP 사진을 끼운 그림은 `out/reports/stage35_36_private/`에만(커밋 안 함). 덮개·손·몸통 모양은 `cad/parts/covers.py`(params `covers`) — 2026-11-11 사용자가 승인하지 않음(새 참고 그림으로 다시) |
-| 단계 3.5 덮개 밑그림 | `python -m cad.stage35_skeleton` (약 6분, 8프로세스; `--renders` 40초, `--cached` 표·지도만 40초) → `docs/reports/stage35_skeleton/`(스켈레톤 정면·옆·뒤·3/4 앞, 치수선 판, 여유 지도)·`out/reports/stage35_skeleton.json`·`_tables.md` — 부위 상자 면을 5 mm 칸으로 나눠 범위 안·꼭 써야 하는 자세·보행에서 다른 부품까지 거리 |
+| 단계 3.5 덮개 밑그림 | `python -m cad.stage35_skeleton` (약 6분, 8프로세스; `--renders` 40초, `--cached` 표·지도만 40초, `--color` 실제 색 정면·3/4 앞 그림자 없음/있음 40초) → `docs/reports/stage35_skeleton/`(스켈레톤 정면·옆·뒤·3/4 앞, 치수선 판, 여유 지도)·`out/reports/stage35_skeleton.json`·`_tables.md` — 부위 상자 면을 5 mm 칸으로 나눠 범위 안·꼭 써야 하는 자세·보행에서 다른 부품까지 거리 |
 | 벤치 무릎 받침 | `python -m cad.bench_holder` → `out/bench/knee_holder.stl`(서보는 받침에 나사로, 받침 손잡이를 바이스에) |
 | 서보 벤치 시험 | `bench/README.md` — `python -m bench.heat·speed·backlash`(`--dry-run`이면 가짜 서보), `python -m bench.analyze`(무릎 판단 한 줄) |
 | 제조사 파일 | `python -m cad.vendor fetch` / `check` |

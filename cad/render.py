@@ -75,12 +75,19 @@ def _fmt(v):
     return " ".join(f"{c:.6g}" for c in v)
 
 
+SHADOW_MAP = 8192          # 그림자 지도 한 변(텍셀)
+SHADOW_SOFT = 0.75         # 바닥 그림자 진하기(0 = 없음, 1 = 바닥 밝기 비 그대로)
+
+
 def render_view(items, direction, up, px: int = 900, margin: float = 0.08, ss: int = 2,
-                edges: bool = True, bounds=None, ppm: float | None = None):
+                edges: bool = True, bounds=None, ppm: float | None = None,
+                shadow: bool = False, floor_z: float | None = None, light_dir=None):
     """한 방향 정사영 그림(H×W×3 uint8)과 정보(mm당 픽셀, 화면 원점)를 돌려준다.
 
     bounds: 화면에 담을 (min xyz, max xyz) mm. 없으면 items 전체.
     ppm: mm당 픽셀을 고정(여러 방향 그림의 축척을 맞출 때). 없으면 px에 맞춘다.
+    shadow: 주 조명이 그림자를 드리운다(부품끼리). floor_z(mm)를 주면 그 높이 바닥에 진 그림자만 흰 배경 위에 얹는다
+    (바닥 자체는 배경과 같은 흰색 — 바닥 밝기 비로 그림자만 남김). light_dir: 주 조명이 가는 방향(world).
     """
     pairs = [(tessellate(it.shape), it) for it in items]
     pairs = [(m, it) for m, it in pairs if len(m[0]) and len(m[1])]  # 빈 형상(잘라서 없어진 것)은 뺀다
@@ -106,7 +113,10 @@ def render_view(items, direction, up, px: int = 900, margin: float = 0.08, ss: i
     center = center + cx * (uc - center @ cx) + cy * (vc - center @ cy)
     extent = float(np.linalg.norm(hi - lo)) + 1.0
     cam_pos = center + cz * (2.0 * extent)
-    light_dir = -_unit(cz + 0.6 * cy - 0.45 * cx)
+    light_dir = -_unit(cz + 0.6 * cy - 0.45 * cx) if light_dir is None else _unit(np.asarray(light_dir, float))
+    # 그림자 판은 머리 위 조명을 줄이고 주 조명을 세게(그림자가 보이게)
+    amb, head, key = (0.30, 0.22, 0.62) if shadow else (0.42, 0.45, 0.32)
+    floor = floor_z is not None
 
     with tempfile.TemporaryDirectory(prefix="ph_render_") as tmp:
         assets, geoms = [], []
@@ -116,6 +126,11 @@ def render_view(items, direction, up, px: int = 900, margin: float = 0.08, ss: i
             assets.append(f'<mesh name="m{i}" file="{p}" scale="{MM} {MM} {MM}" inertia="shell"/>')
             assets.append(f'<material name="c{i}" rgba="{_fmt(it.rgba)}" specular="0.15" shininess="0.25"/>')
             geoms.append(f'<geom name="g{i}" type="mesh" mesh="m{i}" material="c{i}" contype="0" conaffinity="0"/>')
+        if floor:
+            half = 4.0 * extent * MM
+            assets.append('<material name="floor" rgba="1 1 1 1" specular="0" shininess="0"/>')
+            geoms.append(f'<geom name="floor" type="plane" size="{half:.6g} {half:.6g} 0.001" '
+                         f'pos="{_fmt(np.array([center[0], center[1], floor_z]) * MM)}" material="floor" contype="0" conaffinity="0"/>')
         Ws, Hs = W * ss, H * ss
         xml = f"""
 <mujoco>
@@ -124,12 +139,12 @@ def render_view(items, direction, up, px: int = 900, margin: float = 0.08, ss: i
   <visual>
     <global offwidth="{Ws}" offheight="{Hs}"/>
     <map znear="0.01" zfar="20"/>
-    <quality shadowsize="0"/>
-    <headlight ambient="0.42 0.42 0.42" diffuse="0.45 0.45 0.45" specular="0.05 0.05 0.05"/>
+    <quality shadowsize="{SHADOW_MAP if shadow else 0}"/>
+    <headlight ambient="{amb} {amb} {amb}" diffuse="{head} {head} {head}" specular="0.05 0.05 0.05"/>
   </visual>
   <asset>{''.join(assets)}</asset>
   <worldbody>
-    <light directional="true" castshadow="false" dir="{_fmt(light_dir)}" diffuse="0.32 0.32 0.32" specular="0.05 0.05 0.05"/>
+    <light directional="true" castshadow="{'true' if shadow else 'false'}" dir="{_fmt(light_dir)}" diffuse="{key} {key} {key}" specular="0.05 0.05 0.05"/>
     <camera name="cam" pos="{_fmt(cam_pos * MM)}" xyaxes="{_fmt(cx)} {_fmt(cy)}" projection="orthographic" fovy="{H / scale * MM:.6g}"/>
     {''.join(geoms)}
   </worldbody>
@@ -149,9 +164,16 @@ def render_view(items, direction, up, px: int = 900, margin: float = 0.08, ss: i
         seg = r.render()[..., 0].astype(int)
     bg = seg < 0
     rgb[bg] = 1.0
+    fl = (seg == len(meshes)) if floor else np.zeros_like(bg)
+    if floor and fl.any():
+        # 바닥: 그림자 없는 바닥 밝기(밝은 쪽 99%) 대비 비 → 흰 배경에 그 비만큼 어둡게
+        luma = rgb[fl].mean(axis=1)
+        ref = max(float(np.percentile(luma, 99)), 1e-6)
+        f = np.clip(luma / ref, 0.0, 1.0)
+        rgb[fl] = (1.0 - SHADOW_SOFT * (1.0 - f))[:, None]
     if edges:
         mm_per_px = 1.0 / (scale * ss)
-        e = _edge_mask(depth, seg, bg, mm_per_px)
+        e = _edge_mask(depth, seg, bg | fl, mm_per_px)
         rgb[e] = rgb[e] * 0.15 + 0.08
     img = Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8))
     if ss > 1:
