@@ -10,3 +10,4 @@ vendor/**/*.stp
 vendor/**/*.pdf
 # PrusaSlicer AppImage(약 100 MB)와 푼 폴더 — 저장소 밖(cad/slicer_mass.py 머리말 참고)
 vendor/tools/
+MUJOCO_LOG.TXT
