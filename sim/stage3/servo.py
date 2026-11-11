@@ -49,7 +49,9 @@ def servo_params(P, kind: str, strength: float = 1.0, kp_scale: float = 1.0, vol
 XM_MODEL = {"XM430": "XM430-W350-T", "XM430W210": "XM430-W210-T"}   # actuators 이름 → e-manual 모델(actuation.kt_nm_per_a 키)
 LOG_COP = False      # 단계 3.4 B: 정책 주기마다 발마다 압력 중심(발끝 쪽 ZMP 여유) 기록 — sim.stage3.gate34가 일꾼 프로세스에서 켠다
 ENCODER_DEG = 0.0    # 단계 3.4 D: 출력축 엔코더 양자화(°, X 계열 0.088). 0이면 끔
-BACKLASH_DEG = 0.0   # 단계 3.4 D: 서보 안 기어 백래시(°, 모든 관절 — 감속 비 1의 데드밴드). 0이면 끔
+BACKLASH_DEG = 0.0   # 단계 3.4 D: 서보 안 기어 백래시(°, BACKLASH_JOINTS 관절 — 감속 비 1의 데드밴드). 0이면 끔
+BACKLASH_JOINTS = ("ankle_pitch", "knee", "hip_pitch")   # 백래시를 넣을 관절(앞뒤 추정이 기대는 다리 앞뒤 사슬). 발목 롤·팔처럼 가벼운
+                                                        # 끝 링크까지 넣으면 명시적 결합(서보 축 따로 적분)이 불안정해 넘어진다 — 3.4 D
 BACKLASH_K = 200.0   # 백래시 바깥 기어 강성(N·m/rad) — 위치 제어 강성(kp 약 6)보다 훨씬 굳게 둬 데드밴드만 본다
 BACKLASH_C = 0.01
 
@@ -120,7 +122,7 @@ class Sim:
             self.m.dof_armature[self.vadr[i]] = sp[i]["armature"]
         self.bl_output = False
         if BACKLASH_DEG and not gear:             # 단계 3.4 D: 서보 안 기어 백래시(엔코더는 출력축 — P항은 출력각)
-            gear = {"joints": list(self.joints), "ratio": 1.0, "eff": 1.0, "backlash_deg": float(BACKLASH_DEG),
+            gear = {"joints": [j for j in self.joints if j.endswith(tuple(BACKLASH_JOINTS))], "ratio": 1.0, "eff": 1.0, "backlash_deg": float(BACKLASH_DEG),
                     "k_nm_rad": BACKLASH_K, "c_nms_rad": BACKLASH_C}
             self.bl_output = True
         self.enc_q = math.radians(ENCODER_DEG) if ENCODER_DEG else 0.0

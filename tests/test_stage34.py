@@ -121,3 +121,86 @@ def test_stops_force_table_passes(P):
     assert len({(r["joint"], r["dir"]) for r in R["rows"]}) == 22
     gaps = [k["servo_gap"][0] for k in R["knee_scan"] if k["servo_gap"]]
     assert gaps and min(gaps) >= P.stop_check.servo_gap_min
+
+
+def test_xm430_current_limit_in_sim(P):
+    """SPEC v1.8: 시뮬 구동기 토크 상한 = 전류 제한 토크(고관절 롤 1.597, 무릎 XM430 2.0 아래). 순간 최대 한도도 그 값을 넘지 않는다."""
+    from sim.stage3.servo import Sim, current_limit_nm
+    assert current_limit_nm(P, "l_hip_roll", "XM430") == pytest.approx(328 * 0.00269 * 1.810)
+    assert current_limit_nm(P, "r_knee", "XM430") <= 2.0 and current_limit_nm(P, "l_knee", "XM430W210") <= 2.0
+    assert current_limit_nm(P, "l_knee", "XL430") == float("inf")
+    S = Sim("xmr", P)
+    for i, j in enumerate(S.joints):
+        if j.endswith("hip_roll"):
+            assert S.cur_lim[i] == pytest.approx(1.597, abs=1e-3) and S.sp[i]["peak_lim"] <= S.cur_lim[i]
+        else:
+            assert S.cur_lim[i] == float("inf")
+
+
+def test_walk_short_judge():
+    """SPEC v1.5 5: 옆걸음 40은 가장 무거운 10초 창을 한 번으로, 나머지를 서기로 채운 1분 창 RMS."""
+    from sim.stage3.gate32 import walk_short_judge
+    r = {"joints": {"l_knee": {"rms": 0.4, "peak": 0.5, "peak_lim": 0.9, "rms_lim": 0.28, "pass": False}}}
+    stand = {"joints": {"l_knee": {"rms_all": 0.2}}}
+    walk_short_judge(r, stand, 60.0, 10.0)
+    v = r["joints"]["l_knee"]
+    assert v["rms60"] == pytest.approx(((0.4 ** 2 * 10 + 0.2 ** 2 * 50) / 60) ** 0.5, abs=1e-3)
+    assert v["pass"] is True and v["pass10"] is False
+
+
+def test_cop_log_and_options(P):
+    """3.4 B·D: 발마다 압력 중심 → 발끝 여유(서 있으면 발바닥 앞 끝까지 수십 mm), 엔코더 양자화·서보 안 백래시(다리 앞뒤 관절, 엔코더는 출력축)."""
+    import math
+    import sim.stage3.servo as sv
+    sv.LOG_COP, sv.ENCODER_DEG, sv.BACKLASH_DEG = True, 0.088, 0.25
+    try:
+        S = sv.Sim("xmr", P)
+        S.set_pose({})
+        for _ in range(25):
+            S.command({})
+            S.step_policy()
+        tm = S.toe_margin()
+        assert tm is not None and 30.0 < tm["min"] < P.foot.size[0]
+        bl = [j for j in S.joints if j.endswith(tuple(sv.BACKLASH_JOINTS))]       # 다리 앞뒤 사슬(발목 피치·무릎·고관절 피치) 6개
+        assert sorted(S.joints[i] for i in S.gi) == sorted(bl) and len(bl) == 6 and S.bl_output
+        q = S.joint_angles()
+        step = math.radians(0.088)
+        assert np.allclose(np.round(q / step) * step, q)
+    finally:
+        sv.LOG_COP, sv.ENCODER_DEG, sv.BACKLASH_DEG = False, 0.0, 0.0
+
+
+def test_cover_placeholder(P):
+    """외장 자리값(3.4 B~D): 허벅지·정강이·위팔·아래팔마다 앞 면·바깥 면 가운데에 반씩, 양쪽 합 50 g."""
+    from cad.assemblies import robot as rb
+    from sim.stage3.model import cover_placeholder
+    from sim.stage3.gate import _Override
+    A = rb.assembly(P)
+    with _Override(P.exterior, {"placeholder_on": True}):
+        tot, n = 0.0, 0
+        for L in A["links"].values():
+            pts = cover_placeholder(P, L, [p for p in A["parts"] if p.link == L.name])
+            n += len(pts)
+            tot += sum(g for _, g in pts)
+            if pts:
+                (front, _), (outer, _) = pts
+                assert front[0] > 0                                       # 앞 면(+x)
+                assert (outer[1] > 0) == L.name.startswith("l_")          # 바깥 면(왼쪽 +y, 오른쪽 −y)
+    assert n == 16 and tot == pytest.approx(2 * sum(P.exterior.placeholder_g.values()))
+
+
+@pytest.mark.slow
+def test_estimator_turn_in_place(P):
+    """앞뒤 추정 보정은 발(몸) 앞뒤로 잰 값이라 계획 머리 방향으로 돌려 넣는다 — 세계 x로 넣으면 제자리 회전에서 되먹임이 깨져
+    무작위 0번 벌이 16 s에 넘어졌다(3.4 B에서 찾음)."""
+    import math
+    from sim.stage3 import gate31 as g31, gate32 as g32, gate33 as g33
+    from sim.stage3.gate import _Override, random_cases
+    g33._use_best33()
+    gp = g32.gaits_for(P, "R0")[0]["turn_12"]["gp"]
+    c = random_cases(P, 1, P.stage3.random.seed)[0]
+    rr = dict(c)
+    rr["com_mm"] = np.array(c["com_mm"])
+    with _Override(P.stage3.com_x_est, {"enabled": True}):
+        r, _ = g31.walk31(P, "R0", "turn_12", gp, rand=rr, volts=float(P.actuation.judge_voltage), monitor_every=0, dist_every=0)
+    assert r["ok"]
