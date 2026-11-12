@@ -302,7 +302,7 @@ def _arms_up(P, seconds=10.0):
 
 
 def _head_seq(P):
-    """좌우 보기 → 끄덕임 → 고개 젖히기(look_up_turn)를 이어서(params head36 motions·profile)."""
+    """좌우 보기 → 끄덕임 → 고개 젖히기(look_up_turn)를 이어서(params head36 motions·neck.gaze)."""
     from sim.stage3 import head36 as h36
     from sim.stage3 import scenarios as sc
     cls = _video_sim_class(P)
@@ -312,7 +312,7 @@ def _head_seq(P):
     sc.settle(sim, P, 1.0)
     st = sc.stand_pose(P)
     hz = P.stage3.policy_hz
-    pr = P.stage3.head36.profile
+    pr = P.neck.gaze
     prof = h36.Profile(pr.v_max_dps, pr.a_max_dps2, 1.0 / hz, {"neck_pan": 0.0, "neck_tilt": 0.0})
     marks, t0, ok = [], 0.0, True
     for name in ("look_lr", "nod", "look_up_turn"):
@@ -464,8 +464,8 @@ def make(name, P=None):
         segs.append((sim, ok, None))
     elif name == "squat":
         sim, ok = _static_seg(P, sc.squat, P, "xmc", sim_kw=kw)
-        sq = P.stage3.squat
-        info["command"] = f"고관절 {sq.hip_pitch:g}°·무릎 {sq.knee:g}°까지 {sq.down_s:g}초, {sq.hold_s:g}초 버팀, 일어서기"
+        sq, ps = P.stage3.squat, P.poses.squat
+        info["command"] = f"무릎 {ps.knee:g}°·발목 {ps.ankle_pitch:g}°(고관절은 균형)까지 {sq.down_s:g}초, {sq.hold_s:g}초 버팀, 일어서기"
         segs.append((sim, ok, None))
     elif name in ("wave", "point", "hug"):
         sim, ok = _static_seg(P, sc.arms, P, "xmc", name, seconds=10.0, sim_kw=kw)
@@ -477,7 +477,7 @@ def make(name, P=None):
         segs.append((sim, ok, None))
     elif name == "head":
         sim, ok, marks = _head_seq(P)
-        pr = P.stage3.head36.profile
+        pr = P.neck.gaze
         info["command"] = f"계단 목표를 {pr.v_max_dps:g}°/s·{pr.a_max_dps2:g}°/s²로 따라감"
         info["marks"] = marks
         segs.append((sim, ok, None))
@@ -494,9 +494,9 @@ def make(name, P=None):
         back = next(c for c in cases if c["dir"] == "back" and c["i"] == 0)
         rows = []
         side = next(c for c in cases if c["dir"] == "right" and c["i"] == 1)
-        plan = (((front, None, "앞 — SPEC 반사(들기 −50°)"), (front, h36.AWAY_UP, "앞 — 제안 반사(고개 옆 ±90° + 들기)"))
+        plan = (((front, "v19", "앞 — SPEC 반사(들기 −50°)"), (front, h36.AWAY_UP, "앞 — 제안 반사(고개 옆 ±90° + 들기)"))
                 if name == "fall_front" else
-                ((back, None, "뒤 — SPEC 반사(숙임 +20°)"), (side, None, "옆 — SPEC 반사(팬 가운데)"),
+                ((back, "v19", "뒤 — SPEC 반사(숙임 +20°)"), (side, "v19", "옆 — SPEC 반사(팬 가운데)"),
                  (side, h36.AWAY_UP, "옆 — 제안 반사(위로 가는 옆 ±90°)")))
         for case, rmap, lab in plan:
             sim, r = _fall_seg(P, case, rmap, fx)

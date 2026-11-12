@@ -85,8 +85,11 @@ def head_mass(P, A) -> dict:
     pads = {k: round(v, 2) for k, v in pad_mass(P, A).items() if k.startswith("head")}
     parts = sum(prints.values()) + ring + sum(pads.values())
     budget = float(P.mass_budget_g.head) - float(P.phone.mass_max)
+    over = parts - budget
+    # 3.6 답 3(2026-11-12): 예산 45 g은 그대로 두고 넘으면 '넘음(링 모듈 어림)'으로 표시만 — 단계 5 실측 뒤 다시 본다
+    status = "예산 안" if over <= 0 else f"{over:.1f} g 넘음(링 모듈 {ring:g} g 어림)"
     return {"prints_g": prints, "ring_g": ring, "pads_g": pads, "head_parts_g": round(parts, 2), "budget_g": budget,
-            "head_total_g": round(parts + float(P.phone.mass_max), 2), "head_max_g": float(P.head.mass_max)}
+            "head_total_g": round(parts + float(P.phone.mass_max), 2), "head_max_g": float(P.head.mass_max), "status": status}
 
 
 def _model(P, A):

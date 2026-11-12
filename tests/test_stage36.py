@@ -30,7 +30,7 @@ def test_profile_limits():
     """고개 동작 사다리꼴: 목표에 닿고, 속도·가속(정책 주기 차분)이 한계를 넘지 않는다."""
     from sim.stage3.head36 import Profile
     P = load()
-    pr = P.stage3.head36.profile
+    pr = P.neck.gaze
     dt = 1.0 / P.stage3.policy_hz
     prof = Profile(pr.v_max_dps, pr.a_max_dps2, dt, {"neck_pan": 0.0})
     xs = [prof({"neck_pan": 90.0})["neck_pan"] for _ in range(100)]
@@ -119,3 +119,43 @@ def test_pwm_fraction_limits_torque():
     sim.step_policy(True)
     _, tau, _ = sim.torques()
     assert np.abs(tau).max() == 0.0
+
+
+def test_reflex_rule_v011():
+    """v0.11 넘어짐 머리 반사(safety.fall): 앞 → 지금 돌린 쪽 끝 + 들기(정면 근처도 잰 부호 쪽, 0이면 왼쪽), 뒤 → 숙임, 옆 → 위로 가는 옆."""
+    from sim.stage3.head36 import reflex_targets
+    P = load()
+    sf = P.safety.fall
+    lim = float(P.joint_ranges.neck_pan[1])
+    rt = lambda d, pan, up=None: reflex_targets(dict(sf.reflex[d]), pan, up, float(sf.center_deg), str(sf.center_rule), lim)
+    assert rt("front", 30.0) == {"neck_pan": lim, "neck_tilt": -50.0}
+    assert rt("front", -2.0)["neck_pan"] == -lim and rt("front", 0.0)["neck_pan"] == lim
+    assert rt("back", 40.0) == {"neck_pan": 0.0, "neck_tilt": 20.0}
+    assert rt("side", 10.0, np.array([0.0, 0.5, 0.8]))["neck_pan"] == lim          # 오른쪽으로 넘어짐 → 왼쪽(위)
+    assert rt("side", 10.0, np.array([0.0, -0.5, 0.8]))["neck_pan"] == -lim
+    assert str(sf.speed) == "servo_max"
+
+
+def test_v011_needed_poses_match_params():
+    """끄기 자세(꼭 써야 하는 자세 shutdown) = safety.shutdown_pose, 가장 깊이 앉기·쪼그려 앉기 균형 자세도 감시가 막지 않는다."""
+    from sim.collision import build as bd
+    from sim.collision.monitor import Monitor
+    P = load()
+    sp, sd = P.safety.shutdown_pose, P.stage21_poses.shutdown
+    for s in ("l", "r"):
+        assert sd[f"{s}_hip_pitch"] == sp.hip_pitch and sd[f"{s}_knee"] == sp.knee and sd[f"{s}_ankle_pitch"] == sp.ankle_pitch
+    assert sp.hip_pitch + sp.knee + sp.ankle_pitch == 0                              # 몸통 똑바로
+    mon = Monitor()
+    for n in ("squat_bal", "sit_deep", "shutdown"):
+        assert n in P.stage21_poses.needed and not mon.check(bd.named_pose(P, n)), n
+
+
+@pytest.mark.slow
+def test_squat_bal_is_balanced_squat():
+    """stage21_poses.squat_bal = poses.squat + 균형 고관절(시뮬 쪼그려 앉기가 가는 자세)."""
+    from sim.scripts import static_torque as stq
+    P = load()
+    a, _, _, _ = stq.solve_pose(stq.stage2_model(P), P, "squat")
+    sb = P.stage21_poses.squat_bal
+    assert sb.l_knee == P.poses.squat.knee and sb.l_ankle_pitch == P.poses.squat.ankle_pitch
+    assert sb.l_hip_pitch == pytest.approx(a["l_hip_pitch"], abs=0.1)
