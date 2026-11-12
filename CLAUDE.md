@@ -26,6 +26,8 @@
   옮길 때를 위한 규칙: 관절 축 위치·링크 길이는 params 하나로(서보 종류와 상관없이), 서보를 잡는 모양만 서보 종류별로
   갈라지게 부품을 나눈다. 펌웨어 서보 통신은 한 층으로 감싸 Dynamixel 2.0을 먼저, Feetech STS를 같은 함수로 붙인다
   (`bench/servo_bus.py` 두 드라이버 기준). 시뮬 `actuators`에 ST3215·HS를 두고 1호기 결과가 바뀔 때마다 C2를 같이 돌린다.
+- 넘어짐 판정·머리 반사·끄기 자세는 params `safety`, 시선 한계는 `neck.gaze`(v0.11, docs/DECISIONS.md 2026-11-12). SPEC 5·6·8장 문구는 v1.12에서
+  고치며 그때까지 이 값이 SPEC보다 우선한다.
 - 보고서는 md 파일을 SendUserFile(display attach)로 보낸다.
 
 ## 실행 환경
@@ -67,13 +69,14 @@
 | 단계 3.3 기구 정지턱 | params `stops`(관절 범위 + 5°에서 출력물끼리) → 부품에 저절로 붙는다(`cad/parts/stops.py`), 그림 `python -m cad.stage33` → `docs/reports/stage33/stops.png`. 형상을 바꾸면 `cad.stage2.export`·`cad.slicer_mass`(params print_mass_g)·`gen_mjcf`·`gen_mjcf2`·`sim.stage3.model`·`sim.collision.build`를 다시 |
 | 단계 3.3 R3 걸음새·게이트 | `python -m sim.stage3.gate33 search` (2분) → `best33.yaml`, `gate33 gate` (약 12분, R0·R3·C2 + R1·R2 짧은 동작) → `out/reports/stage33.json`, `gate33 comx` (앞뒤 무게중심 추정 켬/끔, 3분) → `out/reports/stage33_comx.json`, `gate33 bench-ref` → `bench/sim_ref.json`, 그다음 `python -m sim.stage3.figures33`. 감시 모델을 다시 만들면 `python -m sim.stage3.monitor33`(1호기 걸음새를 막지 않는지, 명령마다) |
 | 단계 3.4 A 정지턱 힘 표 | `python -m sim.scripts.stops34` (10초) → `out/reports/stage34_stops.json`·`.md` — 정지 각·서보 틈·설계 하중 응력(붙은 면·내민 끝)·처짐, 무릎 120° 훑기. 정지턱 모양을 바꾸면 `cad.stage2`(출력 검사 — 서포트)·`cad.slicer_mass`·`gen_mjcf2`·`sim.stage3.model`·`sim.collision.build` → `monitor33` |
-| 단계 3.4 A 토크 끔 무너짐 | `python -m sim.scripts.collapse34` (1분) → `out/reports/stage34_collapse.json` — 앉은 자세에서 토크를 끈 채 뒤·옆으로, 서보끼리 닿음 |
+| 단계 3.4 A 토크 끔 무너짐 | `python -m sim.scripts.collapse34` (1분) → `out/reports/stage34_collapse.json` — 앉은 자세에서 토크를 끈 채 뒤·옆으로, 서보끼리 닿음. v0.11에서 토크 끔을 고침(전에는 마지막 토크 명령이 남아 있었다). 끄기 자세 확인은 `recheck36 shutdown` |
 | 단계 3.4 B~D 시뮬 | `python -m sim.stage3.gate34 target` (B 앞뒤 목표 0~+8 mm, 약 50분) → `joints` (C 관절별·옆 쏠림 적분, 10분) → `robust` (D 엔코더·백래시, 4분) → params `stage3.com_x_est.target_mm`를 고른 값으로 → `gate` (3.4 게이트 표, 12분) → `bench-ref` → `python -m sim.stage3.figures34`. 외장 덮개 자리값은 v1.11에서 0(params `finish.sim_exterior_placeholder_g`) |
 | 단계 3.5 덮개 밑그림 | `python -m cad.stage35_skeleton` (약 6분, 8프로세스; `--renders` 40초, `--cached` 표·지도만 40초, `--color` 실제 색 정면·3/4 앞 그림자 없음/있음 40초) → `docs/reports/stage35_skeleton/`(스켈레톤 정면·옆·뒤·3/4 앞, 치수선 판, 여유 지도)·`out/reports/stage35_skeleton.json`·`_tables.md` — 부위 상자 면을 5 mm 칸으로 나눠 범위 안·꼭 써야 하는 자세·보행에서 다른 부품까지 거리 |
 | 단계 3.6 머리 CAD | `python -m cad.stage36` (10초) → `out/reports/stage36_cad.json`·`docs/reports/stage36/head_phones.png` — 가장 작은 폰 뒤에 숨음, 키(세 폰), 가장 큰 폰 목 틈(팬·틸트 격자), 머리 부품 질량 |
 | 단계 3.6 머리 시뮬 | `python -m sim.stage3.head36 all` (1분, 10프로세스) → `out/reports/stage36_head.json` — 정적·동적 목 토크, 폰 앞 방향 하중(물리 단계마다 프로브), 넘어짐 머리 반사 변형 8가지 × 40번(params `stage3.head36`) |
 | 단계 3.6 질량 게이트 | `python -m sim.stage3.gate36 gate` (약 20분) → `joints` (12분) → `bench-ref`(→ `bench/sim_ref.json`) → `tables`(→ `out/reports/stage36_tables.md`). R3·R0·R4(xmca)·C2 + R1·R2 짧은 동작 |
 | 단계 3.6 영상 | `python -m sim.stage3.video36 all` (약 15분) → `out/videos/*.mp4`(커밋 안 함, imageio-ffmpeg의 ffmpeg)·`docs/reports/stage36_videos/*.png`(장면 6장)·`out/reports/stage36_videos.json`. 하나만은 `one 이름` |
+| 3.6 다시 확인(v0.11 답) | `python -m sim.stage3.recheck36 reflex` (3분) → `reflex-verify`, `head`, `squat` (5분, spawn) → `squat-gate`, `sit` (5분), `shutdown` → `shutdown-options` → `knee-gap`, `summary` → `out/reports/stage36_recheck.json`·`docs/reports/stage36_recheck/*.png`. CAD를 쓰는 일꾼은 spawn으로(fork면 멈춤) |
 | 벤치 무릎 받침 | `python -m cad.bench_holder` → `out/bench/knee_holder.stl`(서보는 받침에 나사로, 받침 손잡이를 바이스에) |
 | 서보 벤치 시험 | `bench/README.md` — `python -m bench.heat·speed·backlash`(`--dry-run`이면 가짜 서보), `python -m bench.analyze`(무릎 판단 한 줄) |
 | 제조사 파일 | `python -m cad.vendor fetch` / `check` |

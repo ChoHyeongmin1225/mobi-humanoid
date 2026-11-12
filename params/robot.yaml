@@ -39,7 +39,7 @@
 #        mass_budget_g(head 325, exterior 0, assembly_margin 65), exterior 블록 → finish 블록, torso.controller.envelope_margin 2.0
 #        (공식 자료 기준, 실물 확인은 단계 5), arm.hand_width 주석(손 키움 취소). covers 블록과 exterior 저장소 값(placeholder_on·placeholder_g)은
 #        지웠다(git 기록 커밋 5478c64까지에만). head_parts.rear_cover도 지우고, 아래 받침 좌우 막대 앞면 자리는 bar.phone_gap으로 그대로 둔다.
-version: "0.10"                   # 문자열 — YAML 수 0.10은 0.1로 읽혀 0.9보다 작아진다(테스트는 점으로 나눠 비교)
+version: "0.11"                   # 문자열 — YAML 수 0.10은 0.1로 읽혀 0.9보다 작아진다(테스트는 점으로 나눠 비교)
 
 project:
   name: TBD                       # 정할 때까지 phone_humanoid
@@ -169,6 +169,8 @@ fasteners:                        # v0.4 — 더미 폰 뚜껑 나사(Claude Cod
 
 neck:
   height: 36.4
+  gaze: {v_max_dps: 180, a_max_dps2: 3000}   # v0.11 3.6 답 2: 시선 이동(GAZE) 기본 한계 — 사다리꼴(서보 Profile Velocity·Acceleration 또는 보드가 만드는 목표).
+                                 #   단계 4 GAZE speed 0 = 이 값. 빠른 시선은 단계 6 앱에서 화면 속 눈이 먼저 움직이고 고개가 따라간다
 
 torso:
   size: [108.8, 74.5, 101]        # 폭 x 깊이 x 높이 (단계 2)
@@ -300,7 +302,8 @@ mass_split_g:                     # v0.5 — 질량 예산을 상자에 나눈 �
 poses:                            # v0.5 — 정적 토크 자세(deg). 오른쪽 기준, 왼쪽은 대칭. 균형은 코드가 맞춘다
   stand: {knee: 30}                                 # 서기(무릎 조금 굽힘, 발바닥 평평·몸통 수직)
   single_leg: {knee: 30, swing_hip_pitch: -30, swing_knee: 60}   # 오른발로 서기, 왼발 듦
-  squat: {knee: 110, ankle_pitch: -40}              # 쪼그려 앉기(몸통은 무게중심이 발 위에 오게 숙임)
+  squat: {knee: 106, ankle_pitch: -37}              # 쪼그려 앉기(몸통은 무게중심이 발 위에 오게 숙임 — 고관절은 코드가 맞춘다: −83.8°, 몸통 14.8°).
+                                                    #   v0.11 3.6 답 4: 감시가 막는 명령 0·고관절/발목 ±2°에도 안 막히는 가장 깊은 자세(recheck36 squat). v0.10까지 110/−40(명령 550번 중 183번 막힘)
   arms_forward: {knee: 30, shoulder_pitch: -90}     # 팔 앞으로 수평
   arms_side: {knee: 30, shoulder_roll_out: 90}      # 팔 옆으로 수평
 
@@ -349,6 +352,23 @@ actuation:                        # v0.9 SPEC v1.9: 1호기 서보 배치 R3(무
 
 stance:
   stand_knee_deg: 20              # v0.8 서기 자세(단계 3.2). 보행 무릎 굽힘은 걸음새 값(stage3.gait.knee 등)
+
+safety:                           # v0.11 보드 안전 동작 값(SPEC 6장 표) — 3.6 사용자 답(docs/DECISIONS.md 2026-11-12). SPEC 5·6·8장 문구는 v1.12에서
+                                  #   사용자 쪽이 고친다. 그때까지 이 값과 DECISIONS.md가 SPEC보다 우선
+  fall:
+    detect_deg: 50                # 넘어짐 판정 몸통 기울기(SPEC 6장)
+    body_pwm: 100                 # 넘어진 뒤 몸 관절 Goal PWM(885 중, SPEC 3장 서보 설정). 정책 정지·몸 목표 고정
+    reflex:                       # 머리 반사 — 판정 순간 몸통 좌표의 위 방향(IMU 중력)으로 앞·뒤·옆을 고른다(앞뒤 성분과 좌우 성분 중 큰 쪽)
+      front: {neck_pan: current_side, neck_tilt: -50}   # 앞: 지금 돌린 쪽으로 끝까지(±90°) + 들기 — 화면이 옆을 보게
+      back: {neck_pan: 0, neck_tilt: 20}                # 뒤: 팬 가운데 + 숙임(v1.9 그대로)
+      side: {neck_pan: up_side, neck_tilt: 0}           # 옆: 위로 가는 옆(오른쪽으로 넘어지면 왼쪽 +90°)을 본다
+    center_deg: 5                 # 앞으로 넘어질 때 |팬| < 이 값이면 current_side 대신 center_rule로 돌릴 쪽을 고른다
+    center_rule: pan_sign         # 판정 순간 잰 팬 각의 부호 쪽(0이면 왼쪽 +) — 정면 근처에서도 따로 두지 않는다. 시뮬로 고름(recheck36 reflex):
+                                  #   정면 근처·틸트 무작위 96번 중 화면 먼저 3번(위로 가는 옆 6·왼쪽 고정 5·오른쪽 고정 6), 고개 정면 48번 0번(모두 0)
+    speed: servo_max              # 반사 동안 목은 서보 최대(Profile Velocity·Acceleration 0, Goal PWM 그대로). 시뮬로 고름: 40번 0·160번 0번
+                                  #   (시선 한계 neck.gaze면 40번 중 1·160번 중 7·고개 정면 48번 중 48번). 넘어질 때만 쓰므로 목 순간 비·폰 당김 기준은 적용 안 함(답 1)
+  shutdown_pose: {hip_pitch: -40, knee: 75, ankle_pitch: -35, shoulder_roll: 0}   # 끄기 명령·저전압 정지(SPEC 6장): 이 자세로 간 뒤 토크를 끈다.
+                                  #   두 다리 같게, 몸통 똑바로(세 피치 합 0), 팔 내림(어깨 롤 0), 나머지 관절은 서기 자세. v0.11 3.6 답 4
 
 mass_budget_g:                    # v0.10(SPEC v1.10)
   servos: 1209                    # R3: XL430 16 x 57.2 + XC430 2 x 65 + XM430-W350 2 x 82
@@ -705,7 +725,13 @@ stage21_poses:                    # v0.7 — 감시가 막으면 안 되는 자�
   arms_up_v: {l_shoulder_pitch: -180, r_shoulder_pitch: -180, l_shoulder_roll: 5, r_shoulder_roll: -5}   # 만세: 똑바로 위는 손–머리 1.2 mm
   hip_swing_f: {l_hip_pitch: -22, r_hip_pitch: -22}   # 무릎 편 채 다리 휘두르기(정강이 윗판–고관절 피치 서보 5.7 mm인 곳)
   hip_swing_b: {l_hip_pitch: 22, r_hip_pitch: 22}
-  needed: [walk_base, squat, step_swing, turn_same, shift_l, shift_r, single_l, single_r, side_r, side_l, hip_swing_f, hip_swing_b, arms_forward, arms_up_v, arms_side, hug_90, wave, look_up_turn]
+  squat_bal: {l_hip_pitch: -83.8, r_hip_pitch: -83.8, l_knee: 106, r_knee: 106, l_ankle_pitch: -37, r_ankle_pitch: -37, l_shoulder_roll: 10, r_shoulder_roll: -10}   # v0.11 시뮬 쪼그려 앉기
+                                  #   (poses.squat + 균형 고관절, 서기 팔) — recheck36 squat 값을 옮김
+  sit_deep: {l_hip_pitch: -90, r_hip_pitch: -90, l_knee: 109, r_knee: 109, l_ankle_pitch: -19, r_ankle_pitch: -19}   # v0.11 가장 깊이 앉기(몸통 똑바로·발바닥 수평·
+                                  #   무게중심 발 안 −38 mm, 고관절 축 높이 108.1 mm — recheck36 sit). SPEC의 114°(MJCF 기준)는 감시가 막아 바꿈
+  shutdown: {l_hip_pitch: -40, r_hip_pitch: -40, l_knee: 75, r_knee: 75, l_ankle_pitch: -35, r_ankle_pitch: -35}   # v0.11 끄기 자세(= safety.shutdown_pose, 팔 내림)
+  needed: [walk_base, squat, step_swing, turn_same, shift_l, shift_r, single_l, single_r, side_r, side_l, hip_swing_f, hip_swing_b, arms_forward, arms_up_v, arms_side, hug_90, wave, look_up_turn,
+           squat_bal, sit_deep, shutdown]   # v0.11 쪼그려 앉기(균형)·가장 깊이 앉기·끄기 자세를 더함(지금 감시 모델로 막히지 않음 — 다음 감시 모델 빌드에서도 지킨다)
   report_only: [squat_deep, roll_in_both, arms_up, hug, turn_inward, turn_outward]   # 감시 결과만 보고(막혀도 됨)
   gait_grid: {hip_pitch: [-35, 25, 5], knee: [0, 70, 10], ankle_min: -40}   # 보행 범위: 두 다리 같게, 발바닥 수평(발목 = −(고관절 + 무릎)),
                                   #   발목 −40° 이상(발끝 올림 −41°부터 감시가 막음 — 보고서 결정 4). 모두 꼭 써야 하는 자세로 본다
@@ -783,7 +809,13 @@ stage3:                           # v0.7 단계 3 시뮬·게이트(SPEC 10장)
     lean: [0.0, 3.0]
     random: 16                    # 3단: 앞 후보를 무작위 16벌로(15벌 이상 버티는 것만 답으로)
     side: {knee: [25, 30, 35, 40, 45], step_s: [0.4, 0.5, 0.6], lean: [0.0, 3.0]}   # 옆걸음 40 mm(게이트)도 같은 방법(두 발 비율·옆 흔들림은 위 값)
-  squat: {hip_pitch: -70, knee: 110, ankle_pitch: -40, down_s: 3, hold_s: 3}
+  squat: {down_s: 3, hold_s: 3}   # 쪼그려 앉기 시나리오 시간(내려가기·버티기). 자세는 poses.squat(v0.11 — 각도 값은 여기서 지움)
+  squat_search: {knee: [100, 110], ankle_pitch: [-40, -33], step: 1, slack_deg: 2, old: [110, -40]}   # v0.11 3.6 답 4: 감시가 막는 명령 0인 가장 깊은
+                                  #   쪼그려 앉기 찾기(sim/stage3/recheck36.py squat) — 무릎·발목 격자(균형 고관절은 코드), 정적 확인은 고관절·발목 ±slack_deg, 옛 자세 old.
+                                  #   고르기: 시뮬 막힘 0이고 ±slack_deg 9자세도 막히지 않는 것 중 가장 낮은 것(106/−37, 119.4 mm). 시뮬 막힘 0만 보면 107/−39(118.8 mm)지만 ±2° 9개 중 3개가 막힘
+  shutdown_options: {frictionloss: [0.03, 0.05, 0.1, 0.2], hold_pwm: [50, 100], pushes: [none, back]}   # v0.11 끄기 자세 무너짐 고를 거리(recheck36
+                                  #   shutdown-options): 관절 마찰 N·m(지금 actuators.frictionloss), 끈 뒤 남기는 몸 관절 Goal PWM(885 중)
+  knee_gap: {knees: [100, 105, 110, 113, 115, 117, 120], step: 1}   # v0.11 고관절 피치 ~ 발목 피치 서보 거리 지도(recheck36 knee-gap)
   arms: {wave: {shoulder_roll: 160, elbow: 60, swing_deg: 30, hz: 1.0}, point: {shoulder_pitch: -90, hold_s: 3}, hug: {shoulder_pitch: -90, elbow: 90, hold_s: 3}}
   random: {head_mass: 0.15, com_mm: 5, friction: [0.5, 1.2], strength: 0.15, kp: 0.2, latency_ms: [5, 20], imu_noise_deg: 0.5, n: 64, seed: 3}   # 단계 3.1: 64벌(사용자 답 3)
   head36:                         # v0.10 단계 3.6 머리 시뮬(SPEC 5장·11장 3.6, sim/stage3/head36.py). 가장 큰 대상 폰(175 × 85 × 16, 280 g), 1호기 R3 이름값
@@ -794,8 +826,6 @@ stage3:                           # v0.7 단계 3 시뮬·게이트(SPEC 10장)
       look_up_turn: {seconds: 6.0, kind: short, steps: [[0.0, 0, 0], [1.0, 90, -50], [3.5, 0, 0]]}            # 고개 젖히기(stage2_poses look_up_turn)
       tilt_full: {seconds: 6.0, kind: short, steps: [[0.0, 0, 0], [1.0, 0, 20], [2.5, 0, -50], [4.0, 0, 20], [5.0, 0, 0]]}   # 숙임 끝 ↔ 들기 끝
       track: {seconds: 12.0, kind: continuous, ramp_s: 1.0, sine: {pan: [60, 0.5], tilt: [-20, 15, 0.3]}}       # 사람 따라 보기(처음 1초 키움)
-    profile: {v_max_dps: 180, a_max_dps2: 3000}   # 계단 목표를 따라가는 속도·가속 한계(사다리꼴, 정책 주기) — 단계 4 GAZE 기본값(서보 Profile Velocity·
-                                  #   Acceleration) 제안. 계단을 그대로 보내면 서보가 스톨까지 써서 목 순간 최대가 80% 한도를 넘고 폰 옆 젖힘 하중이 커진다(보고서)
     reference_steps: [look_lr, tilt_full]   # 한계 없이 계단 그대로도 돌려 비교(참고)
     walk_track: {pan: [45, 0.4], tilt: [-15, 10, 0.25], ramp_s: 1.0}   # 걸으며 따라 보기(팬 [진폭, Hz], 틸트 [가운데, 진폭, Hz], 처음 키우는 시간)
     walks: [fwd_10, fwd_15, side_40, side_60, turn_12]    # 폰 하중을 볼 1호기 걸음새(이름값)
@@ -808,12 +838,13 @@ stage3:                           # v0.7 단계 3 시뮬·게이트(SPEC 10장)
       impulse_side_ns: [2.5, 4.0] # 옆(발 폭이 넓어 앞·뒤 값이면 12/20만 넘어졌다)
       push_s: 0.1
       settle_s: 1.0               # 고개를 무작위 자세로 돌리고 서 있는 시간
-      detect_deg: 50              # 넘어짐 판정 몸통 기울기(SPEC 6장)
-      soft_pwm: 100               # 넘어짐 뒤 몸 관절 Goal PWM(3장 서보 설정, 885 중)
-      reflex: {front: {neck_pan: 0, neck_tilt: -50}, back: {neck_pan: 0, neck_tilt: 20}, side: {neck_pan: 0}}   # 앞 → 들기, 뒤 → 숙임(5장), 옆 → 팬 가운데(화면이 옆을 보게)
+      reflex_v19: {front: {neck_pan: 0, neck_tilt: -50}, back: {neck_pan: 0, neck_tilt: 20}, side: {neck_pan: 0}}   # SPEC v1.9 규칙(비교용 — 3.6에서 40번 중 7번 화면이 먼저). 판정·PWM·반사 규칙은 safety.fall
       after_s: 2.0                # 판정 뒤 지켜보는 시간
       seed: 36
       screen_cos: 0.866           # 폰–바닥 접촉 법선이 화면 법선과 30° 안이고 접촉점이 화면 면이면 '화면이 닿음'
+    recheck: {center_n: 96, center_seed: 3612, zero_n: 48, zero_seed: 3615, extra_n: 40, extra_seed: 3613, head_detect_options: [45, 40]}
+                                  #   v0.11 3.6 다시 확인(sim/stage3/recheck36.py): 정면 근처(|팬| < safety.fall.center_deg, 틸트 무작위) 앞으로 넘어짐 center_n번과
+                                  #   고개 정면(팬 0·틸트 0) zero_n번으로 정면 근처 규칙 고르기, 다른 씨앗으로 방향마다 extra_n번, 목 반사만 먼저 시작하는 기울기(참고)
 
 # 등급 표(v0.3). 키는 점으로 이은 경로이고, 가장 긴 접두어가 그 값의 등급이다.
 # 값이 TBD인 항목은 등급도 TBD여야 한다(로더가 검사).
@@ -852,6 +883,8 @@ grades:
   fasteners.m2_insert.hole_extra_depth: 제안
   head: 확정                      # SPEC v1.9 5장 MagSafe 받침(사용자 결정 2026-11-11)
   neck: 초기값
+  neck.gaze: 확정                 # v0.11 3.6 답 2(단계 4 GAZE 기본값)
+  safety: 확정                    # v0.11 3.6 답 1·4(DECISIONS 2026-11-12). center_rule·speed는 답 1이 맡긴 대로 시뮬로 고름
   torso: 초기값
   torso.controller.model: 확정     # 7장 확정
   torso.controller.size: 확정     # OpenCR 1.0 사양
@@ -881,6 +914,7 @@ grades:
   skeleton.hand_xz: 제안
   mass_split_g: 초기값
   poses: 제안
+  poses.squat: 확정                # v0.11 3.6 답 4(감시가 막지 않는 가장 깊은 쪼그려 앉기)
   sweep: 제안
   torque_gate: 확정               # SPEC 10장
   refs_mm: 초기값                 # 그림 환산
@@ -927,8 +961,9 @@ grades:
   stage3.options.R3: 확정         # v0.8 사용자 지시(무릎 대안 R3)
   stage3.options.R4: 확정         # SPEC v1.9 사용자 결정(비교안 R4)
   stage3.head36: 제안             # 단계 3.6 시뮬 설정(고개 동작·넘어짐 반사 시험 조건)
-  stage3.head36.fall.detect_deg: 확정   # SPEC 6장 보드 안전 동작
-  stage3.head36.fall.soft_pwm: 확정     # SPEC 3장 서보 설정(넘어지면 Goal PWM 100)
+  stage3.squat_search: 제안       # v0.11 시뮬 찾기 설정
+  stage3.shutdown_options: 제안
+  stage3.knee_gap: 제안
   actuation: 확정                 # SPEC v1.4, v1.9(1호기 R3)
   actuation.continuous_frac: 초기값   # 가정 — 벤치로 고친다
   stance: 확정                    # SPEC v1.4(단계 3.2 답 2)
@@ -975,6 +1010,9 @@ grades:
   collision_build: 제안
   collision_build.margin_min_mm: 확정   # SPEC 6장
   stage21_poses: 제안
+  stage21_poses.squat_bal: 확정    # v0.11 3.6 답 4
+  stage21_poses.sit_deep: 확정     # v0.11 3.6 답 4
+  stage21_poses.shutdown: 확정     # v0.11 3.6 답 4(= safety.shutdown_pose)
   torso_parts.battery_wrap: 초기값
   fasteners_m3: 확정              # CNC Kitchen M3 표준 인서트, ISO 273 통과 구멍
   fasteners_m3.insert.boss_d: 제안

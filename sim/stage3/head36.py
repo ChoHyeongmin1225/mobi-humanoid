@@ -11,7 +11,8 @@
   필요한 모멘트 ÷ (폭/2) = 시험처럼 가운데를 당긴 것과 같은 힘(회전 관성 포함), (다) 순수 관성(중력 뺌) −m·a·n.
   기준: max((가), (나)) × 3 < head.pull_off_min_n(10 N). 받침판 가장자리 축으로 옆으로 젖히는 하중(자석 링 가운데 힘)은 참고.
 - 넘어짐 머리 반사(5장·6장): 서 있는 로봇의 고개를 무작위 자세로 두고 몸통을 앞·뒤·왼쪽·오른쪽으로 밀어(방향 ±20°, 충격량 무작위)
-  몸통 기울기 50°에서 몸 관절 Goal PWM 100(885 중)·목표 고정, 목은 반사 자세(앞 → 들기 −50°, 뒤 → 숙임 +20°, 옆 → 팬 0).
+  몸통 기울기 50°에서 몸 관절 Goal PWM 100(885 중)·목표 고정, 목은 반사 자세. v0.11부터 기본은 params safety.fall(앞 → 지금 돌린 쪽
+  ±90° + 들기 −50°, 뒤 → 숙임 +20°, 옆 → 위로 가는 옆 ±90°, 정면 근처 규칙·반사 속도). SPEC v1.9 규칙은 변형 spec50(비교).
   바닥 접촉 모델: 단계 3 MJCF에서 모든 부품 상자가 바닥과만 닿게(자기 충돌은 감시 몫이라 끔). 폰이 바닥에 처음 닿는 면(화면·뒤·모서리),
   처음 바닥에 닿는 몸체, 누운 뒤 화면 방향. 반사를 끈 같은 경우와 나란히.
 """
@@ -58,6 +59,7 @@ class PhoneProbe:
         self.acc, self.vel = np.zeros(6), np.zeros(6)
         self.max = {k: [0.0, 0.0] for k in ("pull", "tip", "inertial", "yaw")}     # [N, 시각 s]
         self.series = [] if keep_series else None
+        self.last = (0.0, 0.0)
 
     def __call__(self, sim):
         m, d = sim.m, sim.d
@@ -82,6 +84,7 @@ class PhoneProbe:
             Mz = float((Mc + np.cross(rP, F)) @ ez)
             yaw = max(yaw, (-Mz if sgn > 0 else Mz) / self.rp)
         t = float(d.time)
+        self.last = (pull, tip)
         for k, v in (("pull", pull), ("tip", tip), ("inertial", inert), ("yaw", yaw)):
             if v > self.max[k][0]:
                 self.max[k] = [v, t]
@@ -159,7 +162,7 @@ class Profile:
 
 
 def head_scene(P, option, motion, sim_cls=None, sim_kw=None, profiled=True):
-    """서기 자세(IMU 발목 보정)에서 고개 동작. profiled면 계단 목표를 params stage3.head36.profile 한계로 따라간다. 반환 (sim, ok)."""
+    """서기 자세(IMU 발목 보정)에서 고개 동작. profiled면 계단 목표를 params neck.gaze 한계(v0.11 — 단계 4 GAZE 기본값)로 따라간다. 반환 (sim, ok)."""
     opt = g31.resolve(P, option)
     mo = P.stage3.head36.motions[motion]
     cls = sim_cls or ProbedSim
@@ -170,7 +173,7 @@ def head_scene(P, option, motion, sim_cls=None, sim_kw=None, profiled=True):
     sc.settle(sim, P, 1.0)
     st = sc.stand_pose(P)
     hz = P.stage3.policy_hz
-    pr = P.stage3.head36.profile
+    pr = P.neck.gaze
     prof = Profile(pr.v_max_dps, pr.a_max_dps2, 1.0 / hz, {"neck_pan": 0.0, "neck_tilt": 0.0}) if profiled and "steps" in mo else None
     ok = True
     for k in range(int(round(float(mo.seconds) * hz))):
@@ -322,14 +325,15 @@ def fall_xml(P, variant=None) -> str:
     return str(path)
 
 
-def fall_cases(P):
+def fall_cases(P, n=None, seed=None):
+    """방향마다 n번(기본 params stage3.head36.fall.n·seed): 미는 방향 ±spread, 충격량, 고개 팬·틸트 무작위(관절 범위 안 고르게)."""
     f = P.stage3.head36.fall
-    rng = np.random.default_rng(int(f.seed))
+    rng = np.random.default_rng(int(f.seed if seed is None else seed))
     lo, hi = P.joint_ranges.neck_pan, P.joint_ranges.neck_tilt
     out = []
     for name, ang in f.dirs.items():
         imp = f.impulse_side_ns if name in ("left", "right") else f.impulse_ns
-        for i in range(int(f.n)):
+        for i in range(int(f.n if n is None else n)):
             out.append({"dir": name, "i": i, "angle_deg": float(ang) + float(rng.uniform(-f.spread_deg, f.spread_deg)),
                         "impulse_ns": float(rng.uniform(*imp)),
                         "pan": float(rng.uniform(lo[0], lo[1])), "tilt": float(rng.uniform(hi[0], hi[1]))})
@@ -350,12 +354,24 @@ class FloorWatch:
         self.phone_hits = []                       # [(시각, 면)]
         self.phone_probe = PhoneProbe(sim, P)
         self.t0 = None
+        self.neck_adr = [m.jnt_qposadr[m.joint(j).id] for j in ("neck_pan", "neck_tilt")]
+        self.at_first = None                       # 발 밖의 몸이 처음 바닥에 닿는 순간 {t, body, pan, tilt}
+        self.at_phone = None                       # 폰이 처음 바닥에 닿는 순간
+        self.pre_impact = 0.0                      # 판정 뒤 처음 닿기 전까지 폰 하중 최대(가운데 당김·젖힘 중 큰 것, N)
+
+    def _neck(self, d):
+        return {"pan": round(math.degrees(d.qpos[self.neck_adr[0]]), 1), "tilt": round(math.degrees(d.qpos[self.neck_adr[1]]), 1)}
+
+    def _screen_down(self, d):
+        """화면 법선의 아래 방향 성분(1 = 화면이 바닥을 봄, −1 = 하늘)."""
+        return round(float(-d.geom_xmat[self.phone].reshape(3, 3)[2, 0]), 3)
 
     def __call__(self, sim):
         m, d = sim.m, sim.d
         self.phone_probe(sim)
         if self.t0 is None:
             return
+        before = self.at_first is None
         for i in range(d.ncon):
             c = d.contact[i]
             if self.floor not in (c.geom1, c.geom2):
@@ -365,6 +381,10 @@ class FloorWatch:
                 continue
             b = m.body(m.geom_bodyid[g]).name
             self.first_body.setdefault(b, round(float(d.time) - self.t0, 3))
+            if self.at_first is None:
+                self.at_first = {"t": round(float(d.time) - self.t0, 3), "body": b, **self._neck(d), "screen_down": self._screen_down(d)}
+            if g == self.phone and self.at_phone is None:
+                self.at_phone = {"t": round(float(d.time) - self.t0, 3), **self._neck(d), "screen_down": self._screen_down(d)}
             if g == self.phone:
                 R = d.geom_xmat[g].reshape(3, 3)
                 p = R.T @ (c.pos - d.geom_xpos[g])
@@ -379,6 +399,8 @@ class FloorWatch:
                     face = "edge"
                 if not self.phone_hits or self.phone_hits[-1][1] != face:
                     self.phone_hits.append((round(float(d.time) - self.t0, 3), face))
+        if before and self.at_first is None:                     # 이 물리 단계에도 발 밖 접촉이 없을 때만(첫 충돌 단계는 뺀다)
+            self.pre_impact = max(self.pre_impact, *self.phone_probe.last)
 
 
 def _tilt_dir(sim, with_up=False):
@@ -394,15 +416,29 @@ def _tilt_dir(sim, with_up=False):
     return (*out, up_b) if with_up else out
 
 
-def reflex_targets(spec: dict, pan_now: float, up_b=None) -> dict:
-    """반사 목표. 팬 값 'away' = 지금 팬 쪽으로 끝까지(±90°, 0이면 +) — 앞으로 넘어질 때 화면을 옆으로.
-    'up' = 위로 가는 옆(오른쪽으로 넘어지면 왼쪽 +90°)으로 — 옆으로 넘어진 뒤 엎어지거나 젖혀져도 화면이 옆을 보게."""
+def reflex_targets(spec: dict, pan_now: float, up_b=None, center_deg=None, center_rule=None, pan_lim=90.0) -> dict:
+    """반사 목표. 팬 값:
+    'current_side' = 지금 팬 쪽으로 끝까지(±pan_lim) — 앞으로 넘어질 때 화면을 옆으로. |팬| < center_deg면 center_rule로 고른다
+    ('pan_sign' = 잰 팬 부호 쪽 그대로, 0이면 왼쪽 · 'up_side' · 'left' · 'right'). 'up_side' = 위로 가는 옆(오른쪽으로 넘어지면 왼쪽 +).
+    'left'·'right' = 늘 그쪽.
+    'away'·'up' = 3.6 비교용 옛 이름('away'는 0이면 +, 정면 근처 규칙 없음)."""
+    def side(rule):
+        if rule in ("current_side", "away", "pan_sign"):
+            return pan_lim if pan_now >= 0 else -pan_lim
+        if rule in ("up_side", "up"):
+            return pan_lim if (up_b is None or up_b[1] >= 0) else -pan_lim
+        if rule == "left":
+            return pan_lim
+        if rule == "right":
+            return -pan_lim
+        raise ValueError(rule)
     out = {}
     for j, v in spec.items():
-        if v == "away":
-            out[j] = 90.0 if pan_now >= 0 else -90.0
-        elif v == "up":
-            out[j] = 90.0 if (up_b is None or up_b[1] >= 0) else -90.0
+        if isinstance(v, str):
+            rule = v
+            if rule == "current_side" and center_deg is not None and center_rule and abs(pan_now) < center_deg:
+                rule = str(center_rule)
+            out[j] = side(rule)
         else:
             out[j] = float(v)
     return out
@@ -429,11 +465,23 @@ def screen_away(P, sim, prev=None, grid=None, hyst=0.1):
     return best
 
 
-def fall_run(P, case, reflex=True, sim_cls=None, xml=None, record=False, detect_deg=None, reflex_map=None):
-    """한 번 넘어뜨리기. detect_deg·reflex_map으로 판정 각·반사 자세를 바꿔 볼 수 있다. 반환 (결과, sim)."""
+def fall_run(P, case, reflex=True, sim_cls=None, xml=None, record=False, detect_deg=None, reflex_map=None,
+             speed=None, center_rule=None, head_detect_deg=None):
+    """한 번 넘어뜨리기. 기본은 params safety.fall(판정 각·몸 PWM·반사 규칙·정면 근처 규칙·속도). detect_deg·reflex_map
+    ('v19' = SPEC v1.9 규칙, 사전 = 직접)·speed('servo_max' = 계단 목표, 'gaze' = neck.gaze 사다리꼴)·center_rule로 바꿔 볼 수 있다.
+    head_detect_deg: 목 반사만 이 기울기에서 먼저 시작(몸 PWM은 detect_deg 그대로) — 비교용. 반환 (결과, sim)."""
     f = P.stage3.head36.fall
-    det = float(f.detect_deg if detect_deg is None else detect_deg)
-    rmap = dict(f.reflex) if reflex_map is None else reflex_map
+    sf = P.safety.fall
+    det = float(sf.detect_deg if detect_deg is None else detect_deg)
+    if reflex_map is None:
+        rmap = {k: dict(v) for k, v in sf.reflex.items()}
+    elif reflex_map == "v19":
+        rmap = {k: dict(v) for k, v in f.reflex_v19.items()}
+    else:
+        rmap = reflex_map
+    speed = str(sf.speed if speed is None else speed)
+    crule = str(sf.center_rule if center_rule is None else center_rule)
+    pan_lim = float(P.joint_ranges.neck_pan[1])
     opt = g31.resolve(P, OPTION)
     cls = sim_cls or sv.Sim
     sim = cls(opt["variant"], P, None, volts=float(P.actuation.judge_voltage), kinds=opt["kinds"], xml_path=xml or fall_xml(P))
@@ -463,20 +511,30 @@ def fall_run(P, case, reflex=True, sim_cls=None, xml=None, record=False, detect_
     Fw = R0 @ np.array([math.cos(a), math.sin(a), 0.0]) * case["impulse_ns"] / float(f.push_s)
     n_push = max(1, int(round(float(f.push_s) * hz)))
     detected, t_det, direction, t_end = False, None, None, None
-    soft = float(f.soft_pwm) / float(P.actuators.pwm_full)
+    soft = float(sf.body_pwm) / float(P.actuators.pwm_full)
+    goal, prof, at_det, at_reflex, head_on, rdir = None, None, None, None, False, None
+    head_det = det if head_detect_deg is None else float(head_detect_deg)
     body = np.array([not j.startswith("neck") for j in sim.joints])
     last = dict(tg)
     for k in range(int(round((3.0 + float(f.after_s)) * hz))):
         sim.d.xfrc_applied[b, :3] = Fw if k < n_push else 0.0
         ang, dname, up_b = _tilt_dir(sim, with_up=True)
+        if reflex and not head_on and not rmap.get("continuous") and ang > head_det:      # 목 반사 시작(기본은 판정과 같은 순간)
+            head_on, rdir = True, dname
+            at_reflex = watch._neck(sim.d)
+            pan_now = math.degrees(sim.d.qpos[sim.m.jnt_qposadr[sim.m.joint("neck_pan").id]])
+            goal = reflex_targets(dict(rmap[dname]), pan_now, up_b, float(sf.center_deg), crule, pan_lim)
+            if speed == "gaze":
+                gz = P.neck.gaze
+                prof = Profile(gz.v_max_dps, gz.a_max_dps2, 1.0 / hz, {j: float(last.get(j, 0.0)) for j in goal})
+            elif speed != "servo_max":
+                raise ValueError(speed)
         if not detected and ang > det:
             detected, t_det, direction = True, float(sim.d.time), dname
             watch.t0 = t_det
+            at_det = watch._neck(sim.d)
             if reflex:
                 sim.pwm_frac[body] = soft
-                pan_now = math.degrees(sim.d.qpos[sim.m.jnt_qposadr[sim.m.joint("neck_pan").id]])
-                if not rmap.get("continuous"):
-                    last = dict(last, **reflex_targets(dict(rmap[direction]), pan_now, up_b))
         if detected and reflex and (rmap.get("continuous") or
                                     (rmap.get("continuous_after_s") is not None and sim.d.time - t_det >= float(rmap["continuous_after_s"]))):
             cur = (last.get("neck_pan", 0.0), last.get("neck_tilt", 0.0)) if k and "_away" in last else None
@@ -487,6 +545,8 @@ def fall_run(P, case, reflex=True, sim_cls=None, xml=None, record=False, detect_
             tg = dict(st, **head)
             w.feedback(tg)
             last = tg
+        if head_on:
+            last = dict(last, **(prof(goal) if prof is not None else goal))
         sim.command({k_: v for k_, v in last.items() if not k_.startswith("_")})
         sim.step_policy(record)
         if t_end is not None and sim.d.time >= t_end:
@@ -501,7 +561,9 @@ def fall_run(P, case, reflex=True, sim_cls=None, xml=None, record=False, detect_
            "screen_first": bool(hits and hits[0][1] == "screen"),
            "screen_down_end": round(screen_down, 3), "neck_end": {j: round(math.degrees(d.qpos[m.jnt_qposadr[m.joint(j).id]]), 1)
                                                               for j in ("neck_pan", "neck_tilt")},
-           "phone_peak_n": watch.phone_probe.summary()}
+           "phone_peak_n": watch.phone_probe.summary(), "speed": speed if reflex else None,
+           "neck_at_detect": at_det, "neck_at_reflex": at_reflex, "reflex_dir": rdir, "reflex_goal": goal, "at_first_contact": watch.at_first, "at_phone_contact": watch.at_phone,
+           "phone_pre_impact_n": round(float(watch.pre_impact), 3)}
     return res, sim
 
 
@@ -515,10 +577,10 @@ def _fall_job(args):
 
 AWAY = {"front": {"neck_pan": "away", "neck_tilt": -50}, "back": {"neck_pan": 0, "neck_tilt": 20}, "side": {"neck_pan": 0}}
 AWAY_UP = {"front": {"neck_pan": "away", "neck_tilt": -50}, "back": {"neck_pan": 0, "neck_tilt": 20}, "side": {"neck_pan": "up", "neck_tilt": 0}}
-FALL_VARIANTS = {   # 이름 → (반사 켬, fall_run 덮어쓰기). spec50 = SPEC 5장·6장 규칙 그대로(params stage3.head36.fall.reflex)
+FALL_VARIANTS = {   # 이름 → (반사 켬, fall_run 덮어쓰기). spec50 = SPEC v1.9 규칙(params stage3.head36.fall.reflex_v19), 3.6 비교 변형은 계단 목표
     "none": (False, {}),
-    "spec50": (True, {}),
-    "spec30": (True, {"detect_deg": 30}),
+    "spec50": (True, {"reflex_map": "v19"}),
+    "spec30": (True, {"detect_deg": 30, "reflex_map": "v19"}),
     "away50": (True, {"reflex_map": AWAY}),                       # 앞으로 넘어지면 고개를 옆(±90°)으로 돌리고 든다
     "away30": (True, {"detect_deg": 30, "reflex_map": AWAY}),
     "awayup50": (True, {"reflex_map": AWAY_UP}),                  # away50 + 옆으로 넘어지면 위로 가는 옆을 본다
@@ -526,6 +588,7 @@ FALL_VARIANTS = {   # 이름 → (반사 켬, fall_run 덮어쓰기). spec50 = S
     "cont50": (True, {"reflex_map": {"continuous": True}}),       # 넘어진 뒤 계속 화면이 가장 위를 보게(팬·틸트 격자)
     "cont30": (True, {"detect_deg": 30, "reflex_map": {"continuous": True}}),
     "hyb50": (True, {"reflex_map": dict(AWAY, continuous_after_s=0.4)}),   # away50 → 0.4초 뒤부터 계속
+    "rule": (True, {}),                                           # v0.11 정한 규칙(params safety.fall: 규칙·정면 근처·속도)
 }
 
 
@@ -585,7 +648,7 @@ def run_all(jobs=8, log=print):
         all(v["neck"][j]["peak"] < v["neck"][j]["peak_lim"] and v["neck"][j]["rms"] <= v["neck"][j]["rms_lim"]
             for v in res["walks"].values() if v.get("neck") for j in v["neck"])
     res["neck_pass"] = bool(neck_ok)
-    res["fall_pass"] = res["falls"]["variants"]["spec50"]["table"]["total"]["screen_first"] == 0   # SPEC 규칙 그대로가 기준
+    res["fall_pass"] = res["falls"]["variants"]["rule"]["table"]["total"]["screen_first"] == 0   # v0.11 정한 규칙(safety.fall)이 기준
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(_clean(res), ensure_ascii=False, indent=1), encoding="utf-8")
     log(f"[{time.time() - t0:5.0f}s] 끝: 폰 최대 {res['phone_worst']}, 목 {neck_ok}, 넘어짐 화면 먼저 0: {res['fall_pass']}")

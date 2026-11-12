@@ -76,6 +76,7 @@ def run(P, m, pose_name, push, seconds=3.0, variant="xmr"):
     sim.kp[:] = 0.0                                                    # 토크 끔
     sim.kd[:] = 0.0
     d = sim.d
+    d.ctrl[:] = 0.0          # v0.11 고침: 아래는 mj_step을 바로 부르므로 마지막 토크 명령이 남아 있었다(3.4 결과는 그 상태)
     d.qvel[0] += PUSHES[push][0]
     d.qvel[1] += PUSHES[push][1]
     hits = {}
