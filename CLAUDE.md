@@ -92,6 +92,7 @@
 | 단계 5-1 나사·부속 목록 | `python -m cad.fasteners` (2초) → `out/reports/stage51_fasteners.json` — 구멍·머리 자리에서 나사 규격·수량·방향을 뽑는다(R3 서보 구성). 질량 모델(`sim.stage3.model`)·슬라이서 합계도 이 목록으로 센다 |
 | 단계 5-1 조립 검사 | `python -m cad.assembly51 check` (3분) → `docs/assembly/check.json`·`out/reports/stage51_assembly.json` — 단계 원본은 `docs/assembly/steps.yaml`. 넣는 길(겹침)과 나사마다 공구 길. 끼움 홈 방향을 바꾸면 `explore 관절`로 걸리지 않는 각부터 |
 | 단계 5-1 문서 | `python -m cad.docs51 all` (2분) → `docs/assembly/README.md`(조립 설명서)·`bom.md`·`print_list.md`·`img/`. 값·구매처는 `docs/assembly/bom.yaml`, 머리말·꼬리말은 `manual_head.md` 등 — 생성된 md는 손으로 고치지 않는다. 만능기판 허브 배치는 `docs/assembly/hub.yaml`(`python -m cad.docs51 hub` → `hub_layout.png`·`force_off.png`, 구멍 겹침·넷 연결 검사는 `cad.docs51.hub_check` — 테스트가 본다). YAML에서 `OFF`·`ON`은 참·거짓으로 읽히니 따옴표로 쓴다 |
+| 조립·설계도 페이지 | `python -m cad.blueprint` (약 1분) → `out/blueprint/`(`index.html` + `data/*.json` + `img/*.webp`, 로컬 확인은 `preview.html`). 페이지 원본은 `web/blueprint/index.html`(글·모양·동작), 숫자는 모두 이 명령이 CAD·params에서 뽑는다 — 부품마다 형상 요소(붙이는·빼는 기본 형상)·여섯 방향 투영 선·메시, 관절 축·서보 자리·조립 단계·나사·출력 목록. 설계가 바뀌면 다시 돌리고 같은 Artifact 주소에 다시 올린다(`file_path` = `out/blueprint/index.html`, `files` = `data/`·`img/` 전부, `root` = `out/blueprint`). |
 | 벤치 무릎 받침 | `python -m cad.bench_holder` → `out/bench/knee_holder.stl`(서보는 받침에 나사로, 받침 손잡이를 바이스에) |
 | 서보 벤치 시험 | `bench/README.md` — `python -m bench.heat·speed·backlash`(`--dry-run`이면 가짜 서보), `python -m bench.analyze`(무릎 판단 한 줄) |
 | 제조사 파일 | `python -m cad.vendor fetch` / `check` |
