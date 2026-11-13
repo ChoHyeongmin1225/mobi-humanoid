@@ -138,7 +138,9 @@ class Recorder:
         self.next_t = None
         self.peak = np.zeros(len(sim.joints))
         self.lim = np.array([s["peak_lim"] for s in sim.sp])
+        from sim.stage3.model import sole_ids
         self.sole = {s: m.geom(f"{s}_foot__sole").id for s in ("l", "r")}
+        self.sole_all = {s: sole_ids(m, s) for s in ("l", "r")}            # v0.14 뒤꿈치 홈 바깥 띠까지
         self.floor = m.geom("floor").id
         self.mg = float(m.body_subtreemass[1]) * 9.81
         self.head = m.body("head").id
@@ -173,8 +175,8 @@ class Recorder:
         loads = {s: 0.0 for s in self.sole}
         for i in range(d.ncon):
             c = d.contact[i]
-            for s, g in self.sole.items():
-                if g in (c.geom1, c.geom2) and self.floor in (c.geom1, c.geom2):
+            for s, gs in self.sole_all.items():
+                if (c.geom1 in gs or c.geom2 in gs) and self.floor in (c.geom1, c.geom2):
                     mujoco.mj_contactForce(m, d, i, self.ft)
                     loads[s] += self.ft[0]
         for s, g in self.sole.items():

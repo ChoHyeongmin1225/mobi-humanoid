@@ -349,7 +349,8 @@ class FloorWatch:
         self.phone = m.geom(PHONE_GEOM).id
         self.h = np.array(m.geom_size[self.phone], float)
         self.cos = float(P.stage3.head36.fall.screen_cos)
-        self.soles = {m.geom(f"{s}_foot__sole").id for s in ("l", "r")}
+        from sim.stage3.model import sole_ids
+        self.soles = {g for s in ("l", "r") for g in sole_ids(m, s)}
         self.first_body = {}
         self.phone_hits = []                       # [(시각, 면)]
         self.phone_probe = PhoneProbe(sim, P)
@@ -358,6 +359,16 @@ class FloorWatch:
         self.at_first = None                       # 발 밖의 몸이 처음 바닥에 닿는 순간 {t, body, pan, tilt}
         self.at_phone = None                       # 폰이 처음 바닥에 닿는 순간
         self.pre_impact = 0.0                      # 판정 뒤 처음 닿기 전까지 폰 하중 최대(가운데 당김·젖힘 중 큰 것, N)
+        # v0.12(3.7, SPEC v1.12 10장): 폰 몸체가 바닥에 닿는 동안 화면 아래 성분 최대, SPEC 정의 '화면이 닿음'(닿을 때 아래 성분 > screen_cos),
+        # 폰이 처음 닿은 뒤 after_window_s 동안 목 두 서보 순간 비(|토크| ÷ 순간 한도)·받침–폰 반력(N) 최대 — 단계 4-1 '반사 뒤 목 힘 빼기'용
+        self.contact_sd_max = None
+        self.spec_hits = []                        # [(시각, 화면 아래 성분)] — 폰이 닿은 단계마다(바뀔 때만)
+        self.win_s = float(P.stage3.head36.fall.get("after_window_s", 0.3))
+        self.neck_i = [sim.joints.index(j) for j in ("neck_pan", "neck_tilt")]
+        self.neck_lim = [float(sim.sp[i]["peak_lim"]) for i in self.neck_i]
+        self.win = {"neck_pan_ratio": 0.0, "neck_tilt_ratio": 0.0, "holder_n": 0.0, "holder_pull_n": 0.0, "holder_push_n": 0.0,
+                    "holder_shear_n": 0.0, "floor_n": 0.0}
+        self.f6 = np.zeros(6)
 
     def _neck(self, d):
         return {"pan": round(math.degrees(d.qpos[self.neck_adr[0]]), 1), "tilt": round(math.degrees(d.qpos[self.neck_adr[1]]), 1)}
@@ -372,6 +383,8 @@ class FloorWatch:
         if self.t0 is None:
             return
         before = self.at_first is None
+        f_floor = np.zeros(3)
+        touch = False
         for i in range(d.ncon):
             c = d.contact[i]
             if self.floor not in (c.geom1, c.geom2):
@@ -385,7 +398,12 @@ class FloorWatch:
                 self.at_first = {"t": round(float(d.time) - self.t0, 3), "body": b, **self._neck(d), "screen_down": self._screen_down(d)}
             if g == self.phone and self.at_phone is None:
                 self.at_phone = {"t": round(float(d.time) - self.t0, 3), **self._neck(d), "screen_down": self._screen_down(d)}
+                self.t_phone = float(d.time)
             if g == self.phone:
+                touch = True
+                mujoco.mj_contactForce(m, d, i, self.f6)
+                fw = c.frame.reshape(3, 3).T @ self.f6[:3]          # 접촉 좌표 → 세계(geom1이 geom2에 주는 힘)
+                f_floor += fw if c.geom2 == self.phone else -fw
                 R = d.geom_xmat[g].reshape(3, 3)
                 p = R.T @ (c.pos - d.geom_xpos[g])
                 nrm = c.frame[:3]
@@ -401,6 +419,26 @@ class FloorWatch:
                     self.phone_hits.append((round(float(d.time) - self.t0, 3), face))
         if before and self.at_first is None:                     # 이 물리 단계에도 발 밖 접촉이 없을 때만(첫 충돌 단계는 뺀다)
             self.pre_impact = max(self.pre_impact, *self.phone_probe.last)
+        if touch:
+            sd = self._screen_down(d)
+            self.contact_sd_max = sd if self.contact_sd_max is None else max(self.contact_sd_max, sd)
+            hit = sd > self.cos
+            if not self.spec_hits or self.spec_hits[-1][1] != hit:
+                self.spec_hits.append((round(float(d.time) - self.t0, 3), bool(hit), sd))
+        if self.at_phone is not None and float(d.time) - self.t_phone <= self.win_s + 1e-9:
+            w = self.win
+            for k, (i, lim) in enumerate(zip(self.neck_i, self.neck_lim)):
+                key = ("neck_pan_ratio", "neck_tilt_ratio")[k]
+                w[key] = max(w[key], abs(float(d.ctrl[i])) / lim)
+            R = d.geom_xmat[self.phone].reshape(3, 3)
+            n = R[:, 0]
+            F = self.phone_probe.mk * self.phone_probe.acc[3:] - f_floor   # 받침이 폰에 주는 힘 = m(a − g) − 바닥 힘
+            fn = float(F @ n)
+            w["holder_n"] = max(w["holder_n"], float(np.linalg.norm(F)))
+            w["holder_pull_n"] = max(w["holder_pull_n"], -fn)            # 받침이 폰을 당겨야 하는 쪽(자석)
+            w["holder_push_n"] = max(w["holder_push_n"], fn)             # 폰이 받침(패드)을 누르는 쪽
+            w["holder_shear_n"] = max(w["holder_shear_n"], float(np.linalg.norm(F - fn * n)))
+            w["floor_n"] = max(w["floor_n"], float(np.linalg.norm(f_floor)))
 
 
 def _tilt_dir(sim, with_up=False):
@@ -466,10 +504,12 @@ def screen_away(P, sim, prev=None, grid=None, hyst=0.1):
 
 
 def fall_run(P, case, reflex=True, sim_cls=None, xml=None, record=False, detect_deg=None, reflex_map=None,
-             speed=None, center_rule=None, head_detect_deg=None):
+             speed=None, center_rule=None, head_detect_deg=None, limits=False, solref=None):
     """한 번 넘어뜨리기. 기본은 params safety.fall(판정 각·몸 PWM·반사 규칙·정면 근처 규칙·속도). detect_deg·reflex_map
     ('v19' = SPEC v1.9 규칙, 사전 = 직접)·speed('servo_max' = 계단 목표, 'gaze' = neck.gaze 사다리꼴)·center_rule로 바꿔 볼 수 있다.
-    head_detect_deg: 목 반사만 이 기울기에서 먼저 시작(몸 PWM은 detect_deg 그대로) — 비교용. 반환 (결과, sim)."""
+    head_detect_deg: 목 반사만 이 기울기에서 먼저 시작(몸 PWM은 detect_deg 그대로) — 비교용.
+    limits: v0.13(3.7) 밀기 시작부터 정지턱(관절 한계) 힘·가드 접촉 힘의 1 ms 꼭대기·10 ms 평균(stage37.LimitWatch) → 결과 'loads'.
+    반환 (결과, sim)."""
     f = P.stage3.head36.fall
     sf = P.safety.fall
     det = float(sf.detect_deg if detect_deg is None else detect_deg)
@@ -481,15 +521,26 @@ def fall_run(P, case, reflex=True, sim_cls=None, xml=None, record=False, detect_
         rmap = reflex_map
     speed = str(sf.speed if speed is None else speed)
     crule = str(sf.center_rule if center_rule is None else center_rule)
+    if head_detect_deg is None and "neck_reflex_tilt" in sf:     # v0.12(SPEC v1.12 답 2): 목 반사만 이 기울기에서 먼저
+        head_detect_deg = float(sf.neck_reflex_tilt)
     pan_lim = float(P.joint_ranges.neck_pan[1])
     opt = g31.resolve(P, OPTION)
     cls = sim_cls or sv.Sim
     sim = cls(opt["variant"], P, None, volts=float(P.actuation.judge_voltage), kinds=opt["kinds"], xml_path=xml or fall_xml(P))
+    if solref is not None:                              # v0.13: 관절 한계 구속 시간 상수(stage37._apply_solref)
+        from sim.stage3 import stage37 as s37
+        s37._apply_solref(sim.m, solref)
     watch = FloorWatch(sim, P)
     prev = sim.on_step                                  # 영상 기록 등 먼저 붙은 것은 이어서 부른다
+    lw = None
+    if limits:
+        from sim.stage3 import stage37 as s37
+        lw = s37.LimitWatch(sim, s37.guard_geoms(P, sim.m))
 
     def both(s_):
         watch(s_)
+        if lw is not None:
+            lw(s_)
         if prev is not None:
             prev(s_)
     sim.on_step = both
@@ -516,6 +567,8 @@ def fall_run(P, case, reflex=True, sim_cls=None, xml=None, record=False, detect_
     head_det = det if head_detect_deg is None else float(head_detect_deg)
     body = np.array([not j.startswith("neck") for j in sim.joints])
     last = dict(tg)
+    if lw is not None:
+        lw.on = True
     for k in range(int(round((3.0 + float(f.after_s)) * hz))):
         sim.d.xfrc_applied[b, :3] = Fw if k < n_push else 0.0
         ang, dname, up_b = _tilt_dir(sim, with_up=True)
@@ -563,7 +616,12 @@ def fall_run(P, case, reflex=True, sim_cls=None, xml=None, record=False, detect_
                                                               for j in ("neck_pan", "neck_tilt")},
            "phone_peak_n": watch.phone_probe.summary(), "speed": speed if reflex else None,
            "neck_at_detect": at_det, "neck_at_reflex": at_reflex, "reflex_dir": rdir, "reflex_goal": goal, "at_first_contact": watch.at_first, "at_phone_contact": watch.at_phone,
-           "phone_pre_impact_n": round(float(watch.pre_impact), 3)}
+           "phone_pre_impact_n": round(float(watch.pre_impact), 3), "head_detect_deg": head_det,
+           "contact_screen_down_max": None if watch.contact_sd_max is None else round(float(watch.contact_sd_max), 3),
+           "screen_first_spec": bool(watch.spec_hits and watch.spec_hits[0][1]), "screen_any_spec": any(h for _, h, _ in watch.spec_hits),
+           "after_phone": ({k: round(v, 3) for k, v in watch.win.items()} | {"window_s": watch.win_s}) if watch.at_phone else None}
+    if lw is not None:
+        res["loads"] = s37.overshoot_gaps(P, lw.summary(float(m.opt.timestep)))
     return res, sim
 
 

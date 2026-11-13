@@ -29,6 +29,11 @@
 - 넘어짐 판정·머리 반사·끄기 자세는 params `safety`, 시선 한계는 `neck.gaze`(v0.11, docs/DECISIONS.md 2026-11-12). SPEC 5·6·8장 문구는 v1.12에서
   고치며 그때까지 이 값이 SPEC보다 우선한다.
 - 보고서는 md 파일을 SendUserFile(display attach)로 보낸다.
+- **스스로 정하기(SPEC v1.16 11장, 2026-11-13~):** 문제가 생겨도 멈추고 묻지 않는다. 판단 순서는 가. 서보와 폰 보호(8장 공통 ①②, 넘어짐 화면 먼저 0) → 나. 걷기(게이트, 서보를 뺀 질량 1,465 g)
+  → 다. 값 → 라. 꼭 써야 하는 자세 → 마. 정면 모습. 기준을 못 넘으면 모양을 고치고 → 쓰지 않는 범위를 줄이고 → 같은 문제를 세 번 풀어도 남으면 '알려진 예외'(정지턱·가드 하중 기준에만)로 적고 간다.
+  정한 것은 **정하는 그 자리에서** `docs/DECISIONS.md` '스스로 정한 것' 표에 한 줄(문제·고른 안·버린 안·까닭·되돌리는 방법)로 적는다(tests/test_stage37.py가 표를 본다). 단계 보고서 맨 위에는
+  'SPEC와 달라진 점 / 알려진 예외 / 뒤집을 수 있는 결정' 표를 두고 남은 위험을 통과한 것보다 먼저 적는다. 멈추는 경우는 넷뿐: 돈이 더 드는 변경, SPEC 2장 확정 사양 변경, 가·나가 안 풀림, 저장소 밖 영향(출력·구매·벤치·GitHub).
+- 긴 실행(게이트·감시 빌드·판정 한 벌)이 도는 동안에는 `params/robot.yaml`과 `sim/` 코드를 고치지 않는다 — 일꾼이 params를 일마다 다시 읽어, 쓰는 도중의 파일을 읽으면 실행이 죽는다(2026-11-13 게이트가 그렇게 죽음).
 
 ## 실행 환경
 
@@ -77,6 +82,10 @@
 | 단계 3.6 질량 게이트 | `python -m sim.stage3.gate36 gate` (약 20분) → `joints` (12분) → `bench-ref`(→ `bench/sim_ref.json`) → `tables`(→ `out/reports/stage36_tables.md`). R3·R0·R4(xmca)·C2 + R1·R2 짧은 동작 |
 | 단계 3.6 영상 | `python -m sim.stage3.video36 all` (약 15분) → `out/videos/*.mp4`(커밋 안 함, imageio-ffmpeg의 ffmpeg)·`docs/reports/stage36_videos/*.png`(장면 6장)·`out/reports/stage36_videos.json`. 하나만은 `one 이름` |
 | 3.6 다시 확인(v0.11 답) | `python -m sim.stage3.recheck36 reflex` (3분) → `reflex-verify`, `head`, `squat` (5분, spawn) → `squat-gate`, `sit` (5분), `shutdown` → `shutdown-options` → `knee-gap`, `summary` → `out/reports/stage36_recheck.json`·`docs/reports/stage36_recheck/*.png`. CAD를 쓰는 일꾼은 spawn으로(fork면 멈춤) |
+| 단계 3.7 판정 ①(정지턱 구간 서보 틈) | `python -m sim.scripts.stops37 zones --step 1` (3분) → `out/reports/stage37_stop_zones.json` — 정지턱에 닿은 자세 둘레에서 새로 생긴 1 mm 아래 서보 틈 |
+| 단계 3.7 판정 모델 한 벌 | `python -m sim.stage3.stage37 judge` (10분, 12프로세스) → `out/reports/stage37.json` — 무너짐 20번 × 3모델(판정·v1.14 구속·기본 접촉), 넘어짐 네 묶음 × 4모델, 정지턱·가드·서보 몸체 하중 표, 서보끼리 가장 가까운 거리. 하중 표만 다시는 `stage37 loads14`(시뮬 없음), 정지턱 단단함은 `python -m sim.stage3.judge table` |
+| 단계 3.7 표·그림·영상 | `python -m sim.stage3.stage37_report tables`(→ `out/reports/stage37_tables.md`) · `front`(정면 전후, 기준 그림은 `front-ref docs/reports/stage37/params_v014.yaml`) · `stops` · `legs-guard`, `python -m sim.stage3.video37 all`(1분) |
+| 정지턱·가드 모양을 바꾼 뒤 순서 | `cad.stage2 --quick` → `cad.slicer_mass` → params `print_mass_g` → `gen_mjcf` → `gen_mjcf2` → `sim.stage3.model` → `stops37 zones` → `stage37 judge` → `stage3.gate --gait-poses` → `sim.collision.build` → `monitor33` → `recheck36 squat`·`sit`·`squat-gate` → `gate36 gate`·`joints`·`tables` |
 | 벤치 무릎 받침 | `python -m cad.bench_holder` → `out/bench/knee_holder.stl`(서보는 받침에 나사로, 받침 손잡이를 바이스에) |
 | 서보 벤치 시험 | `bench/README.md` — `python -m bench.heat·speed·backlash`(`--dry-run`이면 가짜 서보), `python -m bench.analyze`(무릎 판단 한 줄) |
 | 제조사 파일 | `python -m cad.vendor fetch` / `check` |

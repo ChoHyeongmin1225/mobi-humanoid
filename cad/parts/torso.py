@@ -194,6 +194,98 @@ def _c_plate(P, F, M, side_x):
     return add, cut
 
 
+def _shelf_on(P) -> bool:
+    return "shoulder_shelf" in P and bool(P.shoulder_shelf.get("enabled", True))
+
+
+def _shelf_z(P):
+    """선반 평판 아랫면·윗면 z."""
+    bx = [(tuple(lo), tuple(hi)) for lo, hi in P.shoulder_shelf.plate]
+    return min(lo[-1] for lo, _ in bx), max(hi[-1] for _, hi in bx)
+
+
+def _shelf_screw_xy(P, T):
+    """벽기둥 인서트·혀 나사 자리(x, y) — 벽기둥 가운데."""
+    ps = P.shoulder_shelf.post
+    return (T["rib1"] + ps.x1) / 2, (ps.y[0] + ps.y[1]) / 2
+
+
+def _shelf_inner(P, T):
+    """어깨 선반(v0.15, SPEC v1.15 8장 어깨)의 몸통 앞 반쪽 쪽 형상(왼쪽 — 오른쪽은 거울): 옆벽 창(혀가 지나는 구멍), 칸막이 앞·뒤 면
+    받침턱 계단(혀 밑 — 선반 끝이 위로 밀리면 혀 끝이 여기를 누른다), 앞 주머니 벽기둥 + M3 인서트(선반 끝이 아래로 눌릴 때 나사가 잡는다)."""
+    if not _shelf_on(P):
+        return [], []
+    sh, m3 = P.shoulder_shelf, P.fasteners_m3
+    e = P.print.fit_clearance
+    z0, z1 = _shelf_z(P)
+    add, cut = [], []
+    for xa, xb in sh.window_x:
+        cut.append(Prim.box((xa, T["hw"] - T["wall_load"] - e, z0 - sh.window_clear), (xb, T["hw"] + e, z1 + sh.window_clear)))
+    lg = sh.ledge
+    n = int(lg.steps)
+    st = lg.w / n
+    for k in range(1, n + 1):                              # 계단: 아래 단이 좁다(출력 때 한 단씩 st만 내민다)
+        w = st * k
+        za, zb = z0 - st * (n - k + 1), z0 - st * (n - k)
+        add.append(Prim.box((T["rib0"] - w, lg.y[0], za), (T["rib0"], lg.y[1], zb)))     # 칸막이 뒤 면(가운데 띠)
+        add.append(Prim.box((T["rib1"], lg.y[0], za), (T["rib1"] + w, lg.y[1], zb)))     # 칸막이 앞 면(앞 주머니)
+    ps = sh.post                                           # 벽기둥(몸통 바닥 ~ 혀 밑): 위는 인서트 자리 굵기, 아래는 갈비 — 사이는 계단(출력 때 한 단씩만 내민다)
+    yc, hb, hr = (ps.y[0] + ps.y[1]) / 2, (ps.y[1] - ps.y[0]) / 2, ps.rib_w / 2
+    zb = z0 - ps.boss_h
+    add.append(Prim.box((T["rib1"], yc - hb, zb), (ps.x1, yc + hb, z0)))
+    sp = (hb - hr) / n
+    for k in range(1, n):
+        add.append(Prim.box((T["rib1"], yc - hr - sp * (n - k), zb - sp * k), (ps.x1, yc + hr + sp * (n - k), zb - sp * (k - 1))))
+    add.append(Prim.box((T["rib1"], yc - hr, T["floor1"]), (ps.x1, yc + hr, zb - sp * (n - 1))))
+    cx, cy = _shelf_screw_xy(P, T)
+    cut.append(Prim.cyl((cx, cy, 0.0), m3.insert.hole_d / 2, "z", z0 - m3.insert.length, z0 + e))
+    return add, cut
+
+
+def shoulder_shelves(P, F) -> list:
+    """어깨 롤 안쪽 정지턱 선반(v0.15): 따로 출력하는 두께 5 평판(왼쪽)과 거울(오른쪽) — 둘 다 몸통(base_link)에 끼워 나사 하나로 잡는다.
+    위팔 가로판 안쪽 모서리가 끝면에 닿아 판이 면 안 누름으로 받는다. 형상은 params shoulder_shelf.plate(충돌 형상 그대로)."""
+    if not _shelf_on(P):
+        return []
+    T = layout(P, F)
+    e = P.print.fit_clearance
+    z0, z1 = _shelf_z(P)
+    add = [Prim.box(tuple(lo), tuple(hi)) for lo, hi in P.shoulder_shelf.plate]
+    cx, cy = _shelf_screw_xy(P, T)
+    cut = [Prim.cyl((cx, cy, 0.0), P.fasteners_m3.clear_d / 2, "z", z0 - e, z1 + e)]
+    bv = P.shoulder_shelf.get("end_bevel")
+    solid_fn = None
+    if bv and float(bv.deg) > 0:
+        def solid_fn(add=tuple(add), cut=tuple(cut), bv=bv):
+            return _shelf_solid(add, cut, float(bv.deg), float(bv.contact_z))
+    left = Part("l_shoulder_shelf", "base_link", add, cut, kind="bracket", print_up="-z", solid_fn=solid_fn,
+                note="어깨 롤 안쪽 정지턱 선반(평판). 윗면을 베드에 눕혀 출력(서포트 0, 굽힘·누름이 층 안). 몸통 앞 반쪽 옆벽 창으로 혀 2개를 밀어 넣고 "
+                     "앞 주머니 벽기둥에 M3 나사 하나. 끝면은 기울임(아래 모서리가 더 나옴)")
+    return [left, left.mirror("r_shoulder_shelf", "base_link")]
+
+
+def _shelf_solid(add, cut, deg: float, contact_z: float):
+    """선반 평판 고체(STL): 끝 상자(첫 상자)의 끝면을 deg만큼 기울인다 — 닿는 높이 contact_z에서 상자 끝면과 같은 y, 아래 모서리가 더 나오고
+    위 모서리는 들어간다(면이 바깥·위를 본다). 충돌 형상은 상자 그대로."""
+    import math
+    from build123d import Box, Pos, Rot
+    from cad.parts.prim import union
+    tip = add[0]
+    (x0, y0, za), (x1, y1, zb) = tip.bounds()
+    t = zb - za
+    tn = math.tan(math.radians(deg))
+    y_bot = y1 + (contact_z - za) * tn                      # 아래 모서리(더 나옴)
+    long_tip = Prim.box((x0, y0, za), (x1, y_bot, zb))
+    s = union([long_tip.solid()] + [p.solid() for p in add[1:]])
+    w = 2 * t                                               # 깎는 상자: 기울인 면 바깥쪽을 덮는다
+    ny, nz = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    c = ((x0 + x1) / 2, y1 + ny * w / 2, contact_z + nz * w / 2)
+    s = s - Pos(*c) * Rot(deg, 0, 0) * Box(2 * (x1 - x0), w, 2 * w)
+    for q in cut:
+        s = s - q.solid()
+    return s
+
+
 def back_half(P, F, M, bolts=None) -> Part:
     tp, oc, fr, c = P.torso_parts, P.opencr, P.frame, P.torso.controller
     T = layout(P, F)
@@ -265,6 +357,9 @@ def front_half(P, F, M, bolts=None) -> Part:
     ca, cc = _c_plate(P, F, M, 1)
     add += ca + [p.mirror_y() for p in ca]
     cut += cc + [p.mirror_y() for p in cc]
+    sa, sc = _shelf_inner(P, T)                              # v0.15 어깨 선반 창·받침턱·벽기둥
+    add += sa + [p.mirror_y() for p in sa]
+    cut += sc + [p.mirror_y() for p in sc]
     return Part("torso_front", "base_link", add, cut, kind="shell", print_up="+z",
                 note="바닥을 베드에. 칸막이(요·팬 서보 앞면 나사), 요 서보 옆 블록, 배터리 칸, 어깨 서보 앞판")
 
@@ -328,4 +423,4 @@ def inner(P, F, M) -> list:
 
 
 def parts(P, F, M) -> list:
-    return [back_half(P, F, M), front_half(P, F, M), top_lid(P, F, M)] + inner(P, F, M)
+    return [back_half(P, F, M), front_half(P, F, M), top_lid(P, F, M)] + shoulder_shelves(P, F) + inner(P, F, M)

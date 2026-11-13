@@ -24,6 +24,9 @@ HINGE = mujoco.mjtJoint.mjJNT_HINGE
 MM = 1000.0
 OUT = ROOT / "out" / "reports" / "stage34_stops.json"
 XYZ = "xyz"
+PROT_TOL = 0.05            # 정지턱 상자가 몸체 상자 밖으로 내민 것으로 보는 길이(mm)
+SHELF = "_shoulder_shelf"   # 어깨 롤 안쪽 정지턱 선반 부품 이름 끝(v0.15)
+WING_PITCH = -90.0         # 날개 정지턱을 볼 어깨 피치(팔을 앞으로 든 자세 — 선반이 듣지 않는다)
 
 
 class Model:
@@ -49,6 +52,8 @@ class Model:
 
     def is_stop(self, g):
         p, _, i = self.part_prim(g)
+        if p.name.endswith(SHELF):                      # v0.15 어깨 선반 평판(따로 출력) — 통째로 정지턱
+            return True
         return i >= len(p.add) - self.n_stop[p.name]
 
     def kind(self, g):
@@ -78,7 +83,8 @@ class Model:
 
 
 def classes_for(joint):
-    return ("same", "torso") + (("arm",) if "shoulder_pitch" in joint else ())
+    """v0.14: 어깨 롤도 몸통(base_link)과 닿는 것을 본다 — 어깨 롤 안쪽 정지턱이 위팔이 몸통 옆판에 기대는 모양(SPEC v1.14 8장 어깨)."""
+    return ("same", "torso") + (("arm",) if ("shoulder_pitch" in joint or "shoulder_roll" in joint) else ())
 
 
 def _contacts(M, mov, classes):
@@ -94,8 +100,8 @@ def _contacts(M, mov, classes):
             continue
         if sweep2.classify((M.body(g1), M.body(g2))) not in classes:
             continue
-        if "arm" in classes and "base_link" not in (M.body(g1), M.body(g2)):
-            continue                                   # 어깨 피치: 몸통(막이)과 닿는 것만 — 팔–머리는 범위 안 간섭(감시)
+        if "arm" in classes and sweep2.classify((M.body(g1), M.body(g2))) == "arm" and "base_link" not in (M.body(g1), M.body(g2)):
+            continue                                   # 어깨 피치·롤: 팔 쪽은 몸통(막이·옆판)과 닿는 것만 — 팔–머리는 범위 안 간섭(감시)
         out.add((min(g1, g2), max(g1, g2), i))
     return out
 
@@ -183,7 +189,11 @@ def cases(M, sides=("l",)):
         lo, hi = P.joint_ranges[j]
         for sign, end in ((+1, float(hi)), (-1, float(lo))):
             base = {f"{j[0]}_hip_pitch": -45.0} if (j.endswith("_knee") and sign > 0) else {}
-            out.append({"joint": j, "sign": sign, "end": end, "base": base})
+            inner = j.endswith("_shoulder_roll") and (sign < 0) == (j[0] == "l")
+            shelf = inner and "shoulder_shelf" in P and bool(P.shoulder_shelf.get("enabled", True))
+            out.append({"joint": j, "sign": sign, "end": end, "base": base, "label": "shelf" if shelf else None})
+            if shelf:                                  # v0.15: 팔을 든 자세에서는 어깨판 날개가 정지턱(선반은 팔을 내린 자세에서만 듣는다)
+                out.append({"joint": j, "sign": sign, "end": end, "base": {f"{j[0]}_shoulder_pitch": WING_PITCH}, "label": "wing"})
     return out
 
 
@@ -253,10 +263,10 @@ def _group(part, idx, n_stop):
     return sorted(out)
 
 
-def _joint(part, group, n_stop):
-    """정지턱 묶음이 부품 몸체(정지턱 아닌 상자)와 붙은 면 — 가장 넓은 겹침·맞닿음 하나: (법선 축, 가운데, 두 변 길이)."""
+def _joint_faces(part, group, n_stop):
+    """정지턱 묶음이 부품 몸체(정지턱 아닌 상자)와 붙은 면 모두: [(넓이, 법선 축, 가운데, 두 변 길이, 낮은 모서리, 높은 모서리)]."""
     first = len(part.add) - n_stop
-    best = None
+    out = []
     for i in group:
         for k in range(first):
             q = part.add[k]
@@ -265,12 +275,50 @@ def _joint(part, group, n_stop):
                 continue
             lo, hi = np.maximum(alo, blo), np.minimum(ahi, bhi)
             ext = np.maximum(hi - lo, 0.0)
-            kax = int(np.argmin(ext))
+            # v0.15: 붙은 면 법선은 정지턱이 몸체 상자 밖으로 내민 축 가운데 겹침이 가장 얇은 축 — 같은 층에 놓인 웹(허벅지 뒤 웹과
+            # 고관절 원판처럼 두께 방향으로는 내밀지 않는 겹침)을 겹쳐 붙인 면으로 잘못 보지 않게. 내민 축이 없으면(판 속) 예전대로
+            prot = np.maximum(np.maximum(blo - alo, ahi - bhi), 0.0)
+            cand = [t for t in range(len(XYZ)) if prot[t] > PROT_TOL]
+            kax = min(cand, key=lambda t: ext[t]) if cand else int(np.argmin(ext))
             dims = [float(ext[t]) for t in range(len(XYZ)) if t != kax]
-            area = dims[0] * dims[1]
-            if best is None or area > best[0]:
-                best = (area, kax, (lo + hi) / 2, dims)
-    return best
+            out.append((dims[0] * dims[1], kax, (lo + hi) / 2, dims, lo, hi))
+    return out
+
+
+def _joint(part, group, n_stop):
+    """가장 넓은 붙은 면 하나: (넓이, 법선 축, 가운데, 두 변 길이)."""
+    faces = _joint_faces(part, group, n_stop)
+    return max(faces, key=lambda f: f[0])[:4] if faces else None
+
+
+def _composite(faces, kax, plane, tol):
+    """v0.15: 가장 넓은 면과 법선 축·평면이 같은 붙은 면들을 한 단면으로 합친다(계단 받침처럼 같은 벽에 쌓인 면, L자로 이어 붙은 면).
+    서로 겹치는 면은 넓은 것만 센다. 둘 이상일 때만: {A, c(도심), I0, I1(면 안 두 축에 대한 단면 2차 모멘트), d0, d1(도심에서 가장 먼 거리),
+    Jp(극 2차 모멘트), rmax, lo, hi(둘레 상자)}. 하나뿐이면 None(예전 계산 그대로)."""
+    ij = [t for t in range(len(XYZ)) if t != kax]
+    use = []
+    for f in sorted((f for f in faces if f[1] == kax and abs(float(f[2][kax]) - plane) <= tol), key=lambda f: -f[0]):
+        lo, hi = f[4], f[5]
+        if any(min(hi[ij[0]], q[5][ij[0]]) - max(lo[ij[0]], q[4][ij[0]]) > 1e-6 and
+               min(hi[ij[1]], q[5][ij[1]]) - max(lo[ij[1]], q[4][ij[1]]) > 1e-6 for q in use):
+            continue
+        use.append(f)
+    if len(use) < 2:
+        return None
+    A = sum(f[0] for f in use)
+    c0 = sum(f[0] * float(f[2][ij[0]]) for f in use) / A
+    c1 = sum(f[0] * float(f[2][ij[1]]) for f in use) / A
+    I0 = sum(f[3][0] * f[3][1] ** 3 / 12.0 + f[0] * (float(f[2][ij[1]]) - c1) ** 2 for f in use)     # 축 ij[0]에 대한(ij[1] 방향으로 응력이 바뀜)
+    I1 = sum(f[3][1] * f[3][0] ** 3 / 12.0 + f[0] * (float(f[2][ij[0]]) - c0) ** 2 for f in use)
+    lo = np.min([f[4] for f in use], axis=0)
+    hi = np.max([f[5] for f in use], axis=0)
+    d0 = max(abs(float(lo[ij[0]]) - c0), abs(float(hi[ij[0]]) - c0))
+    d1 = max(abs(float(lo[ij[1]]) - c1), abs(float(hi[ij[1]]) - c1))
+    rmax = max(math.hypot(u - c0, v - c1) for f in use for u in (float(f[4][ij[0]]), float(f[5][ij[0]]))
+               for v in (float(f[4][ij[1]]), float(f[5][ij[1]])))
+    c = np.array(use[0][2], dtype=float)
+    c[ij[0]], c[ij[1]] = c0, c1
+    return {"A": A, "c": c, "I0": I0, "I1": I1, "d0": d0, "d1": d1, "Jp": I0 + I1, "rmax": rmax, "lo": lo, "hi": hi, "n": len(use)}
 
 
 def stress_row(M, g, p_base, n_base, F):
@@ -303,31 +351,52 @@ def stress_row(M, g, p_base, n_base, F):
     _, kax, c, (a, b) = j
     n = np.asarray(n_base) / max(np.linalg.norm(n_base), 1e-9)
     Fv = F * n
-    r = np.asarray(p_base) - c
-    Mv = np.cross(r, Fv)
     ij = [t for t in range(len(XYZ)) if t != kax]
-    A = max(a * b, 1e-6)
-    Zi = max(a * b * b / 6.0, 1e-6)              # 축 ij[0]에 대한 굽힘(변 b 방향으로 응력이 바뀜)
-    Zj = max(b * a * a / 6.0, 1e-6)
-    sig = abs(Fv[kax]) / A + abs(Mv[ij[0]]) / Zi + abs(Mv[ij[1]]) / Zj
-    tmax, tmin = max(a, b), min(a, b)
-    alpha = 1 / 3.0 - 0.21 * tmin / tmax * (1 - tmin ** 4 / (12 * tmax ** 4))
-    tau = 1.5 * math.hypot(Fv[ij[0]], Fv[ij[1]]) / A + abs(Mv[kax]) / max(alpha * tmax * tmin * tmin, 1e-6)
+    comp = None
+    if bool(sc.get("attach_composite", True)):
+        comp = _composite(_joint_faces(part, group, n_stop), kax, float(c[kax]), float(sc.get("attach_plane_tol", 0.6)))
     up = XYZ.index(part.print_up[1])
     layer = "interlayer" if up == kax else "inlayer"
+    if comp is None:
+        r = np.asarray(p_base) - c
+        Mv = np.cross(r, Fv)
+        A = max(a * b, 1e-6)
+        Zi = max(a * b * b / 6.0, 1e-6)              # 축 ij[0]에 대한 굽힘(변 b 방향으로 응력이 바뀜)
+        Zj = max(b * a * a / 6.0, 1e-6)
+        sig = abs(Fv[kax]) / A + abs(Mv[ij[0]]) / Zi + abs(Mv[ij[1]]) / Zj
+        tmax, tmin = max(a, b), min(a, b)
+        alpha = 1 / 3.0 - 0.21 * tmin / tmax * (1 - tmin ** 4 / (12 * tmax ** 4))
+        tau = 1.5 * math.hypot(Fv[ij[0]], Fv[ij[1]]) / A + abs(Mv[kax]) / max(alpha * tmax * tmin * tmin, 1e-6)
+        dl, parts_ = _deflect(Fv, r, kax, ij, a, b, E, G)
+        jm = [round(a, 2), round(b, 2)]
+    else:                                            # 같은 평면에 붙은 면 여럿을 합친 단면(비틂은 붙은 면 안 전단 — 극 2차 모멘트)
+        c = comp["c"]
+        r = np.asarray(p_base) - c
+        Mv = np.cross(r, Fv)
+        A = max(comp["A"], 1e-6)
+        sig = abs(Fv[kax]) / A + abs(Mv[ij[0]]) * comp["d1"] / max(comp["I0"], 1e-6) + abs(Mv[ij[1]]) * comp["d0"] / max(comp["I1"], 1e-6)
+        tau = 1.5 * math.hypot(Fv[ij[0]], Fv[ij[1]]) / A + abs(Mv[kax]) * comp["rmax"] / max(comp["Jp"], 1e-6)
+        dl, parts_ = _deflect(Fv, r, kax, ij, a, b, E, G, sect=(A, comp["I0"], comp["I1"], comp["Jp"]))
+        a, b = float(comp["hi"][ij[0]] - comp["lo"][ij[0]]), float(comp["hi"][ij[1]] - comp["lo"][ij[1]])      # 둘레 상자(내민 끝 판정용)
+        jm = [round(a, 2), round(b, 2), f"면 {comp['n']}개 합침 {A:.0f} mm²"]
     L = float(np.linalg.norm(r))
-    dl, parts_ = _deflect(Fv, r, kax, ij, a, b, E, G)
     row = {"type": "정지턱 묶음 붙은 면", "part": part.name, "prim": idx, "group": group, "joint_axis": XYZ[kax],
-           "joint_mm": [round(a, 2), round(b, 2)], "lever_mm": round(L, 2), "stress_mpa": round(sig, 2), "shear_mpa": round(tau, 2),
+           "joint_mm": jm, "lever_mm": round(L, 2), "stress_mpa": round(sig, 2), "shear_mpa": round(tau, 2),
            "layer": layer, "allow_mpa": float(sc.allow_mpa[layer]), "deflect_mm": round(dl, 4), "deflect_parts": parts_}
-    over = _overhang(P, part, group, prim, p_base, Fv, c, (a, b), ij, up, E, G)
+    cb = c if comp is None else (np.asarray(comp["lo"], dtype=float) + np.asarray(comp["hi"], dtype=float)) / 2
+    over = _overhang(P, part, group, prim, p_base, Fv, cb, (a, b), ij, up, E, G)
     if over is not None:
         row["overhang"] = over
         row["deflect_mm"] = round(dl + over["deflect_mm"], 4)        # 붙은 면 + 내민 끝(직렬)
+    if bool(sc.get("neck_check", True)):                             # v0.15 4차: 붙은 면보다 가는 목 단면(응력만 — 처짐·단단함 계산은 그대로)
+        nk = _neck(P, part, group, kax, float(c[kax]), np.asarray(p_base, dtype=float), Fv, up)
+        base_w = max(sig, tau) / float(sc.allow_mpa[layer])
+        if nk is not None and max(nk["stress_mpa"], nk["shear_mpa"]) / nk["allow_mpa"] > base_w + 0.005:
+            row["neck"] = nk
     return row
 
 
-def _deflect(Fv, r, kax, ij, a, b, E, G):
+def _deflect(Fv, r, kax, ij, a, b, E, G, sect=None):
     """붙은 면(법선 kax, 변 a·b)에서 닿는 점까지(r)의 처짐 어림(mm): 정지턱 묶음을 법선 방향 돌출 길이 Ln의 외팔로 보고
     면 안 두 방향 힘의 굽힘(각 방향 I)·전단, 법선 힘의 누름과 옆 거리만큼의 기울어짐, 비틂(면 안 옆 거리 × 비틂각)을 더한다.
     묶음의 면 안 부분(옆으로 넓은 판)은 제 면 안에서 굳다고 본다 — 옆으로 가늘게 내민 끝은 _overhang이 따로 더한다."""
@@ -339,12 +408,66 @@ def _deflect(Fv, r, kax, ij, a, b, E, G):
     I1 = max(b * a ** 3 / 12.0, 1e-6)
     tmax, tmin = max(a, b), min(a, b)
     J = max((1 / 3.0 - 0.21 * tmin / tmax * (1 - tmin ** 4 / (12 * tmax ** 4))) * tmax * tmin ** 3, 1e-6)
+    if sect is not None:                         # v0.15 합친 단면(넓이, I0, I1, 극 2차 모멘트)
+        A, I0, I1, J = (max(float(v), 1e-6) for v in sect)
     k = 5.0 / 6.0
     bend = F0 * Ln ** 3 / (3 * E * I1) + F1 * Ln ** 3 / (3 * E * I0) + (F0 + F1) * Ln / (k * G * A)
     axial = Fn * Ln / (E * A) + Fn * d1 * d1 * Ln / (E * I0) + Fn * d0 * d0 * Ln / (E * I1)
     T = abs(d0 * float(Fv[ij[1]]) - d1 * float(Fv[ij[0]]))
     twist = T * Ln / (G * J) * math.hypot(d0, d1)
     return bend + axial + twist, {"bend": round(bend, 4), "axial": round(axial, 4), "twist": round(twist, 4), "Ln_mm": round(Ln, 2)}
+
+
+def _neck(P, part, group, kax, plane, p, Fv, up):
+    """v0.15 4차: 붙은 면(법선 kax, 자리 plane)에서 닿는 점까지 가는 길에 정지턱 묶음이 붙은 면보다 가늘어지는 곳(목)이 있으면 그 단면도 본다.
+    길을 묶음 상자 경계에서 토막 내고, 토막마다 그 자리를 지나는 묶음 상자 직사각형들을 합친 단면(I·J는 _overhang과 같은 식)에
+    닿는 점의 힘을 실어 σ(누름 + 두 축 굽힘)·τ(전단 + 비틂)를 낸다. 모멘트는 토막의 붙은 면 쪽 끝에서. 가장 나쁜 토막 한 줄.
+    비틂: 직사각형 하나면 직사각형 식, 여럿이면 극 2차 모멘트(붙은 면 합성 _composite와 같은 가정)."""
+    sc = P.stop_check
+    tol = 1e-6
+    if abs(float(p[kax]) - plane) < float(sc.get("neck_min_len_mm", 1.0)):
+        return None
+    a0, a1 = sorted((plane, float(p[kax])))
+    boxes = [tuple(np.array(v) for v in part.add[i].bounds()) for i in group if part.add[i].kind == "box"]
+    cuts = sorted({a0, a1} | {float(v[kax]) for lo, hi in boxes for v in (lo, hi) if a0 + tol < float(v[kax]) < a1 - tol})
+    uv = [k for k in range(len(XYZ)) if k != kax]
+    layer = "interlayer" if up == kax else "inlayer"
+    allow = float(sc.allow_mpa[layer])
+    best = None
+    for x0, x1 in zip(cuts[:-1], cuts[1:]):
+        if x1 - x0 < tol:
+            continue
+        mid = (x0 + x1) / 2
+        rects = [(float(lo[uv[0]]), float(hi[uv[0]]), float(lo[uv[1]]), float(hi[uv[1]])) for lo, hi in boxes if lo[kax] < mid < hi[kax]]
+        if not rects:
+            continue
+        A = sum((r[1] - r[0]) * (r[3] - r[2]) for r in rects)
+        cu = sum((r[1] - r[0]) * (r[3] - r[2]) * (r[0] + r[1]) / 2 for r in rects) / A
+        cv = sum((r[1] - r[0]) * (r[3] - r[2]) * (r[2] + r[3]) / 2 for r in rects) / A
+        Iu = sum((r[1] - r[0]) * (r[3] - r[2]) ** 3 / 12 + (r[1] - r[0]) * (r[3] - r[2]) * ((r[2] + r[3]) / 2 - cv) ** 2 for r in rects)
+        Iv = sum((r[3] - r[2]) * (r[1] - r[0]) ** 3 / 12 + (r[1] - r[0]) * (r[3] - r[2]) * ((r[0] + r[1]) / 2 - cu) ** 2 for r in rects)
+        du = max(max(abs(r[0] - cu), abs(r[1] - cu)) for r in rects)
+        dv = max(max(abs(r[2] - cv), abs(r[3] - cv)) for r in rects)
+        if len(rects) == 1:                                           # 직사각형 하나: 비틂 τ = T ÷ (α · 긴 변 · 짧은 변²)
+            w, h = rects[0][1] - rects[0][0], rects[0][3] - rects[0][2]
+            L_, s_ = max(w, h), min(w, h)
+            tw = 1.0 / max((1 / 3.0 - 0.21 * s_ / L_ * (1 - s_ ** 4 / (12 * L_ ** 4))) * L_ * s_ * s_, 1e-6)
+        else:                                                         # 떨어진 직사각형 여럿(양 끝이 판으로 묶인 짧은 토막): 붙은 면 합성과 같이 극 2차 모멘트
+            rmax = max(math.hypot(a_ - cu, b_ - cv) for r in rects for a_ in (r[0], r[1]) for b_ in (r[2], r[3]))
+            tw = rmax / max(Iu + Iv, 1e-6)
+        xs = x0 if abs(x0 - plane) < abs(x1 - plane) else x1          # 붙은 면 쪽 끝(모멘트가 큰 쪽)
+        cs = np.zeros(len(XYZ))
+        cs[kax], cs[uv[0]], cs[uv[1]] = xs, cu, cv
+        Mv = np.cross(np.asarray(p) - cs, Fv)
+        sig = abs(Fv[kax]) / A + abs(Mv[uv[0]]) * dv / max(Iu, 1e-6) + abs(Mv[uv[1]]) * du / max(Iv, 1e-6)
+        tau = 1.5 * math.hypot(Fv[uv[0]], Fv[uv[1]]) / A + abs(Mv[kax]) * tw
+        w_ = max(sig, tau) / allow
+        if best is None or w_ > best[0]:
+            best = (w_, {"type": "붙은 면과 닿는 점 사이 가장 약한 단면(목)", "section_axis": XYZ[kax], "at_mm": round(xs, 2), "section_mm2": round(A, 1),
+                         "n_rect": len(rects), "section_mm": [round(max(r[1] for r in rects) - min(r[0] for r in rects), 2),
+                                                             round(max(r[3] for r in rects) - min(r[2] for r in rects), 2)],
+                         "stress_mpa": round(sig, 2), "shear_mpa": round(tau, 2), "layer": layer, "allow_mpa": allow})
+    return best[1] if best else None
 
 
 def _overhang(P, part, group, prim, p, Fv, c, dims, ij, up, E, G):
@@ -439,6 +562,93 @@ def guard_rows(M, p_base, n_base, F, side="l"):
     return rows
 
 
+def shelf_rows(M, p_base, n_base, F):
+    """어깨 선반 힘길(v0.15, SPEC v1.15 8장 어깨): 끝면에 안쪽 힘 N(= F) → 평판 면 안 누름 → 몸통 옆벽의 칸막이 선 창살.
+    닿는 면 마찰로 위아래 힘 V = μN(큰 μ) → 끝–뿌리 단과 창을 지나는 혀 단면의 굽힘(평판을 눕혀 뽑아 층 안) → 혀 끝은 받침턱·벽기둥(누름) 또는
+    나사(당김), 창 위·아래 턱은 옆벽(층 사이 당김). 처짐: 면 안 누름(단단함 K용 deflect_mm)과 끝의 위아래 처짐(vert_deflect_mm — 어깨 피치 서보 밑 틈과 견줌).
+    상자 순서는 params shoulder_shelf.plate(끝, 뿌리, 혀 2개)."""
+    P = M.P
+    sh, sc = P.shoulder_shelf, P.stop_check
+    E = float(sc.pla_e_mpa)
+    tip, root, tg1, tg2 = (np.array(b, float) for b in sh.plate)
+    t = float(tip[1][2] - tip[0][2])
+    w_tip, w_root = float(tip[1][0] - tip[0][0]), float(root[1][0] - root[0][0])
+    w_tg = float(tg1[1][0] - tg1[0][0]) + float(tg2[1][0] - tg2[0][0])
+    y_c, y_step, y_wall = abs(float(p_base[1])), float(tip[0][1]), float(root[0][1])
+    L1, L2 = y_c - y_step, y_step - y_wall
+    t_wall = float(P.print.min_wall_servo_mount)
+    lg, ps = sh.ledge, sh.post
+    y_seat = (float(ps.y[0]) + float(ps.y[1])) / 2                      # 혀 끝이 눌리는 자리(벽기둥 가운데)
+    Lb = (y_wall - t_wall / 2) - y_seat                                # 창 턱 ~ 혀 받침 거리
+    mu = max(float(x) for x in sh.mu)
+    bv = sh.get("end_bevel")
+    beta = math.radians(float(bv.deg)) if bv else 0.0
+    # 위아래 힘: 수직면이면 마찰이 다 걸릴 때 μN(위). 끝면을 β 기울이면 법선 성분 N·sinβ(아래)와 마찰 0~μN·cosβ(위)의 합 —
+    # 범위 [−N·sinβ, (μ·cosβ − sinβ)·N] 가운데 큰 쪽으로 본다(방향은 어느 쪽이든 같은 단면이 받는다)
+    kv = max(math.sin(beta), mu * math.cos(beta) - math.sin(beta))
+    N, V = float(F), kv * float(F)
+    ez = abs(float(p_base[2]) - float(tip[0][2] + tip[1][2]) / 2)       # 안쪽 힘이 판 가운데 면에서 벗어난 높이
+    a_in, a_out = float(sc.allow_mpa.inlayer), float(sc.allow_mpa.interlayer)
+    t_tg = float(tg1[1][2] - tg1[0][2])                                 # 혀 두께(몸통 안 — 끝·뿌리보다 두꺼울 수 있다)
+    I1, I2, It = w_tip * t ** 3 / 12, w_root * t ** 3 / 12, w_tg * t_tg ** 3 / 12
+    M1 = V * L1 + N * ez
+    M2 = V * (L1 + L2) + N * ez
+    mull = float(sh.window_x[1][0]) - float(sh.window_x[0][1])          # 창 사이 창살 폭
+    win = sum(float(b) - float(a) for a, b in sh.window_x)
+    R2 = M2 / Lb                                                       # 혀 받침(누름) 또는 나사(당김)
+    R1 = V + R2                                                        # 창 턱이 받는 힘 → 옆벽
+    d_y = N * (L1 / (E * w_tip * t) + L2 / (E * w_root * t)) + N * t_wall / (E * mull * t)      # 면 안 누름 + 창살 눌림
+    d_2 = V * L2 ** 3 / (3 * E * I2) + V * L1 * L2 ** 2 / (2 * E * I2)
+    th2 = V * L2 ** 2 / (2 * E * I2) + V * L1 * L2 / (E * I2)
+    th_w = M2 * Lb / (3 * E * It)                                      # 혀(창 턱–받침 사이 단순 보)가 창 턱에서 도는 각
+    d_v = V * L1 ** 3 / (3 * E * I1) + d_2 + th2 * L1 + th_w * (L1 + L2)
+    gap = float(sh.servo_gap_mm)
+    rows = [
+        {"type": "선반 끝 누름·굽힘(끝–뿌리 단)", "section_mm": [round(w_tip, 1), t], "stress_mpa": round(N / (w_tip * t) + M1 / (w_tip * t * t / 6), 2),
+         "shear_mpa": round(1.5 * V / (w_tip * t), 2), "layer": "inlayer", "allow_mpa": a_in, "deflect_mm": round(d_y, 4)},
+        {"type": "선반 뿌리 굽힘(몸통 옆벽 바깥 면)", "section_mm": [round(w_root, 1), t], "stress_mpa": round(M2 / (w_root * t * t / 6), 2),
+         "shear_mpa": round(1.5 * V / (w_root * t), 2), "layer": "inlayer", "allow_mpa": a_in, "deflect_mm": round(d_y, 4)},
+        {"type": "선반 혀 굽힘(창을 지나는 곳)", "section_mm": [round(w_tg, 1), t_tg], "stress_mpa": round(M2 / (w_tg * t_tg * t_tg / 6), 2),
+         "shear_mpa": round(1.5 * R1 / (w_tg * t_tg), 2), "layer": "inlayer", "allow_mpa": a_in, "deflect_mm": round(d_y, 4),
+         "vert_deflect_mm": round(d_v, 3), "vert_gap_mm": gap, "mu": mu, "bevel_deg": round(math.degrees(beta), 2), "v_over_n": round(kv, 3),
+         "V_n": round(V, 1), "seat_n": round(R2, 1)},
+        {"type": "창살 누름(칸막이 선)", "section_mm": [round(mull, 1), t], "stress_mpa": round(N / (mull * t), 2), "shear_mpa": 0.0,
+         "layer": "inlayer", "allow_mpa": a_in, "deflect_mm": round(d_y, 4)},
+        {"type": "창 위 옆벽 당김(층 사이)", "section_mm": [round(win, 1), t_wall], "stress_mpa": round(R1 / (win * t_wall), 2), "shear_mpa": 0.0,
+         "layer": "interlayer", "allow_mpa": a_out, "deflect_mm": round(d_y, 4), "edge_n": round(R1, 1)},
+    ]
+    return rows
+
+
+def _resultants(d, pairs, frac):
+    """닿는 쌍마다 힘이 걸리는 점(mm, 세계)과 법선: 접촉점이 하나면 그 점. 둘 이상이면(선·면 접촉) 합력 자리 —
+    가운데와, 가운데에서 가장 먼 두 접촉점 방향으로 선 길이 × frac만큼 치우친 두 점(v0.15: frac = 1/6 = 한쪽 끝이 0인 삼각형 압력 분포의
+    합력 자리. 3.4 계산은 접촉점마다 힘을 전부 실어 frac 0.5와 같았다 — 3 mm 판 끝끼리 닿는 정지턱에 1.5 mm 치우친 가짜 비틂이 생김).
+    [(g1, g2, 점, 법선)]."""
+    by = {}
+    for g1, g2, ci in pairs:
+        by.setdefault((g1, g2), []).append(ci)
+    out = []
+    for (g1, g2), cis in by.items():
+        pts = np.array([d.contact[ci].pos * MM for ci in cis])
+        nr = np.mean([d.contact[ci].frame[:3] for ci in cis], axis=0)
+        nr = nr / max(np.linalg.norm(nr), 1e-9)
+        if len(cis) == 1 or frac >= 0.5:
+            for ci in cis:
+                out.append((g1, g2, d.contact[ci].pos * MM, d.contact[ci].frame[:3].copy()))
+            continue
+        c = pts.mean(axis=0)
+        dm = np.linalg.norm(pts[:, None, :] - pts[None, :, :], axis=-1)
+        i, k = np.unravel_index(int(dm.argmax()), dm.shape)
+        L = float(dm[i, k])
+        u = (pts[k] - pts[i]) / max(L, 1e-9)
+        out.append((g1, g2, c, nr))
+        if L > 1e-6 and frac > 0:
+            out.append((g1, g2, c + frac * L * u, nr))
+            out.append((g1, g2, c - frac * L * u, nr))
+    return out
+
+
 def check(P=None, sides=("l",), knee_scan=True, only=None):
     """only = [(관절, 방향 +1/−1)]이면 그것만(설계 도구용)."""
     M = Model(P)
@@ -459,6 +669,8 @@ def check(P=None, sides=("l",), knee_scan=True, only=None):
             hit, pairs = first_hit(M, j, sign, end, b)
             row = {"joint": j, "dir": "+" if sign > 0 else "-", "end": end, "base": b,
                    "stop": None if hit is None else round(hit, 2), "beyond": None if hit is None else round(abs(hit - end), 2)}
+            if c.get("label"):
+                row["label"] = c["label"]
             if hit is None:
                 rows.append(row)
                 continue
@@ -479,10 +691,7 @@ def check(P=None, sides=("l",), knee_scan=True, only=None):
             row["servo"] = label
             row["stall_nmm"] = tau
             forces = []
-            for g1, g2, ci in pairs:
-                con = d.contact[ci]
-                p = con.pos * MM
-                nrm = con.frame[:3]
+            for g1, g2, p, nrm in _resultants(d, pairs, float(sc.get("line_ecc_frac", 0.5))):
                 rv = p - o
                 rperp = rv - np.dot(rv, ax) * ax
                 r = float(np.linalg.norm(rperp))
@@ -497,6 +706,8 @@ def check(P=None, sides=("l",), knee_scan=True, only=None):
                     # 힘 = 스톨 토크 ÷ 닿는 반지름(사용자 정의, 3.3 답 4). 법선 방향으로 버티는 힘 F_n(≥ F_r)은 참고로만 적는다
                     if part == "torso_top" and M.part_prim(g)[2] >= len(M.parts["torso_top"].add) - M.n_stop["torso_top"] + int(P.stop_round.torso_top.skip):
                         st = guard_rows(M, pb, nb, F_r, "l" if pb[1] > 0 else "r")
+                    elif part.endswith(SHELF):
+                        st = shelf_rows(M, pb, nb, F_r)
                     else:
                         st = [stress_row(M, g, pb, nb, F_r)]
                     forces.append({"geom": M.name(g), "r_mm": round(r, 2), "lever_mm": round(lever, 2), "F_r_n": round(F_r, 1),
@@ -523,9 +734,9 @@ def check(P=None, sides=("l",), knee_scan=True, only=None):
 
 
 def ratios(s):
-    """한 응력 행(+ 내민 끝 단면): [(σ/허용, τ/허용)] — 허용은 사용자 값(층 사이 10, 층 안 20 MPa)을 σ·τ에 같이 쓴다."""
+    """한 응력 행(+ 내민 끝 단면 + 목 단면): [(σ/허용, τ/허용)] — 허용은 사용자 값(층 사이 10, 층 안 20 MPa)을 σ·τ에 같이 쓴다."""
     out = []
-    for r in (s, s.get("overhang")):
+    for r in (s, s.get("overhang"), s.get("neck")):
         if r and "stress_mpa" in r:
             out.append((r["stress_mpa"] / r["allow_mpa"], r.get("shear_mpa", 0.0) / r["allow_mpa"]))
     return out
@@ -555,13 +766,21 @@ SHAPE = {("neck_pan", "+"): "윗덮개 막이 상자", ("neck_pan", "-"): "윗�
          ("l_ankle_roll", "+"): "발 혼 판 웹 갈비", ("l_ankle_roll", "-"): "발 혼 판 웹 갈비"}
 
 
+SHAPE_LABEL = {"shelf": "몸통 옆 선반(따로 출력한 평판 5 mm — 팔을 내린 자세)", "wing": "어깨판 옆 날개(두께 4 — 팔을 든 자세, 선반 뒤)"}
+
+
 def passes(P, r):
     """한 행 판정과 (비, 처짐 최대): 범위 + 4.5~5.5°, 출력물끼리, 서보 틈 ≥ servo_gap_min, 처짐 < 서보 틈, (σ 또는 τ) ≤ 허용."""
     g = r.get("servo_gap")
     w = max([worst_ratio(f) for f in r.get("forces", [])] or [0.0])
     dmax = max([q.get("deflect_mm", 0.0) for f in r.get("forces", []) for q in f["rows"]] or [0.0])
-    ok = (r.get("beyond") is not None and 4.5 <= r["beyond"] <= 5.5 and bool(r.get("pla_only"))
+    hi = math.inf if r.get("label") == "wing" else 5.5       # v0.15 날개(팔 든 자세용)는 선반 뒤에 — 서보 틈 1.0만 지키면 된다
+    ok = (r.get("beyond") is not None and 4.5 <= r["beyond"] <= hi and bool(r.get("pla_only"))
           and (g is None or (g[0] >= P.stop_check.servo_gap_min and dmax < g[0])) and w <= 1.0)
+    for f in r.get("forces", []):                              # 선반: 끝의 위아래 처짐 < 어깨 피치 서보 밑 틈
+        for q in f["rows"]:
+            if "vert_gap_mm" in q and not q["vert_deflect_mm"] < q["vert_gap_mm"]:
+                ok = False
     return ok, w, dmax
 
 
@@ -573,9 +792,9 @@ def table_md(P, R) -> str:
     lay = lambda s: "층 사이" if s == "interlayer" else "층 안"
     for r in R["rows"]:
         key = (r["joint"], r["dir"])
-        if key in seen:
+        if (key, r.get("label")) in seen:
             continue
-        seen.add(key)
+        seen.add((key, r.get("label")))
         forces = r.get("forces", [])
         best = None
         for f in forces:
@@ -591,7 +810,7 @@ def table_md(P, R) -> str:
         o = q.get("overhang")
         ot = f"{o['stress_mpa']:.2f} · {o['shear_mpa']:.2f} / {o['allow_mpa']:.0f}({lay(o['layer'])})" if o else "–"
         lines.append(f"| {NAMES[r['joint']]} {r['dir']} | {r['stop']}° | {design_torque(P, r['joint'])[1]:.2f} N·m | {f.get('r_mm', '–')} | "
-                     f"{f.get('F_r_n', '–')} | {SHAPE.get(key, '')} | {jt} | {ot} | {w:.2f} | {dmax:.3f} | {g[0] if g else '–'} | {'✓' if ok else '✗'} |")
+                     f"{f.get('F_r_n', '–')} | {SHAPE_LABEL.get(r.get('label'), SHAPE.get(key, ''))} | {jt} | {ot} | {w:.2f} | {dmax:.3f} | {g[0] if g else '–'} | {'✓' if ok else '✗'} |")
     return "\n".join(lines) + "\n"
 
 

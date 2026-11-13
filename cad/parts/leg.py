@@ -6,6 +6,8 @@
 """
 from __future__ import annotations
 
+import math
+
 from cad.parts.brackets import disc_cuts, face_coord, face_cuts
 from cad.parts.prim import Part, Prim, carve
 from cad.parts.servo_mount import cable_cuts, dims
@@ -106,12 +108,21 @@ def shin(P, F, M) -> Part:
     gb = P.shin.bottom_gap                                               # 아랫판은 서보에서 띄운다(서포트를 서보 면에 두지 않게)
     add = [
         Prim.box((P.shin.top_x0, y0, zt), (b + pl, y1, zt + pl)),          # 윗판(뒤쪽은 허벅지 가로대 밑을 지나게 짧게)
-        Prim.box((-a, y_in - pl, zb - gb - pl), (b + pl, y_out + pl, zb - gb)),   # 아랫판(서보와 띄움 — 맞닿지 않는 면)
+        Prim.box((-a, y_in - fr.plate_xm, zb - gb - pl), (b + pl, y_out + fr.plate_xm, zb - gb)),   # 아랫판(서보와 띄움 — 맞닿지 않는 면).
+        # v0.15: 폭을 허벅지 옆판 층(두께 plate_xm) 바깥 면까지 — 뒤 끝이 무릎 + 정지턱 면이라 허벅지 뒤 웹 두께 전체에 닿게(닿는 선이 웹 가운데)
         Prim.box((b, y0, zb - gb - pl), (b + pl, y1, zt + pl)),             # 앞벽(무릎 덮개, 먼 끝면)
     ]
     for ya, yb in ((y_in - pl, y_in), (y_out, y_out + pl)):
         add.append(Prim.box((-dr, ya, za), (P.shin.web_x1, yb, zb - gb - pl)))
         add.append(Prim.cyl((0.0, 0.0, za), dr, "y", ya, yb))
+    nt = P.shin.get("bottom_back_notch")                                # v0.15 아랫판 뒤 끝 가운데 따냄(가드 자리를 지나는 뒤 모서리)
+    if nt:
+        e = P.print.fit_clearance
+        add = carve(add, Prim.box((-a - e, hy + nt.y[0], zb - gb - pl - e), (nt.x1, hy + nt.y[1], zb - gb + e)))
+    pk = P.shin.get("bottom_pocket")                                    # v0.15 아랫판 아랫면 국소 홈(발끝 듦에서 발 앞 원판이 닿던 자리)
+    if pk:
+        zp = zb - gb - pl
+        add = carve(add, Prim.box((pk.x[0], hy + pk.y[0], zp - P.print.fit_clearance), (pk.x[1], hy + pk.y[1], zp + pk.depth)))
     cut = []
     top_face = "-x" if knee.base_axis("x")[0] < 0 else "+x"            # base +z를 보는 STEP 옆면(윗면)
     cut += face_cuts(P, knee, top_face, pl, xm=True) + face_cuts(P, knee, "-y", pl, xm=True)
@@ -191,8 +202,53 @@ def foot(P, F, M, outer_r=None) -> Part:
     # 발바닥 면은 그대로, 윗면만 판다(붙이는 상자에서 덜어 내 MJCF 충돌 형상에도 들어간다)
     pk = P.foot_parts.roll_servo_pocket
     add = carve(add, Prim.box((pk.x[0], hy + pk.y[0], z_top - pk.depth), (pk.x[1], hy + pk.y[1], z_top + P.print.fit_clearance)))
+    add = _heel_notch(P, add, cx - fx / 2, cy - fy / 2, P.foot.inner_corner_r, 0.0, hy, z_pad, z_top)
     return Part("l_foot", "l_foot", add, cut, kind="foot", print_up="+z",
                 note="발판을 베드에. 안쪽 앞뒤 모서리 둥글림은 solid에서")
+
+
+def _heel_notch(P, add, x0, y0, r, inset, hy, z0, z1) -> list:
+    """뒤꿈치 국소 홈(단계 3.7, SPEC 8장 공통 ①): 무릎 정지턱 구간에서 다리를 앞으로 든 채 발끝을 내리면 발판 뒤 끝면이
+    고관절 피치 서보 아래 면과 나란히 다가온다(가드와 상관없이 0.7~0.99 mm). 안쪽 끝 ~ hy + y_out 구간만 뒤 끝면을 앞으로 —
+    안쪽 뒤 둥근 모서리(반지름 r)도 그만큼 앞으로 옮긴다(원기둥은 깎을 수 없어 상자만 깎고 옮긴 원기둥을 붙인다).
+    발판은 depth, 고무 패드(inset = pad_inset 들임)는 depth − inset만큼(패드 들임 그대로). 바깥 끝 쪽(발 길이 foot.size)은 그대로."""
+    hn = P.foot_parts.get("heel_notch")
+    if not hn:
+        return add
+    dep, e = float(hn.depth) - float(inset), P.print.fit_clearance
+    if dep <= 0:
+        return add
+    cx, cy = x0 + r, y0 + r                                              # 안쪽 뒤 모서리 원기둥 가운데
+    corner = [p for p in add if p.kind == "cyl" and math.isclose(p.center[0], cx) and math.isclose(p.center[1], cy)]
+    rest = [p for p in add if p not in corner]
+    rest = carve(rest, Prim.box((x0 - e, cy, z0 - e), (x0 + dep, hy + float(hn.y_out), z1 + e)))   # 뒤 끝면(곧은 부분)
+    rest = carve(rest, Prim.box((cx - e, y0 - e, z0 - e), (cx + dep, cy, z1 + e)))                 # 모서리 옆 판(옮긴 원기둥 밖 조각)
+    return rest + [Prim.cyl((cx + dep, cy, 0.0), r, "z", z0, z1) for _ in corner]
+
+
+def sole_notch(P):
+    """뒤꿈치 홈이 비우는 발판 윤곽(왼발, 발목 롤 축 기준 x 앞·y 바깥, mm): (x0, x1, y0, y1). 홈이 없으면 None.
+    안쪽 끝 ~ 롤 축 + y_out 구간 뒤 끝을 depth만큼(_heel_notch와 같은 자리). 오른발은 y 부호를 바꾼다."""
+    hn = P.foot_parts.get("heel_notch")
+    if not hn or float(hn.depth) <= 0:
+        return None
+    fx, fy = P.foot.size
+    x0, y0 = P.foot.offset_fwd - fx / 2, P.foot.offset_out - fy / 2
+    return (x0, x0 + float(hn.depth), y0, float(hn.y_out))
+
+
+def sole_boxes(P) -> list:
+    """발 지지 다각형용 발바닥 사각형(왼발, 발목 롤 축 기준 mm): [(이름, (x0, x1, y0, y1))] — SPEC v1.14 8장 발.
+    홈이 있으면 앞 큰 판('sole', 홈 앞 끝부터) + 뒤 바깥 띠('sole_heel', 발 길이가 그대로인 바깥 구간).
+    단계 3 모델 발바닥 접촉 상자(sim.stage3.model)와 정적 토크 작용점 검사(sim.scripts.static_torque)가 쓴다."""
+    fx, fy = P.foot.size
+    x0, x1 = P.foot.offset_fwd - fx / 2, P.foot.offset_fwd + fx / 2
+    y0, y1 = P.foot.offset_out - fy / 2, P.foot.offset_out + fy / 2
+    n = sole_notch(P)
+    if n is None:
+        return [("sole", (x0, x1, y0, y1))]
+    _, nx1, _, ny1 = n
+    return [("sole", (nx1, x1, y0, y1)), ("sole_heel", (x0, nx1, ny1, y1))]
 
 
 def rounded_rect(x0, x1, y0, y1, z0, z1, r_lo, r_hi) -> list:
@@ -217,6 +273,7 @@ def foot_pad(P, F, M, outer_r=None) -> Part:
     d = P.foot_parts.pad_inset
     add = rounded_rect(cx - fx / 2 + d, cx + fx / 2 - d, cy - fy / 2 + d, cy + fy / 2 - d, sole,
                        sole + P.foot.sole_pad, max(P.foot.inner_corner_r - d, d), max((P.foot_parts.outer_corner_r if outer_r is None else outer_r) - d, d))
+    add = _heel_notch(P, add, cx - fx / 2 + d, cy - fy / 2 + d, max(P.foot.inner_corner_r - d, d), d, hy, sole, sole + P.foot.sole_pad)
     return Part("l_foot_pad", "l_foot", add, kind="pad", printed=False, mass=0.0, note="고무 패드(사서 붙임)")
 
 

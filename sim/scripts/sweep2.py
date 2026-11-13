@@ -45,6 +45,12 @@ def classify(pair) -> str:
     a, b = limb(pair[0]), limb(pair[1])
     if a == b:
         return "same"
+    # v0.15: 어깨 선반(몸통에 붙인 평판, 부품 이름 '<쪽>_shoulder_shelf')은 그쪽 위팔의 어깨 롤 안쪽 정지턱이다 — 위팔과 닿는 것만 같은 사슬로 본다
+    # (아래팔·손이 선반에 닿는 것은 몸통에 닿는 것과 같이 'arm' — 자기 충돌 감시가 막는다)
+    if len(pair) >= 4:
+        for part, other in ((pair[2], pair[3]), (pair[3], pair[2])):
+            if part.endswith("_shoulder_shelf") and other == f"{part[0]}_upper_arm":
+                return "same"
     if a.endswith("_arm") or b.endswith("_arm"):
         return "arm"
     if "torso" in (a, b) or "head" in (a, b):

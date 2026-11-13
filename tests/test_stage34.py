@@ -15,7 +15,7 @@ def P():
 
 def test_spec_v18_values(P):
     """SPEC v1.8: 설계 하중(XL430 12.6 V 스톨 1.59, 무릎 2.0, 고관절 롤 XM430 전류 제한 1.6 N·m), XM430 전류 기반 위치 제어(모드 5),
-    EEPROM 전류 제한 값이 그 토크 아래(kt 최댓값 기준), 무릎 범위 0~115."""
+    EEPROM 전류 제한 값이 그 토크 아래(kt 최댓값 기준). 무릎 범위는 v0.12(SPEC v1.12)부터 0~103(정지턱 108) — 3.4 때는 0~115."""
     a = P.actuation
     assert P.stop_check.stall_12v6_nm.XL430 == 1.59
     assert a.knee_stop_design_torque == 2.0
@@ -25,7 +25,7 @@ def test_spec_v18_values(P):
     assert a.hip_roll_current_limit.register * unit * kt["XM430-W350-T"] <= a.hip_roll_current_limit.torque_nm
     for k, reg in a.knee_xm430_current_limit.items():
         assert reg * unit * kt[k] <= a.knee_stop_design_torque
-    assert tuple(P.joint_ranges.l_knee) == (0, 115) and tuple(P.joint_ranges.r_knee) == (0, 115)
+    assert tuple(P.joint_ranges.l_knee) == (0, 103) and tuple(P.joint_ranges.r_knee) == (0, 103)
 
 
 def test_mass_limits_user_answer(P):
@@ -106,16 +106,14 @@ def test_stops_force_table_passes(P):
     from sim.scripts import stops34 as S
     R = S.check(P)
     bad = []
-    for r in R["rows"]:
-        g = r.get("servo_gap")
-        w = max([S.worst_ratio(f) for f in r.get("forces", [])] or [0.0])
-        dmax = max([q.get("deflect_mm", 0.0) for f in r.get("forces", []) for q in f["rows"]] or [0.0])
-        ok = (r["beyond"] is not None and 4.5 <= r["beyond"] <= 5.5 and r.get("pla_only")
-              and (g is None or (g[0] >= P.stop_check.servo_gap_min and dmax < g[0])) and w <= 1.0)
+    for r in R["rows"]:                                   # v0.15: 판정은 stops34.passes(어깨 선반 뒤 날개 행·선반 끝 위아래 처짐 포함)
+        ok, w, dmax = S.passes(P, r)
         if not ok:
-            bad.append((r["joint"], r["dir"], r["beyond"], g, round(w, 2), round(dmax, 3)))
+            bad.append((r["joint"], r["dir"], r.get("label"), r["beyond"], r.get("servo_gap"), round(float(w), 2), round(float(dmax), 3)))
     assert not bad, bad
     assert len({(r["joint"], r["dir"]) for r in R["rows"]}) == 22
+    labels = [r.get("label") for r in R["rows"] if r["joint"] == "l_shoulder_roll" and r["dir"] == "-"]
+    assert labels == ["shelf", "wing"]                    # 어깨 롤 안쪽: 선반(팔 내림) + 날개(팔 듦)
     gaps = [k["servo_gap"][0] for k in R["knee_scan"] if k["servo_gap"]]
     assert gaps and min(gaps) >= P.stop_check.servo_gap_min
 

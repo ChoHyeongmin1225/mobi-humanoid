@@ -11,11 +11,30 @@ EXPECTED_TBD = {
     "phone.outline_with_case",       # SPEC v1.9: 1호기 케이스 실측 전
     "phone.mass_with_case",
     "phone.front_camera_offset",     # 앱 설정값(폰마다)
+    "safety.fall.after_reflex",      # SPEC v1.12: 반사 뒤 목 힘 빼기(단계 4-1)
+    "safety.fall.lift_inhibit",      # SPEC v1.12: 들어 올렸을 때·몸짓에서 잘못 켜지지 않게(단계 4-1)
+}
+
+# SPEC 4장 블록 키 → 저장소 키(SPEC v1.12 주석 '키 이름은 저장소 v0.11을 따른다'). 값은 그대로 대조한다.
+SPEC_KEYS = {
+    "neck.gaze.vel_max_deg_s": "neck.gaze.v_max_dps",
+    "neck.gaze.acc_max_deg_s2": "neck.gaze.a_max_dps2",
+    "poses.sit_deep": "stage21_poses.sit_deep",
+    "poses.shutdown": "safety.shutdown_pose",
+    "safety.fall.detect_tilt": "safety.fall.detect_deg",
+    "safety.fall.reflex_speed": "safety.fall.speed",
+    "foot.heel_notch": "foot_parts.heel_notch",        # SPEC v1.14 4장 주석(저장소 v0.13 키)
 }
 
 # SPEC 4장 블록과 일부러 다르게 둔 값(경로: 이유). 단계에서 값을 바꾸면 여기와 보고서에 적는다.
 SPEC_DEVIATIONS = {
     "leg.axis_offsets": "SPEC은 TBD — 단계 2.1 E에서 CAD 프레임으로 잼(사용자 지시). tests/test_ik.py가 CAD와 대조",
+    "poses.squat": "SPEC v1.12은 TBD(3.7에서 다시 찾음) — 3.7에서 SPEC의 조건(감시 막음 0, ±2° 9자세 막힘 0)을 넘는 것 가운데 둘째로 낮은 값"
+                   "(가장 낮은 발목 −34°는 균형 고관절 여유가 3.2°뿐 — docs/DECISIONS.md 스스로 정한 것 32)",
+    "poses.sit_deep": "SPEC v1.12은 TBD — 3.7에서 SPEC 방법(감시가 막지 않는 가장 낮은 자세)으로 찾은 값(stage21_poses.sit_deep)",
+    "safety.fall.rules": "같은 규칙을 저장소는 관절 목표로 적는다(safety.fall.reflex: 앞 current_side·−50, 뒤 0·+20, 옆 up_side·0)",
+    "foot.heel_notch.inner_to": "같은 자리를 저장소는 수로 적는다(foot_parts.heel_notch.y_out 19.5 = 롤 축에서 바깥으로 19.5)",
+    "foot.heel_notch.pad_trim": "저장소는 depth − foot_parts.pad_inset(4.5 − 3.0 = 1.5)으로 계산한다(cad/parts/leg.py _heel_notch, 테스트가 대조)",
 }   # v0.8: 골반 아래 32.5·요 차 24는 SPEC v1.4가 받아들여 더는 예외가 아니다. v0.9(SPEC v1.9): 질량 상한 1,465·2,674는
     #   SPEC이 받아들여 더는 예외가 아니다
 
@@ -171,15 +190,34 @@ def _spec_block():
     return spec
 
 
-def _diff(spec, ours, path=""):
-    """SPEC 블록의 모든 끝값이 params에 같은 값으로 있는지. 다른 경로 목록."""
+def _node(root, path):
+    node = root
+    for k in path.split("."):
+        if k not in node:
+            return None
+        node = node[k]
+    return node
+
+
+def _diff(spec, ours, path="", root=None):
+    """SPEC 블록의 모든 끝값이 params에 같은 값으로 있는지(키 이름이 다른 것은 SPEC_KEYS로). 다른 경로 목록."""
+    root = ours if root is None else root
     out = []
     for k, v in spec.items():
         p = f"{path}.{k}" if path else str(k)
         if k not in ours:
-            out.append(f"{p}: params에 없음")
+            alias = _node(root, SPEC_KEYS[p]) if p in SPEC_KEYS else None
+            if alias is None:
+                out.append(f"{p}: params에 없음")
+            elif isinstance(v, dict):
+                out += _diff(v, alias, p, root)
+            elif isinstance(v, str) and v.strip().upper() == "TBD":
+                if not is_tbd(alias):
+                    out.append(f"{p}: SPEC은 TBD")
+            elif (tuple(v) != tuple(alias)) if isinstance(v, list) else (v != alias):
+                out.append(f"{p}: {v} ≠ {alias}")
         elif isinstance(v, dict):
-            out += _diff(v, ours[k], p)
+            out += _diff(v, ours[k], p, root)
         elif isinstance(v, str) and v.strip().upper() == "TBD":
             if not is_tbd(ours[k]):
                 out.append(f"{p}: SPEC은 TBD")
@@ -200,3 +238,15 @@ def test_spec_section4_block_is_merged(P):
     assert not diffs, "\n".join(diffs)
     stale = [k for k in SPEC_DEVIATIONS if not any(d.split(":")[0] == k for d in all_diffs)]
     assert not stale, f"SPEC과 같아져 예외 목록에서 지울 것: {stale}"
+
+
+def test_v014_same_values_in_repo_keys(P):
+    """SPEC v1.14 4장: foot.heel_notch(inner_to·pad_trim)와 저장소 foot_parts.heel_notch가 같은 값, 허용 응력 두 곳이 같은 값."""
+    spec = _spec_block()
+    hn, sp = P.foot_parts.heel_notch, spec["foot"]["heel_notch"]
+    assert float(hn.depth) == float(sp["depth"])
+    assert str(sp["inner_to"]) == f"roll_axis_plus_{float(hn.y_out):g}"
+    assert math.isclose(float(hn.depth) - float(P.foot_parts.pad_inset), float(sp["pad_trim"]))
+    al, sc = P.safety.stop_load.allowable_mpa, P.stop_check.allow_mpa
+    assert float(al.interlayer) == float(sc.interlayer) and float(al.inlayer) == float(sc.inlayer)
+    assert float(P.leg.ankle_dorsi_stop) < float(P.joint_ranges.l_ankle_pitch[0])
