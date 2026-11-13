@@ -272,6 +272,7 @@ footer.end { margin-top: 2.5rem; padding-top: 0.9rem; border-top: 1px solid var(
   </div>
   <div class="sec"><h3>관절 축 표</h3><p class="lead small">축 위의 한 점(영점 자세)과 방향. 각의 + 방향은 그 축의 오른손 방향이다. 서보 ID는 설계서 3장 관절표와 같다.</p><div class="table-wrap" id="joint-table"></div></div>
   <div class="sec"><h3>서보 자리 표</h3><p class="lead small">서보 원점은 출력축 위, 몸체 두께의 가운데다. 서보 좌표의 +z는 혼 쪽, +y는 축에서 가까운 끝면 쪽, x는 폭 방향이다. '방향' 칸은 서보의 x·y·z가 로봇 좌표의 어느 쪽을 가리키는지를 적은 것이다.</p><div class="table-wrap" id="servo-table"></div></div>
+  <div class="sec"><h3>보드 · 배터리 · 폰의 자리</h3><p class="lead small">출력하지 않는 부품이 차지하는 상자(영점 자세, 로봇 좌표). 폰은 대상 폰 가운데 가장 큰 외곽으로 그렸다.</p><div class="table-wrap" id="misc-table"></div></div>
   <div class="sec">
     <h3>서보 XL430 · XC430 바깥 치수(대조용)</h3>
     <div class="grid2">
@@ -577,7 +578,7 @@ function modelSelect(m) {
   const rows = [['이름', it.ko], ['종류', kindKo + (it.model ? ` · ${j ? j.model : it.model}` : '')], ['붙은 링크', it.link]];
   if (j) rows.push(['서보 ID · 관절', `${j.id} · ${j.ko}`]);
   if (it.g) rows.push(['질량', `${num(it.g, 2)} g`]);
-  if (!it.m) rows.push(['바깥 치수 x·y·z', `${num(sz.x, 2)} × ${num(sz.y, 2)} × ${num(sz.z, 2)} mm`]);
+  if (!it.m) rows.push(['바깥 치수 x·y·z', `${num(sz.x, 2)} × ${num(sz.y, 2)} × ${num(sz.z, 2)} mm`], ['자리(영점 자세)', [0, 1, 2].map(i => `${AX[i]} ${num(it.lo[i], 2)} ~ ${num(it.hi[i], 2)}`).join(' · ')]);
   box.append(h('dl', { class: 'kv' }, rows.map(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])));
   if (it.kind === 'print') {
     const pn = it.mirror ? it.mesh : it.name;
@@ -1092,6 +1093,10 @@ async function initDatum() {
   $('#servo-table').append(table(['ID', '관절', '서보', '서보 원점 x', 'y', 'z', '방향(서보 x · y · z →)', '몸체가 붙는 링크', '혼이 붙는 링크', '아이들러'],
     js.map(j => [j.id, j.ko, j.model, num(j.servo_o[0]), num(j.servo_o[1]), num(j.servo_o[2]), j.servo_R.map(t => t.replace('-', '−')).join(' · '), j.body_link, j.horn_link || '–', j.idler ? (j.model.startsWith('XM') ? 'HN12-I101' : 'HN11-I101') : '–']),
     ['r n', '', 'n', 'r n', 'r n', 'r n', 'n', 'n', 'n', 'n']));
+  const rg = (it, i) => `${num(it.lo[i])} ~ ${num(it.hi[i])}`;
+  $('#misc-table').append(table(['부품', 'x', 'y', 'z', '크기 x × y × z', '붙은 링크', '질량 g'],
+    R.inst.filter(it => it.kind !== 'print' && it.kind !== 'servo' && it.lo).map(it => [it.ko, rg(it, 0), rg(it, 1), rg(it, 2), [0, 1, 2].map(i => num(it.hi[i] - it.lo[i], 2)).join(' × '), it.link, it.g ? num(it.g, 1) : '–']),
+    ['', 'n', 'n', 'n', 'n', 'n', 'r n']));
   $('#rule-table').append(table(['무엇', '값 mm', 'params 이름'], R.rules.map(r => [r[0], typeof r[1] === 'number' ? num(r[1]) : r[1], r[2]]), ['', 'r n', 'n']));
   // 서보 그림과 치수
   const sp = D.parts.xl430 || (D.parts.xl430 = await getJSON('data/parts/xl430.json'));
@@ -1260,7 +1265,7 @@ function initWiring() {
       h('div', { class: 'table-wrap' }, table(['선', '굵기', '길', '메모'], [
         ...H.bus.map(b => [`${b.net} 버스`, `${b.awg} AWG`, path(b.path), b.note]),
         ...H.wires.map(w => [w.net, '가는 선', path(w.path), w.note || '']),
-        ...H.leads.map(l => [`${l.id} ${l.net}`, `${typeof l.awg === 'number' ? l.awg + ' AWG · ' : (l.awg ? l.awg + ' · ' : '')}${l.len} mm${l.color ? ' · ' + l.color : ''}`, l.at ? rc(l.at) : '기판 밖', l.to])], ['n', 'n', 'n', ''])),
+        ...H.leads.map(l => [`${l.id} ${l.net}`, `${typeof l.awg === 'number' ? l.awg + ' AWG · ' : (l.awg ? l.awg + ' · ' : '')}${l.len} mm${l.color && l.color !== '–' ? ' · ' + l.color : ''}`, l.at ? rc(l.at) : '기판 밖', l.to])], ['n', 'n', 'n', ''])),
       h('div', { class: 'grid2' },
         h('div', { class: 'callout' }, h('h4', {}, '납땜 순서'), h('ol', { class: 'small' }, H.solder_order.map(t => h('li', {}, t)))),
         h('div', { class: 'callout note' }, h('h4', {}, '테스터로 확인할 것'), h('ol', { class: 'small' }, H.checks.map(t => h('li', {}, t)))))),
