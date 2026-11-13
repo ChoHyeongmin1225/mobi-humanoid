@@ -38,14 +38,13 @@ def pack_geometry(P=None) -> dict:
             if np.all(np.minimum(b, [hi[0], hi[1], bms_top]) > np.maximum(a, [lo[0], lo[1], hi[2]])):
                 clash.append(p.name)
                 break
-    hub = next(p for p in A["parts"] if p.name == "power_hub")
-    hlo = np.min([pr.bounds()[0] for pr in hub.add], axis=0)
-    hhi = np.max([pr.bounds()[1] for pr in hub.add], axis=0)
+    # v0.16(SPEC v1.17): XT30은 배터리 칸 위쪽(BMS 위, 칸막이 배선 창 앞)에서 허브의 배터리 선과 맞물린다 — 윗덮개만 열면 뽑을 수 있다.
+    # (v0.15까지는 칸막이 가운데 구멍을 지나 허브까지 가는 길이로 잡았는데, 그 구멍은 팩 뒷면에 가려 선이 지날 수 없었다)
+    bw = P.torso_parts.bulkhead_window
     start = np.array([lo[0], 0.0, bms_top])                       # BMS 뒤 가장자리 위
-    via = np.array([(T["rib0"] + T["rib1"]) / 2, 0.0, (T["floor1"] + T["lid0"]) / 2])   # 칸막이 배선 구멍
-    end = np.array([(hlo[0] + hhi[0]) / 2, hlo[1], hhi[2]])     # 허브 배터리 입력(허브 끝)
-    path = float(np.linalg.norm(via - start) + np.linalg.norm(end - via))
-    lead = int(np.ceil((path * pb.lead_slack) / 10.0) * 10)
+    end = np.array([T["rib1"] + 8.0, (bw.y[0] + bw.y[1]) / 2, (bw.z[0] + bw.z[1]) / 2])   # 배선 창 앞 8 mm
+    path = float(np.linalg.norm(end - start))
+    lead = max(int(np.ceil((path * pb.lead_slack) / 10.0) * 10), int(pb.get("lead_min", 0)))
     return {"lo": lo, "hi": hi, "size": hi - lo, "bms_top": bms_top, "bms_clash": sorted(set(clash)),
             "lead_mm": lead, "lead_path_mm": round(path, 1), "cell_d": P.battery.cell_d_max, "cell_l": P.battery.cell_l_max,
             "wrap": P.torso_parts.battery_wrap}
@@ -125,6 +124,7 @@ def draw(P=None):
         ("최대 외형", f"폭(좌우) {sy:.1f} × 깊이(앞뒤) {sx:.1f} × 높이 {sz:.1f} (셀 칸), BMS 포함 높이 {sz + bh:.1f}"),
         ("BMS", f"3S, 밸런싱 포함, 연속 {P.battery.bms_continuous_min_a} A 이상, 과충전·과방전·과전류·단락 보호. 맨 위 셀 위, 두께 ≤ {bh:g}"),
         ("출력", f"BMS 뒤쪽 가장자리에서 실리콘 {pb.lead_awg} AWG 빨강·검정 {G['lead_mm']} mm, 끝에 XT30 암(팩 쪽)"),
+        ("퓨즈", f"+ 출력선 중간에 미니 블레이드 퓨즈 {P.battery.power_path.fuse_a} A 인라인 홀더(팩 업체에 맡기거나, 받은 뒤 + 선을 잘라 이어 붙인다)"),
         ("충전", "출력선으로 충전(몸통 뒤 USB-C PD 충전 IC, 12.6 V). 밸런스선 없음 — 밸런싱은 BMS"),
         ("포장", f"수축 튜브. 둘레 여유 {G['wrap']:g} mm 안 — 외형을 넘지 않을 것"),
         ("질량", f"{P.battery.mass} g 이하 목표(셀 약 47 g × 3 + BMS·포장)"),

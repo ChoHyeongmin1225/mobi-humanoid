@@ -46,6 +46,36 @@ FILES = {
         "sha256": "dc51987999be9a3e7605b60b9fdc4d832d9dd905c1c5a4b9be7980e7f1da4e7e",
         "what": "XM430/XH430 (HINGE) 도면 PDF(2019-03-19, FOR REFERENCE ONLY)",
     },
+    "vendor/robotis/XC430-W240_drawing.pdf": {
+        "page": "https://www.robotis.com/service/download.php?no=1690",
+        "direct": "https://www.dropbox.com/s/bd23u2maheybedu/XC-430_idle.pdf?dl=1",
+        "sha256": "39f75738db28983d7a93accdd4e49f02e84e8ce87c4ec326a1b96f6ecafba5b4",
+        "what": "XC430 도면 PDF(2019-03-07, FOR REFERENCE ONLY) — e-manual XC430-W240 Drawings 표. 단계 5-1에서 받아 무릎 브래킷을 대조(SPEC 12장 14)",
+    },
+    "vendor/robotis/XC430-W240.step": {
+        "page": "https://www.robotis.com/service/download.php?no=1691",
+        "direct": "https://www.dropbox.com/s/ydalxr003c145lb/XC-430_idle.stp?dl=1",
+        "sha256": "0d25036cde54063ffdbd9a0644be8dc6e047de46d2aa8e9c0a2dfbd5453a3499",
+        "what": "XC430 (idler) STEP — 파일 안 이름 DC11_B01_DUMMY_ASM(Creo, 2019-03-08). 몸체·혼·아이들러·황동 인서트가 따로 든 솔리드 32개",
+    },
+    "vendor/pololu/big-pushbutton-power-switch-with-reverse-voltage-protection.step": {
+        "page": "https://www.pololu.com/product/2813/resources",
+        "direct": "https://www.pololu.com/file/0J1405/big-pushbutton-power-switch-with-reverse-voltage-protection.step",
+        "sha256": "89dceed662b33acde2cf32cef641e73ba3a7763c03d66824b471639f7bcb5de8",
+        "what": "Pololu Big Pushbutton Power Switch with Reverse Voltage Protection(#2812·#2813 공용) STEP — 한 덩어리 20.32 × 25.4 × 3.96(2026-11-13 받음, SPEC v1.17)",
+    },
+    "vendor/pololu/big-pushbutton-power-switch-with-reverse-voltage-protection-dimension-diagram.pdf": {
+        "page": "https://www.pololu.com/product/2813/resources",
+        "direct": "https://www.pololu.com/file/0J1102/big-pushbutton-power-switch-with-reverse-voltage-protection-dimension-diagram.pdf",
+        "sha256": "40a8f0a8a0b1ef78497fe441352f1bbb7e2d274ef684e305ee52a1b743516482",
+        "what": "같은 모듈 치수 도면(2016-01-12, 기판 psw03b): 20.3 × 25.4, 기판 1.57, 부품 2.4·버튼 1.9, 큰 구멍 Ø2.18 4개·작은 구멍 Ø1.02 16개",
+    },
+    "vendor/pololu/big-pushbutton-power-switch-block-diagram.pdf": {
+        "page": "https://www.pololu.com/product/2813/resources",
+        "direct": "https://www.pololu.com/file/0J1070/big-pushbutton-power-switch-block-diagram.pdf",
+        "sha256": "86b9f5c30cc57d70d358d30f07c51c5f6ffb982e51061bc94fcb0b81386978ac",
+        "what": "같은 모듈 블록 다이어그램과 ON·OFF·CTRL 입력 구조(OFF: 10 kΩ 직렬 + 10 kΩ을 GND로, 트랜지스터 베이스)",
+    },
     "vendor/robotis/OpenCR_REVH.step": {
         "page": "https://github.com/ROBOTIS-GIT/OpenCR-Hardware/tree/4c56093c5a/Layout",
         "direct": "https://raw.githubusercontent.com/ROBOTIS-GIT/OpenCR-Hardware/4c56093c5a/Layout/OpenCR_REVH.step",
@@ -53,7 +83,7 @@ FILES = {
         "what": "OpenCR 1.0 REV H 부품 포함 STEP(ROBOTIS-GIT/OpenCR-Hardware, 커밋 4c56093c5a, 2020-05-20)",
     },
 }
-USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) phone-humanoid-cad"
+USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64)"            # 프로젝트 이름을 바깥 요청에 넣지 않는다
 
 
 def sha256(path: Path) -> str:

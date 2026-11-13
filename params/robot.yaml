@@ -52,7 +52,14 @@
 #   0.15 SPEC v1.15·v1.16(2026-11-13, 3.7 세 번째 답·스스로 정하기): arm.shoulder_roll_inner_stop(어깨 피치 서보 아래 몸통 옆 선반, 날개 정지턱 남김),
 #        safety.judge_model(관절 정지턱은 정지 각 밖 스프링, 단단한 정지턱·출력물 접촉은 구속 2 ms, 발 자기 충돌 = 발판·패드 모양),
 #        finish.front_visible(기능 부품이 정면에서 보이는 기준). 스스로 정한 값은 docs/DECISIONS.md 2026-11-13.
-version: "0.15"                   # 문자열 — YAML 수 0.10은 0.1로 읽혀 0.9보다 작아진다(테스트는 점으로 나눠 비교)
+#   0.16 단계 5-1(2026-11-13, 설계 마감·조립 검사 — 스스로 정한 것 34~45): frame.slide_groove(혼 돌기·아이들러 마개 끼움 홈), hip.xm_bolt_relief,
+#        shin.top_pad_over, arm_parts.top_tab_over·hand_cavity(손 속 비움), foot_parts.pad_ring_w(발바닥 패드 둘레 띠), torso_parts.split_dowel(반쪽 맞춤 핀)·
+#        power_board·charger·button·battery_stop·electronics_g(몸통 전장), cables.cut_to_length·mass_per_m·end_g, fastener_mass_g(아이들러 세트·핀·너트·M3 길이별),
+#        assembly.tool(공구 길 기준), print_mass_g(다시 잰 슬라이서 값). 나사 목록은 cad/fasteners.py, 조립 단계는 docs/assembly/steps.yaml.
+#        SPEC v1.17(2026-11-13 저녁, 사용자 결정 — 1호기 전원은 주문 기판 없이 상용품): battery.power_path, safety.power_switch 주석,
+#        torso_parts.power_board → hub_board(만능기판 허브)·switch_module(Pololu #2813 + 뒤벽 받침·강제 끄기 구멍), electronics_g 다시 계산.
+#        직접 만드는 기판(LTC2954-2) 회로는 docs/power_board_candidate/에만 남긴다. frame.slide_groove.cable_slit(아이들러 판 케이블 틈, 스스로 정한 것 46).
+version: "0.16"                   # 문자열 — YAML 수 0.10은 0.1로 읽혀 0.9보다 작아진다(테스트는 점으로 나눠 비교)
 
 project:
   name: TBD                       # 정할 때까지 phone_humanoid
@@ -212,11 +219,17 @@ battery:
   mass: 170                       # 셀 3개 + BMS + 포장, 실측으로 갱신
   cell_d_max: 18.6                # v0.5 — P28A 데이터시트 18.30 ± 0.30(최대). 팩 실측 전 상자 크기용
   cell_l_max: 65.2                # v0.5 — 65.05 ± 0.15(최대)
+  power_path: {fuse_a: 15, switch: pololu_2813_hp, hub: perfboard_tht, hub_ports: 7, bus_wire_awg_max: 16}   # v0.16(SPEC v1.17, 사용자 결정): 배터리 → 퓨즈 15 A →
+                                  #   스위치 모듈(Pololu #2813 HP) → 만능기판 허브 VDD·OpenCR 전원 입력. 주문 기판 없음 — 허브는 2.54 mm 만능기판에 스루홀 부품만 손납땜,
+                                  #   VDD·GND는 16 AWG 이상 버스선(동박으로 전류를 보내지 않는다), 포트 JST B3B-EH-A 7개. 충전 모듈은 퓨즈 뒤·스위치 앞.
+                                  #   직접 만든 LTC2954 기판은 판매판 후보로 docs/power_board_candidate/에만(1호기에는 쓰지 않는다)
 
 battery_pack:                     # v0.7 단계 2.1 H — 주문 그림(cad/battery_drawing.py). 외형은 몸통 칸에서
   bms_h_max: 8                    # BMS 두께 최대(맨 위 셀 위)
   lead_awg: 16                    # 출력선(연속 15 A)
-  lead_slack: 1.8                 # 출력선 길이 = 칸 → 칸막이 구멍 → 허브 경로 × 이 값(꺾임·정비 여유), 10 mm 단위 올림
+  lead_slack: 1.8                 # 출력선 길이 = BMS 뒤 가장자리 → 배터리 칸 위쪽의 XT30 맞물림 자리(칸막이 배선 창 앞) 경로 × 이 값(꺾임·퓨즈 홀더·정비 여유), 10 mm 단위 올림.
+                                  #   v0.16(SPEC v1.17): XT30은 배터리 칸 위쪽에서 허브 선과 맞물린다 — 윗덮개만 열면 뽑을 수 있다(마지막 수단)
+  lead_min: 80                    # v0.16: 출력선 최소 길이(mm) — + 선에 인라인 퓨즈 홀더(몸통 약 35 mm)가 들어갈 길이
 
 electronics:                      # v0.5 — OpenCR·배터리 배치 비교 상자(단계 1, 대략). OpenCR 두께는 torso.controller에서 계산
   gap: 1.0                        # 부품 사이·벽과의 틈
@@ -327,7 +340,7 @@ mass_split_g:                     # v0.5 — 질량 예산을 상자에 나눈 �
 poses:                            # v0.5 — 정적 토크 자세(deg). 오른쪽 기준, 왼쪽은 대칭. 균형은 코드가 맞춘다
   stand: {knee: 30}                                 # 서기(무릎 조금 굽힘, 발바닥 평평·몸통 수직)
   single_leg: {knee: 30, swing_hip_pitch: -30, swing_knee: 60}   # 오른발로 서기, 왼발 듦
-  squat: {knee: 103, ankle_pitch: -35}              # 쪼그려 앉기(몸통은 무게중심이 발 위에 오게 숙임 — 고관절은 코드가 맞춘다: −84.8°, 몸통 16.8°, 고관절 축 높이 121.8).
+  squat: {knee: 103, ankle_pitch: -35}              # 쪼그려 앉기(몸통은 무게중심이 발 위에 오게 숙임 — 고관절은 코드가 맞춘다: −84.3°, 몸통 16.3°(v0.16 5-1 마지막 질량 분포 — v0.15는 −84.8°·16.8°. stage21_poses.squat_bal은 감시 모델을 지은 값 −84.25 그대로 — 차이 0.07°), 고관절 축 높이 121.8).
                                                     #   v0.15 3.7(SPEC v1.12 4장 poses): 무릎 범위 0~103 안에서 다시 찾음 — 감시가 막는 명령 0·고관절/발목 ±2° 9자세 막힘 0인 자세 가운데
                                                     #   둘째로 낮은 것(recheck36 squat, 마지막 모양의 감시 모델). 가장 낮은 것(발목 −34, 121.6)은 균형 고관절이 −86.8°로 범위 끝에서 3.2°뿐이고
                                                     #   단계 1 상자 모델(배낭형 비교안)이 균형을 못 잡아 고르지 않음(스스로 정한 것 32). v0.11 106/−37(범위 밖), v0.10까지 110/−40
@@ -405,8 +418,9 @@ safety:                           # v0.11 보드 안전 동작 값(SPEC 6장 표
   shutdown_pose: {hip_pitch: -40, knee: 75, ankle_pitch: -35, shoulder_roll: 0, arms: down}   # 끄기 명령·저전압 정지(SPEC 6장): 이 자세로 간 뒤 토크를 끈다.
                                   #   두 다리 같게, 몸통 똑바로(세 피치 합 0), 팔 내림(어깨 롤 0), 나머지 관절은 서기 자세. v0.11 3.6 답 4. SPEC v1.12 poses.shutdown
   shutdown_sequence: lie_down_then_off   # v0.12(SPEC v1.12): 토크 켠 채 shutdown_pose를 거쳐 뒤로 눕고 다리를 편 뒤 끔(동작은 단계 4-1). 그 전까지는 shutdown_pose에서 끈다
-  power_switch: soft_request      # v0.13(SPEC v1.13 6·7장): 주 전원 버튼을 누르면 보드가 끄기 순서를 마친 뒤 MOSFET 소프트 스위치(15 A 이상, OFF 입력)를 끈다.
-                                  #   보드가 멈추면 길게 눌러 바로 끊는다. 부품·배선도·뒷판 구멍은 5-1, 펌웨어는 4-1(SPEC 12장 16)
+  power_switch: soft_request      # v0.16(SPEC v1.17 6·7장): Pololu #2813. 주 버튼 → 모듈의 켜기 전용 입력(A ↔ GND) + OpenCR 감지(다이오드 2개로 나눔).
+                                  #   켜져 있을 때 누르면 보드가 끄기 순서를 마친 뒤 OFF 핀에 High 펄스(1 V 넘게)를 줘 끊는다. OFF는 평소 Low(풀다운).
+                                  #   강제 끄기는 모듈 기판 버튼(뒤벽 구멍에 클립 끝), 마지막 수단은 XT30 뽑기. v1.13의 '길게 눌러 끊기'는 없앴다. 펌웨어 메모는 docs/firmware_notes_41.md
   stop_load: {metric: avg_10ms, model: judge, cases: [shutdown_collapse, standing_power_loss, fall_sets],
               ratio_max: {collapse_max: 1.0, falls_p95: 1.0, falls_max: 1.5}, allowable_mpa: {interlayer: 10, inlayer: 20}}
                                   # v0.13(SPEC v1.13 답 3): 정지턱·가드 설계 하중 = 서보 토크와 세 경우의 10 ms 평균 최대 중 큰 값. 1 ms 꼭대기는 쓰지 않는다.
@@ -513,14 +527,36 @@ frame:                            # 브래킷 공통 설계 값
   hole_margin: 4.0                # 구멍 가운데 ~ 판 끝(머리 자리 Ø4.8 둘레에 1.6 남게)
   hole_margin_xm: 4.7             # v0.7 XM 접시 자리(Ø5.2 + 여유 → 지름 6.2) 둘레에 1.6 남게 — 롤 링크 옆판 아래 끝
   cable_margin: 1.0               # 서보 케이블 홈(cable_window) 둘레 여유 — 판이 홈을 막지 않게 따 낸다
+  slide_groove:                   # v0.16(단계 5-1, 스스로 정한 것 34): 끼움 홈 — 양쪽을 잡는 관절의 혼·아이들러 판 안쪽 면에 파는 막힌 홈.
+                                  #   한 덩어리 U자 링크를 서보 옆에서 밀어 넣을 때 혼 가운데 돌기(XL·XC 1.9, XM 2.2)와 아이들러 마개(1.0)가 이 홈으로 지나간다
+                                  #   (홈이 없으면 판 안쪽 폭 38.0에 돌기 끝~마개 끝 40.9가 걸려 끼울 수 없다. ROBOTIS 힌지 프레임 FR12-H101은 귀 끝을 터 놓았다).
+                                  #   폭 = hub_hole_d(혼)·cap_recess_d(아이들러), 깊이 = 돌기 높이 + clearance. 홈 방향의 45° 구멍 하나는 뚫지 않는다(XL·XC 탭 4개는 그대로)
+    clearance: 0.3
+    xm_hub_h: 2.2                 # XM430 혼 가운데 돌기 높이 — 공식 도면 XM430/XH430 (HINGE) 2019-03-19의 2.2(STEP에서 잰 hub_top_z 21.0 → 2.0보다 큰 쪽). xm430_ready 관절 판에
+    reach: 1.0                    # 판 둘레(disc_r) 밖으로 더 파는 길이
+    cable_slit: {w: 2.4, joints: [hip_roll, hip_pitch, knee, ankle_pitch, shoulder_roll, elbow]}   # v0.16(스스로 정한 것 46): 케이블이 아이들러 속 빈 축으로 지나는 관절은
+                                  #   아이들러 판의 끼움 홈 가운데를 판 두께 끝까지 뚫는다(폭 w) — 마개 가운데로 나온 케이블이 링크를 밀어 넣을 때 이 틈으로 지나간다
+                                  #   (막힌 홈이면 케이블이 판 살에 걸려 끼울 수 없다). 관절 목록 = cad/cables.py에서 케이블이 지나는 관절 가운데 아이들러 판이 있는 것(테스트가 대조)
+    dir:                          # 관절 → 홈이 축에서 뻗는 방향(base 좌표 영점 자세, 판 면 안 — 왼쪽·가운데, 오른쪽은 거울). 출력 방향과 45°라 서포트 없이 뽑힌다
+      l_hip_roll: [0, 1, -1]      #   요 링크 앞·뒤판: 아래 바깥
+      l_hip_pitch: [1, 0, 1]      #   허벅지 위: 앞 위
+      l_knee: [1, 0, -1]          #   허벅지 아래: 앞 아래
+      l_ankle_pitch: [1, 0, -1]   #   정강이 아래: 앞 아래
+      l_ankle_roll: [0, 1, 1]     #   발 앞·뒤판: 위 바깥
+      l_shoulder_roll: [0, 1, 1]  #   위팔 위: 위 바깥
+      l_elbow: [0, 1, -1]         #   위팔 아래: 아래 바깥
+      neck_tilt: [1, 0, -1]       #   머리 틸트 브래킷: 앞 아래
 
 hip:                              # 고관절 묶음: 롤 서보를 피치 서보 뒤에 매달고(혼 앞쪽) 요 링크가 롤 혼·아이들러를 위에서 잡는다
   side_notch_z: -5.0              # 롤 링크 옆판(양쪽, v0.7)이 요 링크 앞판 옆을 지나는 구간의 윗면(롤 축 기준). 롤 바깥 45°·안쪽 20°(+정지턱 5°)에서 요 판과 안 닿게
+  xm_bolt_relief: {w: 6.0, depth: 1.0, h: 12.0}   # v0.16(단계 5-1): 롤 링크 뒤판 뒷면의 세로 홈(폭·깊이·롤 축 위 높이) — XM430 혼 가운데 나사 머리(혼 면에서 4.7)가 요 링크 앞판(3.4) + 틈 0.75보다
+                                  #   0.55 더 나와, 요 링크 + 롤 서보 묶음을 위에서 내려 끼울 때 뒤판 뒷면·가운데 출력 갈비 뒤 끝에 걸린다. 깊이 1.0(판은 2.0 남음), 윗 끝 18.3 위까지
 
 shin:
   top_x0: -0.5                    # 무릎 서보 윗판 뒤 끝 x(무릎 축 기준). 무릎을 굽힐 때 허벅지 가로대 밑을 지나게
   web_x1: 3.0                     # 발목 옆판 다리 앞 끝 x(발목 축 기준). 발끝 올림 45°에서 발목 롤 서보가 지나가게
   bottom_gap: 0.5                 # v0.7 아랫판을 무릎 서보에서 띄움(서보와 맞닿지 않는 면이라 서포트 허용, SPEC 9장)
+  top_pad_over: 0.5               # v0.16(단계 5-1): 윗판 나사 머리 자리를 윗판 위 받침(무릎 −5° 정지턱 상자, 윗판 위로 0.32)보다 높이 뚫는 길이 — 받침이 앞 두 나사 자리를 0.07 mm 막으로 덮고 있었다
   bottom_pocket: {x: [27.0, 34.5], y: [-7.0, 7.0], depth: 1.2}   # v0.15 아랫판 아랫면 국소 홈(SPEC v1.14 8장 발목 — 발끝 듦 새 정지턱 −47.5°가 처진 뒤에도
                                   #   원래 닿던 곳(발 앞 롤 아이들러 원판 위 끝 ↔ 아랫판 아랫면, −47.7°)이 닿지 않게: 홈 1.2로 −49.8°까지 미룸). x는 무릎 축 기준, y는 다리 가운데에서. 판은 그 자리만 1.8 남고 서보 쪽 면은 그대로
 
@@ -532,6 +568,8 @@ ankle:
   web_half: 6.0                   # 발의 롤 혼·아이들러 판이 발판까지 내려가는 다리 폭의 절반(롤 ±30°에 블록과 안 닿게)
 
 foot_parts:
+  pad_ring_w: 10.0                # v0.16(단계 5-1, 스스로 정한 것 43): 발바닥 고무 패드를 판 전체가 아니라 둘레 띠(폭 10)로만 붙인다 — 지지 다각형·가장자리 단단함·마찰은 그대로,
+                                  #   한 발 11.7 → 약 6 g. 0이면 판 전체
   outer_corner_r: 5.0             # 바깥 모서리 둥글림
   pad_inset: 3.0                  # 고무 패드 둘레 들임
   roll_servo_pocket: {x: [21.5, 58.5], y: [18.5, 24.5], depth: 1.3}   # v0.9 발목 롤 +35° 정지턱 자세에서 롤 서보 아래 바깥 모서리와 틈 1.0 이상(SPEC v1.5 8장): 발판 윗면만 국소로 판다. x는 발목 축 기준, y는 롤 축에서 바깥으로(왼발 +y)
@@ -544,7 +582,11 @@ foot_parts:
 
 arm_parts:
   hand_chamfer: 8.0               # 벙어리장갑 손 모서리 45° 모따기(손끝을 베드에 두고 서포트 없이)
+  hand_cavity: {wall: 2.0, floor: 2.0, skin: 2.0}   # v0.16(단계 5-1, 스스로 정한 것 43): 손·손목 덩어리 속을 비운다 — 닫힌 빈 곳(세로 벽 + 45° 지붕, 손끝을 베드에 두고 서포트 없이).
+                                  #   벽 2.0(9장 하중 부품 1.6 이상), 바닥 = 모따기 8 위로 2.0, 지붕 끝은 아랫판 아래 2.0. 겉모양·충돌 형상은 그대로, 슬라이서 질량 49.7 → 39.2 g(좌우 21 g).
+                                  #   아이들러 세트 33 g이 질량 예산에 없어 서보 뺀 상한 1,465 g을 지키려는 것. 블록을 지우면 속이 찬 손(채움 25%)으로 돌아간다
   shoulder_plate: 4.0             # 어깨 피치 혼 판 두께(팔을 위로 들 때 아래팔이 머리 옆을 지나게 팔을 1 밖으로)
+  top_tab_over: 4.5               # v0.16(단계 5-1): 윗판 나사 머리 자리를 윗판 위 탭(어깨 롤 165° 정지턱, 윗판 위로 4.0) 높이까지 뚫는 길이 — 탭 모서리가 머리 자리 원을 0.49 mm 물고 있었다
 
 head_parts:                       # v0.9 단계 3.6 — MagSafe 받침(SPEC v1.9 5장) 설계 값(저장소). 모양은 단계 3.5 스켈레톤 그대로 확정(v1.11). 코드 cad/parts/head.py
   ring:                           # 시판 MagSafe 호환 자석 링 모듈(마운트용, 정렬 자석 없는 것) — 치수는 제품 이름의 값(페이지 자료를 못 받아 자리값), 단계 5 실측(12장 12)
@@ -570,6 +612,58 @@ head_parts:                       # v0.9 단계 3.6 — MagSafe 받침(SPEC v1.9
                                   #   숙임 +25°에 옆판 아래 상자(위 끝 z_side_top) 앞 위 모서리가 목 앞 정지턱에 닿는다 — 새 머리도 이 두 자리를 그대로 둔다
 
 torso_parts:                      # 몸통 앞·뒤 덮개(x = 0에서 나눔) + 안 칸막이
+  hub_board:                      # v0.16(SPEC v1.17, 사용자 결정 — 주문 기판 없음): 전원 허브 = 만능기판(구멍 간격 2.54 mm)에 스루홀 부품만 손납땜.
+                                  #   칸막이 뒷면에 세우고 네 귀 구멍(Ø2.2로 넓힘)을 받침 4개에 둥근머리 M2×5로(받침 구멍에 나사가 직접 나사산을 낸다 — 인서트 없음, 스스로 정한 것 49).
+                                  #   부품 면이 뒤를 보고 납땜 면이 칸막이를 본다.
+                                  #   부품 자리·선 경로·납땜 순서는 docs/assembly/hub.yaml(배치도는 조립 설명서). v0.16 초안의 power_board(직접 만드는 기판 62 × 23)를 바꾼 것
+    grid: 2.54                    #   구멍 간격
+    n: [26, 9]                    #   구멍 수(좌우 × 위아래) → 66.04 × 22.86 mm. 네 귀 구멍이 고정 구멍(간격 63.5 × 20.32). 좌우 끝은 어깨 선반(y 36)에서 1.35 mm 안쪽
+    t: 1.6                        #   기판 두께
+    port_rows: {DATA: 3, VDD: 4, GND: 5}   #   포트 핀이 놓이는 행(위에서부터) — JST EH 핀 3·2·1
+    ports: {l_arm: 2, l_hip: 4, l_shin: 6, neck: 8, r_shin: 10, r_hip: 12, r_arm: 14}   #   가지 → 포트 핀 열(뒤에서 보아 왼쪽 = +y가 1열). XIAO 소켓이 오른쪽 7열을
+                                  #   차지해 포트 묶음이 왼쪽으로 치우친다 → 케이블 길이는 좌우 가운데 먼 쪽 포트로 계산해 좌우를 같은 길이로 자른다(cad/cables.py)
+    port_body_rows: 1.5           #   포트 금지 공간이 바깥 핀 행에서 위·아래로 더 나가는 길이(행 단위). B3B-EH-A 몸통 길이 10.0 mm는 바깥 핀에서 2.5 mm(0.98행)씩 더 나온다 — 플러그 여유를 두어 1.5행
+    xiao_center: [21, 5]          #   XIAO 가운데 [열, 행] — 소켓 두 줄(18~24열의 2행·8행) 사이. docs/assembly/hub.yaml의 xiao.center와 같다(테스트가 대조)
+    standoff: 5.0                 #   칸막이 뒷면 ~ 기판 납땜 면(핀 끝 1.6 + 버스선 Ø1.3 + 납)
+    z_gap: 3.3                    #   고관절 요 서보 뒷면(위쪽 면) ~ 기판 아래 끝. 2.5 → 3.3(스스로 정한 것 49): 아래 받침이 요 서보 뒷면 고리(반지름 10.15, 뒷면 위 2.0)와
+                                  #   1.15 mm³ 겹쳤다 → 받침을 가늘게(인서트 없이 Ø4.1) 하고 0.8 올려 고리 위 0.52. 위로는 목 팬 서보 뒷면 고리 아래 0.84
+    screw: {hole_d: 1.7, wall: 1.2, depth: 4.5}   #   받침 나사 구멍(M2 나사가 PLA에 직접 나사산을 내는 지름), 받침 벽 두께, 구멍 깊이(받침 길이 5.0 안 — 기판 1.6 + 물림 3.4)
+    port_keepout: 16.1            #   JST EH 짝 플러그 8.1(공식 데이터시트 eEH.pdf '(8.1)') + 케이블 굽힘 8
+    header_h: 8.5                 #   XIAO를 꽂는 핀 소켓 높이(어림)
+    mass: 14.0                    #   만능기판 3.8(FR4 1.85 g/cm³, 구멍 15%) + B3B-EH-A 7개 2.5 + XIAO 3.0 + 핀 소켓·헤더 1.6 + 버스선 0.9 + 다이오드·저항 0.5 + 납 1.7 — 어림, 단계 5 실측
+  switch_module:                  # v0.16(SPEC v1.17, 사용자 결정): 주 전원 스위치 = Pololu Big Pushbutton Power Switch with Reverse Voltage Protection, HP(#2813).
+                                  #   치수는 Pololu 치수 도면(2016-01-12, 기판 psw03b)과 공식 STEP(vendor/pololu, 2026-11-13 받음)에서: 기판 20.32 × 25.4 × 1.57,
+                                  #   가장 높은 부품(MOSFET) 기판 위 2.39, 기판 버튼 누름대 윗면 기판 위 1.95·가운데 (10.15, 2.03)·크기 2.26 × 1.46,
+                                  #   큰 구멍 Ø2.18 4개(y 23.11, x 2.66·7.66·12.66·17.66 = VIN·GND·GND·VOUT), 작은 구멍 Ø1.02 16개(x 1.27·19.05, y 2.54~20.32).
+                                  #   뒤벽 안쪽에 부품 면이 벽을 보게 세운다: 모듈 x → 위(+z), 모듈 y → 왼쪽(+y, 전원 구멍 쪽), 부품 면 → 뒤(−x).
+                                  #   고정 구멍이 없어 가운데 GND 큰 구멍 2개에 나일론 M2×5 → 뒤벽 받침(M2 열압입 인서트). 전원 선은 VIN·VOUT 큰 구멍과 작은 구멍에 납땜(스스로 정한 것 47)
+    step_file: vendor/pololu/big-pushbutton-power-switch-with-reverse-voltage-protection.step
+    size: [20.32, 25.4, 1.57]     #   모듈 x × y × 기판 두께
+    comp_h: 2.39                  #   기판 윗면 ~ MOSFET 윗면
+    button: {xy: [10.15, 2.03], top_h: 1.95, size: [2.26, 1.46]}   #   기판 버튼 누름대: 가운데(모듈 좌표), 윗면 높이(기판 위), 크기
+    mount_holes: [[7.66, 23.11], [12.66, 23.11]]   #   고정에 쓰는 구멍(가운데 GND 큰 구멍 2개)
+    y0: -20.0                     #   모듈 y = 0 끝(버튼 쪽)의 base y — 주 전원 버튼 세로 살(y −24.0)과 충전 모듈(y +11.5) 사이
+    z_gap: 0.6                    #   OpenCR 위 끝 ~ 모듈 아래 끝(위로는 윗덮개 아랫면과 0.78)
+    standoff: 4.0                 #   뒤벽 안쪽 면 ~ 기판 부품 면. MOSFET 위로 공기 틈 1.61 mm(PLA에서 띄운다 — SPEC 7장)
+    force_off_hole_d: 2.0         #   강제 끄기 구멍(뒤벽): 클립 끝(Ø0.8~1.2)으로 기판 버튼을 누른다. 뒤벽 바깥 면에서 누름대까지 3.65 mm
+    wire_keepout: 12.0            #   기판 뒷면(앞을 보는 면)에 납땜한 선이 꺾이는 공간
+    mass: 2.7                     #   Pololu 제품 표(커넥터 없이)
+  charger: {size: [40.0, 37.0, 8.0], y: 30.0, z_gap: 0.7, mass: 9.0}   # 충전 모듈 자리값: IP2369 45 W 2S~6S(ElectroPeak BAT-16-022 표기 40 × 37 mm). 길이(앞뒤) × 폭 × 두께, 좌우 가운데 y,
+                                  #   OpenCR 위 끝에서 띄우는 높이 z_gap(윗덮개 모서리 보스 아래로 들어가게 띠의 아래쪽에 둔다) — 두께·질량·구멍은 어림
+  button: {hole_d: 3.8, body: [6.0, 6.0, 3.5], rail_t: 1.2}   # 주 전원 버튼(스스로 정한 것 44): 6 × 6 × 5 mm 택트 스위치(누름대 Ø3.5, 몸통 높이 3.5 + 누름대 1.5 = 뒷벽 두께). 뒷벽 구멍 지름, 몸통 크기, 세로 살 두께
+  battery_stop: {gap: 0.4, depth: 3.0, z1: 42.0}   # 배터리 좌우 막이(칸막이 앞면 세로 살): 팩 끝에서 틈, 앞으로 내민 길이, 위 끝 높이
+  front_access_holes: false       # v0.16: true면 앞벽에 칸막이 서보 나사 12개의 공구 구멍(Ø3.2)을 낸다 — 곧은 드라이버로 조일 수 있지만 정면에 구멍이 보인다(스스로 정한 것 41). 기본은 구멍 없이 ㄱ자 드라이버
+  access_hole_d: 3.2
+  electronics_g: {fuse_holder: 7.0, switches: 0.6, wiring: 23.0, hold_down_pads: 2.0}   # 몸통 속 나머지 전장 질량(어림): 미니 블레이드 퓨즈 + 인라인 홀더(선을 40 mm로 줄임),
+                                  #   택트 스위치 + 폰 감지 스위치, 몸통 배선, 배터리 누름 EVA 패드 2개. 배선(SPEC v1.17 구성으로 다시 계산 — docs/assembly/hub.yaml leads):
+                                  #   16 AWG 실리콘선 390 mm × 19 g/m = 7.4(허브 W1 60 + W2 80 + W3 140, MR30 ↔ 모듈 VIN·VOUT 55 × 2),
+                                  #   20 AWG 400 mm × 8.5 g/m = 3.4(MR30 GND, 충전 모듈 BAT±, OpenCR 전원 ±), 28 AWG 신호선 1.2 m × 1.4 g/m = 1.7,
+                                  #   XT30 수 1.0, MR30 쌍 3.0, 신호 커넥터(2.54 mm 6핀·4핀) 1.5, OpenCR 전원 플러그 2.0, OpenCR–허브 TTL 선(X3P 120 mm) 2.0, 수축 튜브·타이 1.0.
+                                  #   v0.15까지는 mass_split_g.electronics의 torso_misc 60 + cables_torso 20 = 80 g 한 덩어리였다(단계 1 상자 모델은 그 값을 그대로 쓴다)
+  bulkhead_window: {y: [14.0, 34.0], z: [103.0, 115.0]}   # v0.16(스스로 정한 것 48): 칸막이 배선 창 — 허브의 배터리 선(XT30 수)이 배터리 칸 위쪽(BMS 위)으로 나가는 구멍.
+                                  #   목 팬 서보 옆(+y), 팩 위 끝(z 101.6)보다 위. 예전 구멍(가운데 z 78.5~87.5)은 팩 뒷면에 가려 선이 지날 수 없었다(없앰)
+  split_dowel: {d: 3.0, length: 12.0, press: 0.05, extra: 0.5}   # v0.16(단계 5-1): 앞·뒤 반쪽을 맞추는 평행 핀 Ø3 × 12(보스 4곳) — 예전 M3 나사 4개는 머리가 OpenCR 바로 앞이라
+                                  #   공구가 닿지 않았다(스스로 정한 것 39). 구멍 = 지름 + press(앞 반쪽, 눌러 박음) / + fit_clearance(뒤 반쪽, 미끄럼), 깊이 = 길이/2 + extra
   shell: 1.6                      # 바깥벽(하중을 받는 다리가 달린다)
   floor: 1.6                      # 바닥(요 혼 면에서 0.4 띄움)
   floor_gap: 0.4
@@ -597,6 +691,11 @@ cables:                           # v0.7 단계 2.1 C — 서보 케이블 경�
   routing_factor: 1.1             # 꺾은선 길이 → 굽힘 포함 길이
   margin_per_joint: 10            # 사용자 규칙(v1.3 C): 관절마다 범위 양 끝 길이 + 10
   bundled_mm: 180                 # 서보마다 동봉 Robot Cable-X3P 180 mm
+  cut_to_length: true             # v0.16(단계 5-1, 스스로 정한 것 43): 모든 구간을 필요한 길이로 잘라 만든다(SPEC 7장은 '짧은 연결은 동봉 180 mm'). 동봉 180을 그대로 쓰면
+                                  #   남는 선이 다리마다 460 mm(7.2 g)씩 감겨 서보 뺀 질량이 22.6 g 는다(목·팔 포함). false면 동봉 180(모자란 구간만 새로)
+  cut_round: 10                   # 자르는 길이 올림 단위(mm)
+  mass_per_m: 15.7                # 서보 케이블 1 m 질량(g): 21 AWG(ROBOTIS e-manual 'Wire Gauge for DYNAMIXEL 21 AWG') 3가닥 — 구리 0.41 mm² × 8.96 + 피복 어림 1.55 g/m. 단계 5 실측
+  end_g: 0.22                     # 케이블 한쪽 끝(JST EHR-3 하우징 + 접점 3개) 어림
   tie_hole_d: 2.5                 # 케이블 타이 구멍(쌍)
   tie_pitch: 5.0
   hole_d: 10.0                    # 몸통 바닥(다리 2가닥)·뚜껑(목) 케이블 구멍 — JST EH 하우징이 지나는 크기. 자리 = 서보 몸체 바로 뒤
@@ -604,7 +703,16 @@ cables:                           # v0.7 단계 2.1 C — 서보 케이블 경�
 fastener_mass_g:                  # v0.7 단계 2.1 B — 나사·부속 한 줄(개당 g, 어림). 개수는 CAD 구멍에서 센다
   m2: 0.15                        # M2×5·M2×6 (혼·아이들러 판: XL은 탭 4 + 4, XM 혼은 8)
   frame: 0.25                     # ST2.6×6 태핑(XL 프레임 구멍) / M2.5×5(XM)
-  m3: 0.5                         # M3×8 (부품끼리)
+  m3: 0.5                         # M3×8 (부품끼리) — v0.16부터 m3_head + m3_per_mm × 길이로 센다(이 값은 예전 표 대조용)
+  m3_head: 0.25                   # v0.16: M3 머리(둥근머리·접시머리 어림)
+  m3_per_mm: 0.04                 #   M3 몸통 1 mm(강, 유효 단면 5 mm²)
+  m3_nut: 0.35                    #   M3 너트(OpenCR 고정 4개)
+  m2_insert: 0.1                  #   M2 열압입 인서트(스위치 모듈 받침 2개 — 허브 받침 4개는 인서트 없이 나사 직접)
+  m2_nylon: 0.03                  #   나일론(PA) 둥근머리 M2×5(스위치 모듈 2개)
+  dowel: 0.67                     #   평행 핀 Ø3 × 12(강)
+  thumb_screw: 1.2                #   손나사 M3(머리 아래 받침, 어림)
+  idler: {XL430: 1.9, XC430: 1.9, XM430: 4.0, ST3215: 0.0}   # v0.16: 아이들러 세트 질량(개당, 어림 — 공식 값 없음, 단계 5 실측). HN11-I101 = 공식 STEP의 고리 726 mm³·마개 206 mm³
+                                  #   (엔지니어링 플라스틱 1.4 가정) + 황동 인서트 4 + 접시머리 M3×5. HN12-I101(XM430) = 플라스틱 베어링 + 아이들러 + 마개 어림. ST3215(공개판)는 뒤축이 서보에 들어 있어 0
   m3_insert: 0.45                 # CNC Kitchen M3 표준 열압입
   magnet: 0.64                    # 6×3 N52(7.5 g/cm³)
   rubber_density: 1.2             # 발 고무 패드 g/cm³
@@ -785,6 +893,14 @@ hip_roll_guard:                   # v0.13(SPEC v1.13 답 1, 8장 고관절): 고
     - [[-17.25, 26.7, -125.0], [-14.25, 52.5, -97.75]]   # 뒤 날개(케이블 홈 옆)
     - [[-17.25, 18.5, -111.7], [-14.25, 26.7, -97.75]]   # 뒤 날개(케이블 홈 위)
 
+assembly:                         # v0.16 단계 5-1 조립 상태 가상 검사(cad/assembly51.py, 단계는 docs/assembly/steps.yaml) — 치수 아님
+  tool:                           # 공구 길: 나사 구멍 바깥 끝에서 머리 쪽으로 곧은 축(지름 shaft_d)이 처음 막히는 곳까지의 길이로 나눈다
+    shaft_d: 4.0                  # 정밀 드라이버 축 지름(PH0·PH1·육각 드라이버 3~4 mm 중 큰 쪽). 머리 자리 Ø4.8을 지난다
+    reach: 160.0                  # 재는 길이
+    straight: 150.0               # 이 이상 = 보통 정밀 드라이버(전체 길이 약 150)
+    stubby: 50.0                  # 이 이상 = 짧은 드라이버(전체 50 안 — 비트 + 짧은 손잡이)
+    offset: 18.0                  # 이 이상 = ㄱ자(오프셋) 드라이버(꺾인 날 쪽 전체 높이 18 mm 이하)·L렌치 짧은 쪽. 이보다 짧으면 닿지 않음
+
 stop_check:                       # v0.9 정지턱 점검(SPEC v1.5 8장, 3.3 답 4) — 치수 아님
   servo_gap_min: 1.0              # 정지턱에 닿은 자세에서 서보(몸체·혼)와 다른 부품 사이 틈
   stall_12v6_nm: {XL430: 1.59, XM430: 4.31, XC430: 2.0}   # 12.6 V 스톨 토크(사용자 값)
@@ -869,7 +985,7 @@ stage21_poses:                    # v0.7 — 감시가 막으면 안 되는 자�
   arms_up_v: {l_shoulder_pitch: -180, r_shoulder_pitch: -180, l_shoulder_roll: 5, r_shoulder_roll: -5}   # 만세: 똑바로 위는 손–머리 1.2 mm
   hip_swing_f: {l_hip_pitch: -22, r_hip_pitch: -22}   # 무릎 편 채 다리 휘두르기(정강이 윗판–고관절 피치 서보 5.7 mm인 곳)
   hip_swing_b: {l_hip_pitch: 22, r_hip_pitch: 22}
-  squat_bal: {l_hip_pitch: -84.8, r_hip_pitch: -84.8, l_knee: 103, r_knee: 103, l_ankle_pitch: -35, r_ankle_pitch: -35, l_shoulder_roll: 10, r_shoulder_roll: -10}   # v0.15 3.7 시뮬 쪼그려 앉기(poses.squat + 균형 고관절, 팔은 보행 기본). v0.11 −83.8/106/−37
+  squat_bal: {l_hip_pitch: -84.25, r_hip_pitch: -84.25, l_knee: 103, r_knee: 103, l_ankle_pitch: -35, r_ankle_pitch: -35, l_shoulder_roll: 10, r_shoulder_roll: -10}   # v0.15 3.7 시뮬 쪼그려 앉기(poses.squat + 균형 고관절, 팔은 보행 기본). v0.11 −83.8/106/−37
   sit_deep: {l_hip_pitch: -85, r_hip_pitch: -85, l_knee: 103, r_knee: 103, l_ankle_pitch: -18, r_ankle_pitch: -18}   # v0.15 3.7 가장 깊이 앉기(몸통 똑바로·발바닥 수평·무게중심 ±40 안, 감시가 막지 않는 가장 낮은 자세
                                   #   — recheck36 sit: 고관절 축 높이 113.8, 서 있는 자세에서 가는 길 막힘 0). v0.11 −90/109/−19(무릎 범위 밖)
   shutdown: {l_hip_pitch: -40, r_hip_pitch: -40, l_knee: 75, r_knee: 75, l_ankle_pitch: -35, r_ankle_pitch: -35}   # v0.11 끄기 자세(= safety.shutdown_pose, 팔 내림)
@@ -879,8 +995,8 @@ stage21_poses:                    # v0.7 — 감시가 막으면 안 되는 자�
   gait_grid: {hip_pitch: [-35, 25, 5], knee: [0, 70, 10], ankle_min: -40}   # 보행 범위: 두 다리 같게, 발바닥 수평(발목 = −(고관절 + 무릎)),
                                   #   발목 −40° 이상(발끝 올림 −41°부터 감시가 막음 — 보고서 결정 4). 모두 꼭 써야 하는 자세로 본다
 
-print_mass_g:                     # v0.9 단계 3.4 A(정지턱 다시·어깨 막이·아래팔 채움 25%·출력 방향: 윗덮개 +x, 정강이 −x) 슬라이서 질량 — v0.7 단계 2.1 B 방법(왼쪽·가운데, 오른쪽은 거울). python -m cad.slicer_mass 결과를 옮긴 값(단계 3 모델이 씀). R0 서보 뺀 1,379.5 g. v0.9(SPEC v1.9) 머리 3.6 초안 부품(받침판·아래 받침·뒤 덮개·틸트 브래킷)으로 바꿈. v0.10(SPEC v1.11): 머리 뒤 덮개 뺌, 몸통 깊이 +2(OpenCR 여유 2.0), 머리 무게중심 다시 맞춤(틸트 브래킷 옆판 +1). v0.12(3.7): 무릎 정지턱 108°로 허벅지 13.52 → 14.12. v0.13(3.7): 고관절 롤 서보 가드 롤 링크 28.44 → 37.91, 발목 묶음 범퍼 23.51 → 26.41, 뒤꿈치 홈 발 32.71 → 31.82
-  {head_mount: 9.07, head_rest: 11.12, head_tilt_bracket: 13.45, l_ankle_link: 28.97, l_foot: 31.82, l_forearm: 50.27, l_hip_roll_link: 41.20, l_hip_yaw_link: 16.55, l_shin: 22.85, l_shoulder: 10.69, l_shoulder_shelf: 9.20, l_thigh: 15.71, l_upper_arm: 18.30, neck_bracket: 18.09, torso_back: 53.65, torso_front: 86.84, torso_top: 29.99}
+print_mass_g:                     # v0.16 단계 5-1(끼움 홈·손 속 비움·몸통 전장 받침·맞춤 핀 뒤) 슬라이서 질량 — v0.7 단계 2.1 B 방법(왼쪽·가운데, 오른쪽은 같은 값). v0.15 값은 git 34671b6
+  {head_mount: 9.07, head_rest: 11.12, head_tilt_bracket: 13.17, l_ankle_link: 28.89, l_foot: 31.53, l_forearm: 39.17, l_hip_roll_link: 41.29, l_hip_yaw_link: 16.19, l_shin: 22.53, l_shoulder: 10.63, l_shoulder_shelf: 9.20, l_thigh: 15.01, l_upper_arm: 17.66, neck_bracket: 18.13, torso_back: 54.44, torso_front: 87.76, torso_top: 29.99}
 
 actuators:                        # v0.7 단계 3 서보 모델(SPEC 10장): τ = kp·(목표 − 현재) − kd·속도, |τ| ≤ 스톨 × (1 − |속도| ÷ 무부하 속도)
   # kp: 위치 P 게인 → PWM(KpP = P/128, 885 = 100%) → 스톨. kd: 모터 역기전력 = 스톨 ÷ 무부하 각속도(직선 근사의 기울기)
@@ -1147,6 +1263,7 @@ grades:
   opencr.connectors: 초기값        # 짝 플러그 높이는 JST EH 카탈로그(8.1), Deans·20010·USB는 어림 — 실측으로 갱신
   servo_xm430: 확정               # ROBOTIS 공식 STEP·도면·e-manual
   frame: 제안
+  assembly: 제안                  # v0.16 조립 검사 설정
   frame.horn_seat: 제안            # 9장 물림 규칙에서 계산
   hip: 제안
   thigh: 제안

@@ -25,7 +25,8 @@ def test_r0_kinds_cost_and_mass(P):
     a = P.actuators
     assert g31.servo_cost(P, k) == pytest.approx(2 * a.XM430.price + 18 * a.XL430.price)
     kg = {v: mujoco.MjModel.from_xml_path(str(md.OUT / f"robot_stage3_{v}.xml")).body_subtreemass[1] for v in ("xl", "xmr")}
-    servo = 2 * (a.XM430.mass - a.XL430.mass) / 1000
+    fm = P.fastener_mass_g
+    servo = 2 * (a.XM430.mass - a.XL430.mass + fm.idler.XM430 - fm.idler.XL430) / 1000   # v0.16: 아이들러 세트 차(HN12-I101 − HN11-I101)도
     assert servo < kg["xmr"] - kg["xl"] < servo + 0.003
     assert md.servo_kind(P, "l_knee", "xmr") == "XL430" and md.servo_kind(P, "r_hip_roll", "xmr") == "XM430"
 

@@ -32,8 +32,9 @@ def test_model_mass_matches_slicer_budget(P):
         m = mujoco.MjModel.from_xml_path(str(md.OUT / f"robot_stage3_{v}.xml"))
         kg[v] = m.body_subtreemass[1]
     n = len(md.XM_JOINTS) * 2
-    servo_xm = n * (P.actuators.XM430.mass - P.actuators.XL430.mass) / 1000
-    assert servo_xm < kg["xm"] - kg["xl"] < servo_xm + 0.005     # + XM430 혼 원판 나사(판마다 탭 8개)
+    fm = P.fastener_mass_g
+    servo_xm = n * (P.actuators.XM430.mass - P.actuators.XL430.mass + fm.idler.XM430 - fm.idler.XL430) / 1000   # v0.16: 아이들러 세트(HN12-I101 − HN11-I101)도
+    assert servo_xm < kg["xm"] - kg["xl"] < servo_xm + 0.005     # + XM430 혼 원판 나사(판마다 탭 7개 — 끼움 홈 방향 1개는 없다)
     assert kg["xc"] - kg["xl"] == pytest.approx(n * (P.actuators.XC430.mass - P.actuators.XL430.mass) / 1000, abs=1e-6)
     assert 2.3 < kg["xl"] < 2.7          # v1.9 머리(폰 + 케이스 280 g까지)
 

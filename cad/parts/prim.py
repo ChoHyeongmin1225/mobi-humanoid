@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from functools import cached_property
 
-from build123d import Box, Cone, Cylinder, Plane, Pos, Rot, mirror
+from build123d import Box, Cone, Cylinder, Location, Plane, Pos, Rot, mirror
 
 XYZ = ("x", "y", "z")
 _AX = {a: i for i, a in enumerate(XYZ)}
@@ -17,6 +17,10 @@ _AX = {a: i for i, a in enumerate(XYZ)}
 
 def axis_index(a: str) -> int:
     return _AX[a]
+
+
+def _cross(a, b) -> tuple:
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 
 
 @dataclass(frozen=True)
@@ -27,6 +31,7 @@ class Prim:
     center: tuple
     size: tuple
     axis: str = "z"
+    u: tuple = ()                 # obox(기울인 상자)만: 길이 방향 단위 벡터(axis와 수직)
 
     @staticmethod
     def box(a, b) -> "Prim":
@@ -51,7 +56,21 @@ class Prim:
         c[_AX[axis]] = (z0 + z1) / 2
         return Prim("cone", tuple(c), (r0, r1, z1 - z0), axis)
 
+    @staticmethod
+    def obox(center, u, axis, length, width, depth) -> "Prim":
+        """기울인 상자(빼는 형상에만 — 끼움 홈): 가운데 center, 길이 방향 u(axis와 수직인 벡터), 폭은 그 둘에 수직, 깊이는 axis 방향."""
+        n = sum(v * v for v in u) ** 0.5
+        return Prim("obox", tuple(float(v) for v in center), (float(length), float(width), float(depth)), axis,
+                    tuple(float(v) / n for v in u))
+
     def bounds(self):
+        if self.kind == "obox":
+            ln, w, d = self.size
+            k = _AX[self.axis]
+            wv = _cross(tuple(1.0 if i == k else 0.0 for i in range(len(XYZ))), self.u)
+            h = [abs(self.u[i]) * ln / 2 + abs(wv[i]) * w / 2 for i in range(len(XYZ))]
+            h[k] = d / 2
+            return (tuple(c - x for c, x in zip(self.center, h)), tuple(c + x for c, x in zip(self.center, h)))
         if self.kind == "box":
             h = [s / 2 for s in self.size]
         else:
@@ -63,6 +82,8 @@ class Prim:
     def mirror_y(self) -> "Prim":
         x, y, z = self.center
         size = self.size
+        if self.kind == "obox":
+            return replace(self, center=(x, -y, z), u=(self.u[0], -self.u[1], self.u[2]))
         if self.kind == "cone" and self.axis == "y":
             size = (size[1], size[0], size[2])
         return replace(self, center=(x, -y, z), size=size)
@@ -75,7 +96,7 @@ class Prim:
         return replace(self, size=(max(r + d, 0.0), max(ln + 2 * d, 0.0)))
 
     def volume(self) -> float:
-        if self.kind == "box":
+        if self.kind in ("box", "obox"):
             a, b, c = self.size
             return a * b * c
         import math
@@ -87,6 +108,9 @@ class Prim:
         rot = {"x": Rot(0, 90, 0), "y": Rot(-90, 0, 0), "z": Rot(0, 0, 0)}[self.axis]
         if self.kind == "box":
             return Pos(*self.center) * Box(*self.size)
+        if self.kind == "obox":
+            w = tuple(1.0 if i == _AX[self.axis] else 0.0 for i in range(len(XYZ)))
+            return Location(Plane(origin=self.center, x_dir=self.u, z_dir=w)) * Box(*self.size)
         if self.kind == "cone":
             r0, r1, ln = self.size
             return Pos(*self.center) * rot * Cone(r0, r1, ln)

@@ -84,6 +84,46 @@ def pad_mass(P, A) -> dict:
     return out
 
 
+def summary(P, A, rows) -> dict:
+    """질량 합계(1호기 R3): 출력물(슬라이서) + 나사·부속 한 줄(나사 목록 cad/fasteners.py, 아이들러 세트·인서트·핀·너트, 패드, 링 모듈, 케이블 부속)
+    + 서보(R3 종류별) + 폰 + 배터리 + 전장(OpenCR·전원 보드·충전 모듈·나머지) + 서보 케이블(경로 길이 cad/cables.py). v0.16(단계 5-1)."""
+    from cad import fasteners as fz
+    from cad.cables import branch_mass
+    fm = P.fastener_mass_g
+    inv = fz.inventory(P)
+    ex = fz.extras(P)
+    screws = {}
+    for s in inv:
+        screws[s.spec] = screws.get(s.spec, 0.0) + fz.screw_mass(P, s)
+    extras = {}
+    for name, _, n, g in ex:
+        extras[name] = extras.get(name, 0.0) + n * g
+    pads = pad_mass(P, A)
+    ring = sum(p.mass or 0.0 for p in A["parts"] if p.kind == "magnet")
+    misc = {"magsafe_ring": ring, "pads": sum(pads.values()), "cable_misc": float(fm.cable_misc)}
+    line = sum(screws.values()) + sum(extras.values()) + sum(misc.values())
+    prints = sum(r["slicer_g"] for r in rows)
+    head_prints = sum(r["slicer_g"] for r in rows if r["link"] == "head")
+    groups = {}
+    for p in A["parts"]:
+        if p.printed:
+            continue
+        if p.kind == "servo":
+            g, m = "servos", float(P.actuators[fz.servo_kind(P, p.name[: -len("_servo")])].mass)
+        else:
+            g, m = {"phone": "phone", "battery": "battery", "pcb": "electronics"}.get(p.kind), A["masses"][p.name]
+        if g:
+            groups[g] = groups.get(g, 0.0) + m
+    bm = branch_mass(P)
+    groups["servo_cables"] = 2 * (bm["l_arm"] + bm["l_hip"] + bm["l_shin"]) + bm["neck"]
+    total = prints + line + sum(groups.values())
+    non_servo = total - groups["servos"]
+    return {"rows": rows, "prints_g": prints, "head_prints_g": head_prints, "screws_g": screws, "extras_g": extras, "pads_g": pads,
+            "misc_g": misc, "line_g": line, "groups_g": groups, "total_r3_g": total, "non_servo_g": non_servo,
+            "limit_g": float(P.mass_budget_g.total_max), "non_servo_limit_g": float(P.mass_budget_g.non_servo_max),
+            "budget_prints_g": float(P.mass_budget_g.other_prints), "budget_fasteners_g": float(P.mass_budget_g.fasteners_misc)}
+
+
 def run(P=None, log=print):
     from cad.assemblies import robot as rb
     P = P or load()
@@ -100,37 +140,7 @@ def run(P=None, log=print):
             rows.append({"part": name, "kind": printed[name].kind, "link": printed[name].link, "slicer_g": r["g"],
                          "cad_g": round(cad, 2), "ratio": round(r["g"] / cad, 3) if cad else None, "time": r["time"]})
             log(f"{name:20s} 슬라이서 {r['g']:6.2f} g  (단계 2 어림 {cad:6.2f} g)  {r['time']}")
-    fm = P.fastener_mass_g
-    cnt = fastener_counts(P, A)
-    pads = pad_mass(P, A)
-    ring = sum(p.mass or 0.0 for p in A["parts"] if p.kind == "magnet")   # v0.9 MagSafe 링 모듈(머리 자석 6×3은 없앰)
-    # 혼·아이들러 판 구멍은 XM 호환으로 8개씩 뚫었지만 XL430은 탭 4개만 쓴다(나머지 4는 Ø1.7 민구멍).
-    n_disc = cnt["m2"] // int(P.servo_xm430.horn_holes.count)
-    used = dict(cnt, m2=n_disc * int(P.servo.geometry.disc_holes.count))
-    fasteners = {k: used[k] * fm[k] for k in used}
-    xm_extra_m2 = 2 * len(P.servo.xm430_ready) * (int(P.servo_xm430.horn_holes.count) - int(P.servo.geometry.disc_holes.count))
-    misc = {"magsafe_ring": ring, "pads": sum(pads.values()), "cable_misc": fm.cable_misc}
-    line = sum(fasteners.values()) + sum(misc.values())
-    prints = sum(r["slicer_g"] for r in rows)
-    head_prints = sum(r["slicer_g"] for r in rows if r["link"] == "head")
-    groups = {}
-    for p in A["parts"]:
-        if p.printed:
-            continue
-        g = {"servo": "servos", "phone": "phone", "battery": "battery", "pcb": "electronics"}.get(p.kind)
-        if g:
-            groups[g] = groups.get(g, 0.0) + A["masses"][p.name]
-    e = P.mass_split_g.electronics
-    groups["electronics"] += 2 * (e.cables_leg + e.cables_arm)          # 몸통 배선은 electronics_misc에 들어 있다
-    xm = P.servo_xm430
-    n_xm = 2 * len(P.servo.xm430_ready)
-    dxm = n_xm * (xm.mass - P.servo.mass) + xm_extra_m2 * fm.m2
-    total_xl = prints + line + sum(groups.values())
-    res = {"rows": rows, "prints_g": prints, "head_prints_g": head_prints, "hole_counts": cnt, "fastener_counts": used,
-           "discs": n_disc, "fasteners_g": fasteners, "pads_g": pads,
-           "misc_g": misc, "line_g": line, "groups_g": groups, "total_xl_g": total_xl, "xm_delta_g": dxm,
-           "n_xm": n_xm, "total_xm_g": total_xl + dxm, "limit_g": float(P.mass_budget_g.total_max),
-           "budget_prints_g": float(P.mass_budget_g.other_prints), "budget_fasteners_g": float(P.mass_budget_g.fasteners_misc)}
+    res = summary(P, A, rows)
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
     OUT_JSON.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     return res

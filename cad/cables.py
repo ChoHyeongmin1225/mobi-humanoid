@@ -46,14 +46,21 @@ def clip_point(P, sv):
     return _p(sv.point((0.0, 0.0, g.idler.face_z - fr.plate_xm - cb.clip_gap)))
 
 
-def hub_port(P):
-    """전원 허브 포트(짝 플러그 금지 공간 keepout_hub_ports의 가운데)."""
+def hub_port(P, branch: str = "neck"):
+    """전원 허브(만능기판)에서 그 가지가 꽂히는 포트 자리(base, 짝 플러그 끝쯤 — 기판 부품 면에서 port_keepout의 절반 뒤).
+    v0.16(SPEC v1.17): 포트 묶음이 왼쪽(+y)으로 치우쳐 있어(오른쪽 7열은 XIAO 소켓) 좌우 케이블 길이가 다르다 → 왼쪽 가지는
+    '왼쪽 포트'와 '오른쪽 가지 포트를 거울로 옮긴 자리' 가운데 서보에서 먼 쪽(y가 작은 쪽)으로 계산해 좌우를 같은 길이로 자른다."""
     from cad.assemblies import robot as rb
-    A = rb.assembly(P, regions=("torso",))
-    p = next(q for q in A["parts"] if q.name == "keepout_hub_ports")
-    lo = np.min([pr.bounds()[0] for pr in p.add], axis=0)
-    hi = np.max([pr.bounds()[1] for pr in p.add], axis=0)
-    return (lo + hi) / 2
+    from cad.parts import torso
+    hb = P.torso_parts.hub_board
+    T = torso.layout(P, rb.frames(P))
+    B = torso.board_frame(P, T)
+    _, z = torso.hub_hole(P, T, 1, hb.port_rows.VDD)
+    y, _ = torso.hub_hole(P, T, hb.ports[branch], 1)
+    if branch.startswith("l_"):
+        yr, _ = torso.hub_hole(P, T, hb.ports["r_" + branch[2:]], 1)
+        y = min(y, -yr)
+    return np.array([B["x0"] - hb.port_keepout / 2, y, z])
 
 
 def routes(P=None):
@@ -64,7 +71,8 @@ def routes(P=None):
     F = rb.frames(P)
     from cad.parts import torso
     cb = P.cables
-    hub = hub_port(P)
+    hub = hub_port(P, "neck")
+    hub_arm, hub_hip, hub_shin = hub_port(P, "l_arm"), hub_port(P, "l_hip"), hub_port(P, "l_shin")
     T = torso.layout(P, F)
     floor = T["floor0"]
     xc = torso.cable_hole_x(P)
@@ -85,21 +93,21 @@ def routes(P=None):
                                     connector(P, tilt, clip_point(P, pan))], ["neck_pan"])
     # 팔: 허브 → 어깨 피치 → 어깨 롤 → 팔꿈치
     sp, sr, el = M["l_shoulder_pitch"], M["l_shoulder_roll"], M["l_elbow"]
-    seg("l_arm", "허브 → 어깨 피치", [hub, connector(P, sp, hub)], [])
+    seg("l_arm", "허브 → 어깨 피치", [hub_arm, connector(P, sp, hub_arm)], [])
     seg("l_arm", "어깨 피치 → 어깨 롤", [connector(P, sp, clip_point(P, sp)), clip_point(P, sp),
                                        connector(P, sr, clip_point(P, sp))], ["l_shoulder_pitch"])
     seg("l_arm", "어깨 롤 → 팔꿈치", [connector(P, sr, clip_point(P, sr)), clip_point(P, sr), clip_point(P, el),
                                      connector(P, el, clip_point(P, el))], ["l_shoulder_roll", "l_elbow"])
     # 고관절: 허브 → 요 → 롤 → 피치
     hr, hp = M["l_hip_roll"], M["l_hip_pitch"]
-    seg("l_hip", "허브 → 고관절 요", [hub, connector(P, yaw, hub)], [])
+    seg("l_hip", "허브 → 고관절 요", [hub_hip, connector(P, yaw, hub_hip)], [])
     seg("l_hip", "고관절 요 → 롤", [connector(P, yaw, exit_leg), exit_leg, yaw_clip, clip_point(P, hr),
                                    connector(P, hr, clip_point(P, hr))], ["l_hip_yaw", "l_hip_roll"])
     seg("l_hip", "고관절 롤 → 피치", [connector(P, hr, connector(P, hp, hub)), connector(P, hp, connector(P, hr, hub))], [])
     # 정강이: 허브 → (요·롤·피치·무릎을 지나) 무릎 → 발목 피치 → 발목 롤
     kn, ap, ar = M["l_knee"], M["l_ankle_pitch"], M["l_ankle_roll"]
     seg("l_shin", "허브 → 무릎(정강이 가지 시작)",
-        [hub, exit_leg, yaw_clip, clip_point(P, hr), clip_point(P, hp), clip_point(P, kn),
+        [hub_shin, exit_leg, yaw_clip, clip_point(P, hr), clip_point(P, hp), clip_point(P, kn),
          connector(P, kn, clip_point(P, kn))], ["l_hip_yaw", "l_hip_roll", "l_hip_pitch", "l_knee"])
     seg("l_shin", "무릎 → 발목 피치", [connector(P, kn, clip_point(P, ap)), clip_point(P, ap),
                                      connector(P, ap, clip_point(P, ap))], ["l_ankle_pitch"])
@@ -127,6 +135,25 @@ def lengths(P=None):
                      "cable": "동봉 180" if need <= bundled else f"새로 만들기 {int(math.ceil(need / 10.0) * 10)}",
                      "make_mm": None if need <= bundled else int(math.ceil(need / 10.0) * 10)})
     return rows
+
+
+def cut_length(P, r) -> float:
+    """케이블 하나의 길이(mm): cables.cut_to_length면 필요한 길이를 cut_round 단위로 올린 값, 아니면 동봉 180(모자라면 새로 만든 길이)."""
+    cb = P.cables
+    if bool(cb.get("cut_to_length", False)):
+        return float(math.ceil(r["need"] / cb.cut_round) * cb.cut_round)
+    return float(r["make_mm"] or cb.bundled_mm)
+
+
+def branch_mass(P=None) -> dict:
+    """가지(neck, l_arm, l_hip, l_shin)별 서보 케이블 질량(g) = Σ 길이 × mass_per_m + 케이블마다 양 끝 커넥터(v0.16, 단계 5-1)."""
+    P = P or load()
+    cb = P.cables
+    out = {}
+    for r in lengths(P):
+        g = cut_length(P, r) / 1000.0 * float(cb.mass_per_m) + 2 * float(cb.end_g)
+        out[r["branch"]] = out.get(r["branch"], 0.0) + g
+    return out
 
 
 def run(P=None):

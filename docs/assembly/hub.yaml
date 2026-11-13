@@ -1,0 +1,79 @@
+# 전원 허브(만능기판) 배치 — SPEC v1.17(사용자 결정: 주문 기판 없이 만능기판에 스루홀 부품만 손납땜)
+# 조립 설명서 4-2장과 배치도(docs/assembly/img/hub_layout.png)는 이 파일에서 만든다(python -m cad.docs51 hub). 넷 연결·구멍 겹침은 cad.docs51.hub_check가 본다(테스트).
+# 주의: OFF·ON·YES·NO는 YAML이 참·거짓으로 읽으므로 넷·다리 이름으로 쓸 때 꼭 따옴표로 감싼다("OFF").
+# 좌표 = [열, 행]. 뒤에서(부품 면을 보고) 왼쪽 위 구멍이 [1, 1], 열은 오른쪽으로, 행은 아래로 는다. 구멍 간격 2.54 mm.
+# 기판 크기와 고정 구멍은 params torso_parts.hub_board(n = [26, 9] → 66.04 × 22.86 mm, 네 귀 구멍)에서 온다.
+# 뒤에서 보아 왼쪽 = 로봇 왼쪽(+y), 위 = 위(+z). 부품 면이 뒤(OpenCR 쪽)를 보고 납땜 면이 칸막이를 본다(칸막이와 5 mm).
+
+pin_order: {1: GND, 2: VDD, 3: DATA}        # JST EH 3핀(DYNAMIXEL TTL): 핀 1이 아래 행
+
+rows: {DATA: 3, VDD: 4, GND: 5}             # 포트 핀이 놓이는 행 — 같은 이름 핀이 가로로 한 줄
+
+ports:                                       # JST B3B-EH-A 7개(세로로 세움, 핀 1(GND)이 아래). col = 핀 열
+  - {id: J1, col: 2,  to: "왼팔(어깨 피치)"}
+  - {id: J2, col: 4,  to: "왼 골반(고관절 요)"}
+  - {id: J3, col: 6,  to: "왼 정강이(무릎)"}
+  - {id: J4, col: 8,  to: "목(목 팬)"}
+  - {id: J5, col: 10, to: "오른 정강이(무릎)"}
+  - {id: J6, col: 12, to: "오른 골반(고관절 요)"}
+  - {id: J7, col: 14, to: "오른팔(어깨 피치)"}
+
+parts:                                       # holes = 다리가 들어가는 구멍(부품 면에서 꽂는다), pins = 다리 이름, nets = 그 다리가 이어지는 넷(null = 잇지 않음)
+  - {id: XS1, name: "XIAO 소켓 위 줄(1 × 7 핀 소켓)", holes: [[18, 2], [19, 2], [20, 2], [21, 2], [22, 2], [23, 2], [24, 2]],
+     pins: [5V, GND, 3V3, D10, D9, D8, D7(RX)], nets: [5V_X, GND, null, null, null, null, TX]}
+  - {id: XS2, name: "XIAO 소켓 아래 줄(1 × 7 핀 소켓)", holes: [[18, 8], [19, 8], [20, 8], [21, 8], [22, 8], [23, 8], [24, 8]],
+     pins: [D0, D1, D2, D3, D4, D5, D6(TX)], nets: [null, null, null, null, null, null, RX]}
+  - {id: P1, name: "전원 제어 핀 헤더 1 × 6", holes: [[4, 8], [5, 8], [6, 8], [7, 8], [8, 8], [9, 8]],
+     pins: [GND, BTN, A, "OFF", "OFF", SENSE], nets: [GND, BTN, A, "OFF", "OFF", SENSE]}
+  - {id: P2, name: "UART 핀 헤더 1 × 4(세로, 오른쪽 끝 열 — XIAO 끝(25.1열)과 플러그가 겹치지 않게 26열)", holes: [[26, 3], [26, 4], [26, 5], [26, 6]], pins: [TX, 5V, GND, RX], nets: [TX, 5V, GND, RX]}
+  - {id: D1, name: "1N4148(세워서) — 음극(띠)이 BTN 쪽 [5, 9]", holes: [[5, 9], [6, 9]], pins: [K, A], nets: [BTN, A]}
+  - {id: D2, name: "1N4148 — 음극(띠)이 BTN 쪽 [5, 7]", holes: [[5, 7], [9, 7]], pins: [K, A], nets: [BTN, SENSE]}
+  - {id: R1, name: "10 kΩ 1/4 W(OFF 풀다운)", holes: [[8, 9], [11, 9]], pins: ["OFF", GND], nets: ["OFF", GND]}
+  - {id: D3, name: "1N5819 — 음극(띠)이 XIAO 5V 쪽 [19, 4]", holes: [[19, 4], [23, 4]], pins: [K, A], nets: [5V_X, 5V]}
+
+xiao: {center: [21, 5], size_mm: [21.0, 17.5], usb: left}   # 소켓에 꽂는 XIAO ESP32S3(USB-C가 왼쪽, 뒤에서 보아). 펌웨어를 올릴 때는 소켓에서 뺀다
+
+bus:                                         # 납땜 면의 굵은 선(16 AWG 주석 도금 단선, 지름 1.3) — 만능기판 동박으로는 전류를 보내지 않는다
+  - {net: VDD, awg: 16, path: [[1, 4], [14, 4]], note: "J1~J7 핀 2를 지나며 핀마다 납땜. 1열 끝에서 스위치 뒤 전원선 W1과 겹쳐 납땜"}
+  - {net: GND, awg: 16, path: [[1, 7], [1, 5], [14, 5]], note: "J1~J7 핀 1을 지나며 핀마다 납땜. 1열 끝을 7행까지 꺾어 배터리 − 선 W2와 겹쳐 납땜(VDD 이음 [1, 4]와 7.6 mm 떨어진다)"}
+
+wires:                                       # 납땜 면의 가는 선(0.3 mm 주석선, 서로 넘는 곳은 피복 30 AWG). [열, 행]을 차례로 잇는다
+  - {net: DATA, path: [[2, 3], [16, 3]], note: "J1~J7 핀 3을 한 줄로. 16열 끝 [16, 3]에 OpenCR TTL 선의 DATA"}
+  - {net: GND, path: [[14, 5], [26, 5]], note: "GND 버스 끝 → [16, 5](OpenCR TTL 선의 GND) → P2 GND"}
+  - {net: GND, path: [[20, 5], [20, 3], [19, 3], [19, 2]], note: "→ XIAO GND"}
+  - {net: GND, path: [[4, 8], [4, 5]], note: "P1 GND → GND 버스(J2 핀 1)"}
+  - {net: GND, path: [[11, 9], [11, 5]], note: "R1 아래 끝 → GND 버스"}
+  - {net: BTN, path: [[5, 7], [5, 8], [5, 9]], note: "D1·D2 음극 ↔ P1 BTN"}
+  - {net: A, path: [[6, 8], [6, 9]], note: "D1 양극 ↔ P1 A"}
+  - {net: "OFF", path: [[7, 8], [8, 8], [8, 9]], note: "P1 OFF 두 핀을 잇고 R1 위 끝으로"}
+  - {net: SENSE, path: [[9, 7], [9, 8]], note: "D2 양극 ↔ P1 SENSE"}
+  - {net: 5V, path: [[26, 4], [23, 4]], note: "P2 5V → D3 양극"}
+  - {net: 5V_X, path: [[19, 4], [18, 4], [18, 2]], note: "D3 음극 → XIAO 5V"}
+  - {net: TX, path: [[26, 3], [24, 3], [24, 2]], note: "P2 TX(OpenCR이 보냄) → XIAO D7(RX)"}
+  - {net: RX, path: [[24, 8], [24, 7], [26, 7], [26, 6]], note: "XIAO D6(TX) → P2 RX(OpenCR이 받음)"}
+
+leads:                                       # 기판 밖으로 나가는 선. at = 납땜 면에서 겹쳐 납땜하는 자리, len = 자르는 길이 mm
+  - {id: W1, net: VDD, awg: 16, at: [1, 4], to: "MR30 암 핀 2(VOUT)", len: 60, color: 빨강}
+  - {id: W2, net: GND, awg: 16, at: [1, 7], to: "XT30 수 −(칸막이 위쪽 배선 창을 지나 배터리 칸 위쪽으로 — 경로 51 mm + 정비 여유)", len: 80, color: 검정}
+  - {id: W3, net: VBAT, awg: 16, at: null, to: "XT30 수 + ↔ MR30 암 핀 1(VIN) — 기판에 잇지 않고 타이로만 묶는 한 가닥", len: 140, color: "빨강 + 노란 표시"}
+  - {id: W4, net: GND, awg: 20, at: [1, 6], to: "MR30 암 핀 3(GND)", len: 60, color: 검정}
+  - {id: W5, net: "DATA·GND", awg: "동봉 X3P 케이블 한쪽", at: [16, 3], at2: [16, 5], to: "OpenCR TTL 포트(플러그는 그대로. VDD 선은 잘라 수축 튜브, DATA는 [16, 3]·GND는 [16, 5])", len: 120, color: "–"}
+
+ties: [[2, 7], [3, 9], [16, 7], [16, 9]]   # 케이블 타이를 지나게 Ø2.0으로 넓히는 구멍(나가는 선 묶기 — 왼쪽 전원선, 가운데 OpenCR TTL 선)
+
+solder_order:
+  - "만능기판을 26 × 9 구멍(66.0 × 22.9 mm)으로 자르고 네 귀 구멍을 Ø2.2로, 타이 구멍을 Ø2.0으로 넓힌다."
+  - "낮은 부품부터: R1, D2, D3(눕힘) → D1(세움). 다이오드는 띠(음극) 방향을 배치도와 맞춘다."
+  - "JST B3B-EH-A 7개를 2·4·…·14열 3~5행에 꽂는다 — 핀 1(GND)이 5행(아래). 하나를 먼저 꽂아 2.5 mm 핀이 2.54 mm 구멍에 들어가는지 본다. 기판을 뒤집어 한 핀씩 납땜한 뒤 똑바른지 보고 나머지 핀을 납땜한다."
+  - "핀 헤더 P1(1 × 6, 가로), P2(1 × 4, 세로), XIAO 소켓 2줄(XIAO를 꽂은 채 납땜하면 줄이 맞는다 — 납땜 뒤 XIAO는 뺀다. USB-C가 왼쪽)."
+  - "납땜 면: DATA 가는 선 → VDD 버스선(4행) → GND 버스선(5행, 1열 끝을 7행까지 꺾음). 버스선은 핀 옆에 붙여 놓고 핀마다 납땜한다. VDD와 GND 버스선 사이(2.54 mm)에 납이 번지지 않았는지 돋보기로 본다."
+  - "가는 선(wires 표)을 잇는다. 선이 서로 넘는 곳은 피복 선을 쓴다."
+  - "나가는 선 W1·W2·W4를 버스선 끝에 5~8 mm 겹쳐 납땜하고 타이 구멍으로 묶는다. W3는 타이로만 묶는다. W5(OpenCR TTL)는 VDD 선을 잘라 수축 튜브로 덮고 DATA·GND를 [16, 3]·[16, 5]에."
+  - "XT30 수(W2 −, W3 +)와 MR30 암(W3 VIN, W1 VOUT, W4 GND)을 납땜하고 수축 튜브. MR30 핀 순서는 배선 표를 따른다."
+
+checks:                                      # 다 만든 뒤 테스터로(전원을 잇기 전에)
+  - "VDD 버스 ↔ GND 버스: 끊김(저항 수 MΩ 이상). XIAO를 꽂기 전에 잰다."
+  - "포트 J1~J7마다: 핀 1 ↔ GND 버스 0 Ω, 핀 2 ↔ VDD 버스 0 Ω, 핀 3 ↔ [16, 3] 0 Ω, 핀 2 ↔ 핀 1·핀 3 끊김."
+  - "P1: GND ↔ GND 버스 0 Ω, OFF 두 핀 0 Ω, OFF ↔ GND 10 kΩ, 다이오드 시험으로 A → BTN 0.5~0.7 V·BTN → A 끊김, SENSE → BTN 0.5~0.7 V·BTN → SENSE 끊김, A ↔ SENSE 양쪽 모두 끊김."
+  - "P2: 5V → XIAO 소켓 5V 다이오드 시험 0.2~0.4 V(반대는 끊김), GND ↔ XIAO 소켓 GND 0 Ω, TX ↔ 소켓 D7 0 Ω, RX ↔ 소켓 D6 0 Ω."
+  - "XT30 + ↔ MR30 VIN 0 Ω, XT30 − ↔ GND 버스 0 Ω, MR30 VOUT ↔ VDD 버스 0 Ω, MR30 GND ↔ GND 버스 0 Ω, XT30 + ↔ VDD 버스 끊김(스위치 모듈을 거쳐야만 이어진다)."

@@ -7,7 +7,7 @@
 """
 from __future__ import annotations
 
-from build123d import Axis, Box, Pos, chamfer
+from build123d import Axis, Box, Location, Plane, Pos, Wedge, chamfer
 
 from cad.parts.brackets import disc_cuts, face_cuts
 from cad.parts.prim import Part, Prim, union
@@ -36,7 +36,7 @@ def shoulder(P, F, M) -> Part:
     e = P.print.fit_clearance
     cut += [Prim.cyl(p, fr.frame_hole_d / 2, "y", y0 - e, y0 + pl + e) for p in pts]
     cut += [Prim.cyl(p, fr.cbore_d / 2, "y", y0 - e, y0 + pl - fr.frame_seat) for p in pts]
-    cut += face_cuts(P, roll, "+y", fr.plate)
+    cut += face_cuts(P, roll, "+y", fr.plate, over=P.arm_parts.top_tab_over)   # v0.16: 윗판 위 탭(어깨 롤 165° 정지턱)이 안쪽 나사 머리 자리를 0.5 mm 물고 있어 탭 높이까지 뚫는다
     cut += cable_cuts(P, roll, pl + fr.gap)
     return Part("l_shoulder", "l_shoulder", add, cut, kind="bracket", print_up="+y",
                 note="어깨 피치 혼에 붙는 팔 결합부(표준 인터페이스). 혼 판을 베드에(단계 3.4: 정지턱 힘이 층 안으로 — 윗판·탭은 세로 벽)")
@@ -82,7 +82,8 @@ def forearm(P, F, M) -> Part:
     add.append(Prim.box((-hx / 2, yr - hy / 2, hand_top), (hx / 2, yr + hy / 2, zb - pl)))   # 손목
     hand = Prim.box((-hx / 2, yr - hy / 2, tip), (hx / 2, yr + hy / 2, hand_top))
     add.append(hand)
-    cut = face_cuts(P, elbow, "+x", pl) + face_cuts(P, elbow, "-x", pl) + face_cuts(P, elbow, "-y", pl)
+    cut = face_cuts(P, elbow, "+x", pl) + face_cuts(P, elbow, "-x", pl)
+    # v0.16(단계 5-1): 먼 끝면(아랫판) 나사 4개는 뺐다 — 바로 아래가 손목·손 덩어리라 공구가 닿지 않는다. 팔꿈치 서보는 양 옆면 나사 8개로 잡는다
     cut += cable_cuts(P, elbow, pl + fr.gap)
     r = P.arm_parts.hand_chamfer
 
@@ -93,9 +94,19 @@ def forearm(P, F, M) -> Part:
         s = s + chamfer([e for e in hb.edges() if e not in top], r)   # 45° 모따기 — 손끝을 베드에 두어도 서포트 없이
         for c in cut:
             s = s - c.solid()
+        cv = P.arm_parts.get("hand_cavity")
+        if cv:                                              # v0.16 손·손목 속 빈 곳: 세로 벽 상자 + 45° 지붕(마루가 x 방향). 겉모양·충돌 형상은 그대로
+            cx, cy = hx - 2 * cv.wall, hy - 2 * cv.wall
+            rise = cy / 2
+            z_peak = zb - pl - cv.skin
+            z_eave = z_peak - rise
+            z_floor = tip + r + cv.floor
+            s = s - Pos(0, yr, (z_floor + z_eave) / 2) * Box(cx, cy, z_eave - z_floor)
+            roof = Wedge(cy, rise, cx, cy / 2, 0, cy / 2, cx)                       # 밑면 cy × cx, 꼭대기는 가운데 선
+            s = s - Location(Plane(origin=(0, yr, z_eave + rise / 2), x_dir=(0, 1, 0), z_dir=(1, 0, 0))) * roof
         return s
     return Part("l_forearm", "l_forearm", add, cut, kind="hand", print_up="+z", solid_fn=solid,
-                note="팔꿈치 서보 틀 + 벙어리장갑 손(모서리 45° 모따기). 손끝을 베드에")
+                note="팔꿈치 서보 틀 + 벙어리장갑 손(모서리 45° 모따기, 속 빈 곳 — 벽 2.0). 손끝을 베드에")
 
 
 def parts(P, F, M) -> list:

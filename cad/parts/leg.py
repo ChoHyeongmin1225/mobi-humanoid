@@ -65,11 +65,18 @@ def roll_link(P, F, M) -> Part:
         add.append(Prim.box((x_notch, ya, z_lo_r), (x_b - pl, yb, zr + P.hip.side_notch_z)))
     cut = []
     cut += face_cuts(P, pitch, "+x", pl) + face_cuts(P, pitch, "-x", pl) + face_cuts(P, pitch, "+y", pl)
-    cut += face_cuts(P, roll, "+x", pl, xm=True) + face_cuts(P, roll, "-x", pl, xm=True)
+    # v0.16(단계 5-1): 옆판 바깥 면에 붙인 고관절 피치 + 정지턱 덩어리(v0.15)가 덮는 구멍(옆판마다 앞 아래 1개)은 뚫지 않는다 — 롤 서보는 옆판마다 3개
+    cut += face_cuts(P, roll, "+x", pl, xm=True, part="l_hip_roll_link") + face_cuts(P, roll, "-x", pl, xm=True, part="l_hip_roll_link")
     cut += cable_cuts(P, pitch, pl + fr.gap) + cable_cuts(P, roll, pl + fr.gap)
     # XM430으로 바꿨을 때 롤 혼 가운데 나사 머리가 뒤판을 지나는 구멍(롤 축과 같은 중심)
     cut.append(Prim.cyl((0.0, hy, zr), fr.xm_screw_hole_d / 2, "x", x_b - pl - P.print.fit_clearance,
                         x_b + P.print.fit_clearance))
+    rl = P.hip.get("xm_bolt_relief")
+    if rl:
+        # v0.16(단계 5-1): 요 링크 + 롤 서보 묶음을 위에서 내려 끼울 때 XM 혼 가운데 나사 머리(요 링크 앞판 밖으로 1.3, 틈 0.75)가 지나는 길 —
+        # 뒤판 뒷면의 얕은 세로 홈(가운데 구멍 ~ 윗 끝, 윗판 뒤 모서리와 가운데 출력 갈비 뒤 끝도 같이 팬다). 출력 방향(뒤집어)으로 세로라 서포트 없음
+        e = P.print.fit_clearance
+        cut.append(Prim.box((x_b - pl - e, hy - rl.w / 2, zr), (x_b - pl + rl.depth, hy + rl.w / 2, zr + rl.h)))
     return Part("l_hip_roll_link", "l_hip_roll_link", add, cut, kind="bracket", print_up="-z",
                 note="피치 서보 위쪽 U + 롤 서보 옆판. 윗판 쪽을 베드에(뒤집어서) — 단계 3.4: 고관절 피치 −95° 앞 덮개·출력 갈비 3개 윗면이 "
                      "베드, 윗판(나사 자리 면)은 갈비 사이 다리 놓기. 롤 옆판 윗 끝 띠 2곳(3 × 35, 맞닿지 않는 면)만 서포트")
@@ -125,7 +132,7 @@ def shin(P, F, M) -> Part:
         add = carve(add, Prim.box((pk.x[0], hy + pk.y[0], zp - P.print.fit_clearance), (pk.x[1], hy + pk.y[1], zp + pk.depth)))
     cut = []
     top_face = "-x" if knee.base_axis("x")[0] < 0 else "+x"            # base +z를 보는 STEP 옆면(윗면)
-    cut += face_cuts(P, knee, top_face, pl, xm=True) + face_cuts(P, knee, "-y", pl, xm=True)
+    cut += face_cuts(P, knee, top_face, pl, xm=True, over=P.shin.top_pad_over) + face_cuts(P, knee, "-y", pl, xm=True)   # v0.16: 윗판 위 받침(무릎 −5° 정지턱, 0.32 솟음)이 나사 자리를 얇게 덮지 않게
     cut += cable_cuts(P, knee, pl + fr.gap)
     cut += disc_cuts(P, ank, "horn", pl) + disc_cuts(P, ank, "idler", pl)
     return Part("l_shin", "l_shin", add, cut, kind="bracket", print_up="-x",
@@ -167,7 +174,7 @@ def ankle_block(P, F, M) -> Part:
     e = P.print.fit_clearance
     cut += [Prim.cyl(p, fr.frame_hole_d / 2, "z", rt - e, rt + pl + e) for p in pts]
     cut += [Prim.cyl(p, fr.cbore_d / 2, "z", rt + fr.frame_seat, rt + pl + e) for p in pts]
-    cut += face_cuts(P, roll, "+y", pl)
+    cut += face_cuts(P, roll, "+y", yr_in - y0)                          # v0.16: 끝판 두께 전체(sd/2 − 축~가까운 끝) — 예전에는 판 두께(pl)까지만 뚫려 나사가 들어갈 길이 막혀 있었다
     # XM430 발목 롤 혼 가운데 나사 머리(혼 면에서 뒤로) — 앞판에 롤 축 중심 구멍
     cut.append(Prim.cyl((0.0, hy, za), fr.xm_screw_hole_d / 2, "x", sw / 2 - e, sw / 2 + pl + e))
     return Part("l_ankle_link", "l_ankle_link", add, cut, kind="bracket", print_up="+y",
@@ -274,7 +281,20 @@ def foot_pad(P, F, M, outer_r=None) -> Part:
     add = rounded_rect(cx - fx / 2 + d, cx + fx / 2 - d, cy - fy / 2 + d, cy + fy / 2 - d, sole,
                        sole + P.foot.sole_pad, max(P.foot.inner_corner_r - d, d), max((P.foot_parts.outer_corner_r if outer_r is None else outer_r) - d, d))
     add = _heel_notch(P, add, cx - fx / 2 + d, cy - fy / 2 + d, max(P.foot.inner_corner_r - d, d), d, hy, sole, sole + P.foot.sole_pad)
-    return Part("l_foot_pad", "l_foot", add, kind="pad", printed=False, mass=0.0, note="고무 패드(사서 붙임)")
+    w = float(P.foot_parts.get("pad_ring_w", 0) or 0)
+    solid_fn = None
+    if w > 0:
+        # v0.16: 둘레 띠만 붙인다(질량 계산·그림용 고체에서 가운데를 뺀다 — 발바닥 접촉 상자·지지 다각형은 그대로)
+        hn = P.foot_parts.get("heel_notch")
+        dep = float(hn.depth) if hn else 0.0
+        hole = Prim.box((cx - fx / 2 + d + dep + w, cy - fy / 2 + d + w, sole - P.print.fit_clearance),
+                        (cx + fx / 2 - d - w, cy + fy / 2 - d - w, sole + P.foot.sole_pad + P.print.fit_clearance))
+
+        def solid_fn(add=tuple(add), hole=hole):
+            from cad.parts.prim import union
+            return union(p.solid() for p in add) - hole.solid()
+    return Part("l_foot_pad", "l_foot", add, kind="pad", printed=False, mass=0.0, solid_fn=solid_fn,
+                note="고무 패드(사서 붙임)" + (f" — 둘레 띠 폭 {w:g}" if w > 0 else ""))
 
 
 def parts(P, F, M) -> list:

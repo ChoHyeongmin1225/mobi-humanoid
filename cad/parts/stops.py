@@ -35,6 +35,27 @@ def stop_prims(P, name: str) -> list:
     return out
 
 
+def covered(P, name: str, p, axis: str, sign: float, start: float, r: float) -> bool:
+    """부품 name의 정지턱·가드 상자가 나사 머리 길을 덮는가 — 점 p를 지나는 axis 방향 선에서 좌표 start보다 sign 쪽에 있고,
+    나머지 두 축으로 반지름 r 원과 겹치는 상자가 있으면 True(단계 5-1: 3.7에서 붙인 덩어리가 나사 자리를 덮은 곳을 찾는다)."""
+    k = "xyz".index(axis)
+    for q in stop_prims(P, name):
+        if q.kind != "box":
+            continue
+        lo, hi = q.bounds()
+        if (hi[k] <= start) if sign > 0 else (lo[k] >= start):
+            continue
+        d2 = 0.0
+        for i in range(len(lo)):
+            if i == k:
+                continue
+            d = max(lo[i] - p[i], 0.0, p[i] - hi[i])
+            d2 += d * d
+        if d2 < r * r:
+            return True
+    return False
+
+
 def _rounded(P, prims: list, r: float, keep_z: float, keep_y: float):
     """붙인 상자들의 합을 한 덩어리로 보고 모서리를 r로 둥글린다(STL만 — MJCF는 상자 그대로라 보수적).
     덮개 윗면(z = keep_z)·몸통 옆벽 바깥 면(|y| = keep_y)에 놓인 모서리(그 면에 붙는 곳)와 원기둥(이미 둥근 닿는 모서리) 둘레
