@@ -1,7 +1,8 @@
-"""몸통 부품(SPEC 7·8장, v1.3): 뒤 반쪽, 앞 반쪽, 윗덮개 + 속(OpenCR·커넥터 금지 공간, 배터리, XIAO·전원 허브).
+"""몸통 부품(SPEC 7·8장, v1.3): 뒤 반쪽, 앞 반쪽, 윗덮개 + 속(OpenCR·커넥터 금지 공간, 배터리, XIAO·전원 허브, 스위치 모듈).
 
 배치
-- 가운데 띠(x ±서보 폭/2): 아래 고관절 요 서보 2개, 위 목 팬 서보(몸체 −y 쪽), 가운데 남는 띠에 전원 허브·XIAO.
+- 가운데 띠(x ±서보 폭/2): 아래 고관절 요 서보 2개, 위 목 팬 서보(몸체 −y 쪽), 가운데 남는 띠에 전원 허브(만능기판)·XIAO.
+- 뒤벽 위쪽 띠(OpenCR 위): 충전 모듈(+y), 스위치 모듈 Pololu #2813(가운데 — 강제 끄기 구멍), 주 전원 버튼(−y). SPEC v1.17.
 - 앞: 칸막이(서보 앞면 나사) → 배터리 칸(셀 3개 1열 3단, 셀 축 좌우) → 앞벽.
 - 뒤: OpenCR(105 = 좌우, 75 = 위아래). 부품 면이 가운데를 보고 TTL·RS485 포트 긴 변이 위, 뒤벽 받침 4개에 M3.
   쓰는 커넥터(전원 입력 Deans, 허브로 가는 TTL 1, XIAO UART, micro-USB)는 짝 플러그 + 케이블 굽힘을 금지 공간으로 두고,
@@ -52,6 +53,70 @@ def board_box(P, T, xr, yr, zr):
     a = board_point(P, T, xr[0], yr[0], zr[0])
     b = board_point(P, T, xr[1], yr[1], zr[1])
     return Prim.box(a, b)
+
+
+def port_z(P, T) -> float:
+    """뒤벽 주 전원 버튼 높이: OpenCR 위 끝과 윗덮개 사이 가운데."""
+    return (T["zb"] + P.torso.controller.size[1] + T["lid0"]) / 2
+
+
+def charger_z(P, T) -> float:
+    """충전 모듈(과 뒤벽 USB-C 구멍) 가운데 높이: OpenCR 위 끝 + z_gap + 모듈 두께의 절반 — 윗덮개 모서리 보스(아래 끝이 더 위) 밑으로 들어간다."""
+    ch = P.torso_parts.charger
+    return T["zb"] + P.torso.controller.size[1] + ch.z_gap + ch.size[2] / 2
+
+
+def board_frame(P, T) -> dict:
+    """전원 허브(v0.16, SPEC v1.17 — 만능기판에 스루홀 부품 손납땜, 주문 기판 없음) 자리: 칸막이 뒷면에 세워 네 귀 구멍을 받침 4개(M2 인서트)에 고정.
+    부품 면(커넥터)이 뒤를 보고 납땜 면이 칸막이를 본다. 아래 끝은 고관절 요 서보 뒷면 위, 위 끝은 목 팬 서보 아래."""
+    hb = P.torso_parts.hub_board
+    w, h = hb.n[0] * hb.grid, hb.n[1] * hb.grid
+    z0 = T["floor1"] + P.servo.body[2] + hb.z_gap            # 요 서보 뒷면(바닥 + 서보 깊이) 위
+    x1 = T["rib0"] - hb.standoff                             # 기판 납땜 면(앞)
+    hy, hz = (hb.n[0] - 1) * hb.grid / 2, (hb.n[1] - 1) * hb.grid / 2
+    zc = z0 + h / 2
+    return {"x0": x1 - hb.t, "x1": x1, "y": w / 2, "z0": z0, "z1": z0 + h, "zc": zc, "hy": hy, "hz": hz,
+            "holes": [(sy * hy, zc + sz * hz) for sy in (-1, 1) for sz in (-1, 1)]}
+
+
+def hub_hole(P, T, col: float, row: float) -> tuple:
+    """만능기판 구멍 [열, 행] → base (y, z). 뒤에서 보아 왼쪽 위가 [1, 1]: 열은 −y 쪽으로, 행은 아래로 는다(docs/assembly/hub.yaml과 같은 약속)."""
+    B = board_frame(P, T)
+    g = P.torso_parts.hub_board.grid
+    return B["hy"] - (col - 1) * g, B["zc"] + B["hz"] - (row - 1) * g
+
+
+def switch_frame(P, T) -> dict:
+    """스위치 모듈(Pololu #2813, SPEC v1.17) 자리: 뒤벽 안쪽에 부품 면이 벽을 보게 세운다. 모듈 좌표 (mx, my, mz) → base: mx → +z, my → +y, mz → −x.
+    x_top = 기판 부품 면, x_bot = 기판 뒷면(앞을 봄). 기판 버튼 누름대 가운데(base y, z)와 뒤벽 바깥 면에서 누름대까지 깊이도 돌려준다."""
+    sm, c = P.torso_parts.switch_module, P.torso.controller
+    x_top = T["x_back_in"] + sm.standoff
+    z0 = T["zb"] + c.size[1] + sm.z_gap
+    y0 = float(sm.y0)
+    by, bz = y0 + sm.button.xy[1], z0 + sm.button.xy[0]
+    return {"x_top": x_top, "x_bot": x_top + sm.size[2], "x_comp": x_top - sm.comp_h, "y0": y0, "y1": y0 + sm.size[1], "z0": z0, "z1": z0 + sm.size[0],
+            "button": (by, bz), "button_depth": (x_top - sm.button.top_h) - T["xb"],
+            "mounts": [(y0 + my, z0 + mx) for mx, my in sm.mount_holes]}
+
+
+def _board_mounts(P, T):
+    """허브(만능기판) 받침 4개(칸막이 뒷면의 가로 원기둥 + M2 나사가 직접 나사산을 내는 구멍 — 인서트 없음)와 배터리 좌우 막이(칸막이 앞면의 세로 살).
+    받침을 인서트 굵기(Ø5.8)로 하면 아래 둘이 고관절 요 서보 뒷면 고리와 겹친다(v0.16, 스스로 정한 것 49)."""
+    tp = P.torso_parts
+    hs = tp.hub_board.screw
+    B = board_frame(P, T)
+    e = P.print.fit_clearance
+    add, cut = [], []
+    r = hs.hole_d / 2 + hs.wall
+    for y, z in B["holes"]:
+        add.append(Prim.cyl((0.0, y, z), r, "x", B["x1"], T["rib0"]))
+        cut.append(Prim.cyl((0.0, y, z), hs.hole_d / 2, "x", B["x1"] - e, B["x1"] + hs.depth))
+    bs = tp.battery_stop
+    half = (P.battery.cell_l_max + 2 * tp.battery_wrap) / 2 + bs.gap
+    for sy in (-1, 1):
+        ya, yb = sorted((sy * half, sy * (half + P.frame.rib)))
+        add.append(Prim.box((T["rib1"], ya, T["floor1"]), (T["rib1"] + bs.depth, yb, bs.z1)))
+    return add, cut
 
 
 def keepouts(P, T) -> dict:
@@ -158,18 +223,25 @@ def lid_bolt_xy(P, T, bolts=None) -> list:
 
 
 def _bosses(P, T, x0, x1, insert: bool, bolts=None):
-    """앞뒤 반쪽을 잇는 M3(축 x) 보스(가운데 띠, 옆벽 안)와 윗덮개 M3(축 z) 보스."""
+    """앞뒤 반쪽을 맞추는 보스(축 x, 가운데 띠, 옆벽 안)와 윗덮개 M3(축 z) 보스.
+
+    v0.16(단계 5-1): 축 x 보스는 M3 나사 대신 평행 핀(torso_parts.split_dowel) 자리다 — 나사 머리가 OpenCR 부품 면 바로 앞(뒤 반쪽 보스 뒤 끝)에
+    있어 뒤에서도 앞(배터리 칸)에서도 공구가 닿지 않았다. 핀은 앞 반쪽(insert=True 쪽)에 눌러 박고 뒤 반쪽은 미끄럼 끼움. 반쪽을 당겨 잡는 것은
+    윗덮개 M3 4개와 양쪽 반쪽에 걸친 어깨 피치 서보(앞·뒤 판 나사 8개씩)·고관절 요 서보(끝면 나사 2개씩)."""
     tp, m3 = P.torso_parts, P.fasteners_m3
     r = m3.insert.boss_d / 2
     yb = T["hw"] - r
     zs = (T["floor1"] + tp.floor_boss_dz, (T["floor1"] + T["lid0"]) / 2)   # 아래 보스: 요 서보 끝면 나사 머리 자리 아래
     add, cut = [], []
     e = P.print.fit_clearance
+    dw = tp.split_dowel
+    side_x = 1 if x1 > 0 else -1
     for s in (-1, 1):
         for z in zs:
             add.append(Prim.cyl((0.0, s * yb, z), r, "x", x0, x1))
-            d = m3.insert.hole_d if insert else m3.clear_d
-            cut.append(Prim.cyl((0.0, s * yb, z), d / 2, "x", x0 - e, x1 + e))
+            d = dw.d + (dw.press if insert else P.print.fit_clearance)
+            a, b = sorted((-side_x * e, side_x * (dw.length / 2 + dw.extra)))
+            cut.append(Prim.cyl((0.0, s * yb, z), d / 2, "x", a, b))
     side = 1 if x1 > 0 else -1
     for x, y in lid_bolt_xy(P, T, bolts):
         if (x > 0) == (side > 0):
@@ -315,10 +387,25 @@ def back_half(P, F, M, bolts=None) -> Part:
         cut.append(Prim.box((lo[0], lo[1], lo[2]), (hi[0], max(hi[1], T["hw"] + e), hi[2])))
     lo, hi = keepouts(P, T)["micro_usb"].grow(fr.gap).bounds()
     cut.append(Prim.box((lo[0], -T["hw"] - e, lo[2]), (hi[0], -T["hw"] + tp.shell + e, hi[2])))
-    # 뒤벽 포트(OpenCR 위쪽 띠): 충전 USB-C, 주 스위치. 통풍 홈
-    z_port = (T["zb"] + c.size[1] + T["lid0"]) / 2
-    for (w, h), y in ((tp.port_usb_c, -P.servo.body[0]), (tp.port_switch, P.servo.body[0])):
-        cut.append(Prim.box((x0 - e, y - w / 2, z_port - h / 2), (x0 + tp.shell + e, y + w / 2, z_port + h / 2)))
+    # 뒤벽 포트(OpenCR 위쪽 띠): 충전 USB-C(+y 쪽 — 충전 모듈이 목 팬 서보 옆 빈 곳으로 들어간다), 주 전원 버튼(−y 쪽). 통풍 홈
+    z_port = port_z(P, T)
+    w, h = tp.port_usb_c
+    y, zc = tp.charger.y, charger_z(P, T)
+    cut.append(Prim.box((x0 - e, y - w / 2, zc - h / 2), (x0 + tp.shell + e, y + w / 2, zc + h / 2)))
+    # v0.16(단계 5-1): 주 전원 버튼 = 뒷벽 안쪽 면에 붙이는 택트 스위치 — 누름대가 뒷벽 구멍과 같은 면이라 뒤로 누워도 눌리지 않는다. 양옆 세로 살이 몸통을 잡는다
+    bt = tp.button
+    yb = -P.servo.body[0]
+    cut.append(Prim.cyl((0.0, yb, z_port), bt.hole_d / 2, "x", x0 - e, x0 + tp.shell + e))
+    for sgn in (-1, 1):
+        ya, yc = sorted((yb + sgn * (bt.body[0] / 2 + e), yb + sgn * (bt.body[0] / 2 + e + bt.rail_t)))
+        add.append(Prim.box((x0 + tp.shell, ya, z_port - bt.body[1] / 2), (x0 + tp.shell + bt.body[2], yc, z_port + bt.body[1] / 2)))
+    # v0.16(SPEC v1.17): 스위치 모듈(Pololu #2813) 받침 2개(가운데 GND 큰 구멍 자리, M2 열압입 인서트)와 강제 끄기 구멍(기판 버튼 누름대 앞)
+    sm, ins = tp.switch_module, P.fasteners.m2_insert
+    S = switch_frame(P, T)
+    for y, z in S["mounts"]:
+        add.append(Prim.cyl((0.0, y, z), ins.hole_d / 2 + ins.wall_min, "x", x0 + tp.shell, S["x_top"]))
+        cut.append(Prim.cyl((0.0, y, z), ins.hole_d / 2, "x", S["x_top"] - ins.length - ins.hole_extra_depth, S["x_top"] + e))
+    cut.append(Prim.cyl((0.0, S["button"][0], S["button"][1]), sm.force_off_hole_d / 2, "x", x0 - e, x0 + tp.shell + e))
     v = tp.vent
     zc = T["zb"] + c.size[1] / 2
     for k in range(v.n):
@@ -328,7 +415,7 @@ def back_half(P, F, M, bolts=None) -> Part:
     add += ca + [p.mirror_y() for p in ca]
     cut += cc + [p.mirror_y() for p in cc]
     return Part("torso_back", "base_link", add, cut, kind="shell", print_up="+z",
-                note="바닥을 베드에. OpenCR 받침 4개(부품 면이 앞), 요 서보 옆 블록, 뒤벽 포트·통풍, 어깨 서보 뒤판")
+                note="바닥을 베드에. OpenCR 받침 4개(부품 면이 앞), 요 서보 옆 블록, 뒤벽 포트·통풍, 스위치 모듈 받침 2개·강제 끄기 구멍, 어깨 서보 뒤판")
 
 
 def front_half(P, F, M, bolts=None) -> Part:
@@ -351,15 +438,23 @@ def front_half(P, F, M, bolts=None) -> Part:
         cut += face_cuts(P, sv, face, fr.rib, seat=False)
         cut += cable_cuts(P, sv, fr.rib + fr.gap)
     e = P.print.fit_clearance
-    w, h = tp.port_usb_c
-    zc = (T["floor1"] + T["lid0"]) / 2
-    cut.append(Prim.box((T["rib0"] - e, -w, zc - h), (T["rib1"] + e, w, zc + h)))     # 칸막이 배선 구멍
+    bw = tp.bulkhead_window                                  # v0.16: 칸막이 배선 창 — 배터리 칸 위쪽(팩·BMS 위)으로 허브의 배터리 선이 나간다
+    cut.append(Prim.box((T["rib0"] - e, bw.y[0], bw.z[0]), (T["rib1"] + e, bw.y[1], bw.z[1])))
     ca, cc = _c_plate(P, F, M, 1)
     add += ca + [p.mirror_y() for p in ca]
     cut += cc + [p.mirror_y() for p in cc]
     sa, sc = _shelf_inner(P, T)                              # v0.15 어깨 선반 창·받침턱·벽기둥
     add += sa + [p.mirror_y() for p in sa]
     cut += sc + [p.mirror_y() for p in sc]
+    ma, mc = _board_mounts(P, T)                             # v0.16 허브(만능기판) 받침·배터리 막이
+    add += ma
+    cut += mc
+    if bool(tp.get("front_access_holes", False)):            # v0.16 선택: 칸막이 서보 나사 12개의 공구 구멍(앞벽) — 기본은 없음
+        for k in ("l_hip_yaw", "r_hip_yaw", "neck_pan"):
+            sv = rb.all_mounts(P)[k]
+            face = "-x" if sv.base_axis("x")[0] < 0 else "+x"
+            for q in face_holes(P, sv, face):
+                cut.append(Prim.cyl(q, tp.access_hole_d / 2, "x", x1 - tp.shell - e, x1 + e))
     return Part("torso_front", "base_link", add, cut, kind="shell", print_up="+z",
                 note="바닥을 베드에. 칸막이(요·팬 서보 앞면 나사), 요 서보 옆 블록, 배터리 칸, 어깨 서보 앞판")
 
@@ -391,6 +486,7 @@ def inner(P, F, M) -> list:
         out.append(Part(f"keepout_{name}", "base_link", [box], kind="keepout", printed=False, collide=False, mass=0.0,
                         note="짝 플러그 + 케이블 굽힘 금지 공간"))
     cell = T["cell"]
+    sw = P.servo.body[0]
     from cad.assemblies.skeleton import battery_cells
     n = battery_cells(P)
     bl = P.battery.cell_l_max + 2 * tp.battery_wrap
@@ -399,27 +495,57 @@ def inner(P, F, M) -> list:
                                                       (T["rib1"] + fr.gap_static + cell, bl / 2, z0 + n * cell))],
                     kind="battery", printed=False, collide=False, mass=P.mass_budget_g.battery,
                     note="Molicel P28A 3S1P, 1열 3단(팩 주문 그림 기준)"))
-    # 전원 허브·XIAO: 가운데 띠의 요 서보 아이들러 위 ~ 팬 서보 아이들러 아래
-    g = P.servo.geometry
-    z_lo = T["S"] + g.horn.face_z - g.idler.cap_top_z + fr.gap_static
-    hub, xiao = tp.hub, tp.xiao
-    sw = P.servo.body[0]
-    hb = Prim.box((-hub.size[0] / 2, -sw / 2 - hub.size[1] / 2, z_lo),
-                  (hub.size[0] / 2, -sw / 2 + hub.size[1] / 2, z_lo + hub.size[2]))
-    out.append(Part("power_hub", "base_link", [hb], kind="pcb", printed=False, collide=False, mass=0.0,
-                    note="전원 허브(직접 만드는 기판, 단계 4). 포트는 위로"))
-    lo, hi = hb.bounds()
+    # v0.16(SPEC v1.17): 전원 허브 = 만능기판(스루홀 손납땜)을 칸막이 뒷면에 세운다 — 포트는 뒤로 꽂는다(금지 공간 = 짝 플러그 + 굽힘)
+    pb = tp.hub_board
+    B = board_frame(P, T)
+    hb = Prim.box((B["x0"], -B["y"], B["z0"]), (B["x1"], B["y"], B["z1"]))
+    out.append(Part("power_hub", "base_link", [hb], kind="pcb", printed=False, collide=False, mass=pb.mass,
+                    note="전원 허브(만능기판 26 × 9 구멍에 스루홀 부품 손납땜 — 주문 기판 없음): JST B3B-EH-A 7, XIAO 소켓, 버튼 다이오드 2, OFF 풀다운, 16 AWG 버스선"))
+    cols = sorted(pb.ports.values())
+    ya, _ = hub_hole(P, T, cols[0] - 1, 1)
+    yb, _ = hub_hole(P, T, cols[-1] + 1, 1)
+    _, zt_ = hub_hole(P, T, 1, min(pb.port_rows.values()) - pb.port_body_rows)
+    _, zb_ = hub_hole(P, T, 1, max(pb.port_rows.values()) + pb.port_body_rows)
     out.append(Part("keepout_hub_ports", "base_link",
-                    [Prim.box((lo[0], lo[1], hi[2]), (hi[0], hi[1], hi[2] + hub.port_keepout))],
-                    kind="keepout", printed=False, collide=False, mass=0.0))
-    xb = Prim.box((-xiao.size[0] / 2, sw / 2 - xiao.size[1], z_lo), (xiao.size[0] / 2, sw / 2, z_lo + xiao.size[2]))
-    out.append(Part("xiao", "base_link", [xb], kind="pcb", printed=False, collide=False, mass=0.0, note="XIAO ESP32S3"))
-    e = P.mass_split_g.electronics
+                    [Prim.box((B["x0"] - pb.port_keepout, min(ya, yb), min(zt_, zb_)), (B["x0"], max(ya, yb), max(zt_, zb_)))],
+                    kind="keepout", printed=False, collide=False, mass=0.0, note="허브 포트 7개의 짝 플러그 + 케이블 굽힘"))
+    xi = tp.xiao.size                                        # XIAO: 소켓 두 줄 위 — 가운데 hub_board.xiao_center, 긴 쪽이 좌우
+    yc, zc_ = hub_hole(P, T, *pb.xiao_center)
+    xb = Prim.box((B["x0"] - pb.header_h - xi[2], yc - xi[0] / 2, zc_ - xi[1] / 2), (B["x0"] - pb.header_h, yc + xi[0] / 2, zc_ + xi[1] / 2))
+    out.append(Part("xiao", "base_link", [xb], kind="pcb", printed=False, collide=False, mass=0.0, note="XIAO ESP32S3(허브의 핀 소켓에 꽂음 — 질량은 허브에)"))
+    # v0.16(SPEC v1.17): 스위치 모듈(Pololu #2813) — 뒤벽 안쪽, 부품 면이 벽을 본다. 정밀 형상은 공식 STEP(있을 때)
+    sm = tp.switch_module
+    S = switch_frame(P, T)
+    mb = Prim.box((S["x_comp"], S["y0"], S["z0"]), (S["x_bot"], S["y1"], S["z1"]))
+    out.append(Part("switch_module", "base_link", [mb], kind="pcb", printed=False, collide=False, mass=sm.mass,
+                    solid_fn=lambda S=S, sm=sm, mb=mb: _switch_solid(P, S, mb),
+                    note="주 전원 스위치 모듈 Pololu #2813(Big Pushbutton Power Switch with Reverse Voltage Protection, HP) — 가운데 GND 큰 구멍 2개로 뒤벽 받침에 고정"))
+    out.append(Part("keepout_switch_wires", "base_link",
+                    [Prim.box((S["x_bot"], S["y0"], S["z0"]), (S["x_bot"] + sm.wire_keepout, S["y1"], S["z1"]))],
+                    kind="keepout", printed=False, collide=False, mass=0.0, note="스위치 모듈 뒷면에 납땜한 선이 꺾이는 공간"))
+    # 충전 모듈(자리값 — 판매처 표기 크기, 구멍 자리·두께는 구매 뒤 실측): 뒤벽 USB-C 구멍 안쪽, 목 팬 서보 옆(+y)
+    ch = tp.charger
+    zc = charger_z(P, T)
+    cb = Prim.box((T["x_back_in"], ch.y - ch.size[1] / 2, zc - ch.size[2] / 2), (T["x_back_in"] + ch.size[0], ch.y + ch.size[1] / 2, zc + ch.size[2] / 2))
+    out.append(Part("charger", "base_link", [cb], kind="pcb", printed=False, collide=False, mass=ch.mass,
+                    note="USB-C PD 충전 모듈(IP2369 45 W 2S~6S, 3셀로 맞춤) — 받침은 모듈 실측 뒤(사용자 확인 목록)"))
+    eg = tp.electronics_g
     out.append(Part("electronics_misc", "base_link",
-                    [Prim.box((-sw / 2, -sw / 2, z_lo), (sw / 2, sw / 2, z_lo + hub.size[2]))],
-                    kind="pcb", printed=False, collide=False, mass=e.torso_misc + e.cables_torso,
-                    note="XIAO·전원 허브·스위치·충전 모듈·몸통 배선(질량 예산)"))
+                    [Prim.box((-sw / 2, -sw / 2, B["z0"]), (sw / 2 - pb.standoff - pb.t, sw / 2, B["z0"] + pb.t))],
+                    kind="pcb", printed=False, collide=False, mass=sum(float(v) for v in eg.values()),
+                    note="퓨즈·홀더, 택트·폰 감지 스위치, 몸통 배선(XT30·MR30·신호 커넥터 포함), 배터리 누름 패드(항목별 어림 — params torso_parts.electronics_g)"))
     return out
+
+
+def _switch_solid(P, S, box):
+    """스위치 모듈 정밀 형상: Pololu 공식 STEP(vendor/pololu)을 뒤벽 자리로 옮긴 것. 파일이 없으면 상자."""
+    from build123d import Location, Plane, import_step
+    from cad import ROOT
+    path = ROOT / P.torso_parts.switch_module.step_file
+    if not path.exists():
+        return box.solid()
+    loc = Location(Plane(origin=(S["x_bot"], S["y0"], S["z0"]), x_dir=(0, 0, 1), z_dir=(-1, 0, 0)))   # mx → +z, mz → −x, my → +y
+    return loc * import_step(str(path))
 
 
 def parts(P, F, M) -> list:

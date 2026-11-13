@@ -1,0 +1,315 @@
+# 조립 단계 — 조립 설명서(docs/assembly/README.md)와 조립 상태 가상 검사(python -m cad.assembly51 check)가 같이 읽는 원본.
+#
+# subs: 하위 조립 목록. id가 _L로 끝나면 오른쪽(_R)은 거울로 저절로 만든다(부품·나사 이름 l_ → r_, y 방향·x·z축 관절 각 부호 뒤집기).
+# 단계(steps) 하나:
+#   id      단계 번호(설명서 그림 이름)
+#   text    설명서 문장(큰따옴표로 감싼다 — 따옴표 없이 쓰면 ": "나 " #"에서 YAML이 문장을 자른다)
+#   add     이 단계에 새로 들어오는 부품(cad 부품 이름, 서보는 '<관절>_servo')
+#   join    이 단계에 합치는 하위 조립 id
+#   move    움직여 넣는 묶음(안 적으면 add + join 전부). 나머지 = 이미 있는 것
+#   dir     넣는 방향(base 좌표 벡터, pose 자세에서) 또는 groove: 관절 이름(그 관절의 끼움 홈 방향 — params frame.slide_groove.dir)
+#   travel  넣는 길이(mm) — 이만큼 뺀 자리에서 제자리까지 걸리는 곳을 본다. 없으면 제자리 겹침만 본다
+#   pose    이 단계의 관절 각(°). tool_pose: 나사를 조일 때의 관절 각(안 적으면 pose), tool_poses: 나사 묶음마다 다른 각
+#   screws  이 단계에 조이는 나사 묶음 '머리가 앉는 부품 <- 물리는 상대'(cad/fasteners.py 목록의 이름)
+#   parts   설명서 부품 표에만 쓰는 것(나사 목록에 없는 부속: 아이들러, 인서트, 케이블 등)
+# 케이블 규칙(문장에 적는다): 서보 커넥터는 뒷면(아이들러 면)의 작은 덮개 밑에 있고 아이들러 쪽 링크를 달면 가려진다 → 케이블은 그 링크를 달기 전에 꽂는다.
+#   속 빈 축으로 나가는 케이블은 아이들러를 달 때 마개 틈에 넣는다. 링크를 끼울 때 그 케이블은 아이들러 판의 틈(폭 2.4)으로 지나간다.
+subs:
+  - id: FOOT_L
+    title: 발 + 발목 롤 서보(왼쪽)
+    steps:
+      - id: L1
+        text: "발목 롤 서보(XL430)의 뒷면 덮개를 열어 '발목 피치 → 발목 롤' 케이블(60 mm)을 꽂고 옆 창으로 빼 둔다. 뒤쪽에 아이들러 세트(HN11-I101)를 단다 — 마개를 접시머리 M3×5로 고정하고 고리를 눌러 끼운다(이 서보는 축으로 지나는 케이블이 없다). 혼은 영점(혼 표시 = 케이스 표시)에 둔다."
+        add: [l_ankle_roll_servo]
+        parts: {HN11-I101 Set: 1, 케이블 발목 피치 → 발목 롤 60 mm: 1}
+      - id: L2
+        text: "발의 앞·뒤 판 사이로 서보를 넣는다. 판 안쪽 끼움 홈(위 바깥 45°)에 혼 가운데 돌기와 아이들러 마개를 맞춰 밀어 넣고, 혼 판(뒤) 4개 · 아이들러 판(앞) 4개를 조인다."
+        add: [l_foot]
+        move: [l_foot]
+        groove: l_ankle_roll
+        travel: 15
+        pose: {l_ankle_roll: 0}
+        screws: ["l_foot <- l_ankle_roll horn", "l_foot <- l_ankle_roll idler"]
+  - id: ANKLE_L
+    title: 발목 묶음(왼쪽)
+    steps:
+      - id: L3
+        text: "발목 피치 서보(XL430)에 '무릎 → 발목 피치' 케이블(120 mm)을 꽂고, 아이들러 세트를 달면서 이 케이블을 마개 틈으로 넣어 축 가운데로 뺀다. 서보를 발목 묶음의 앞·뒤 판 사이에 위에서 내려 넣는다(가까운 끝이 아래). 앞판 4개 · 뒤판 4개 · 아랫판 2개를 조인다 — 발을 달면 앞판 아래 2개와 아랫판 2개는 가려진다."
+        add: [l_ankle_link, l_ankle_pitch_servo]
+        move: [l_ankle_pitch_servo]
+        dir: [0, 0, -1]
+        travel: 40
+        screws: ["l_ankle_link <- l_ankle_pitch +x", "l_ankle_link <- l_ankle_pitch -x", "l_ankle_link <- l_ankle_pitch +y"]
+        parts: {HN11-I101 Set: 1, 케이블 무릎 → 발목 피치 120 mm: 1}
+      - id: L4
+        text: "발 + 롤 서보 묶음을 아래에서 올려 끼운다 — 롤 서보는 윗판 아래로, 발 뒤판은 롤 혼과 발목 묶음 앞판 사이 틈으로 들어간다. 윗판 2개(위에서) · 안쪽 끝판 2개(안쪽에서)를 조인다. 롤 서보에서 나온 60 mm 케이블을 피치 서보에 꽂는다(피치 서보 뒷면 덮개는 정강이를 달기 전까지 열린다)."
+        join: [FOOT_L]
+        dir: [0, 0, 1]
+        travel: 30
+        screws: ["l_ankle_link <- l_ankle_roll -x", "l_ankle_link <- l_ankle_roll +y"]
+  - id: SHIN_L
+    title: 정강이 + 무릎 서보(왼쪽)
+    steps:
+      - id: L5
+        text: "무릎 서보(XC430-W240)에 '허브 → 무릎' 케이블(420 mm, 반대쪽 끝은 접점만 물려 두고 하우징은 나중에)을 꽂고, 아이들러 세트를 달면서 마개 틈으로 넣어 축 가운데로 뺀다. 서보를 정강이 무릎 상자에 뒤에서 밀어 넣는다(먼 끝이 앞). 윗판 4개(위에서) · 앞벽 4개(앞에서)를 접시머리 태핑 M2.6×6으로 조인다."
+        add: [l_shin, l_knee_servo]
+        move: [l_knee_servo]
+        dir: [1, 0, 0]
+        travel: 45
+        screws: ["l_shin <- l_knee -x", "l_shin <- l_knee -y"]
+        parts: {HN11-I101 Set: 1, 케이블 허브 → 무릎 420 mm: 1}
+  - id: LEG_L
+    title: 다리(왼쪽)
+    steps:
+      - id: L6
+        text: "정강이 아래 옆판을 발목 피치 서보에 끼운다(끼움 홈 = 앞 아래 45°) — 아이들러 가운데로 나온 120 mm 케이블은 안쪽 판의 틈으로 지나가게 한 줄로 편다. 혼 판(바깥) 4개 · 아이들러 판(안쪽) 4개. 케이블을 정강이 안쪽 면을 따라 올려 무릎 서보에 꽂는다(무릎 서보 뒷면 덮개는 허벅지를 달기 전까지 열린다)."
+        join: [ANKLE_L, SHIN_L]
+        move: [l_shin, l_knee_servo]
+        groove: l_ankle_pitch
+        travel: 15
+        pose: {l_ankle_pitch: -20}
+        screws: ["l_shin <- l_ankle_pitch horn", "l_shin <- l_ankle_pitch idler"]
+      - id: L7
+        text: "허벅지 아래 옆판을 무릎 서보에 끼운다(끼움 홈 = 앞 아래 45°) — '허브 → 무릎' 케이블은 안쪽 판의 틈으로. 혼 판 4개 · 아이들러 판 4개."
+        add: [l_thigh]
+        move: [l_thigh]
+        groove: l_knee
+        travel: 15
+        pose: {l_knee: 20}
+        screws: ["l_thigh <- l_knee horn", "l_thigh <- l_knee idler"]
+  - id: HIP_L
+    title: 롤 링크 + 고관절 피치 서보(왼쪽)
+    steps:
+      - id: L8
+        text: "고관절 피치 서보(XL430)에 아이들러 세트를 달면서, 다리에서 올라온 '허브 → 무릎' 케이블을 마개 틈에 넣어 지나가게 한다(이 서보에는 꽂지 않는다 — 다리는 이 케이블에 꿰인 채 옆에 둔다). 서보를 롤 링크의 U자에 아래에서 올려 넣는다(가까운 끝이 위). 뒤판 4개(뒤에서 — 롤 서보를 넣기 전에만 닿는다) · 앞판 4개 · 윗판 2개."
+        add: [l_hip_roll_link, l_hip_pitch_servo]
+        move: [l_hip_pitch_servo]
+        dir: [0, 0, 1]
+        travel: 45
+        screws: ["l_hip_roll_link <- l_hip_pitch +x", "l_hip_roll_link <- l_hip_pitch -x", "l_hip_roll_link <- l_hip_pitch +y"]
+        parts: {HN11-I101 Set: 1}
+  - id: YAW_L
+    title: 요 링크 + 고관절 롤 서보(왼쪽)
+    steps:
+      - id: L9
+        text: "고관절 롤 서보(XM430-W350)에 '고관절 요 → 롤' 케이블(170 mm)과 '고관절 롤 → 피치' 케이블(50 mm)을 꽂는다. 아이들러 세트(HN12-I101)를 달면서 170 mm 케이블과, 롤 링크에서 온 '허브 → 무릎' 케이블을 같이 속 빈 축으로 뺀다(두 가닥 — 안 들어가면 1장 2번의 대안). 혼(HN12-N101)은 스러스트 와셔와 함께 축에 끼워만 둔다(가운데 나사는 아직)."
+        add: [l_hip_roll_servo]
+        parts: {HN12-I101 Set: 1, 케이블 고관절 요 → 롤 170 mm: 1, 케이블 고관절 롤 → 피치 50 mm: 1}
+      - id: L10
+        text: "요 링크의 앞·뒤판 사이로 롤 서보를 넣는다(끼움 홈 = 아래 바깥 45°) — 아이들러 가운데로 나온 케이블 두 가닥은 뒤판의 틈으로. 앞판 7개 · 뒤판 7개를 접시머리 M2×5로 조이고, 앞판 가운데 구멍으로 혼 가운데 나사(WB M2.5×6)를 조인다."
+        add: [l_hip_yaw_link]
+        move: [l_hip_yaw_link]
+        groove: l_hip_roll
+        travel: 15
+        pose: {l_hip_roll: 30}
+        xm_bolt_after: true
+        screws: ["l_hip_yaw_link <- l_hip_roll horn", "l_hip_yaw_link <- l_hip_roll idler"]
+  - id: FOREARM_L
+    title: 아래팔 + 팔꿈치 서보(왼쪽)
+    steps:
+      - id: L11
+        text: "팔꿈치 서보(XL430)에 '어깨 롤 → 팔꿈치' 케이블(220 mm)을 꽂고, 아이들러 세트를 달면서 마개 틈으로 넣어 축 가운데로 뺀다. 서보를 아래팔 옆판 사이에 위에서 내려 넣는다. 바깥 옆판 4개 · 안쪽 옆판 4개."
+        add: [l_forearm, l_elbow_servo]
+        move: [l_elbow_servo]
+        dir: [0, 0, -1]
+        travel: 50
+        screws: ["l_forearm <- l_elbow +x", "l_forearm <- l_elbow -x"]
+        parts: {HN11-I101 Set: 1, 케이블 어깨 롤 → 팔꿈치 220 mm: 1}
+  - id: ARM_L
+    title: 팔(왼쪽)
+    steps:
+      - id: L12
+        text: "어깨 피치 서보(XL430, 아이들러 없이)에 '허브 → 어깨 피치'(70 mm)와 '어깨 피치 → 어깨 롤'(130 mm) 케이블을 꽂는다. 혼에 어깨 브래킷을 대고 접시머리 M2×6 4개를 조인다 — 롤 서보를 달면 이 나사는 가려진다."
+        add: [l_shoulder_pitch_servo, l_shoulder]
+        move: [l_shoulder]
+        dir: [0, -1, 0]
+        travel: 10
+        screws: ["l_shoulder <- l_shoulder_pitch horn"]
+        parts: {케이블 허브 → 어깨 피치 70 mm: 1, 케이블 어깨 피치 → 어깨 롤 130 mm: 1}
+      - id: L13
+        text: "어깨 롤 서보(XL430)에 130 mm 케이블과 아래팔에서 온 220 mm 케이블을 꽂고, 아이들러 세트를 달면서 220 mm 케이블을 마개 틈으로 넣어 축 가운데로 뺀다(아래팔 묶음이 이 케이블에 달려 있다). 서보를 브래킷 윗판 아래로 올려 넣는다. 윗판 2개(위에서). 안쪽 판 2개는 브래킷을 어깨 피치 축으로 180° 돌려 나사 자리가 피치 서보 몸체에서 벗어나게 한 뒤 안쪽에서 조인다."
+        add: [l_shoulder_roll_servo]
+        move: [l_shoulder_roll_servo]
+        dir: [0, 0, 1]
+        travel: 40
+        screws: ["l_shoulder <- l_shoulder_roll +y", "l_shoulder <- l_shoulder_roll -x"]
+        tool_poses: {"l_shoulder <- l_shoulder_roll -x": {l_shoulder_pitch: -180}}
+        parts: {HN11-I101 Set: 1}
+      - id: L14
+        text: "위팔 위 판을 어깨 롤 서보에 끼운다(끼움 홈 = 위 바깥 45°) — 220 mm 케이블은 아이들러 판의 틈으로. 앞판 4개 · 뒤판 4개."
+        add: [l_upper_arm]
+        move: [l_upper_arm]
+        groove: l_shoulder_roll
+        travel: 15
+        pose: {l_shoulder_roll: 60}
+        screws: ["l_upper_arm <- l_shoulder_roll horn", "l_upper_arm <- l_shoulder_roll idler"]
+      - id: L15
+        text: "위팔 아래 판을 팔꿈치 서보에 끼운다(끼움 홈 = 아래 바깥 45°) — 220 mm 케이블은 아이들러 판의 틈으로. 앞판 4개 · 뒤판 4개."
+        join: [FOREARM_L]
+        groove: l_elbow
+        travel: 15
+        pose: {l_elbow: -20}
+        screws: ["l_upper_arm <- l_elbow horn", "l_upper_arm <- l_elbow idler"]
+  - id: BACK
+    title: 몸통 뒤 반쪽 + OpenCR
+    steps:
+      - id: B1
+        text: "OpenCR을 뒤 반쪽 받침 4개에 올리고(부품 면이 앞, TTL 포트 긴 변이 위) 뒤벽 밖에서 둥근머리 M3×16 4개를 넣어 부품 면에서 너트로 조인다. 보드 위 전원 스위치는 켜 둔다."
+        add: [torso_back, opencr]
+        screws: ["torso_back <- OpenCR 받침(너트)"]
+        parts: {M3 너트: 4}
+        view: [-1.0, 0.75, 0.6]
+      - id: B2
+        text: "주 전원 버튼(택트 스위치, 선 2가닥을 미리 납땜)을 뒷벽 안쪽 두 세로 살 사이에 끼우고(누름대가 구멍으로 나와 뒷벽 면과 같은 높이) 에폭시로 고정한다. 충전 모듈은 USB-C가 뒷벽 구멍에 오게 놓는다 — 받침은 모듈을 받아 잰 뒤 정한다(5장 5번)."
+        add: [charger]
+        parts: {택트 스위치 6×6×5: 1, USB-C PD 충전 모듈: 1}
+        view: [1.0, 0.75, 0.6]
+      - id: B3
+        text: "스위치 모듈(Pololu #2813 — 선을 미리 납땜한 것, 4-3장)을 뒤벽 받침 2개에 댄다. 부품 면(MOSFET·기판 버튼)이 뒤벽을 보고, 큰 구멍 4개가 있는 쪽이 왼쪽(뒤에서 보아), 기판 버튼이 강제 끄기 구멍 쪽이다. 가운데 GND 큰 구멍 2개에 나일론 M2×5 2개를 조인다. 뒤에서 구멍(Ø2.0)에 클립 끝을 넣어 기판 버튼이 눌리는지(딸깍) 본다. 모듈의 VOUT·GND 가는 선을 OpenCR 전원 플러그에, VIN·GND 가는 선을 충전 모듈 BAT+·BAT−에 잇는다."
+        add: [switch_module]
+        dir: [-1, 0, 0]
+        travel: 20
+        parts: {"스위치 모듈 Pololu #2813": 1, 나일론 둥근머리 M2×5: 2, M2 열압입 인서트: 2}
+        view: [1.0, 0.75, 0.6]
+  - id: HEADTOP
+    title: 머리(틸트 브래킷 + 받침판 + 아래 받침)
+    steps:
+      - id: H1
+        text: "틸트 브래킷에 열압입 인서트 3개(앞 2, 뒤 1)를 넣고, 받침판을 접시머리 M3×8 2개로 앞에서 조인다. 받침판 가운데에 폰 감지 스위치를, 홈에 자석 링 모듈을 붙인다(앞뒤를 뒤집지 않게). 아래 받침 혀를 뒤 손나사로 건다."
+        add: [head_tilt_bracket, head_mount, head_rest]
+        screws: ["head_mount <- head_tilt_bracket 인서트"]
+        parts: {M3 열압입 인서트: 3, 손나사 M3×10: 1, MagSafe 링 모듈: 1, 택트 스위치(폰 감지): 1}
+  - id: TORSO
+    title: 몸통과 전체 조립
+    steps:
+      - id: T1
+        text: "전원 허브(만능기판 — 4-2장대로 만들어 테스터로 확인한 것, XIAO는 아직 꽂지 않는다)를 앞 반쪽 칸막이 뒷면 받침 4개에 대고 둥근머리 M2×5 4개(서보 동봉품)로 조인다 — 받침에는 인서트가 없고 나사가 구멍(Ø1.7)에 직접 나사산을 낸다(세게 조이지 않는다). 서보보다 먼저 단다 — 서보를 먼저 달면 서보 뒷면 가운데 돌기 사이(위아래 23.0 mm)로 기판(22.9 mm)을 밀어 넣어야 한다. 배터리 선(XT30 수)을 칸막이 위쪽 창으로 배터리 칸에 빼 둔다."
+        add: [torso_front, power_hub]
+        move: [power_hub]
+        dir: [1, 0, 0]
+        travel: 12
+        parts: {전원 허브(만능기판): 1, 둥근머리 M2×5: 4}
+        view: [-1.0, 0.75, 0.9]
+      - id: T2
+        text: "고관절 요 서보 2개에 '허브 → 고관절 요' 케이블(40 mm)을, 목 팬 서보에 '허브 → 목 팬'(40 mm)과 '목 팬 → 목 틸트'(130 mm) 케이블을 꽂아 둔다. 요 서보 2개(혼이 아래)와 목 팬 서보(혼이 위)를 뒤에서 밀어 넣어 칸막이 뒷면에 대고(요 서보는 허브 기판 아래로, 목 팬 서보는 위로 지나간다), 배터리 칸 쪽에서 둥근머리 태핑 M2.6×6 12개를 조인다(ㄱ자 드라이버 — 구멍에 나사산을 미리 내 둔 것). 요 서보 가까운 끝면은 옆벽 구멍으로 밖에서 1개씩. 세 서보의 케이블을 허브 포트에 꽂는다(왼 고관절 요 J2, 목 팬 J4, 오른 고관절 요 J6)."
+        add: [l_hip_yaw_servo, r_hip_yaw_servo, neck_pan_servo]
+        dir: [1, 0, 0]
+        travel: 30
+        screws: ["torso_front <- l_hip_yaw -x", "torso_front <- r_hip_yaw +x", "torso_front <- neck_pan +x", "torso_front <- l_hip_yaw +y", "torso_front <- r_hip_yaw +y"]
+        parts: {케이블 허브 → 고관절 요 40 mm: 2, 케이블 허브 → 목 팬 40 mm: 1, 케이블 목 팬 → 목 틸트 130 mm: 1}
+        view: [-1.0, 0.75, 0.9]
+      - id: T3
+        text: "어깨 선반 2장을 옆벽 창으로 밀어 넣고 앞 주머니 벽기둥에 위에서 둥근머리 M3×12 1개씩."
+        add: [l_shoulder_shelf, r_shoulder_shelf]
+        screws: ["l_shoulder_shelf <- torso_front 인서트", "r_shoulder_shelf <- torso_front 인서트"]
+      - id: T4
+        text: "앞 반쪽을 뒤집어 놓고, 요 링크 + 롤 서보 묶음(왼쪽)을 고관절 요 혼에 대고 접시머리 M2×6 4개를 아래에서 조인다. 요 링크 뒤판 틈으로 나온 케이블 두 가닥을 몸통 바닥 케이블 구멍으로 올려, '고관절 요 → 롤'은 요 서보에(뒷면 덮개가 위를 본다), '허브 → 무릎'은 허브 J3에 꽂는다(하우징은 구멍을 지난 뒤에 끼운다). 이때 롤 링크와 다리는 '허브 → 무릎' 케이블에 꿰인 채 옆에 놓여 있다 — 케이블을 넉넉히 빼 둔다."
+        join: [YAW_L]
+        dir: [0, 0, 1]
+        travel: 10
+        screws: ["l_hip_yaw_link <- l_hip_yaw horn"]
+        view: [1.0, 0.75, -0.6]
+      - id: T5
+        text: "롤 링크(고관절 피치 서보가 든 것)를 롤 서보에 끼운다 — 롤 서보가 롤 링크 옆판 사이로 들어가고, 혼 가운데 나사 머리는 뒤판 뒷면 세로 홈으로 지나간다. 옆판 바깥 3개 · 안쪽 3개를 접시머리 M2.5×5로. 롤 서보에서 나온 50 mm 케이블을 피치 서보에 꽂고(피치 서보 뒷면 덮개는 허벅지를 달기 전까지 열린다), '허브 → 무릎' 케이블의 남는 길이를 몸통 쪽으로 당겨 넣는다."
+        join: [HIP_L]
+        dir: [0, 0, 1]
+        travel: 45
+        screws: ["l_hip_roll_link <- l_hip_roll +x", "l_hip_roll_link <- l_hip_roll -x"]
+      - id: T6
+        text: "오른쪽 요 링크 + 롤 서보 묶음을 같은 방법으로 단다(왼쪽 롤 링크를 먼저 끼운 뒤 — 왼쪽 안쪽 나사를 조일 때 오른쪽 롤 서보가 길을 막지 않게). 케이블은 요 서보와 허브 J5에."
+        join: [YAW_R]
+        dir: [0, 0, 1]
+        travel: 10
+        screws: ["r_hip_yaw_link <- r_hip_yaw horn"]
+        view: [1.0, -0.75, -0.6]
+      - id: T7
+        text: "오른쪽 롤 링크도 같은 방법으로. 안쪽 3개는 두 롤 링크를 벌려(고관절 롤 바깥 45°) 조인다."
+        join: [HIP_R]
+        dir: [0, 0, 1]
+        travel: 45
+        screws: ["r_hip_roll_link <- r_hip_roll +x", "r_hip_roll_link <- r_hip_roll -x"]
+        tool_pose: {l_hip_roll: 45, r_hip_roll: -45}
+        view: [1.0, -0.75, 0.6]
+      - id: T8
+        text: "왼다리(허벅지 위 옆판)를 고관절 피치 서보에 끼운다(끼움 홈 = 앞 위 45°, 다리를 앞으로 45° 든 각에서) — '허브 → 무릎' 케이블은 안쪽 판의 틈으로. 혼 판(바깥) 4개 · 아이들러 판(안쪽) 4개. 바깥 나사는 다리를 모은 채(고관절 롤 0°) 조이고 — 벌리면 위쪽 두 개의 드라이버 길을 요 링크가 막는다 — 안쪽 나사는 두 다리를 벌려(롤 바깥 45°) 조인다."
+        join: [LEG_L]
+        groove: l_hip_pitch
+        travel: 15
+        pose: {l_hip_pitch: -45}
+        screws: ["l_thigh <- l_hip_pitch horn", "l_thigh <- l_hip_pitch idler"]
+        tool_poses:
+          "l_thigh <- l_hip_pitch horn": {l_hip_pitch: -45}
+          "l_thigh <- l_hip_pitch idler": {l_hip_pitch: -45, l_hip_roll: 45, r_hip_roll: -45}
+      - id: T9
+        text: "오른다리도 같은 방법으로."
+        join: [LEG_R]
+        groove: r_hip_pitch
+        travel: 15
+        pose: {r_hip_pitch: -45}
+        screws: ["r_thigh <- r_hip_pitch horn", "r_thigh <- r_hip_pitch idler"]
+        tool_poses:
+          "r_thigh <- r_hip_pitch horn": {r_hip_pitch: -45}
+          "r_thigh <- r_hip_pitch idler": {r_hip_pitch: -45, l_hip_roll: 45, r_hip_roll: -45}
+        view: [1.0, -0.75, 0.6]
+      - id: T10
+        text: "왼팔 묶음(어깨 피치 서보째)을 앞 반쪽 옆의 앞판에 대고 앞에서 4개. '허브 → 어깨 피치' 케이블은 옆벽 구멍으로 넣어 허브 J1에 꽂는다."
+        join: [ARM_L]
+        dir: [0, -1, 0]
+        travel: 30
+        screws: ["torso_front <- l_shoulder_pitch -x"]
+      - id: T11
+        text: "오른팔 묶음도 같은 방법으로 앞에서 4개(허브 J7)."
+        join: [ARM_R]
+        dir: [0, 1, 0]
+        travel: 30
+        screws: ["torso_front <- r_shoulder_pitch +x"]
+        view: [1.0, -0.75, 0.6]
+      - id: T12
+        text: "XIAO를 허브 소켓에 꽂는다(USB-C가 왼쪽). 앞 반쪽 보스 4곳에 평행 핀 Ø3×12를 눌러 박는다. 뒤 반쪽을 50 mm쯤 뒤에 두고(전원선 길이가 60 + 55 mm라 그보다 멀면 닿지 않는다) 선 네 묶음을 잇는다 — ① MR30(허브 암 ↔ 뒤 반쪽 수: VIN·VOUT·GND) ② 신호 6핀(GND·BTN·A·OFF·OFF·SENSE) ③ UART 4가닥을 OpenCR UART2에 ④ TTL 선을 OpenCR TTL 포트에. 뒤 반쪽을 뒤에서 맞대어 끼운다 — 두 다리를 요 방향으로 30° 돌려(발끝 안쪽) 요 링크 뒤 덩어리가 뒷벽 길에서 비키게 한다. 어깨 서보 뒤판 4개씩(뒤에서), 요 서보 가까운 끝면 뒤쪽 나사 1개씩(옆벽 구멍으로 밖에서 — 팔을 앞으로 들어 드라이버 길을 비운다)."
+        join: [BACK]
+        dir: [1, 0, 0]
+        travel: 25
+        pose: {l_hip_yaw: -30, r_hip_yaw: 30}
+        screws: ["torso_back <- l_shoulder_pitch +x", "torso_back <- r_shoulder_pitch -x", "torso_back <- l_hip_yaw +y", "torso_back <- r_hip_yaw +y"]
+        tool_poses:
+          "torso_back <- l_hip_yaw +y": {l_hip_yaw: -30, r_hip_yaw: 30, l_shoulder_pitch: -90, r_shoulder_pitch: -90}
+          "torso_back <- r_hip_yaw +y": {l_hip_yaw: -30, r_hip_yaw: 30, l_shoulder_pitch: -90, r_shoulder_pitch: -90}
+        parts: {평행 핀 Ø3×12: 4}
+        view: [-1.0, 0.75, 0.6]
+      - id: T13
+        text: "배터리 팩을 위에서 앞 칸에 내려 넣고(좌우 막이 살 사이), 팩의 XT30 암을 배터리 칸 위쪽에 빼 둔 허브의 XT30 수에 꽂는다(+ 선에 15 A 퓨즈 홀더). 주 버튼을 누르기 전에는 꺼져 있다 — 스위치 모듈의 초록 LED가 꺼져 있는지 뒤 반쪽 위에서 본다."
+        add: [battery]
+        dir: [0, 0, -1]
+        travel: 60
+        parts: {"배터리 팩 3S1P(XT30 암 · + 선에 미니 블레이드 퓨즈 15 A 홀더)": 1}
+      - id: T14
+        text: "목 케이블(목 팬 → 목 틸트)을 윗덮개 케이블 구멍으로 빼고, 윗덮개 아랫면(배터리 위 자리)에 EVA 누름 패드 2개를 붙인 뒤 덮고 둥근머리 M3×6 4개."
+        add: [torso_top]
+        dir: [0, 0, -1]
+        travel: 15
+        screws: ["torso_top <- torso_front 인서트", "torso_top <- torso_back 인서트"]
+        parts: {EVA 누름 패드: 2}
+      - id: T15
+        text: "목 브래킷을 목 팬 혼에 올리고 접시머리 M2×6 4개(틸트 서보를 놓기 전에)."
+        add: [neck_bracket]
+        dir: [0, 0, -1]
+        travel: 10
+        screws: ["neck_bracket <- neck_pan horn"]
+      - id: T16
+        text: "목 틸트 서보(XL430)에 목 케이블(130 mm)을 꽂고 아이들러 세트를 단다(이 서보는 축으로 지나는 케이블이 없다). 서보를 목 브래킷 앞·뒤 끝판 사이에 위에서 내려 넣는다. 뒤 끝판 1개 · 앞 끝판 4개."
+        add: [neck_tilt_servo]
+        move: [neck_tilt_servo]
+        dir: [0, 0, -1]
+        travel: 40
+        screws: ["neck_bracket <- neck_tilt +y", "neck_bracket <- neck_tilt -y"]
+        parts: {HN11-I101 Set: 1}
+      - id: T17
+        text: "머리(틸트 브래킷)를 틸트 서보에 끼운다(끼움 홈 = 앞 아래 45°). 혼 판 4개 · 아이들러 판 4개. 폰 감지 스위치 선은 목 케이블과 같이 내려 OpenCR GPIO에 잇는다(뒤 반쪽을 닫기 전에 선을 빼 두었다가 윗덮개 구멍으로 올린다)."
+        join: [HEADTOP]
+        groove: neck_tilt
+        travel: 15
+        pose: {neck_tilt: 0}
+        screws: ["head_tilt_bracket <- neck_tilt horn", "head_tilt_bracket <- neck_tilt idler"]
+      - id: T18
+        text: "폰(MagSafe 케이스째)을 받침판 자석 링에 붙이고 아래 받침 높이를 손나사로 맞춘다. 2장 표대로 관절 방향을 하나씩 확인한다."
+        add: [phone]

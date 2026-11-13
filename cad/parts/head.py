@@ -98,7 +98,8 @@ def neck_bracket(P, F, M) -> Part:
         Prim.box((-a - pl, -sd / 2, zt0), (-a, sd / 2, z_hi)),
         Prim.box((b, -sd / 2, zt0), (b + pl, sd / 2, z_hi)),
     ]
-    cut = disc_cuts(P, pan, "horn", pl) + face_cuts(P, tilt, "+y", pl) + face_cuts(P, tilt, "-y", pl)
+    # v0.16(단계 5-1): 뒷벽 바깥 선반의 계단 받침(v0.15)이 덮는 뒤 끝판 아래 구멍 1개는 뚫지 않는다 — 틸트 서보는 뒤 1 + 앞 4
+    cut = disc_cuts(P, pan, "horn", pl) + face_cuts(P, tilt, "+y", pl, part="neck_bracket") + face_cuts(P, tilt, "-y", pl, part="neck_bracket")
     cut += cable_cuts(P, tilt, pl + fr.gap)
     return Part("neck_bracket", "neck", add, cut, kind="bracket", print_up="+z",
                 note="팬 혼 판 + 틸트 서보 앞뒤 끝판. 바닥판을 베드에")
@@ -133,7 +134,7 @@ def tilt_bracket(P, F, L, M) -> Part:
     zs = zr + hp.thumb_screw_z
     cut.append(Prim.cyl((0.0, 0.0, zs), m3.insert.hole_d / 2, "x", xm - e, xm + m3.insert.length))   # 손나사 인서트(뒤에서)
     return Part("head_tilt_bracket", "head", add, cut, kind="bracket", print_up="+x",
-                note="받침 뒷면을 베드에(옆판이 서고 서포트 없음). 앞 인서트 2(받침판), 뒤 인서트 1(손나사). 정지턱 자리는 3.4 A 그대로")
+                note="받침 뒷면을 베드에(옆판이 선다). 들기 정지턱 가로대와 아래 옆판의 뒷면(베드 위 3.8 mm)만 서포트. 앞 인서트 2(받침판), 뒤 인서트 1(손나사)")
 
 
 def mount_plate(P, F, L) -> Part:

@@ -33,6 +33,9 @@
   → 다. 값 → 라. 꼭 써야 하는 자세 → 마. 정면 모습. 기준을 못 넘으면 모양을 고치고 → 쓰지 않는 범위를 줄이고 → 같은 문제를 세 번 풀어도 남으면 '알려진 예외'(정지턱·가드 하중 기준에만)로 적고 간다.
   정한 것은 **정하는 그 자리에서** `docs/DECISIONS.md` '스스로 정한 것' 표에 한 줄(문제·고른 안·버린 안·까닭·되돌리는 방법)로 적는다(tests/test_stage37.py가 표를 본다). 단계 보고서 맨 위에는
   'SPEC와 달라진 점 / 알려진 예외 / 뒤집을 수 있는 결정' 표를 두고 남은 위험을 통과한 것보다 먼저 적는다. 멈추는 경우는 넷뿐: 돈이 더 드는 변경, SPEC 2장 확정 사양 변경, 가·나가 안 풀림, 저장소 밖 영향(출력·구매·벤치·GitHub).
+- **1호기 전원(SPEC v1.17, 2026-11-13 사용자 결정 — 스스로 바꾸지 않는다):** 주문 기판 없이 상용 스위치 모듈 Pololu #2813(뒤벽 안쪽, 강제 끄기 구멍) + 만능기판 허브(손납땜, `docs/assembly/hub.yaml`). 배터리 → 퓨즈 15 A → 모듈 → 허브 VDD·OpenCR. 버튼은 모듈 A(켜기 전용)와 OpenCR SENSE로 다이오드 2개로 나뉘고, 보드가 OFF를 High로 해 끈다(예전 LTC2954 /KILL과 극성 반대). 직접 만드는 기판 회로는 `docs/power_board_candidate/`에 판매판 후보로만 남긴다. 조립 순서는 허브(T1)가 몸통 서보(T2)보다 먼저다.
+- 형상을 바꾸면(구멍·홈·덧살 포함) `python -m cad.assembly51 check`를 다시 돌린다 — `tests/test_stage51.py`가 `docs/assembly/check.json`의 지문(조립 단계 + 모든 부품 형상 + 나사 목록)을 본다.
+  정지턱·가드 상자를 붙일 때는 그 밑의 나사 자리를 덮지 않는지 같이 본다(3.7에서 네 곳이 덮였다 — `brackets.face_cuts`의 `part` 인자가 덮인 구멍을 뺀다).
 - 긴 실행(게이트·감시 빌드·판정 한 벌)이 도는 동안에는 `params/robot.yaml`과 `sim/` 코드를 고치지 않는다 — 일꾼이 params를 일마다 다시 읽어, 쓰는 도중의 파일을 읽으면 실행이 죽는다(2026-11-13 게이트가 그렇게 죽음).
 
 ## 실행 환경
@@ -86,6 +89,9 @@
 | 단계 3.7 판정 모델 한 벌 | `python -m sim.stage3.stage37 judge` (10분, 12프로세스) → `out/reports/stage37.json` — 무너짐 20번 × 3모델(판정·v1.14 구속·기본 접촉), 넘어짐 네 묶음 × 4모델, 정지턱·가드·서보 몸체 하중 표, 서보끼리 가장 가까운 거리. 하중 표만 다시는 `stage37 loads14`(시뮬 없음), 정지턱 단단함은 `python -m sim.stage3.judge table` |
 | 단계 3.7 표·그림·영상 | `python -m sim.stage3.stage37_report tables`(→ `out/reports/stage37_tables.md`) · `front`(정면 전후, 기준 그림은 `front-ref docs/reports/stage37/params_v014.yaml`) · `stops` · `legs-guard`, `python -m sim.stage3.video37 all`(1분) |
 | 정지턱·가드 모양을 바꾼 뒤 순서 | `cad.stage2 --quick` → `cad.slicer_mass` → params `print_mass_g` → `gen_mjcf` → `gen_mjcf2` → `sim.stage3.model` → `stops37 zones` → `stage37 judge` → `stage3.gate --gait-poses` → `sim.collision.build` → `monitor33` → `recheck36 squat`·`sit`·`squat-gate` → `gate36 gate`·`joints`·`tables` |
+| 단계 5-1 나사·부속 목록 | `python -m cad.fasteners` (2초) → `out/reports/stage51_fasteners.json` — 구멍·머리 자리에서 나사 규격·수량·방향을 뽑는다(R3 서보 구성). 질량 모델(`sim.stage3.model`)·슬라이서 합계도 이 목록으로 센다 |
+| 단계 5-1 조립 검사 | `python -m cad.assembly51 check` (3분) → `docs/assembly/check.json`·`out/reports/stage51_assembly.json` — 단계 원본은 `docs/assembly/steps.yaml`. 넣는 길(겹침)과 나사마다 공구 길. 끼움 홈 방향을 바꾸면 `explore 관절`로 걸리지 않는 각부터 |
+| 단계 5-1 문서 | `python -m cad.docs51 all` (2분) → `docs/assembly/README.md`(조립 설명서)·`bom.md`·`print_list.md`·`img/`. 값·구매처는 `docs/assembly/bom.yaml`, 머리말·꼬리말은 `manual_head.md` 등 — 생성된 md는 손으로 고치지 않는다. 만능기판 허브 배치는 `docs/assembly/hub.yaml`(`python -m cad.docs51 hub` → `hub_layout.png`·`force_off.png`, 구멍 겹침·넷 연결 검사는 `cad.docs51.hub_check` — 테스트가 본다). YAML에서 `OFF`·`ON`은 참·거짓으로 읽히니 따옴표로 쓴다 |
 | 벤치 무릎 받침 | `python -m cad.bench_holder` → `out/bench/knee_holder.stl`(서보는 받침에 나사로, 받침 손잡이를 바이스에) |
 | 서보 벤치 시험 | `bench/README.md` — `python -m bench.heat·speed·backlash`(`--dry-run`이면 가짜 서보), `python -m bench.analyze`(무릎 판단 한 줄) |
 | 제조사 파일 | `python -m cad.vendor fetch` / `check` |

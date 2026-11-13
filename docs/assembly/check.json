@@ -1,0 +1,436 @@
+{
+ "fingerprint": "51f5dd29c28ae915a144f5f2fb659b215007d34beb82c63024e6d1b25bf4b2b4",
+ "problems": [],
+ "tool_classes": {
+  "보통": 285,
+  "오프셋": 16
+ },
+ "unassigned": {},
+ "keepout_clashes": [],
+ "steps": [
+  {
+   "id": "L1",
+   "sub": "FOOT_L",
+   "clash": 0,
+   "screws": 0,
+   "min_free_mm": null,
+   "offset": []
+  },
+  {
+   "id": "L2",
+   "sub": "FOOT_L",
+   "clash": 0,
+   "screws": 8,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "R1",
+   "sub": "FOOT_R",
+   "clash": 0,
+   "screws": 0,
+   "min_free_mm": null,
+   "offset": []
+  },
+  {
+   "id": "R2",
+   "sub": "FOOT_R",
+   "clash": 0,
+   "screws": 8,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "L3",
+   "sub": "ANKLE_L",
+   "clash": 0,
+   "screws": 10,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "L4",
+   "sub": "ANKLE_L",
+   "clash": 0,
+   "screws": 4,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "R3",
+   "sub": "ANKLE_R",
+   "clash": 0,
+   "screws": 10,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "R4",
+   "sub": "ANKLE_R",
+   "clash": 0,
+   "screws": 4,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "L5",
+   "sub": "SHIN_L",
+   "clash": 0,
+   "screws": 8,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "R5",
+   "sub": "SHIN_R",
+   "clash": 0,
+   "screws": 8,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "L6",
+   "sub": "LEG_L",
+   "clash": 0,
+   "screws": 8,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "L7",
+   "sub": "LEG_L",
+   "clash": 0,
+   "screws": 8,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "R6",
+   "sub": "LEG_R",
+   "clash": 0,
+   "screws": 8,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "R7",
+   "sub": "LEG_R",
+   "clash": 0,
+   "screws": 8,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "L8",
+   "sub": "HIP_L",
+   "clash": 0,
+   "screws": 10,
+   "min_free_mm": 40.9,
+   "offset": [
+    "l_hip_roll_link <- l_hip_pitch +x"
+   ]
+  },
+  {
+   "id": "R8",
+   "sub": "HIP_R",
+   "clash": 0,
+   "screws": 10,
+   "min_free_mm": 40.9,
+   "offset": [
+    "r_hip_roll_link <- r_hip_pitch -x"
+   ]
+  },
+  {
+   "id": "L9",
+   "sub": "YAW_L",
+   "clash": 0,
+   "screws": 0,
+   "min_free_mm": null,
+   "offset": []
+  },
+  {
+   "id": "L10",
+   "sub": "YAW_L",
+   "clash": 0,
+   "screws": 14,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "R9",
+   "sub": "YAW_R",
+   "clash": 0,
+   "screws": 0,
+   "min_free_mm": null,
+   "offset": []
+  },
+  {
+   "id": "R10",
+   "sub": "YAW_R",
+   "clash": 0,
+   "screws": 14,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "L11",
+   "sub": "FOREARM_L",
+   "clash": 0,
+   "screws": 8,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "R11",
+   "sub": "FOREARM_R",
+   "clash": 0,
+   "screws": 8,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "L12",
+   "sub": "ARM_L",
+   "clash": 0,
+   "screws": 4,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "L13",
+   "sub": "ARM_L",
+   "clash": 0,
+   "screws": 4,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "L14",
+   "sub": "ARM_L",
+   "clash": 0,
+   "screws": 8,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "L15",
+   "sub": "ARM_L",
+   "clash": 0,
+   "screws": 8,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "R12",
+   "sub": "ARM_R",
+   "clash": 0,
+   "screws": 4,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "R13",
+   "sub": "ARM_R",
+   "clash": 0,
+   "screws": 4,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "R14",
+   "sub": "ARM_R",
+   "clash": 0,
+   "screws": 8,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "R15",
+   "sub": "ARM_R",
+   "clash": 0,
+   "screws": 8,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "B1",
+   "sub": "BACK",
+   "clash": 0,
+   "screws": 4,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "B2",
+   "sub": "BACK",
+   "clash": 0,
+   "screws": 0,
+   "min_free_mm": null,
+   "offset": []
+  },
+  {
+   "id": "B3",
+   "sub": "BACK",
+   "clash": 0,
+   "screws": 0,
+   "min_free_mm": null,
+   "offset": []
+  },
+  {
+   "id": "H1",
+   "sub": "HEADTOP",
+   "clash": 0,
+   "screws": 2,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "T1",
+   "sub": "TORSO",
+   "clash": 0,
+   "screws": 0,
+   "min_free_mm": null,
+   "offset": []
+  },
+  {
+   "id": "T2",
+   "sub": "TORSO",
+   "clash": 0,
+   "screws": 14,
+   "min_free_mm": 19.9,
+   "offset": [
+    "torso_front <- l_hip_yaw -x",
+    "torso_front <- neck_pan +x",
+    "torso_front <- r_hip_yaw +x"
+   ]
+  },
+  {
+   "id": "T3",
+   "sub": "TORSO",
+   "clash": 0,
+   "screws": 2,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "T4",
+   "sub": "TORSO",
+   "clash": 0,
+   "screws": 4,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "T5",
+   "sub": "TORSO",
+   "clash": 0,
+   "screws": 6,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "T6",
+   "sub": "TORSO",
+   "clash": 0,
+   "screws": 4,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "T7",
+   "sub": "TORSO",
+   "clash": 0,
+   "screws": 6,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "T8",
+   "sub": "TORSO",
+   "clash": 0,
+   "screws": 8,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "T9",
+   "sub": "TORSO",
+   "clash": 0,
+   "screws": 8,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "T10",
+   "sub": "TORSO",
+   "clash": 0,
+   "screws": 4,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "T11",
+   "sub": "TORSO",
+   "clash": 0,
+   "screws": 4,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "T12",
+   "sub": "TORSO",
+   "clash": 0,
+   "screws": 10,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "T13",
+   "sub": "TORSO",
+   "clash": 0,
+   "screws": 0,
+   "min_free_mm": null,
+   "offset": []
+  },
+  {
+   "id": "T14",
+   "sub": "TORSO",
+   "clash": 0,
+   "screws": 4,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "T15",
+   "sub": "TORSO",
+   "clash": 0,
+   "screws": 4,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "T16",
+   "sub": "TORSO",
+   "clash": 0,
+   "screws": 5,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "T17",
+   "sub": "TORSO",
+   "clash": 0,
+   "screws": 8,
+   "min_free_mm": 160.0,
+   "offset": []
+  },
+  {
+   "id": "T18",
+   "sub": "TORSO",
+   "clash": 0,
+   "screws": 0,
+   "min_free_mm": null,
+   "offset": []
+  }
+ ]
+}

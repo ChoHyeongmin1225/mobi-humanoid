@@ -61,6 +61,13 @@
 - name: look_up_turn
   pose: {neck_pan: 90.0, neck_tilt: -50.0}
   blocked: false
+- name: squat_bal
+  pose: {l_hip_pitch: -84.25, r_hip_pitch: -84.25, l_knee: 103.0, r_knee: 103.0, l_ankle_pitch: -35.0, r_ankle_pitch: -35.0, l_shoulder_roll: 10.0,
+    r_shoulder_roll: -10.0}
+  blocked: false
+- name: sit_deep
+  pose: {l_hip_pitch: -85.0, r_hip_pitch: -85.0, l_knee: 103.0, r_knee: 103.0, l_ankle_pitch: -18.0, r_ankle_pitch: -18.0}
+  blocked: false
 - name: shutdown
   pose: {l_hip_pitch: -40.0, r_hip_pitch: -40.0, l_knee: 75.0, r_knee: 75.0, l_ankle_pitch: -35.0, r_ankle_pitch: -35.0}
   blocked: false
@@ -269,24 +276,24 @@
   pose: {l_hip_pitch: 25.0, l_knee: 10.0, l_ankle_pitch: -35.0, r_hip_pitch: 25.0, r_knee: 10.0, r_ankle_pitch: -35.0}
   blocked: false
 - name: gait3_xl_fwd_10_0033
-  pose: {neck_pan: 0.01, neck_tilt: 0.01, l_shoulder_pitch: -0.01, l_shoulder_roll: 10.26, l_elbow: 0.08, r_shoulder_pitch: -0.01, r_shoulder_roll: -10.13,
-    r_elbow: -0.04, l_hip_yaw: -0.01, l_hip_roll: 12.84, l_hip_pitch: -25.18, l_knee: 42.63, l_ankle_pitch: -18.52, l_ankle_roll: -12.69, r_hip_yaw: 0.03,
-    r_hip_roll: 7.13, r_hip_pitch: -24.43, r_knee: 38.41, r_ankle_pitch: -18.47, r_ankle_roll: -12.44}
+  pose: {neck_pan: 0.01, neck_tilt: 0.01, l_shoulder_pitch: -0.01, l_shoulder_roll: 10.23, l_elbow: 0.07, r_shoulder_pitch: -0.01, r_shoulder_roll: -10.11,
+    r_elbow: -0.03, l_hip_yaw: -0.01, l_hip_roll: 12.9, l_hip_pitch: -25.12, l_knee: 42.57, l_ankle_pitch: -18.51, l_ankle_roll: -12.74, r_hip_yaw: 0.03,
+    r_hip_roll: 7.21, r_hip_pitch: -24.39, r_knee: 38.37, r_ankle_pitch: -18.46, r_ankle_roll: -12.49}
   blocked: false
-- name: gait3_xl_fwd_10_0068
-  pose: {neck_pan: -0.01, neck_tilt: -0.01, l_shoulder_roll: 10.11, l_elbow: 0.03, r_shoulder_roll: -10.28, r_elbow: -0.08, l_hip_yaw: 0.02, l_hip_roll: -4.68,
-    l_hip_pitch: -24.58, l_knee: 38.47, l_ankle_pitch: -18.87, l_ankle_roll: 13.27, r_hip_yaw: 0.03, r_hip_roll: -14.35, r_hip_pitch: -38.11,
-    r_knee: 63.17, r_ankle_pitch: -25.6, r_ankle_roll: 13.61}
+- name: gait3_xl_fwd_10_0076
+  pose: {neck_pan: -0.01, neck_tilt: 0.17, l_shoulder_pitch: -0.1, l_shoulder_roll: 10.04, l_elbow: 0.01, r_shoulder_pitch: -0.1, r_shoulder_roll: -10.29,
+    r_elbow: -0.08, l_hip_yaw: -0.26, l_hip_roll: 0.88, l_hip_pitch: -22.36, l_knee: 41.6, l_ankle_pitch: -27.77, l_ankle_roll: 6.29, r_hip_yaw: -0.09,
+    r_hip_roll: -6.77, r_hip_pitch: -38.32, r_knee: 36.48, r_ankle_pitch: 0.73, r_ankle_roll: 6.14}
   blocked: false
 - name: gait3_xl_fwd_15_0537
-  pose: {neck_pan: -0.01, neck_tilt: -0.2, l_shoulder_pitch: 0.13, l_shoulder_roll: 10.07, l_elbow: 0.02, r_shoulder_pitch: 0.13, r_shoulder_roll: -10.32,
-    r_elbow: -0.1, l_hip_yaw: 0.32, l_hip_roll: -4.55, l_hip_pitch: -26.79, l_knee: 39.02, l_ankle_pitch: -13.61, l_ankle_roll: 11.93, r_hip_yaw: 0.14,
-    r_hip_roll: -13.58, r_hip_pitch: -11.41, r_knee: 50.79, r_ankle_pitch: -39.63, r_ankle_roll: 12.84}
+  pose: {neck_pan: -0.01, neck_tilt: -0.2, l_shoulder_pitch: 0.11, l_shoulder_roll: 10.06, l_elbow: 0.02, r_shoulder_pitch: 0.11, r_shoulder_roll: -10.27,
+    r_elbow: -0.08, l_hip_yaw: 0.31, l_hip_roll: -4.58, l_hip_pitch: -26.83, l_knee: 39.1, l_ankle_pitch: -13.65, l_ankle_roll: 11.86, r_hip_yaw: 0.14,
+    r_hip_roll: -13.53, r_hip_pitch: -11.43, r_knee: 50.83, r_ankle_pitch: -39.66, r_ankle_roll: 12.79}
   blocked: false
 - name: gait3_xl_fwd_15_0537_m
-  pose: {neck_pan: 0.01, neck_tilt: -0.2, r_shoulder_pitch: 0.13, r_shoulder_roll: -10.07, r_elbow: -0.02, l_shoulder_pitch: 0.13, l_shoulder_roll: 10.32,
-    l_elbow: 0.1, r_hip_yaw: -0.32, r_hip_roll: 4.55, r_hip_pitch: -26.79, r_knee: 39.02, r_ankle_pitch: -13.61, r_ankle_roll: -11.93, l_hip_yaw: -0.14,
-    l_hip_roll: 13.58, l_hip_pitch: -11.41, l_knee: 50.79, l_ankle_pitch: -39.63, l_ankle_roll: -12.84}
+  pose: {neck_pan: 0.01, neck_tilt: -0.2, r_shoulder_pitch: 0.11, r_shoulder_roll: -10.06, r_elbow: -0.02, l_shoulder_pitch: 0.11, l_shoulder_roll: 10.27,
+    l_elbow: 0.08, r_hip_yaw: -0.31, r_hip_roll: 4.58, r_hip_pitch: -26.83, r_knee: 39.1, r_ankle_pitch: -13.65, r_ankle_roll: -11.86, l_hip_yaw: -0.14,
+    l_hip_roll: 13.53, l_hip_pitch: -11.43, l_knee: 50.83, l_ankle_pitch: -39.66, l_ankle_roll: -12.79}
   blocked: false
 - name: sweep neck_pan + 90
   pose: {neck_pan: 90.0}

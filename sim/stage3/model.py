@@ -109,28 +109,13 @@ def part_masses(P, A, variant: str) -> dict:
 
 
 def fastener_by_link(P, A, variant: str) -> dict:
-    """링크마다 나사·부속 질량(g) — cad.slicer_mass.run과 같은 규칙(구멍 수, 패드 부피, 자석, 케이블 부속)."""
+    """링크마다 나사·부속·케이블 질량(g). v0.16(단계 5-1): 구멍 수 어림 대신 나사 목록(cad/fasteners.py — 규격·수량)에서 세고,
+    아이들러 세트·평행 핀·너트·손나사를 더하고, 팔다리 케이블은 경로 길이(cad/cables.py)로 센다."""
+    from cad import fasteners as fz
+    from cad.cables import branch_mass
     from cad.slicer_mass import pad_mass
-    fm, fr, m3 = P.fastener_mass_g, P.frame, P.fasteners_m3
-    kinds = {"m2": fr.horn_hole_d / 2, "frame": fr.frame_hole_d / 2, "m3": m3.clear_d / 2, "m3_insert": m3.insert.hole_d / 2}
-    xl_disc = int(P.servo.geometry.disc_holes.count)
-    xm_disc = int(P.servo_xm430.horn_holes.count)
-    out = {}
-    for p in A["parts"]:
-        if not p.printed:
-            continue
-        for c in p.cut:
-            if c.kind != "cyl":
-                continue
-            for k, rk in kinds.items():
-                if abs(c.size[0] - rk) < 0.02:
-                    w = fm[k] * (xl_disc / xm_disc if k == "m2" else 1.0)   # XL은 판마다 탭 4개만 쓴다
-                    out[p.link] = out.get(p.link, 0.0) + w
-    if variant in ("xm", "xmr", "xmc", "xmca"):
-        extra = (xm_disc - xl_disc) * fm.m2
-        for L in A["links"].values():
-            if L.joint and any(L.joint.endswith(j) for j in xm_joints(variant)):
-                out[L.name] = out.get(L.name, 0.0) + extra
+    fm = P.fastener_mass_g
+    out = fz.mass_by_link(P, lambda j: servo_kind(P, j, variant), A["parts"], A["mounts"])
     for name, g in pad_mass(P, A).items():
         link = next(p.link for p in A["parts"] if p.name == name)
         out[link] = out.get(link, 0.0) + g
@@ -139,16 +124,17 @@ def fastener_by_link(P, A, variant: str) -> dict:
             out[L.name] = out.get(L.name, 0.0) + gear_mass_g(P, L.joint, variant)
     # v0.9(SPEC v1.9): 머리 자석 6×3은 없앴다 — MagSafe 링 모듈은 부품 목록(magsafe_ring, 질량 head_parts.ring.mass)에 있다
     out["base_link"] = out.get("base_link", 0.0) + fm.cable_misc
-    # 팔다리 서보 케이블(질량 예산 mass_split_g.electronics): 그 팔·다리 링크에 고르게
+    # 팔다리 서보 케이블: 가지별 길이 × 1 m 질량 + 커넥터(cad.cables.branch_mass) — 그 팔·다리 링크에 고르게. 목 가지는 몸통에
     from sim.scripts.sweep2 import limb
-    e = P.mass_split_g.electronics
+    bm = branch_mass(P)
     groups = {}
     for L in A["links"].values():
         groups.setdefault(limb(L.name), []).append(L.name)
     for g, names in groups.items():
-        w = e.cables_leg if g.endswith("_leg") else e.cables_arm if g.endswith("_arm") else 0.0
+        w = bm["l_hip"] + bm["l_shin"] if g.endswith("_leg") else bm["l_arm"] if g.endswith("_arm") else 0.0
         for n in names:
             out[n] = out.get(n, 0.0) + w / len(names)
+    out["base_link"] += bm["neck"]
     return out
 
 

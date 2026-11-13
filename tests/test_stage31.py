@@ -44,7 +44,11 @@ def test_option_kinds_and_cost(P):
 def test_model_variant_masses(P):
     kg = {v: mujoco.MjModel.from_xml_path(str(md.OUT / f"robot_stage3_{v}.xml")).body_subtreemass[1] for v in ("xl", "xlg", "st")}
     assert kg["xlg"] - kg["xl"] == pytest.approx(2 * P.stage3.options.B.gear.mass_g / 1000, abs=1e-6)
-    assert kg["st"] - kg["xl"] == pytest.approx(20 * (P.actuators.ST3215.mass - P.actuators.XL430.mass) / 1000, abs=1e-6)
+    from cad import fasteners as fz
+    n_idler = sum(n for name, _, n, _ in fz.extras(P, lambda j: "XL430") if name.startswith("아이들러"))
+    fm = P.fastener_mass_g                                    # v0.16: ST3215는 뒤축이 서보에 들어 있어 아이들러 세트가 없다
+    assert n_idler == 15
+    assert kg["st"] - kg["xl"] == pytest.approx((20 * (P.actuators.ST3215.mass - P.actuators.XL430.mass) + n_idler * (fm.idler.ST3215 - fm.idler.XL430)) / 1000, abs=1e-6)
 
 
 def test_gear_transmits_torque(P):
