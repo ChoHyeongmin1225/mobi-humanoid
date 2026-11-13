@@ -184,7 +184,9 @@ class Sim:
         self.cop_log = [] if LOG_COP else None
         if self.cop_log is not None:
             m = self.m
-            self.sole = {s: m.geom(f"{s}_foot__sole").id for s in ("l", "r")}
+            from sim.stage3.model import sole_ids
+            self.sole = {s: m.geom(f"{s}_foot__sole").id for s in ("l", "r")}           # 앞 큰 판(발끝 x)
+            self.sole_all = {s: sole_ids(m, s) for s in ("l", "r")}                      # v0.14 + 뒤꿈치 홈 바깥 띠
             self.sole_body = {s: int(m.geom_bodyid[g]) for s, g in self.sole.items()}
             self.toe_x = {s: float(m.geom_pos[g][0] + m.geom_size[g][0]) for s, g in self.sole.items()}
             self.floor_id = m.geom("floor").id
@@ -313,8 +315,8 @@ class Sim:
             c = d.contact[i]
             if self.floor_id not in (c.geom1, c.geom2):
                 continue
-            for s, g in self.sole.items():
-                if g in (c.geom1, c.geom2):
+            for s, gs in self.sole_all.items():
+                if c.geom1 in gs or c.geom2 in gs:
                     mujoco.mj_contactForce(m, d, i, f6)
                     b = self.sole_body[s]
                     x = float((d.xmat[b].reshape(3, 3).T @ (c.pos - d.xpos[b]))[0])

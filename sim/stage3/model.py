@@ -11,7 +11,7 @@
   'xmc'(단계 3.3 R3)는 R0에 무릎 2개를 XC430-W240으로, 'xmca'(단계 3.6 R4)는 R3에 발목 롤 2개도 XC430-W240으로.
   외장 덮개 자리값은 없다(v1.11 finish.sim_exterior_placeholder_g = 0 — 3.4의 50 g 자리값 코드는 git 기록 5478c64에).
   액추에이터는 토크 모터이고 위치 제어·속도-토크 한계는 sim.stage3.servo가 매 물리 단계 계산한다.
-- 바닥에 닿는 것은 발바닥 상자(발 크기, 패드 아랫면)뿐이다. 자기 충돌은 감시(obb.yaml)가 막는다고 보고 끈다.
+- 바닥에 닿는 것은 발바닥 상자(발 크기, 패드 아랫면 — v0.14 뒤꿈치 홈을 넣어 앞 큰 판 + 뒤 바깥 띠 두 상자)뿐이다. 자기 충돌은 감시(obb.yaml)가 막는다고 보고 끈다.
 - MJCF 관절 한계는 기구 정지턱 자리(명령 범위 ± 5°)다. 명령 범위는 펌웨어처럼 sim.stage3.servo가 목표를 자른다 — 범위 끝에서
   짐이 걸려 처진 관절의 토크를 한계 구속이 대신 받지 않게(그러면 게이트가 토크를 작게 본다).
 """
@@ -26,12 +26,23 @@ import numpy as np
 from cad import ROOT
 from cad.assemblies import robot as rb
 from cad.params import load
+from cad.parts.leg import sole_boxes
 
 MM = 0.001
 G = 0.001
 OUT = ROOT / "sim" / "mjcf"
 URDF = ROOT / "sim" / "urdf"
 XM_JOINTS = ("hip_roll", "knee")
+
+
+def sole_ids(m, side) -> list:
+    """발바닥 접촉 상자 geom 번호: 앞 큰 판 '{side}_foot__sole' + 뒤꿈치 홈 바깥 띠 '__sole_heel'(있으면, v0.14)."""
+    out = []
+    for nm in ("sole", "sole_heel"):
+        g = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, f"{side}_foot__{nm}")
+        if g >= 0:
+            out.append(int(g))
+    return out
 
 
 def _f(v):
@@ -159,7 +170,6 @@ def to_xml(P, A, masses, fasteners, variant, name) -> str:
         by_link.setdefault(p.link, []).append(p)
     lo_z = min(pr.bounds()[0][2] for p in parts for pr in p.add)
     off = P.leg.axis_offsets.ankle_roll_sole
-    fx, fy = P.foot.size
 
     def body(L, depth):
         ind = "  " * depth
@@ -201,9 +211,10 @@ def to_xml(P, A, masses, fasteners, variant, name) -> str:
                        f'contype="0" conaffinity="0" group="2"/>')
         if L.name.endswith("_foot"):
             sy = 1 if L.name.startswith("l_") else -1
-            c = (off[0] * MM, sy * off[1] * MM, (off[2] + P.foot.sole_pad / 2) * MM)
-            out.append(f'{ind}  <geom name="{L.name}__sole" type="box" size="{_f([fx / 2 * MM, fy / 2 * MM, P.foot.sole_pad / 2 * MM])}" '
-                       f'pos="{_f(c)}" mass="0" contype="1" conaffinity="1" condim="4" friction="1 0.02 0.002" rgba="0.2 0.2 0.2 1"/>')
+            for nm, (x0, x1, y0, y1) in sole_boxes(P):            # v0.14: 뒤꿈치 홈을 넣은 발 지지 다각형(앞 큰 판 + 뒤 바깥 띠, SPEC v1.14 8장 발)
+                c = ((x0 + x1) / 2 * MM, sy * (y0 + y1) / 2 * MM, (off[2] + P.foot.sole_pad / 2) * MM)
+                out.append(f'{ind}  <geom name="{L.name}__{nm}" type="box" size="{_f([(x1 - x0) / 2 * MM, (y1 - y0) / 2 * MM, P.foot.sole_pad / 2 * MM])}" '
+                           f'pos="{_f(c)}" mass="0" contype="1" conaffinity="1" condim="4" friction="1 0.02 0.002" rgba="0.2 0.2 0.2 1"/>')
             out.append(f'{ind}  <site name="{L.name}__sole" pos="{_f((off[0] * MM, sy * off[1] * MM, off[2] * MM))}"/>')
         for c in children.get(L.name, []):
             out += body(c, depth + 1)

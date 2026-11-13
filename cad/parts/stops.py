@@ -11,12 +11,22 @@ from cad.parts.prim import Part, Prim, union
 DISABLED: set = set()           # 설계 도구가 다시 풀 부품(그 부품 정지턱을 빼고 모델을 만든다)
 
 
+def guard_entries(P, name: str) -> list:
+    """고관절 롤 서보 가드(SPEC v1.13 8장 고관절, params leg.hip_roll_guard)의 상자 — 롤 링크 가드와 발목 묶음 범퍼, 두 다리 사이 막이.
+    정지턱과 같은 방법(출력물끼리 먼저 닿는 상자, 같은 설계 하중)으로 보므로 그 부품의 정지턱 상자 뒤에 붙인다."""
+    if "hip_roll_guard" not in P or not bool(P.leg.get("hip_roll_guard", False)) or name in DISABLED:
+        return []
+    # v0.15 4차: '<부품>_top' = 두 다리 사이 막이(롤 서보 안쪽 옆판 윗 끝) — 가드 상자 뒤에 붙는다
+    return list(P.hip_roll_guard.get(name, ()) or ()) + list(P.hip_roll_guard.get(name + "_top", ()) or ())
+
+
 def stop_prims(P, name: str) -> list:
-    """상자 [[lo], [hi]] 또는 둥근 모서리 원기둥 {cyl: [x, y, z], r, axis, span: [lo, hi]}(닿는 모서리를 둥글린 곳 — MJCF에도 같은 모양)."""
+    """상자 [[lo], [hi]] 또는 둥근 모서리 원기둥 {cyl: [x, y, z], r, axis, span: [lo, hi]}(닿는 모서리를 둥글린 곳 — MJCF에도 같은 모양).
+    v0.13: 그 뒤에 고관절 롤 서보 가드 상자(guard_entries)를 붙인다."""
     if "stops" not in P or name not in P.stops or name in DISABLED:
         return []
     out = []
-    for e in P.stops[name]:
+    for e in list(P.stops[name]) + guard_entries(P, name):
         if isinstance(e, dict) or hasattr(e, "cyl"):
             out.append(Prim.cyl(tuple(e["cyl"]), float(e["r"]), str(e["axis"]), float(e["span"][0]), float(e["span"][1])))
         else:

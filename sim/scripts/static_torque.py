@@ -42,7 +42,8 @@ def _leg(side, hip_pitch=0.0, knee=0.0, ankle_pitch=0.0, hip_roll=0.0, ankle_rol
 class Model:
     """xml: 단계 1 상자 모델(발 = 상자 형상 '{s}_foot') 또는 sole을 준 단계 2 부품 모델(발바닥 = params foot 사각형)."""
 
-    def __init__(self, xml, sole=None):
+    def __init__(self, xml, sole=None, notch=None):
+        self.notch = notch                  # v0.14 {side: (x0, x1, y0, y1) m, 발 몸체 좌표} — 뒤꿈치 홈(단계 2 모델만)
         self.m = mujoco.MjModel.from_xml_string(xml)
         self.d = mujoco.MjData(self.m)
         self.base = self.m.body("base_link").id
@@ -93,6 +94,18 @@ class Model:
     def foot_rect(self, side):
         c, R, h = self._frame(side)
         return c[0] - h[0], c[0] + h[0], c[1] - h[1], c[1] + h[1]
+
+    def in_sole(self, side, p):
+        """작용점 p(세계)가 발바닥 안인지 — 사각형에서 뒤꿈치 홈(v0.14 SPEC 8장 발, 발 지지 다각형)을 뺀다."""
+        x0, x1, y0, y1 = self.foot_rect(side)
+        if not (x0 <= p[0] <= x1 and y0 <= p[1] <= y1):
+            return False
+        n = (self.notch or {}).get(side)
+        if n is None:
+            return True
+        b = self.foot[side]
+        q = self.d.xmat[b].reshape(3, 3).T @ (np.asarray(p, float) - self.d.xpos[b])
+        return not (n[0] <= q[0] <= n[1] and n[2] <= q[1] <= n[3])
 
     def foot_tilt_deg(self, side):
         R = self.d.xmat[self.foot[side]].reshape(3, 3)
@@ -227,7 +240,11 @@ def stage2_model(P):
     off = P.leg.axis_offsets.ankle_roll_sole
     half = np.array(P.foot.size, float) / 2 / 1000
     sole = {s: (np.array([off[0], off[1] * (1 if s == "l" else -1), off[2]], float) / 1000, half) for s in SIDES}
-    return Model(xml, sole)
+    from cad.parts.leg import sole_notch
+    n = sole_notch(P)
+    notch = None if n is None else {"l": (n[0] / 1000, n[1] / 1000, n[2] / 1000, n[3] / 1000),
+                                    "r": (n[0] / 1000, n[1] / 1000, -n[3] / 1000, -n[2] / 1000)}
+    return Model(xml, sole, notch)
 
 
 def run(P=None, placement="backpack", model="stage1"):
@@ -246,8 +263,7 @@ def run(P=None, placement="backpack", model="stage1"):
         c = M.com()
         inside = []
         for s, p in pts:
-            x0, x1, y0, y1 = M.foot_rect(s)
-            inside.append(bool(x0 <= p[0] <= x1 and y0 <= p[1] <= y1))
+            inside.append(bool(M.in_sole(s, p)))
         res[name] = {"angles": angles, "base_pitch": pitch, "base_roll": roll, "support": support, "note": note, "tau": tau,
                      "residual": resid, "com": c, "cop_inside": all(inside),
                      "foot_tilt": max(M.foot_tilt_deg(s) for s in support), "contacts": self_contacts(M)}

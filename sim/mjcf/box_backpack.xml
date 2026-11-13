@@ -59,15 +59,15 @@
           <joint name="r_hip_roll" type="hinge" axis="1 0 0" range="-45 20"/>
           <geom name="r_hip_pitch_module" type="box" size="0.01665 0.02285 0.02565" pos="0 0 -0.012" mass="0.0797" rgba="0.36 0.37 0.4 1" contype="1" conaffinity="1"/>
           <body name="r_thigh" pos="0 0 0">
-            <joint name="r_hip_pitch" type="hinge" axis="0 1 0" range="-90 30"/>
+            <joint name="r_hip_pitch" type="hinge" axis="0 1 0" range="-90 25"/>
             <geom name="r_thigh" type="box" size="0.01665 0.02285 0.037325" pos="0 0 -0.037325" mass="0.0185" rgba="0.66 0.68 0.72 1" contype="1" conaffinity="1"/>
             <geom name="r_knee_servo" type="box" size="0.01425 0.017 0.02325" pos="0 0 -0.049" mass="0.065" rgba="0.36 0.37 0.4 1" contype="0" conaffinity="0" group="1"/>
             <body name="r_shin" pos="0 0 -0.061">
-              <joint name="r_knee" type="hinge" axis="0 1 0" range="0 115"/>
+              <joint name="r_knee" type="hinge" axis="0 1 0" range="0 103"/>
               <geom name="r_shin" type="box" size="0.01665 0.02285 0.042825" pos="0 0 -0.042825" mass="0.028" rgba="0.66 0.68 0.72 1" contype="1" conaffinity="1"/>
               <geom name="r_ankle_pitch_servo" type="box" size="0.01425 0.017 0.02325" pos="0 0 -0.06" mass="0.0572" rgba="0.36 0.37 0.4 1" contype="0" conaffinity="0" group="1"/>
               <body name="r_ankle_link" pos="0 0 -0.072">
-                <joint name="r_ankle_pitch" type="hinge" axis="0 1 0" range="-43 60"/>
+                <joint name="r_ankle_pitch" type="hinge" axis="0 1 0" range="-43 40"/>
                 <geom name="r_ankle_cross" type="box" size="0.01025 0.01025 0.01025" pos="0 0 0" mass="0.0235" rgba="0.66 0.68 0.72 1" contype="0" conaffinity="0" group="1"/>
                 <body name="r_foot" pos="0 0 0">
                   <joint name="r_ankle_roll" type="hinge" axis="1 0 0" range="-30 30"/>
@@ -87,15 +87,15 @@
           <joint name="l_hip_roll" type="hinge" axis="1 0 0" range="-20 45"/>
           <geom name="l_hip_pitch_module" type="box" size="0.01665 0.02285 0.02565" pos="0 0 -0.012" mass="0.0797" rgba="0.36 0.37 0.4 1" contype="1" conaffinity="1"/>
           <body name="l_thigh" pos="0 0 0">
-            <joint name="l_hip_pitch" type="hinge" axis="0 1 0" range="-90 30"/>
+            <joint name="l_hip_pitch" type="hinge" axis="0 1 0" range="-90 25"/>
             <geom name="l_thigh" type="box" size="0.01665 0.02285 0.037325" pos="0 0 -0.037325" mass="0.0185" rgba="0.66 0.68 0.72 1" contype="1" conaffinity="1"/>
             <geom name="l_knee_servo" type="box" size="0.01425 0.017 0.02325" pos="0 0 -0.049" mass="0.065" rgba="0.36 0.37 0.4 1" contype="0" conaffinity="0" group="1"/>
             <body name="l_shin" pos="0 0 -0.061">
-              <joint name="l_knee" type="hinge" axis="0 1 0" range="0 115"/>
+              <joint name="l_knee" type="hinge" axis="0 1 0" range="0 103"/>
               <geom name="l_shin" type="box" size="0.01665 0.02285 0.042825" pos="0 0 -0.042825" mass="0.028" rgba="0.66 0.68 0.72 1" contype="1" conaffinity="1"/>
               <geom name="l_ankle_pitch_servo" type="box" size="0.01425 0.017 0.02325" pos="0 0 -0.06" mass="0.0572" rgba="0.36 0.37 0.4 1" contype="0" conaffinity="0" group="1"/>
               <body name="l_ankle_link" pos="0 0 -0.072">
-                <joint name="l_ankle_pitch" type="hinge" axis="0 1 0" range="-43 60"/>
+                <joint name="l_ankle_pitch" type="hinge" axis="0 1 0" range="-43 40"/>
                 <geom name="l_ankle_cross" type="box" size="0.01025 0.01025 0.01025" pos="0 0 0" mass="0.0235" rgba="0.66 0.68 0.72 1" contype="0" conaffinity="0" group="1"/>
                 <body name="l_foot" pos="0 0 0">
                   <joint name="l_ankle_roll" type="hinge" axis="1 0 0" range="-30 30"/>
