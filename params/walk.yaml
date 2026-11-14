@@ -155,7 +155,23 @@ w2:                               # W2 평가(sim.walk.w2 — 판정 모델에�
   speeds: [0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45]   # 명령 속도 단계(문서 교육 과정 0.10 → 0.45 m/s)
   sweep_seconds: 14.0             # 기준 값 스윕: 속도마다 한 번 걷는 시간
   push_vx: 0.10                   # 밀림 회복을 재는 걸음 속도(W0의 B0와 같은 속도)
-  turn_wz: [0.8, 1.2]             # 제자리 돌기 명령(rad/s) — 180°를 3 s에 돌려면 1.05
+  quality:                        # 걸음 모양 점검(python -m sim.walk.w2 quality): 속도 스윕의 실행마다 아래를 넘으면 표시한다 — 숫자가 좋아도 모양이 어색한 걸음을 걸러 낸다
+    speeds: [0.10, 0.20, 0.30]    # 보는 명령 속도
+    self_contact_ratio: 0.02      # 두 다리가 닿아 있는 시간 비율
+    toe_out_deg: 8.0              # 발끝 벌어짐(좌우 평균)
+    toe_out_diff_deg: 4.0         # 발끝 방향 좌우 차
+    foot_tilt_deg: 3.0            # 디딘 발의 옆 기울기(모서리로 딛는가)
+    step_len_asym: 0.25           # 왼·오른 걸음 길이 차 ÷ 평균(절뚝)
+    trunk_roll_mean_deg: 1.5      # 몸통이 한쪽으로 기운 각
+    trunk_roll_amp_deg: 2.0       # 몸통 좌우 흔들림 폭(뒤뚱)
+    arm_amp_diff_deg: 5.0         # 두 팔 진폭 차
+    arm_offset_deg: 8.0           # 팔 가운데 자리 치우침
+    arm_lr_corr: -0.5             # 두 팔 상관(이보다 크면 서로 반대로 흔들지 않는 것)
+    face_w_rms_dps: 10.0          # 얼굴 각속도 RMS(W0 제안 상한)
+    phone_n: 3.33                 # 폰 순간 하중(백래시 없는 판) — SPEC 5장 한도
+    yaw_track: 0.8                # 걸으며 돌기 명령을 따르는 비율(방향 전환 결과가 있을 때)
+  turn_wz: [0.8, 1.2]             # 돌기 명령(rad/s) — 180°를 3 s에 돌려면 1.05
+  turn_vx: [0.0, 0.15]            # 돌 때 앞으로 걷는 속도: 제자리와 걸으면서(기준 영상의 방향 전환은 걷다가 끝에서 돈다)
   turn_seconds: 8.0
   robust:                         # 조건마다 무작위 1,000회(문서 평가): 한 번 = 속도 단계 segments개 × segment_s + 밀기 한 번 + 무작위화(randomize 표)
     segments: 3
@@ -208,10 +224,15 @@ rl:                               # W2 학습 환경(문서 'MuJoCo RL 설계').
   policy_hz: 50
   sole_t: 0.002                   # 발 접촉 상자 두께(상자 판)
   ball_r: 0.002                   # 발 접촉 공 반지름(학습용 — 발바닥 면 위의 공 격자)
-  foot_col_h: 0.010               # 두 발끼리·반대쪽 다리와 닿는 발판 상자의 높이(발바닥에서 위로)
-  self_friction: 0.5              # 다리끼리(발판 상자·다리 캡슐) 닿을 때의 마찰 — 마찰 없이 두면 두 발을 비비며 걷는 것이 학습에서는 공짜가 된다
+  self_friction: 0.5              # 다리끼리 닿을 때의 마찰 — 마찰 없이 두면 두 발을 비비며 걷는 것이 학습에서는 공짜가 된다
   friction: 0.8                   # 발 접촉 마찰 이름값(무작위화 0.4~1.2)
-  leg_capsule_r: 0.017            # 다리 자기충돌 캡슐 반지름(서보 몸체 폭 34 mm의 절반)
+  leg_col:                        # 다리 자기충돌 형상 고르기(python -m sim.walk.rl_model legcol → sim/walk/rl/leg_col.json): 판정 모델의 다리 형상 가운데
+                                  # 아래 범위의 무작위 자세에서 반대쪽 다리에 닿을 수 있는 것만 학습용 모델에 그대로 옮긴다
+    poses: 8000                   # 발 간격(83·66 mm)마다 훑는 자세 수
+    seed: 0
+    depth_mm: 1.0                 # 이보다 깊이 겹치는 자세를 덮는다
+    miss_ratio: 0.005             # 덮지 못한 자세가 이 비율 아래면 멈춘다
+    ranges_deg: {hip_yaw: [-25, 25], hip_roll: [-15, 20], hip_pitch: [-60, 20], knee: [0, 80], ankle_pitch: [-35, 35], ankle_roll: [-20, 20]}   # 왼다리 기준(오른다리는 롤·요 부호 반대). 걷기·돌기에 쓰는 범위보다 넉넉하게
   rocker: {x_heel: -0.020, x_toe: 0.029, r: 0.052, seg_deg: 10}   # 굴림 발바닥 후보(W0 속도 예산과 같은 값): 가운데 평평 −20~+29 mm, 호 반지름 52 mm = 0.3 L. 호는 10° 조각 상자로
   # ↓ 학습 설정(sim/walk/rl/env.py — .venv-rl의 mjlab)
   episode_s: 20.0
@@ -236,6 +257,7 @@ rl:                               # W2 학습 환경(문서 'MuJoCo RL 설계').
   track: {tau0: 0.02, tau: 0.3, start_iter: 200, end_iter: 600}   # 추종 보상이 보는 속도의 고르기 시간(s): 갱신 200번까지 순간 값(tau0), 600번까지 tau로 넓힌다. 순간 값이라야 평발이 걸음을 빨리 찾고(250번), 고른 값이라야 걸음 안의 속도 변화·돌기를 제대로 본다
   penalty_ramp: {start: 0.1, iters: 0, terms: [power, saturation, torque_use, action_rate, phone_shake, foot_slip, soft_landing, self_contact]}   # 움직임을 벌하는 효율·안전 항을 처음 0.1배에서 400번 갱신 동안 1배로
   obs_noise: {gyro: 0.1, gravity: 0.03, joint_pos: 0.01, joint_vel: 0.5, capture: 0.01}
+  symmetry: {augment: true, mirror_loss: 0.0}   # 좌우 대칭 학습: augment = 표본마다 좌우 거울상 표본을 같이 배운다(sim/walk/rl/mirror.py의 규칙). mirror_loss > 0이면 거울상 손실도 그 배율로
   reward:                         # 가중치(환경 걸음 시간 0.02 s를 곱해 쓴다). 과제 · 효율·안전 묶음(조건 B2부터 모두)
     track_lin_vel: 3.0            # 속도 추종 exp(−‖v − v_cmd‖²/σ²): v = 몸통 수평 속도(아래 track — 처음에는 순간 값, 뒤에는 한 걸음쯤 고른 값)
     lin_std: 0.08
@@ -256,14 +278,17 @@ rl:                               # W2 학습 환경(문서 'MuJoCo RL 설계').
     joint_limits: -2.0
     foot_slip: -1.0
     soft_landing: -0.002
-    phone_shake: -1.0             # 머리(폰) 가속도: phone_acc × (가속도계 − g)² + phone_w × 각속도²(rad/s)². 가속도 2 m/s²에서 0.2, 각속도 30°/s에서 0.05
+    phone_shake: -1.0             # 머리(폰) 가속도: phone_acc × (가속도계 − g)² + phone_w × 각속도²(rad/s)². 가속도 2 m/s²에서 0.2
     phone_acc: 0.05
-    phone_w: 0.2                  # 각속도 항은 가볍게(76번). 1.0으로 키운 변형(묶음 face)으로 얼굴 흔들림을 얼마나 줄일 수 있는지 따로 본다
+    phone_w: 1.0                  # 얼굴(폰) 각속도 항. 처음에는 0.2(76번)였는데 굴림 발 정책이 걸음마다 몸통을 ±4~5° 기울여 얼굴 각속도가 34°/s였다 — 1.0이면 13°/s로 줄고
+                                  # 편 무릎·뒤꿈치 닿기·속도는 그대로다(92번). 0.2로 낮춘 변형(묶음 face)으로 이 벌점의 값을 따로 본다. 30°/s에서 0.27
     stand_still: -0.2
     self_contact: -3.0            # 왼다리와 오른다리가 닿아 있는 걸음(안전) — 첫 시험의 정책은 두 발을 붙여 비비며 걸었다(판정 모델에서 0.35 명령에 0.25 m/s). −1.0에서는 굴림 발 B5가 걸음의 6%에서 발이 스쳤다
     # 팔 흔들기(모든 조건). 문서 '넘을 기준' 표의 목표 '팔 흔들기: 있음' — 팔 보상이 없던 첫 묶음은 한 팔을 20° 젖힌 채 다른 팔만 흔들었다(사용자 피드백 11-15)
     arm_mode: momentum            # momentum = 몸 전체의 세로 각운동량 흔들림을 줄이기 + 두 팔은 서로 반대(팔이 다리와 반대로 흔들리는 것이 저절로 나온다 — 시험에서 진폭 10~14°, 같은 쪽 다리와 상관 −0.94~−1.0). couple = 어깨 피치를 같은 쪽 고관절 피치의 −arm_k배로 묶는 보상(견줘 본 안). off
     arm_center: -6.0              # 팔의 가운데 자리가 기본 자세에서 벗어난 제곱(rad²) — 한 팔을 젖힌 채 걷지 않게. 7°에서 0.18
+    foot_yaw_center: -10.0        # 발끝 방향(고관절 요)의 가운데 자리가 앞에서 벗어난 제곱(rad², 두 발 합) — 팔자걸음을 막는다. 5°씩이면 0.15, 15°씩이면 1.4
+    foot_flat: -60.0              # 디딘 발의 옆 기울기 sin²(두 발 합) — 발 모서리로 딛지 않게. 2°에서 0.07, 5°에서 0.46(앞뒤 기울기는 보지 않는다)
     arm_mirror: -1.0              # (왼 어깨 피치 + 오른 어깨 피치)² — 두 팔이 같이 흔들리지 않게
     yaw_momentum: -0.3            # 세로 각운동량의 흔들림² ÷ ref²
     yaw_momentum_ref: 0.01        # kg·m²/s (다리 한 쌍이 0.3 m/s 걸음에서 만드는 크기쯤)

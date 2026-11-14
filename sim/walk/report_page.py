@@ -23,7 +23,7 @@ OUT = ROOT / "out" / "walk_report"
 RL = ROOT / "out" / "rl"
 DEVLOG = ROOT / "docs" / "reports" / "walk_devlog.yaml"
 DESIGN = ROOT / "docs" / "reports" / "walk_design.html"       # 사용자의 설계서를 줄여 옮긴 것('어떤 생각으로 만드나' 칸)
-PLANNED = 60                       # 본 묶음 40 + B1 5 + H5 6 + H3 6 + 얼굴 3
+PLANNED = 63                       # 본 묶음 40 + B1 5 + H5 9 + H3 6 + 얼굴 3
 COND_COLOR = {"B0": "base", "B1": "base", "B2": "b2", "B3": "b3", "B4": "b4", "B5": "b5"}
 FOOT_KO = {"flat": "평발", "rocker": "굴림 발", "toe": "앞꿈치 굴림 발"}
 FIGS = (   # 파일 이름, 제목, 풀이
@@ -39,7 +39,9 @@ FIGS = (   # 파일 이름, 제목, 풀이
 KIND_KO = {"done": "한 일", "problem": "막힌 것 → 고친 것", "result": "결과", "run": "긴 실행"}
 TABLE_KEYS = (("speed", "실제 속도 m/s", 1.0, 3), ("step_length_L", "걸음 길이 ÷ L", 1.0, 2), ("midstance_knee_deg", "지지 중간 무릎 °", 1.0, 1),
               ("swing_knee_peak_deg", "휘두르는 무릎 °", 1.0, 0), ("heel_strike_ratio", "뒤꿈치 닿기", 1.0, 2), ("sway", "옆 흔들림 mm", 1000.0, 1),
-              ("fall_ratio", "낙하 비율", 1.0, 2), ("cot", "이동 비용", 1.0, 1), ("face_w_rms_dps", "얼굴 흔들림 °/s", 1.0, 0))
+              ("fall_ratio", "낙하 비율", 1.0, 2), ("cot", "이동 비용", 1.0, 1), ("face_w_rms_dps", "얼굴 흔들림 °/s", 1.0, 0),
+              ("arm_amp_deg", "팔 진폭 °", 1.0, 0), ("arm_lr_corr", "두 팔 상관", 1.0, 2), ("self_contact_ratio", "다리끼리 닿음 %", 100.0, 0),
+              ("phone_n", "폰 하중 N", 1.0, 1), ("bl_phone_n", "폰 하중 N (백래시 0.25°)", 1.0, 1))
 TABLE_SPEEDS = ("0.10", "0.20", "0.30", "0.40")
 
 
@@ -60,7 +62,7 @@ def _group_label(g: str, e: dict) -> str:
         parts.append(f"발 간격 {sp} mm")
     if opt not in ("R3",):
         parts.append({"W1": "고관절 피치 W150", "W2": "고관절 피치·무릎 W150"}.get(opt, opt))
-    tags = {"arm0": "팔 보상을 넣기 전", "h5x06": "고관절 롤 한계 0.6배", "h5x08": "고관절 롤 한계 0.8배", "h3p1": "낙하 보상 +1", "h3m1": "낙하 보상 −1", "facew1": "얼굴 각속도 벌점 키움"}
+    tags = {"arm0": "팔 보상을 넣기 전", "leg0": "다리 형상을 고치기 전", "h5x06": "고관절 롤 한계 0.6배(얼굴 벌점 0.2)", "h5x08": "고관절 롤 한계 0.8배(얼굴 벌점 0.2)", "h5x10": "고관절 롤 한계 1.0배(얼굴 벌점 0.2)", "h3p1": "낙하 보상 +1", "h3m1": "낙하 보상 −1", "facew1": "얼굴 각속도 벌점 키움", "facew02": "얼굴 각속도 벌점 가볍게(0.2)", "sym0": "좌우 대칭 학습 전"}
     if tag:
         parts.append(tags.get(tag, tag))
     if real:

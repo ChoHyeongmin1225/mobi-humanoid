@@ -228,7 +228,7 @@ def _variants(S, base: str, tags: dict) -> list:
 def h5(base="B3_flat_R3", speeds=("0.15", "0.25"), title="H5: 고관절 롤 토크 한계를 낮추면 몸통이 더 기우나"):
     """고관절 롤 한계 0.6·0.8·1.0배(조건 B3 — 옆 방향 보상 없음)에서 몸통 좌우 기울기 진폭과 옆 흔들림."""
     S = _summary()
-    vs = _variants(S, base, {1.0: None, 0.8: "h5x08", 0.6: "h5x06"})
+    vs = _variants(S, base, {1.0: "h5x10", 0.8: "h5x08", 0.6: "h5x06"})          # 세 배율 모두 얼굴 각속도 벌점 0.2로 따로 학습한 것(본 묶음의 B3 평발은 1.0)
     fig, axes = plt.subplots(1, 2, figsize=(8.6, 3.9), facecolor=SURF)
     for ax, (key, name, sc) in zip(axes, (("trunk_roll_amp_deg", "몸통 좌우 기울기 진폭 (°)", 1.0), ("sway", "무게중심 옆 흔들림 (mm)", 1000.0))):
         _ax(ax, xlabel="고관절 롤 토크 한계 (지금의 몇 배)", ylabel=name)

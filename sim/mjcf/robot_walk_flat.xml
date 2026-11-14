@@ -47,17 +47,29 @@
         <body name="l_hip_roll_link" pos="0 0 -0.0255" quat="1 0 0 0">
           <joint name="l_hip_roll" type="hinge" axis="1 0 0" pos="0 0 0" range="-0.4363323 0.8726646"/>
           <inertial pos="-0.02275323 -8.394316e-05 -0.01447726" quat="0.5055341 0.4926552 0.4858782 0.515411" mass="0.18718031" diaginertia="0.0001448232 0.0001235275 5.799295e-05"/>
+          <geom name="l_col_hip_roll_link__18" type="box" pos="-0.0614 0 -0.043" quat="1 0 0 0" size="0.004 0.01725 0.006" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+          <geom name="l_col_hip_roll_link__22" type="box" pos="-0.053 -0.01575 -0.040425" quat="1 0 0 0" size="0.001 0.0015 0.007725" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+          <geom name="l_col_hip_roll_link__3" type="box" pos="-0.039775 -0.01575 -0.012725" quat="1 0 0 0" size="0.017625 0.0015 0.019975" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+          <geom name="l_col_hip_roll_link__45" type="box" pos="-0.0437 -0.01825 0.008306" quat="1 0 0 0" size="0.0137 0.001 0.003006" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
           <body name="l_thigh" pos="0 0 -0.007" quat="1 0 0 0">
             <joint name="l_hip_pitch" type="hinge" axis="0 1 0" pos="0 0 0" range="-1.658063 0.5235988"/>
             <inertial pos="0.0007019786 -2.835219e-19 -0.01847886" quat="0.9998174 0 -0.01910775 0" mass="0.02390032" diaginertia="1.902052e-05 1.356578e-05 6.874972e-06"/>
-            <geom name="l_thigh_col" type="capsule" fromto="0 0 -0.012 0 0 -0.049" size="0.017" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
             <body name="l_shin" pos="0 0 -0.061" quat="1 0 0 0">
               <joint name="l_knee" type="hinge" axis="0 1 0" pos="0 0 0" range="-0.08726646 1.884956"/>
               <inertial pos="0.01104778 7.108938e-20 -0.005111631" quat="0.6943999 0.1334494 0.1334494 0.6943999" mass="0.095320331" diaginertia="5.137567e-05 4.632302e-05 2.818728e-05"/>
-              <geom name="l_shin_col" type="capsule" fromto="0 0 -0.012 0 0 -0.06" size="0.017" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+              <geom name="l_col_knee_servo__0" type="box" pos="0.012 0 0" quat="1 0 0 0" size="0.02325 0.017 0.01425" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+              <geom name="l_col_shin__0" type="box" pos="0.018875 0 0.01575" quat="1 0 0 0" size="0.019375 0.017 0.0015" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+              <geom name="l_col_shin__1" type="box" pos="0.007875 0 -0.01625" quat="1 0 0 0" size="0.019125 0.0224 0.0015" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+              <geom name="l_col_shin__2" type="box" pos="0.036375 0 -0.01625" quat="1 0 0 0" size="0.001875 0.0224 0.0015" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+              <geom name="l_col_shin__6" type="box" pos="0.03675 0 -0.00025" quat="1 0 0 0" size="0.0015 0.017 0.0175" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+              <geom name="l_col_shin__7" type="box" pos="-0.00475 -0.0205 -0.044875" quat="1 0 0 0" size="0.00775 0.0015 0.027125" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+              <geom name="l_col_shin__8" type="cylinder" pos="0 -0.0205 -0.072" quat="0.7071068 -0.7071068 0 0" size="0.0125 0.0015" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
               <body name="l_ankle_link" pos="0 0 -0.072" quat="1 0 0 0">
                 <joint name="l_ankle_pitch" type="hinge" axis="0 1 0" pos="0 0 0" range="-0.837758 0.7853982"/>
                 <inertial pos="0.01766285 0.004445239 0.005163433" quat="0.2152935 0.6444572 0.4142776 0.6055557" mass="0.149480326" diaginertia="0.0001046525 0.0001022056 4.50971e-05"/>
+                <geom name="l_col_ankle_link__4" type="box" pos="0.04 -0.014125 0" quat="1 0 0 0" size="0.017 0.002875 0.01425" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                <geom name="l_col_ankle_link__5" type="box" pos="-0.017825 -0.00575 -0.011339" quat="1 0 0 0" size="0.000825 0.01125 0.010661" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                <geom name="l_col_ankle_roll_servo__0" type="box" pos="0.04 0.012 0" quat="1 0 0 0" size="0.017 0.02325 0.01425" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
                 <body name="l_foot" pos="0 0 0" quat="1 0 0 0">
                   <joint name="l_ankle_roll" type="hinge" axis="1 0 0" pos="0 0 0" range="-0.6108652 0.6108652"/>
                   <inertial pos="0.01053406 0.00618189 -0.02415209" quat="0.2967816 0.6672743 0.4090084 0.5471543" mass="0.0433788" diaginertia="3.617633e-05 2.960588e-05 1.800587e-05"/>
@@ -79,7 +91,13 @@
                   <geom name="l_foot_toe2a" type="sphere" pos="0.06 -0.022 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
                   <geom name="l_foot_toe2b" type="sphere" pos="0.06 0.006 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
                   <geom name="l_foot_toe2c" type="sphere" pos="0.06 0.034 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="l_foot_col" type="box" pos="0.012 0.006 -0.035" size="0.05 0.03 0.005" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_col_foot__0" type="box" pos="0.004 0.006 -0.035" quat="1 0 0 0" size="0.0175 0.03 0.003" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_col_foot__15" type="cylinder" pos="0.042 -0.004 -0.035" quat="1 0 0 0" size="0.02 0.003" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_col_foot__2" type="box" pos="0.03175 -0.00275 -0.035" quat="1 0 0 0" size="0.01025 0.02125 0.003" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_col_foot__20" type="cylinder" pos="0.0605 0 0" quat="0.7071068 0 0.7071068 0" size="0.0125 0.0015" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_col_foot__22" type="cylinder" pos="-0.0135 -0.004 -0.035" quat="1 0 0 0" size="0.02 0.003" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_col_foot_pad__0" type="box" pos="0.01275 0.006 -0.039" quat="1 0 0 0" size="0.02925 0.027 0.001" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_col_foot_pad__8" type="cylinder" pos="-0.0165 -0.004 -0.039" quat="1 0 0 0" size="0.017 0.001" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
                 </body>
               </body>
             </body>
@@ -92,17 +110,29 @@
         <body name="r_hip_roll_link" pos="0 0 -0.0255" quat="1 0 0 0">
           <joint name="r_hip_roll" type="hinge" axis="1 0 0" pos="0 0 0" range="-0.8726646 0.4363323"/>
           <inertial pos="-0.02275323 8.394316e-05 -0.01447726" quat="0.515411 0.4858782 0.4926552 0.5055341" mass="0.18718031" diaginertia="0.0001448232 0.0001235275 5.799295e-05"/>
+          <geom name="r_col_hip_roll_link__18" type="box" pos="-0.0614 0 -0.043" quat="1 0 0 0" size="0.004 0.01725 0.006" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+          <geom name="r_col_hip_roll_link__22" type="box" pos="-0.053 0.01575 -0.040425" quat="1 0 0 0" size="0.001 0.0015 0.007725" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+          <geom name="r_col_hip_roll_link__3" type="box" pos="-0.039775 0.01575 -0.012725" quat="1 0 0 0" size="0.017625 0.0015 0.019975" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+          <geom name="r_col_hip_roll_link__45" type="box" pos="-0.0437 0.01825 0.008306" quat="1 0 0 0" size="0.0137 0.001 0.003006" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
           <body name="r_thigh" pos="0 0 -0.007" quat="1 0 0 0">
             <joint name="r_hip_pitch" type="hinge" axis="0 1 0" pos="0 0 0" range="-1.658063 0.5235988"/>
             <inertial pos="0.0007019786 2.835219e-19 -0.01847886" quat="0.9998174 0 -0.01910775 0" mass="0.02390032" diaginertia="1.902052e-05 1.356578e-05 6.874972e-06"/>
-            <geom name="r_thigh_col" type="capsule" fromto="0 0 -0.012 0 0 -0.049" size="0.017" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
             <body name="r_shin" pos="0 0 -0.061" quat="1 0 0 0">
               <joint name="r_knee" type="hinge" axis="0 1 0" pos="0 0 0" range="-0.08726646 1.884956"/>
               <inertial pos="0.01104778 -7.108938e-20 -0.005111631" quat="0.6943999 0.1334494 0.1334494 0.6943999" mass="0.095320331" diaginertia="5.137567e-05 4.632302e-05 2.818728e-05"/>
-              <geom name="r_shin_col" type="capsule" fromto="0 0 -0.012 0 0 -0.06" size="0.017" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+              <geom name="r_col_knee_servo__0" type="box" pos="0.012 0 0" quat="1 0 0 0" size="0.02325 0.017 0.01425" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+              <geom name="r_col_shin__0" type="box" pos="0.018875 0 0.01575" quat="1 0 0 0" size="0.019375 0.017 0.0015" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+              <geom name="r_col_shin__1" type="box" pos="0.007875 0 -0.01625" quat="1 0 0 0" size="0.019125 0.0224 0.0015" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+              <geom name="r_col_shin__2" type="box" pos="0.036375 0 -0.01625" quat="1 0 0 0" size="0.001875 0.0224 0.0015" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+              <geom name="r_col_shin__6" type="box" pos="0.03675 0 -0.00025" quat="1 0 0 0" size="0.0015 0.017 0.0175" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+              <geom name="r_col_shin__7" type="box" pos="-0.00475 0.0205 -0.044875" quat="1 0 0 0" size="0.00775 0.0015 0.027125" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+              <geom name="r_col_shin__8" type="cylinder" pos="0 0.0205 -0.072" quat="0.7071068 -0.7071068 0 0" size="0.0125 0.0015" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
               <body name="r_ankle_link" pos="0 0 -0.072" quat="1 0 0 0">
                 <joint name="r_ankle_pitch" type="hinge" axis="0 1 0" pos="0 0 0" range="-0.837758 0.7853982"/>
                 <inertial pos="0.01766285 -0.004445239 0.005163433" quat="0.6055557 0.4142776 0.6444572 0.2152935" mass="0.149480326" diaginertia="0.0001046525 0.0001022056 4.50971e-05"/>
+                <geom name="r_col_ankle_link__4" type="box" pos="0.04 0.014125 0" quat="1 0 0 0" size="0.017 0.002875 0.01425" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                <geom name="r_col_ankle_link__5" type="box" pos="-0.017825 0.00575 -0.011339" quat="1 0 0 0" size="0.000825 0.01125 0.010661" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                <geom name="r_col_ankle_roll_servo__0" type="box" pos="0.04 -0.012 0" quat="1 0 0 0" size="0.017 0.02325 0.01425" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
                 <body name="r_foot" pos="0 0 0" quat="1 0 0 0">
                   <joint name="r_ankle_roll" type="hinge" axis="1 0 0" pos="0 0 0" range="-0.6108652 0.6108652"/>
                   <inertial pos="0.01053406 -0.00618189 -0.02415209" quat="0.5471543 0.4090084 0.6672743 0.2967816" mass="0.0433788" diaginertia="3.617633e-05 2.960588e-05 1.800587e-05"/>
@@ -124,7 +154,13 @@
                   <geom name="r_foot_toe2a" type="sphere" pos="0.06 -0.034 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
                   <geom name="r_foot_toe2b" type="sphere" pos="0.06 -0.006 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
                   <geom name="r_foot_toe2c" type="sphere" pos="0.06 0.022 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="r_foot_col" type="box" pos="0.012 -0.006 -0.035" size="0.05 0.03 0.005" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_col_foot__0" type="box" pos="0.004 -0.006 -0.035" quat="1 0 0 0" size="0.0175 0.03 0.003" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_col_foot__15" type="cylinder" pos="0.042 0.004 -0.035" quat="1 0 0 0" size="0.02 0.003" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_col_foot__2" type="box" pos="0.03175 0.00275 -0.035" quat="1 0 0 0" size="0.01025 0.02125 0.003" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_col_foot__20" type="cylinder" pos="0.0605 0 0" quat="0.7071068 0 0.7071068 0" size="0.0125 0.0015" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_col_foot__22" type="cylinder" pos="-0.0135 0.004 -0.035" quat="1 0 0 0" size="0.02 0.003" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_col_foot_pad__0" type="box" pos="0.01275 -0.006 -0.039" quat="1 0 0 0" size="0.02925 0.027 0.001" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_col_foot_pad__8" type="cylinder" pos="-0.0165 0.004 -0.039" quat="1 0 0 0" size="0.017 0.001" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
                 </body>
               </body>
             </body>

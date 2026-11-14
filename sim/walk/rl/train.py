@@ -18,7 +18,7 @@ from mjlab.envs import ManagerBasedRlEnv  # noqa: E402
 from mjlab.rl import MjlabOnPolicyRunner, RslRlModelCfg, RslRlOnPolicyRunnerCfg, RslRlPpoAlgorithmCfg, RslRlVecEnvWrapper  # noqa: E402
 from mjlab.utils.torch import configure_torch_backends  # noqa: E402
 
-from sim.walk.rl.env import make_env_cfg  # noqa: E402
+from sim.walk.rl.env import make_env_cfg, walk_yaml  # noqa: E402
 from sim.walk.rl.robot import ROOT  # noqa: E402
 
 OUT = Path(os.environ.get("WALK_OUT") or ROOT / "out" / "rl")     # 얼려 둔 코드 사본에서 돌릴 때 결과는 저장소의 out/rl로(환경 변수 WALK_OUT)
@@ -44,12 +44,19 @@ def train(cond="B3", foot="flat", option="R3", seed=1, iters=1500, envs=4096, de
     cfg = make_env_cfg(cond, foot, option, num_envs=envs, terrain=terrain, hip_roll_scale=hip_roll_scale, fall_weight=fall_weight)
     cfg.seed = seed
     log_dir.mkdir(parents=True, exist_ok=True)
-    (log_dir / "walk.json").write_text(json.dumps({**cfg.walk, "seed": seed, "iters": iters, "envs": envs, "walk_set": os.environ.get("WALK_SET", "")},
+    (log_dir / "walk.json").write_text(json.dumps({**cfg.walk, "seed": seed, "iters": iters, "envs": envs, "walk_set": os.environ.get("WALK_SET", ""),
+                                                   "symmetry": walk_yaml()["rl"].get("symmetry")},
                                                   ensure_ascii=False, indent=1), encoding="utf-8")
     agent = runner_cfg(seed, iters, name)
     configure_torch_backends()
     env = RslRlVecEnvWrapper(ManagerBasedRlEnv(cfg=cfg, device=device, render_mode=None), clip_actions=agent.clip_actions)
-    runner = MjlabOnPolicyRunner(env, asdict(agent), str(log_dir), device)
+    agent_d = asdict(agent)
+    sym = walk_yaml()["rl"].get("symmetry") or {}
+    if sym.get("augment") or sym.get("mirror_loss"):         # 좌우 대칭: 표본마다 거울상 표본을 같이 배운다(+ 원하면 거울상 손실)
+        from sim.walk.rl.symmetry import augment
+        agent_d["algorithm"]["symmetry_cfg"] = {"data_augmentation_func": augment, "use_data_augmentation": bool(sym.get("augment")),
+                                                "use_mirror_loss": bool(sym.get("mirror_loss")), "mirror_loss_coeff": float(sym.get("mirror_loss") or 0.0)}
+    runner = MjlabOnPolicyRunner(env, agent_d, str(log_dir), device)
     t0 = time.time()
     runner.learn(num_learning_iterations=iters, init_at_random_ep_len=True)
     print(f"[walk] {name}: {iters}번 {time.time() - t0:.0f}s → {log_dir}")

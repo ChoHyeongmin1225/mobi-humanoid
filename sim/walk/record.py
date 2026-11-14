@@ -13,6 +13,7 @@ from sim.stage3.model import sole_ids
 from sim.walk.metrics import SIDES, GaitLog
 
 PHONE_GEOM = "phone__0"
+PHONE_AVG_S = 0.005                # 폰 하중의 짧은 평균 창(s)
 
 
 def foot_geoms(m, side: str) -> list:
@@ -65,6 +66,7 @@ class Recorder:
         if phone:
             from sim.stage3.head36 import PhoneProbe
             self.probe = PhoneProbe(sim, sim.P)
+        self.phone_load = []                                # 물리 단계마다 (당김, 기울임) N — 짧은 평균을 내는 데 쓴다
         self.on = True
 
     def __call__(self, sim):
@@ -72,6 +74,7 @@ class Recorder:
             self.chain(sim)
         if self.probe is not None and self.on:
             self.probe(sim)
+            self.phone_load.append(self.probe.last)
         m, d = sim.m, sim.d
         q0, v0 = self.prev_q, self.prev_v
         self.prev_q, self.prev_v = d.qpos.copy(), d.qvel.copy()
@@ -133,6 +136,14 @@ class Recorder:
             meta={"volts": sim.volts, "variant": sim.variant, "kinds": dict(sim.kinds), "idle_w": float(np.sum(sim.idle) * sim.volts)})
         if self.probe is not None:
             lg.meta["phone"] = self.probe.summary()
+            # 순간 최대(위 worst_n — SPEC 5장 3배 규칙이 보는 값)와 따로, 5 ms 평균의 최대: 한두 단계짜리 뾰족한 값(백래시가 맞물리는 충격 등)이
+            # 얼마나 오래 가는지 본다 — 자석이 떨어지려면 힘이 틈을 벌릴 만큼 이어져야 한다(0.3 kg 폰에 5 N이 5 ms면 0.2 mm)
+            if len(self.phone_load) > 1:
+                x = np.asarray(self.phone_load)
+                n = max(1, int(round(PHONE_AVG_S / sim.m.opt.timestep)))
+                k = np.ones(n) / n
+                lg.meta["phone"]["avg_n"] = round(float(max(np.convolve(x[:, 0], k, mode="valid").max(), np.convolve(x[:, 1], k, mode="valid").max())), 3)
+                lg.meta["phone"]["avg_s"] = PHONE_AVG_S
         law = getattr(sim, "law", None)                    # W1 서보 법칙(sim.walk.servo.WalkSim)이면 그 한계 모양으로 쓰임을 잰다
         if law is not None:
             lg.env = {k: getattr(law, k).copy() for k in ("cap", "w_cap", "w_max", "tau_wmax", "brake")}

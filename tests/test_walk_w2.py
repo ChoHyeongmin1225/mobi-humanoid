@@ -18,7 +18,7 @@ def test_training_mjcf_is_generated_and_matches_design_model(variant):
     c = rl_model.check(variant)
     assert c["mass"][0] == pytest.approx(c["mass"][1], abs=1e-6)
     assert c["com_diff_mm"] < 1e-3 and c["inertia_diff"] < 1e-6 and c["joints"]
-    assert c["ngeom"][1] < 80                                          # 형상 수십 개(설계 MJCF는 수백 개)
+    assert c["ngeom"][1] < 110                                         # 형상 100개 안쪽(설계 MJCF는 수백 개) — 발바닥 공 + 다리끼리 닿는 형상 21쌍
 
 
 def test_table_for_training_env_is_current():
@@ -108,11 +108,58 @@ def test_leg_geoms_touch_only_floor_and_other_leg():
 
     def hit(a, b):
         return bool((m.geom_contype[a] & m.geom_conaffinity[b]) or (m.geom_contype[b] & m.geom_conaffinity[a]))
-    lb, rb, lf, rf, ls, rs = (m.geom(n).id for n in ("l_foot_toe1a", "r_foot_toe1a", "l_foot_col", "r_foot_col", "l_shin_col", "r_shin_col"))
-    assert hit(lf, rf) and hit(ls, rs) and hit(lf, rs)                      # 발판 상자·다리 캡슐은 반대쪽 다리와 닿는다
-    assert not hit(lf, ls) and not hit(ls, m.geom("l_thigh_col").id)
+    lb, rb, lf, rf, ls, rs, lh = (m.geom(n).id for n in ("l_foot_toe1a", "r_foot_toe1a", "l_col_foot__0", "r_col_foot__0", "l_col_shin__6", "r_col_shin__6",
+                                                         "l_col_hip_roll_link__18"))
+    assert hit(lf, rf) and hit(ls, rs) and hit(lf, rs) and hit(lh, rs)      # 다리 형상은 반대쪽 다리의 것과 닿는다
+    assert not hit(lf, ls) and not hit(ls, lh)                              # 같은 다리끼리는 아니다
     assert not hit(lb, rb) and not hit(lb, rs) and not hit(lb, lf)          # 공은 바닥하고만
     assert m.geom_conaffinity[lb] & 1 and not (m.geom_conaffinity[ls] & 1) and not (m.geom_conaffinity[lf] & 1)
+    assert not any(m.geom(g).name.startswith(("l_foot_", "r_foot_")) and m.geom_contype[g] for g in range(m.ngeom))   # 발 마찰 무작위화(이름 l_foot_…)는 바닥 공에만 걸린다
+
+
+def test_leg_collision_list_is_current():
+    """다리끼리 닿는 형상 목록(생성 파일)이 지금 판정 모델·설정에서 고른 것과 같다."""
+    import json
+    before = json.loads(rl_model.LEG_COL.read_text(encoding="utf-8"))
+    try:
+        now = rl_model.leg_col_select()
+    finally:
+        rl_model.LEG_COL.write_text(json.dumps(before, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    assert now == before
+    assert before["uncovered"] <= 0.005 * before["deep_overlap_poses"]
+
+
+@pytest.mark.parametrize("variant", ["flat", "flat66"])
+def test_leg_collision_shapes_match_judge_model(variant):
+    """학습용 모델의 다리 자기충돌이 판정 모델과 맞는다: 고를 때와 다른 무작위 자세(범위도 조금 넓게)에서, 판정 모델에서 두 다리가 2 mm 넘게 겹치면
+    학습용 모델에서도 겹치고(놓침 2% 아래), 학습용 모델에서 겹치면 판정 모델에서도 겹친다(같은 형상이라 예외 없음).
+    첫 본 학습은 캡슐 근사가 고관절 롤 링크 뒤쪽을 빠뜨려 정책이 발끝을 벌리고 걸었고, 판정 모델에서 두 다리가 걸음의 44% 동안 닿았다."""
+    from sim.walk import w2
+    _kind, spacing = rl_model.split_variant(variant)
+    J = mujoco.MjModel.from_xml_path(w2.judge_xml(variant))
+    T = mujoco.MjModel.from_xml_path(str(rl_model.SRC / f"robot_walk_{variant}_cpu.xml"))
+    R = walk.cfg()["rl"]["leg_col"]["ranges_deg"]
+    rng = np.random.default_rng(7)
+    n = 2500
+    Q = {}
+    for j, (lo, hi) in R.items():
+        w_ = 0.1 * (hi - lo)
+        a, b = np.radians(rng.uniform(lo - w_, hi + w_, (2, n)))
+        Q[f"l_{j}"] = a
+        Q[f"r_{j}"] = -b if j in ("hip_yaw", "hip_roll", "ankle_roll") else b
+
+    def qpos(m):
+        q = np.tile(m.qpos0, (n, 1))
+        q[:, 2] = 0.5
+        for j, v in Q.items():
+            q[:, m.jnt_qposadr[m.joint(j).id]] = v
+        return q
+    oj, ot = rl_model.leg_overlaps(J, qpos(J)), rl_model.leg_overlaps(T, qpos(T))
+    deep = [k for k in range(n) if oj[k] and max(x[0] for x in oj[k]) > 0.002]
+    assert len(deep) > 200
+    miss = [k for k in deep if not ot[k]]
+    assert len(miss) <= 0.02 * len(deep), (len(miss), len(deep))
+    assert not [k for k in range(n) if ot[k] and not oj[k]]
 
 
 # ---------------------------------------------------------------- 정책 실행기(설계 환경 CPU 시뮬)
@@ -180,6 +227,116 @@ def test_runner_limits_target_rate_and_range(tmp_path):
         assert (r.goal >= r.sim.lo[r.aj] - 1e-9).all() and (r.goal <= r.sim.hi[r.aj] + 1e-9).all()
         assert 0.8 * T0 - 1e-9 <= r.T <= 1.2 * T0 + 1e-9
         prev = r.goal.copy()
+
+
+def _fake_summary():
+    """평가 요약과 같은 꼴의 작은 표: B3 평발은 속도가 오르며 무릎이 펴지고(18° → 6°), B5 굴림 발은 처음부터 편다. 씨앗 2개."""
+    def row(v, knee, heel, fell=0):
+        a = {"n": 2, "fell": fell, "n_ok": 2 - fell}
+        if fell < 2:
+            a.update(speed=[0.95 * v, 0.01], midstance_knee_deg=[knee, 1.0], swing_knee_peak_deg=[30 + 40 * v, 2.0], heel_strike_ratio=[heel, 0.0], toe_off_ratio=[1.0, 0.0],
+                     step_length_L=[1.2 * v, 0.01], step_time=[0.3, 0.0], fall_ratio=[0.1, 0.0], cot=[4.0, 0.1], face_w_rms_dps=[12.0, 1.0], sway=[0.005, 0.0],
+                     trunk_roll_amp_deg=[1.5, 0.1], step_width=[0.07, 0.0])
+        return a
+    speeds = [0.10, 0.20, 0.25, 0.30, 0.40]
+    g = lambda cond, foot, knees, heels, fell=(): {"cond": cond, "foot": foot, "runs": [], "top_speed": 0.30, "stops_nm_max": {},
+                                                   "by_speed": {f"{v:.2f}": row(v, k, h, 2 if v in fell else 0) for v, k, h in zip(speeds, knees, heels)}}
+    return {"walk_version": "0.2", "speeds": speeds, "groups": {
+        "B3_flat_R3": g("B3", "flat", (18.0, 12.0, 8.0, 6.0, 5.0), (0.2, 0.7, 0.9, 1.0, 1.0), fell=(0.40,)),
+        "B5_rocker_R3": g("B5", "rocker", (5.0, 5.0, 4.0, 4.0, 6.0), (1.0, 1.0, 1.0, 1.0, 1.0)),
+        "B3_flat_R3_h5x06": g("B3", "flat", (19.0, 13.0, 9.0, 7.0, 6.0), (0.2, 0.7, 0.9, 1.0, 1.0)),
+        "B3_flat_R3_s1_try9": g("B3", "flat", (1.0,) * 5, (1.0,) * 5)},
+        "robust": {"B5_rocker_R3": {"n": 1000, "fell": 20, "fell_ratio": 0.02, "fell_by_push_ns": {"0.0~0.2": [0, 200], "0.8~1.0": [20, 200]}, "by_speed": {},
+                                    "fell_within_2s_of_push": 18, "fell_by_speed": {"0.10": [0, 400], "0.40": [20, 380]},
+                                    "stops": {"l_knee:hi": {"nm_max": 9.0, "runs": 20}}, "stops_walking": {"l_knee:hi": {"nm_max": 0.31, "runs": 4}},
+                                    "phone_n_p50": 1.0, "phone_n_p99": 1.4, "phone_n_max": 2.1, "phone_avg_n_p50": 0.5, "phone_avg_n_p99": 0.7, "phone_avg_n_max": 0.9}},
+        "push": {"B5_rocker_R3": {"front": [0.9, 1.1], "back": [0.4, 0.6], "left": [1.0, 1.2], "right": [1.0, 1.1], "vx": 0.1, "n": 2}},
+        "turn": {"B5_rocker_R3@0.15@1.2": {"fell": 0, "n": 2, "n_180": 1, "t_180": 2.9, "yaw_rate": 1.08, "self_contact_ratio": 0.021}}}
+
+
+def test_h2_numbers_come_from_the_summary():
+    """가설 표: 변형·시험 묶음은 빼고, 두 천장 사이(0.20~0.30)의 무릎 10°·뒤꿈치 80% 판정과 0.10 → 0.30 변화가 요약의 숫자 그대로다."""
+    from sim.walk import w2
+    H = w2.hypotheses(_fake_summary())["H2"]
+    assert sorted(H) == ["B3_flat_R3", "B5_rocker_R3"]
+    assert H["B3_flat_R3"]["between"] == {"knee_le_10": False, "heel_ge_0.8": False}          # 0.20에서 12°, 뒤꿈치 70%
+    assert H["B5_rocker_R3"]["between"] == {"knee_le_10": True, "heel_ge_0.8": True}
+    assert H["B3_flat_R3"]["trend"]["knee_0.10_to_0.30"] == -12.0
+    assert "0.40" not in H["B3_flat_R3"]                                                       # 모두 넘어진 속도는 지표가 없다
+
+
+def test_report_tables_are_valid_markdown():
+    """보고서 표: 줄마다 칸 수가 머리줄과 같고, 넘어진 씨앗은 칸에 적히며, 결과가 없는 평가는 빈 표 대신 한 줄 글이 된다."""
+    from sim.walk import w2_report as R
+    S = _fake_summary()
+    txt = R.build(S)
+    blocks = [b for b in txt.split("\n\n") if b.startswith("| ")]
+    assert len(blocks) >= 10
+    for b in blocks:
+        n = {line.count("|") for line in b.splitlines()}
+        assert len(n) == 1, b[:200]
+    assert "넘어짐 2/2" in R.by_speed(S, "midstance_knee_deg")
+    assert "try9" not in txt and "h5x06" not in R.glance(S)
+    assert "0.6배" in txt and "(요철 바닥 결과 없음)" in txt
+    assert "| 0.15 m/s로 걸으며 | 1.2 | 0/2 | 1.08 | 90 | 2.9 (1/2) | 2 |" in R.turn(S)
+    assert "2.0" in R.robust(S) and "18/20" in R.robust(S)
+    assert "l_knee:hi 0.31 (4번)" in R.robust_loads(S) and "9.0" not in R.robust_loads(S)       # 넘어지는 동안의 정지턱 하중은 걷는 표에 넣지 않는다
+    assert "20/380" in R.robust_speed(S)
+    S["groups"]["B5_rocker_R3"]["by_speed"]["0.20"].update(phone_n=[2.0, 0.1], phone_avg_n=[0.8, 0.0], bl_n=2, bl_fell=1, bl_phone_n=[4.5, 0.0], bl_phone_avg_n=[1.9, 0.0])
+    ph = R.phone(S, limit=10 / 3)
+    assert "2.0 / 0.8" in ph and "4.5 / 1.9 (넘어짐 1/2)" in ph and "3.33 N" in ph
+    assert "0.90 / 1.10" in R.push(S)
+
+
+def test_quality_check_flags_awkward_gaits():
+    """걸음 모양 점검: 숫자(속도·무릎)가 좋아도 절뚝이거나 기운 걸음은 걸린다 — 한도는 params/walk.yaml w2.quality."""
+    from sim.walk import w2
+    good = {"run": "A", "model": "judge", "vx": 0.20, "fell": False, "self_contact_ratio": 0.0, "toe_out_deg": 3.0, "toe_out_diff_deg": 1.0, "foot_tilt_deg": 0.5,
+            "step_len_asym": 0.05, "trunk_roll_mean_deg": -0.4, "trunk_roll_amp_deg": 1.0, "arm_amp_diff_deg": 1.0, "arm_offset_deg": 2.0, "arm_lr_corr": -0.95,
+            "face_w_rms_dps": 8.0, "phone_n": 1.5}
+    limp = {**good, "run": "B", "step_len_asym": 1.5, "trunk_roll_mean_deg": -3.0, "arm_lr_corr": 0.8}
+    other_speed = {**limp, "run": "A", "vx": 0.45}                                    # 보는 속도가 아니면 세지 않는다
+    q = w2.quality([good, limp, other_speed, {**good, "run": "C", "fell": True}],
+                   turns=[{"run": "A", "vx": 0.15, "wz": 1.2, "yaw_rate": 0.6, "fell": False}, {"run": "A", "vx": 0.0, "wz": 1.2, "yaw_rate": 0.1, "fell": False}])
+    assert q["A"] == [(0.15, "yaw_track@1.2", 0.5, 0.8)]                              # 제자리 돌기는 보지 않고, 걸으며 돌기만
+    assert sorted(k for _v, k, _x, _l in q["B"]) == ["arm_lr_corr", "step_len_asym", "trunk_roll_mean_deg"]
+    assert q["C"] == [(0.2, "넘어짐", None, None)]
+    assert "걸린 것 없음" not in w2.quality_table(q) and "B: " in w2.quality_table(q)
+
+
+def test_mirror_rules_match_a_mirrored_robot(tmp_path):
+    """좌우 거울상 규칙(학습의 대칭 증강이 쓰는 sim/walk/rl/mirror.py): 로봇 상태를 실제로 좌우로 뒤집어(몸통 자세·속도, 관절, 걸음 위상, 지난 행동, 명령)
+    낸 관측이 원래 관측에 규칙을 건 것과 같다. 규칙이 한 칸이라도 틀리면 대칭 증강이 틀린 표본을 가르친다."""
+    from sim.walk.policy import Runner
+    from sim.walk.rl import mirror
+    r = Runner(fake_policy(tmp_path / "B3_flat_R3_s0_fake"))
+    sim, m, d, sp = r.sim, r.sim.m, r.sim.d, r.spec
+    jp, js = mirror.joint_map(sim.joints)
+    for i, j in enumerate(sim.joints):                                       # 이름으로 정한 부호가 모델의 관절 축과 맞는가(y축 = 그대로, x·z축 = 반대)
+        assert js[i] == (1 if abs(m.jnt_axis[m.joint(j).id][1]) > 0.5 else -1), j
+    perm, sign = mirror.group_map([(o[0], o[1]) for o in sp["obs"]], sp["policy_joints"])
+    ap, asg = mirror.action_map(sp["action_joints"], r.n_act)
+    perm, sign, ap, asg, jp, js = (np.array(x) for x in (perm, sign, ap, asg, jp, js))
+    assert sorted(perm) == list(range(73)) and (sign[perm] * sign == 1).all() and (perm[perm] == np.arange(73)).all()      # 두 번 비추면 제자리
+    rng = np.random.default_rng(3)
+    for _ in range(5):
+        r.reset()
+        q = r.default + rng.uniform(-0.3, 0.3, len(sim.joints))
+        quat = rng.normal(size=4) * [1.0, 0.15, 0.15, 0.5]
+        quat[0] = abs(quat[0]) + 1.0
+        quat /= np.linalg.norm(quat)
+        pos, vlin, vang, qd = rng.uniform(-1, 1, 3) * [0.5, 0.5, 0.0] + [0, 0, 0.2], rng.uniform(-0.3, 0.3, 3), rng.uniform(-1, 1, 3), rng.uniform(-2, 2, len(sim.joints))
+        a1, a2, phase, cmd = rng.uniform(-1, 1, r.n_act), rng.uniform(-1, 1, r.n_act), float(rng.uniform()), rng.uniform(-1, 1, 3) * [0.4, 0.03, 1.2]
+
+        def put(pos, quat, vlin, vang, q, qd, a1, a2, phase):
+            d.qpos[:3], d.qpos[3:7], d.qvel[:3], d.qvel[3:6] = pos, quat, vlin, vang
+            d.qpos[sim.qadr], d.qvel[sim.vadr] = q, qd
+            r.a1, r.a2, r.phase = a1, a2, phase
+        put(pos, quat, vlin, vang, q, qd, a1, a2, phase)
+        o1 = r.obs(cmd)
+        put(pos * [1, -1, 1], quat * [1, -1, 1, -1], vlin * [1, -1, 1], vang * [-1, 1, -1], js * q[jp], js * qd[jp], asg * a1[ap], asg * a2[ap], (phase + 0.5) % 1.0)
+        o2 = r.obs(cmd * [1, -1, -1])
+        assert np.abs(o2 - sign * o1[perm]).max() < 5e-3, np.abs(o2 - sign * o1[perm]).argmax()   # 모델의 좌우 차(무게중심 0.16 mm)만큼만 다르다
 
 
 @pytest.mark.slow
