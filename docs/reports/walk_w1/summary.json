@@ -1,0 +1,1155 @@
+{
+ "walk_version": "0.1",
+ "bench": {
+  "XL430|spec": {
+   "hold_nm": 1.31,
+   "sudden_nm": 0.87,
+   "no_load_rad_s": 5.44,
+   "breakaway_nm": 0.012,
+   "hold_nm_12v4": 1.6,
+   "no_load_rad_s_12v4": 6.63,
+   "cap": 1.286,
+   "w_max": 5.49,
+   "brake": null,
+   "armature": 0.0027,
+   "kc": 0.01,
+   "kv": 0.0,
+   "kd": 0.235
+  },
+  "XL430|sysid": {
+   "hold_nm": 1.47,
+   "sudden_nm": 1.27,
+   "no_load_rad_s": 5.47,
+   "breakaway_nm": 0.072,
+   "hold_nm_12v4": 1.75,
+   "no_load_rad_s_12v4": 6.67,
+   "cap": 0.855,
+   "w_max": 5.49,
+   "brake": 1.286,
+   "armature": 0.0083,
+   "kc": 0.069,
+   "kv": 0.0013,
+   "kd": 0.162
+  },
+  "XC430|spec": {
+   "hold_nm": 1.64,
+   "sudden_nm": 1.11,
+   "no_load_rad_s": 6.19,
+   "breakaway_nm": 0.012,
+   "hold_nm_12v4": 1.99,
+   "no_load_rad_s_12v4": 7.54,
+   "cap": 1.615,
+   "w_max": 6.23,
+   "brake": null,
+   "armature": 0.0024,
+   "kc": 0.01,
+   "kv": 0.0,
+   "kd": 0.259
+  },
+  "XC430|sysid": {
+   "hold_nm": 1.94,
+   "sudden_nm": 1.7,
+   "no_load_rad_s": 6.43,
+   "breakaway_nm": 0.016,
+   "hold_nm_12v4": 2.34,
+   "no_load_rad_s_12v4": 7.82,
+   "cap": 1.351,
+   "w_max": 6.43,
+   "brake": 1.838,
+   "armature": 0.0044,
+   "kc": 0.014,
+   "kv": 0.0072,
+   "kd": 0.173
+  },
+  "XM430|spec": {
+   "hold_nm": 3.51,
+   "sudden_nm": 2.21,
+   "no_load_rad_s": 4.13,
+   "breakaway_nm": 0.012,
+   "hold_nm_12v4": 4.27,
+   "no_load_rad_s_12v4": 5.02,
+   "cap": 3.492,
+   "w_max": 4.14,
+   "brake": null,
+   "armature": 0.0075,
+   "kc": 0.01,
+   "kv": 0.0,
+   "kd": 0.844
+  },
+  "XM430|sysid": {
+   "hold_nm": 2.96,
+   "sudden_nm": 2.74,
+   "no_load_rad_s": 4.18,
+   "breakaway_nm": 0.072,
+   "hold_nm_12v4": 3.55,
+   "no_load_rad_s_12v4": 5.06,
+   "cap": 2.711,
+   "w_max": 4.18,
+   "brake": 2.757,
+   "armature": 0.0025,
+   "kc": 0.105,
+   "kv": 0.0133,
+   "kd": 0.231
+  },
+  "XC430W150|spec": {
+   "hold_nm": 1.38,
+   "sudden_nm": 1.01,
+   "no_load_rad_s": 9.37,
+   "breakaway_nm": 0.012,
+   "hold_nm_12v4": 1.68,
+   "no_load_rad_s_12v4": 11.4,
+   "cap": 1.36,
+   "w_max": 9.44,
+   "brake": null,
+   "armature": 0.00103,
+   "kc": 0.01,
+   "kv": 0.0,
+   "kd": 0.144
+  },
+  "XC430W150|sysid": {
+   "hold_nm": 1.59,
+   "sudden_nm": 1.37,
+   "no_load_rad_s": 9.78,
+   "breakaway_nm": 0.01,
+   "hold_nm_12v4": 1.92,
+   "no_load_rad_s_12v4": 11.93,
+   "cap": 1.112,
+   "w_max": 9.8,
+   "brake": 1.516,
+   "armature": 0.00186,
+   "kc": 0.0091,
+   "kv": 0.003,
+   "kd": 0.094
+  }
+ },
+ "factors": [
+  {
+   "name": "사양서(spec)",
+   "vx": 0.1,
+   "gp": {
+    "knee": 35,
+    "step_s": 0.5,
+    "step_height": 10,
+    "double_ratio": 0.1,
+    "sway": 1.2,
+    "lean": 0.0
+   },
+   "kw": {},
+   "ok": true,
+   "fell_at": null,
+   "moved": 0.978,
+   "speed": 0.0982,
+   "margin": 0.093,
+   "margin_joint": "r_knee",
+   "cot_act": 1.219,
+   "power_act_w": 3.12,
+   "sway": 0.0264,
+   "joints": {
+    "hip_roll": {
+     "rms": 0.609,
+     "max": 0.952,
+     "load": 0.596,
+     "sat": 0.0
+    },
+    "hip_pitch": {
+     "rms": 0.13,
+     "max": 0.456,
+     "load": 0.593,
+     "sat": 0.0
+    },
+    "knee": {
+     "rms": 0.278,
+     "max": 0.552,
+     "load": 0.712,
+     "sat": 0.0
+    },
+    "ankle_pitch": {
+     "rms": 0.128,
+     "max": 0.469,
+     "load": 0.401,
+     "sat": 0.0
+    },
+    "ankle_roll": {
+     "rms": 0.148,
+     "max": 0.612,
+     "load": 0.731,
+     "sat": 0.0
+    }
+   }
+  },
+  {
+   "name": "실물 값(sysid) 전부",
+   "vx": 0.1,
+   "gp": {
+    "knee": 35,
+    "step_s": 0.5,
+    "step_height": 10,
+    "double_ratio": 0.1,
+    "sway": 1.2,
+    "lean": 0.0
+   },
+   "kw": {
+    "servo_set": "sysid"
+   },
+   "ok": true,
+   "fell_at": null,
+   "moved": 0.906,
+   "speed": 0.0903,
+   "margin": -0.429,
+   "margin_joint": "l_ankle_pitch",
+   "cot_act": 4.363,
+   "power_act_w": 10.28,
+   "sway": 0.0348,
+   "joints": {
+    "hip_roll": {
+     "rms": 0.51,
+     "max": 1.015,
+     "load": 0.636,
+     "sat": 0.0
+    },
+    "hip_pitch": {
+     "rms": 0.286,
+     "max": 1.114,
+     "load": 1.0,
+     "sat": 0.0458
+    },
+    "knee": {
+     "rms": 0.467,
+     "max": 1.43,
+     "load": 1.0,
+     "sat": 0.0384
+    },
+    "ankle_pitch": {
+     "rms": 0.383,
+     "max": 0.94,
+     "load": 1.0,
+     "sat": 0.0139
+    },
+    "ankle_roll": {
+     "rms": 0.423,
+     "max": 0.848,
+     "load": 0.837,
+     "sat": 0.0
+    }
+   }
+  },
+  {
+   "name": "한계 모양만",
+   "vx": 0.1,
+   "gp": {
+    "knee": 35,
+    "step_s": 0.5,
+    "step_height": 10,
+    "double_ratio": 0.1,
+    "sway": 1.2,
+    "lean": 0.0
+   },
+   "kw": {
+    "servo_set": "sysid",
+    "only": [
+     "envelope"
+    ]
+   },
+   "ok": true,
+   "fell_at": null,
+   "moved": 0.978,
+   "speed": 0.0982,
+   "margin": 0.138,
+   "margin_joint": "r_knee",
+   "cot_act": 1.219,
+   "power_act_w": 3.12,
+   "sway": 0.0264,
+   "joints": {
+    "hip_roll": {
+     "rms": 0.609,
+     "max": 0.952,
+     "load": 0.596,
+     "sat": 0.0
+    },
+    "hip_pitch": {
+     "rms": 0.13,
+     "max": 0.456,
+     "load": 0.526,
+     "sat": 0.0
+    },
+    "knee": {
+     "rms": 0.278,
+     "max": 0.552,
+     "load": 0.58,
+     "sat": 0.0
+    },
+    "ankle_pitch": {
+     "rms": 0.128,
+     "max": 0.469,
+     "load": 0.364,
+     "sat": 0.0
+    },
+    "ankle_roll": {
+     "rms": 0.148,
+     "max": 0.612,
+     "load": 0.476,
+     "sat": 0.0
+    }
+   }
+  },
+  {
+   "name": "회전자 관성만",
+   "vx": 0.1,
+   "gp": {
+    "knee": 35,
+    "step_s": 0.5,
+    "step_height": 10,
+    "double_ratio": 0.1,
+    "sway": 1.2,
+    "lean": 0.0
+   },
+   "kw": {
+    "servo_set": "sysid",
+    "only": [
+     "armature"
+    ]
+   },
+   "ok": true,
+   "fell_at": null,
+   "moved": 0.973,
+   "speed": 0.0976,
+   "margin": -0.0,
+   "margin_joint": "r_hip_pitch",
+   "cot_act": 2.743,
+   "power_act_w": 6.98,
+   "sway": 0.0357,
+   "joints": {
+    "hip_roll": {
+     "rms": 0.478,
+     "max": 0.792,
+     "load": 0.496,
+     "sat": 0.0
+    },
+    "hip_pitch": {
+     "rms": 0.266,
+     "max": 1.06,
+     "load": 1.0,
+     "sat": 0.0084
+    },
+    "knee": {
+     "rms": 0.388,
+     "max": 0.998,
+     "load": 1.0,
+     "sat": 0.0033
+    },
+    "ankle_pitch": {
+     "rms": 0.287,
+     "max": 0.707,
+     "load": 0.788,
+     "sat": 0.0
+    },
+    "ankle_roll": {
+     "rms": 0.378,
+     "max": 0.652,
+     "load": 0.668,
+     "sat": 0.0
+    }
+   }
+  },
+  {
+   "name": "마찰만",
+   "vx": 0.1,
+   "gp": {
+    "knee": 35,
+    "step_s": 0.5,
+    "step_height": 10,
+    "double_ratio": 0.1,
+    "sway": 1.2,
+    "lean": 0.0
+   },
+   "kw": {
+    "servo_set": "sysid",
+    "only": [
+     "friction"
+    ]
+   },
+   "ok": true,
+   "fell_at": null,
+   "moved": 0.979,
+   "speed": 0.0984,
+   "margin": 0.018,
+   "margin_joint": "r_knee",
+   "cot_act": 1.546,
+   "power_act_w": 3.97,
+   "sway": 0.0223,
+   "joints": {
+    "hip_roll": {
+     "rms": 0.629,
+     "max": 1.126,
+     "load": 0.705,
+     "sat": 0.0
+    },
+    "hip_pitch": {
+     "rms": 0.146,
+     "max": 0.433,
+     "load": 0.506,
+     "sat": 0.0
+    },
+    "knee": {
+     "rms": 0.276,
+     "max": 0.575,
+     "load": 0.854,
+     "sat": 0.0
+    },
+    "ankle_pitch": {
+     "rms": 0.147,
+     "max": 0.479,
+     "load": 0.425,
+     "sat": 0.0
+    },
+    "ankle_roll": {
+     "rms": 0.14,
+     "max": 0.516,
+     "load": 0.616,
+     "sat": 0.0
+    }
+   }
+  },
+  {
+   "name": "역기전력 감쇠만",
+   "vx": 0.1,
+   "gp": {
+    "knee": 35,
+    "step_s": 0.5,
+    "step_height": 10,
+    "double_ratio": 0.1,
+    "sway": 1.2,
+    "lean": 0.0
+   },
+   "kw": {
+    "servo_set": "sysid",
+    "only": [
+     "kd"
+    ]
+   },
+   "ok": true,
+   "fell_at": null,
+   "moved": 0.905,
+   "speed": 0.0905,
+   "margin": -0.0,
+   "margin_joint": "l_ankle_roll",
+   "cot_act": 2.504,
+   "power_act_w": 5.91,
+   "sway": 0.0372,
+   "joints": {
+    "hip_roll": {
+     "rms": 0.493,
+     "max": 0.916,
+     "load": 0.574,
+     "sat": 0.0
+    },
+    "hip_pitch": {
+     "rms": 0.181,
+     "max": 0.576,
+     "load": 0.927,
+     "sat": 0.0
+    },
+    "knee": {
+     "rms": 0.321,
+     "max": 0.761,
+     "load": 1.0,
+     "sat": 0.0383
+    },
+    "ankle_pitch": {
+     "rms": 0.215,
+     "max": 0.569,
+     "load": 0.935,
+     "sat": 0.0
+    },
+    "ankle_roll": {
+     "rms": 0.417,
+     "max": 0.924,
+     "load": 1.0,
+     "sat": 0.0313
+    }
+   }
+  },
+  {
+   "name": "sysid, 11.1 V",
+   "vx": 0.1,
+   "gp": {
+    "knee": 35,
+    "step_s": 0.5,
+    "step_height": 10,
+    "double_ratio": 0.1,
+    "sway": 1.2,
+    "lean": 0.0
+   },
+   "kw": {
+    "servo_set": "sysid",
+    "volts": 11.1
+   },
+   "ok": true,
+   "fell_at": null,
+   "moved": 0.925,
+   "speed": 0.0926,
+   "margin": -0.174,
+   "margin_joint": "l_ankle_pitch",
+   "cot_act": 4.141,
+   "power_act_w": 10.0,
+   "sway": 0.0327,
+   "joints": {
+    "hip_roll": {
+     "rms": 0.52,
+     "max": 1.037,
+     "load": 0.649,
+     "sat": 0.0
+    },
+    "hip_pitch": {
+     "rms": 0.298,
+     "max": 1.153,
+     "load": 1.0,
+     "sat": 0.0263
+    },
+    "knee": {
+     "rms": 0.461,
+     "max": 1.358,
+     "load": 1.0,
+     "sat": 0.0238
+    },
+    "ankle_pitch": {
+     "rms": 0.369,
+     "max": 0.832,
+     "load": 0.875,
+     "sat": 0.0
+    },
+    "ankle_roll": {
+     "rms": 0.407,
+     "max": 0.829,
+     "load": 0.703,
+     "sat": 0.0
+    }
+   }
+  },
+  {
+   "name": "sysid, 12.4 V",
+   "vx": 0.1,
+   "gp": {
+    "knee": 35,
+    "step_s": 0.5,
+    "step_height": 10,
+    "double_ratio": 0.1,
+    "sway": 1.2,
+    "lean": 0.0
+   },
+   "kw": {
+    "servo_set": "sysid",
+    "volts": 12.4
+   },
+   "ok": true,
+   "fell_at": null,
+   "moved": 0.949,
+   "speed": 0.0951,
+   "margin": -0.0,
+   "margin_joint": "l_hip_pitch",
+   "cot_act": 3.876,
+   "power_act_w": 9.62,
+   "sway": 0.031,
+   "joints": {
+    "hip_roll": {
+     "rms": 0.535,
+     "max": 1.098,
+     "load": 0.687,
+     "sat": 0.0
+    },
+    "hip_pitch": {
+     "rms": 0.315,
+     "max": 1.172,
+     "load": 1.0,
+     "sat": 0.0173
+    },
+    "knee": {
+     "rms": 0.457,
+     "max": 1.263,
+     "load": 1.0,
+     "sat": 0.0058
+    },
+    "ankle_pitch": {
+     "rms": 0.352,
+     "max": 0.809,
+     "load": 0.778,
+     "sat": 0.0
+    },
+    "ankle_roll": {
+     "rms": 0.378,
+     "max": 0.917,
+     "load": 0.586,
+     "sat": 0.0
+    }
+   }
+  },
+  {
+   "name": "사양서 + 백래시 0.25°",
+   "vx": 0.1,
+   "gp": {
+    "knee": 35,
+    "step_s": 0.5,
+    "step_height": 10,
+    "double_ratio": 0.1,
+    "sway": 1.2,
+    "lean": 0.0
+   },
+   "kw": {
+    "servo_set": "spec",
+    "backlash_deg": 0.25
+   },
+   "ok": true,
+   "fell_at": null,
+   "moved": 0.999,
+   "speed": 0.1002,
+   "margin": -0.037,
+   "margin_joint": "l_hip_pitch",
+   "cot_act": 1.032,
+   "power_act_w": 2.7,
+   "sway": 0.0274,
+   "joints": {
+    "hip_roll": {
+     "rms": 0.599,
+     "max": 0.943,
+     "load": 0.591,
+     "sat": 0.0
+    },
+    "hip_pitch": {
+     "rms": 0.107,
+     "max": 0.702,
+     "load": 1.153,
+     "sat": 0.0002
+    },
+    "knee": {
+     "rms": 0.237,
+     "max": 0.832,
+     "load": 0.763,
+     "sat": 0.0
+    },
+    "ankle_pitch": {
+     "rms": 0.102,
+     "max": 0.528,
+     "load": 0.717,
+     "sat": 0.0
+    },
+    "ankle_roll": {
+     "rms": 0.171,
+     "max": 0.629,
+     "load": 0.768,
+     "sat": 0.0
+    }
+   }
+  },
+  {
+   "name": "sysid + 백래시 0.25°",
+   "vx": 0.1,
+   "gp": {
+    "knee": 35,
+    "step_s": 0.5,
+    "step_height": 10,
+    "double_ratio": 0.1,
+    "sway": 1.2,
+    "lean": 0.0
+   },
+   "kw": {
+    "servo_set": "sysid",
+    "backlash_deg": 0.25
+   },
+   "ok": true,
+   "fell_at": null,
+   "moved": 0.852,
+   "speed": 0.0851,
+   "margin": -0.766,
+   "margin_joint": "l_ankle_pitch",
+   "cot_act": 2.875,
+   "power_act_w": 6.39,
+   "sway": 0.0364,
+   "joints": {
+    "hip_roll": {
+     "rms": 0.523,
+     "max": 1.028,
+     "load": 0.644,
+     "sat": 0.0
+    },
+    "hip_pitch": {
+     "rms": 0.196,
+     "max": 1.011,
+     "load": 1.183,
+     "sat": 0.0009
+    },
+    "knee": {
+     "rms": 0.268,
+     "max": 0.869,
+     "load": 99.0,
+     "sat": 0.0059
+    },
+    "ankle_pitch": {
+     "rms": 0.232,
+     "max": 1.099,
+     "load": 1.27,
+     "sat": 0.0027
+    },
+    "ankle_roll": {
+     "rms": 0.401,
+     "max": 0.823,
+     "load": 0.773,
+     "sat": 0.0
+    }
+   }
+  }
+ ],
+ "ceiling_sysid": {
+  "top": 12,
+  "rows": [
+   {
+    "vx": 0.05,
+    "n": 12,
+    "n_walked": 10,
+    "n_clean": 10,
+    "best": {
+     "gp": {
+      "knee": 40.0,
+      "step_s": 0.6,
+      "double_ratio": 0.2,
+      "step_height": 6.0,
+      "sway": 1.0,
+      "lean": 0.0
+     },
+     "margin": 0.415,
+     "joints": {
+      "hip_roll": {
+       "rms": 0.582,
+       "max": 1.136,
+       "load": 0.711,
+       "sat": 0.0
+      },
+      "hip_pitch": {
+       "rms": 0.16,
+       "max": 0.478,
+       "load": 0.56,
+       "sat": 0.0
+      },
+      "knee": {
+       "rms": 0.329,
+       "max": 0.687,
+       "load": 0.475,
+       "sat": 0.0
+      },
+      "ankle_pitch": {
+       "rms": 0.153,
+       "max": 0.372,
+       "load": 0.436,
+       "sat": 0.0
+      },
+      "ankle_roll": {
+       "rms": 0.199,
+       "max": 0.548,
+       "load": 0.426,
+       "sat": 0.0
+      }
+     },
+     "power_act_w": 4.05
+    }
+   },
+   {
+    "vx": 0.08,
+    "n": 12,
+    "n_walked": 12,
+    "n_clean": 11,
+    "best": {
+     "gp": {
+      "knee": 45.0,
+      "step_s": 0.5,
+      "double_ratio": 0.1,
+      "step_height": 6.0,
+      "sway": 1.0,
+      "lean": 0.0
+     },
+     "margin": 0.251,
+     "joints": {
+      "hip_roll": {
+       "rms": 0.533,
+       "max": 1.045,
+       "load": 0.654,
+       "sat": 0.0
+      },
+      "hip_pitch": {
+       "rms": 0.191,
+       "max": 0.535,
+       "load": 0.65,
+       "sat": 0.0
+      },
+      "knee": {
+       "rms": 0.386,
+       "max": 0.827,
+       "load": 0.582,
+       "sat": 0.0
+      },
+      "ankle_pitch": {
+       "rms": 0.22,
+       "max": 0.49,
+       "load": 0.534,
+       "sat": 0.0
+      },
+      "ankle_roll": {
+       "rms": 0.267,
+       "max": 0.703,
+       "load": 0.546,
+       "sat": 0.0
+      }
+     },
+     "power_act_w": 5.44
+    }
+   },
+   {
+    "vx": 0.1,
+    "n": 12,
+    "n_walked": 11,
+    "n_clean": 0,
+    "best": {
+     "gp": {
+      "knee": 50.0,
+      "step_s": 0.4,
+      "double_ratio": 0.1,
+      "step_height": 6.0,
+      "sway": 1.0,
+      "lean": 0.0
+     },
+     "margin": -0.0,
+     "joints": {
+      "hip_roll": {
+       "rms": 0.518,
+       "max": 0.938,
+       "load": 0.587,
+       "sat": 0.0
+      },
+      "hip_pitch": {
+       "rms": 0.281,
+       "max": 0.793,
+       "load": 1.0,
+       "sat": 0.0495
+      },
+      "knee": {
+       "rms": 0.446,
+       "max": 0.976,
+       "load": 0.698,
+       "sat": 0.0
+      },
+      "ankle_pitch": {
+       "rms": 0.282,
+       "max": 0.685,
+       "load": 0.848,
+       "sat": 0.0
+      },
+      "ankle_roll": {
+       "rms": 0.232,
+       "max": 0.573,
+       "load": 0.508,
+       "sat": 0.0
+      }
+     },
+     "power_act_w": 6.91
+    }
+   },
+   {
+    "vx": 0.12,
+    "n": 12,
+    "n_walked": 8,
+    "n_clean": 0,
+    "best": {
+     "gp": {
+      "knee": 50.0,
+      "step_s": 0.35,
+      "double_ratio": 0.1,
+      "step_height": 6.0,
+      "sway": 1.0,
+      "lean": 0.0
+     },
+     "margin": -0.0,
+     "joints": {
+      "hip_roll": {
+       "rms": 0.528,
+       "max": 0.971,
+       "load": 0.608,
+       "sat": 0.0
+      },
+      "hip_pitch": {
+       "rms": 0.366,
+       "max": 1.034,
+       "load": 1.0,
+       "sat": 0.1543
+      },
+      "knee": {
+       "rms": 0.479,
+       "max": 0.888,
+       "load": 0.657,
+       "sat": 0.0
+      },
+      "ankle_pitch": {
+       "rms": 0.36,
+       "max": 0.855,
+       "load": 1.0,
+       "sat": 0.059
+      },
+      "ankle_roll": {
+       "rms": 0.201,
+       "max": 0.597,
+       "load": 0.464,
+       "sat": 0.0
+      }
+     },
+     "power_act_w": 8.71
+    }
+   },
+   {
+    "vx": 0.14,
+    "n": 12,
+    "n_walked": 1,
+    "n_clean": 0,
+    "best": {
+     "gp": {
+      "knee": 50.0,
+      "step_s": 0.25,
+      "double_ratio": 0.1,
+      "step_height": 6.0,
+      "sway": 1.2,
+      "lean": 0.0
+     },
+     "margin": -0.832,
+     "joints": {
+      "hip_roll": {
+       "rms": 0.473,
+       "max": 1.107,
+       "load": 0.693,
+       "sat": 0.0
+      },
+      "hip_pitch": {
+       "rms": 0.467,
+       "max": 1.018,
+       "load": 1.0,
+       "sat": 0.184
+      },
+      "knee": {
+       "rms": 0.61,
+       "max": 1.162,
+       "load": 1.0,
+       "sat": 0.0236
+      },
+      "ankle_pitch": {
+       "rms": 0.443,
+       "max": 1.046,
+       "load": 1.0,
+       "sat": 0.183
+      },
+      "ankle_roll": {
+       "rms": 0.323,
+       "max": 0.831,
+       "load": 0.972,
+       "sat": 0.0
+      }
+     },
+     "power_act_w": 13.72
+    }
+   },
+   {
+    "vx": 0.16,
+    "n": 12,
+    "n_walked": 1,
+    "n_clean": 0,
+    "best": {
+     "gp": {
+      "knee": 40.0,
+      "step_s": 0.25,
+      "double_ratio": 0.1,
+      "step_height": 10.0,
+      "sway": 1.2,
+      "lean": 0.0
+     },
+     "margin": -1.641,
+     "joints": {
+      "hip_roll": {
+       "rms": 0.536,
+       "max": 1.147,
+       "load": 0.718,
+       "sat": 0.0
+      },
+      "hip_pitch": {
+       "rms": 0.504,
+       "max": 1.239,
+       "load": 1.0,
+       "sat": 0.2356
+      },
+      "knee": {
+       "rms": 0.754,
+       "max": 1.32,
+       "load": 1.0,
+       "sat": 0.2436
+      },
+      "ankle_pitch": {
+       "rms": 0.504,
+       "max": 1.146,
+       "load": 1.0,
+       "sat": 0.2325
+      },
+      "ankle_roll": {
+       "rms": 0.318,
+       "max": 0.767,
+       "load": 0.889,
+       "sat": 0.0
+      }
+     },
+     "power_act_w": 16.9
+    }
+   },
+   {
+    "vx": 0.18,
+    "n": 12,
+    "n_walked": 0,
+    "n_clean": 0
+   }
+  ],
+  "ceiling_walked": 0.16,
+  "ceiling_no_saturation": 0.08
+ },
+ "calib": {
+  "op3": {
+   "leg_m": 0.2507,
+   "mass_kg": 3.166,
+   "known": {
+    "scripted": 0.2,
+    "rl_sim": 0.51,
+    "rl_real": 0.57
+   },
+   "ceil": {
+    "crouch|core": {
+     "v": 0.32,
+     "use": 0.981,
+     "joint": "ankle_pitch:swing",
+     "k": 0.6,
+     "d": 0.1,
+     "c": 0.006,
+     "swing": "trap",
+     "step_m": 0.0666,
+     "step_s": 0.208,
+     "knee_mid": 49.76,
+     "knee_max": 56.7
+    },
+    "crouch|full": {
+     "v": 0.26,
+     "use": 0.982,
+     "joint": "hip_pitch:swing",
+     "k": 0.8,
+     "d": 0.1,
+     "c": 0.006,
+     "swing": "cos",
+     "step_m": 0.0785,
+     "step_s": 0.302,
+     "knee_mid": 49.34,
+     "knee_max": 56.4
+    },
+    "roll_edge|core": {
+     "v": 0.26,
+     "use": 0.941,
+     "joint": "ankle_pitch:stance",
+     "k": 1.0,
+     "d": 0.2,
+     "c": 0.006,
+     "swing": "trap",
+     "step_m": 0.0981,
+     "step_s": 0.377,
+     "knee_mid": 5.0,
+     "knee_max": 47.3
+    },
+    "roll_edge|full": null
+   }
+  },
+  "op2": {
+   "leg_m": 0.2195,
+   "mass_kg": 2.92,
+   "known": {
+    "default_walk": 0.24,
+    "guero": [
+     0.17,
+     0.23
+    ],
+    "guero_step_m": [
+     0.1,
+     0.13
+    ],
+    "guero_step_s": 0.6
+   },
+   "ceil": {
+    "crouch|core": {
+     "v": 0.3,
+     "use": 0.966,
+     "joint": "ankle_pitch:swing",
+     "k": 0.8,
+     "d": 0.1,
+     "c": 0.006,
+     "swing": "trap",
+     "step_m": 0.0779,
+     "step_s": 0.26,
+     "knee_mid": 49.22,
+     "knee_max": 57.5
+    },
+    "crouch|full": {
+     "v": 0.24,
+     "use": 0.958,
+     "joint": "hip_pitch:swing",
+     "k": 0.8,
+     "d": 0.1,
+     "c": 0.006,
+     "swing": "cos",
+     "step_m": 0.0681,
+     "step_s": 0.284,
+     "knee_mid": 49.0,
+     "knee_max": 57.3
+    },
+    "roll_edge|core": {
+     "v": 0.28,
+     "use": 0.995,
+     "joint": "ankle_pitch:stance",
+     "k": 1.0,
+     "d": 0.2,
+     "c": 0.006,
+     "swing": "trap",
+     "step_m": 0.0934,
+     "step_s": 0.334,
+     "knee_mid": 5.0,
+     "knee_max": 41.7
+    },
+    "roll_edge|full": null
+   },
+   "guero": [
+    {
+     "v": 0.167,
+     "step_m": 0.1,
+     "c": 0.01,
+     "beta_hs": 8,
+     "beta_to": 15,
+     "core": 0.838,
+     "core_joint": "ankle_pitch:stance",
+     "full": 1.723,
+     "full_joint": "knee:stance",
+     "knee_max": 47.8,
+     "knee_mid": 8.0,
+     "fall_ratio": 0.344
+    },
+    {
+     "v": 0.217,
+     "step_m": 0.13,
+     "c": 0.01,
+     "beta_hs": 5,
+     "beta_to": 20,
+     "core": 1.224,
+     "core_joint": "knee:swing",
+     "full": 3.456,
+     "full_joint": "knee:stance",
+     "knee_max": 52.6,
+     "knee_mid": 8.0,
+     "fall_ratio": 0.344
+    }
+   ]
+  }
+ }
+}

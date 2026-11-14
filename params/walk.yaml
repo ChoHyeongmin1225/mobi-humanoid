@@ -112,3 +112,73 @@ push:                             # 밀림 회복 시험(sim.walk.push): 걷는 
   after_s: 4.0                    # 걷기 시작한 뒤 이만큼 지나 첫 위상
   seconds: 10.0                   # 걷는 시간
   moved_min: 0.8                  # 민 뒤에도 계획 거리의 이만큼은 가야 '버팀'
+
+servo_model:                      # W1 서보 모델(sim.walk.servo) — 값 묶음. spec = 사양서 10장 그대로(robot.yaml actuators, 여기에는 값이 없다)
+  default_set: sysid              # W2 학습·평가가 쓰는 묶음(W1 보고서 — 스스로 정한 것)
+  backlash:                       # 서보 안 기어 백래시: 출력축을 따로 적분하고 데드밴드를 지나 관절에 토크를 넘긴다(sim.stage3.servo의 감속 관절 틀)
+    deg: 0.25                     # XL430·XC430 e-manual: 백래시 15 arcmin(0.25°)
+    joints: [hip_pitch, knee, ankle_pitch]   # 다리 앞뒤 사슬(가벼운 끝 링크까지 넣으면 1 ms 적분이 불안정 — 단계 3.4 D)
+    k_nm_rad: 200.0               # 데드밴드 바깥 기어 강성(N·m/rad)
+    c_nms_rad: 0.01
+  sets:
+    sysid:
+      # 같은 서보를 다른 연구가 실물 시험대로 맞춘 값: ToddlerBot(Shi 등, CoRL 2025) 저장소 hshi74/toddlerbot의
+      # toddlerbot/descriptions/default.yml(2026-11-14 확인) — 2XL430(XL430-W250과 같은 모터·감속), XC430(W240), XM430-W350.
+      # 뜻: tau_cap = 낮은 속도 토크 상한(w_cap까지 평평), 그 뒤 (w_max, tau_wmax)까지 직선, tau_brake = 끌려갈 때 상한, kd = 속도에 비례해 깎이는 토크.
+      # XL430은 상한 0.93 N·m로 데이터시트 스톨(12 V 1.5, 11.1 V 1.4)의 62~66%다(e-manual: 성능 그래프의 최대 토크는 스톨보다 작다).
+      v_ref: 11.1                 # ToddlerBot 무부하 속도(5.97·7.0·4.55 rad/s)가 데이터시트 11.1 V 값(57·65·43 rpm)과 맞아 11.1 V 값으로 본다(가정)
+      load_friction: 0.0          # 하중 비례 마찰 K_l(BAM M3) — 이 서보들의 값이 없어 0. 5단계 SysID에서 맞춘다
+      kinds:
+        XL430: {tau_cap: 0.93, w_cap: 2.0, w_max: 5.97, tau_wmax: 0.08, tau_brake: 1.4, damping: 0.0013, armature: 0.0083, frictionloss: 0.069, kd: 0.162}
+        XC430: {tau_cap: 1.47, w_cap: 1.2, w_max: 7.0, tau_wmax: 0.19, tau_brake: 2.0, damping: 0.0072, armature: 0.0044, frictionloss: 0.014, kd: 0.173}
+        XM430: {tau_cap: 2.95, w_cap: 0.5, w_max: 4.55, tau_wmax: 0.36, tau_brake: 3.0, damping: 0.0133, armature: 0.0025, frictionloss: 0.105, kd: 0.231}
+        # XC430-W150은 맞춘 값이 없다 → XC430(W240) 값을 데이터시트 11.1 V 비로 옮김: 토크 × 1.4/1.7, 속도 × 99/65, 회전자 관성·점성 × (159.59/245.22)²,
+        # 마른 마찰 × 159.59/245.22, kd × (토크 비 ÷ 속도 비)
+        XC430W150: {tau_cap: 1.21, w_cap: 1.83, w_max: 10.66, tau_wmax: 0.157, tau_brake: 1.65, damping: 0.0030, armature: 0.00186, frictionloss: 0.0091, kd: 0.094}
+
+randomize:                        # W2 무작위화(문서 'MuJoCo RL 설계' 표)
+  mass: 0.10                      # 질량 ±10%
+  com_mm: 5                       # 무게중심 ±5 mm
+  friction: [0.4, 1.2]            # 바닥 마찰
+  strength: 0.15                  # 서보 토크 ±15%
+  speed: 0.15                     # 서보 속도 ±15%
+  volts: [10.2, 12.4]
+  latency_ms: [5, 25]
+  floor_mm: 3                     # 바닥 요철 ±3 mm
+
+calib:                            # W1 속도 예산 모델 맞춰 보기(sim.walk.calib): 걸음 속도가 알려진 다른 로봇을 같은 기준 동작·역동역학으로 계산
+  # 로봇 값은 공개 자료에서(2026-11-14 확인). 질량 분포는 어림(몸통 한 덩어리 + 다리 마디) — 이 계산은 관절 속도가 지배한다.
+  robots:
+    op3:                          # ROBOTIS OP3: MuJoCo Menagerie robotis_op3/op3.xml의 다리 사슬(허벅지 110.15, 정강이 110, 발목~발바닥 30.5 mm, 고관절 간격 70 mm, 3.15 kg)
+      thigh: 0.11015
+      shin: 0.110
+      ankle_h: 0.0305
+      hip_y: 0.035
+      sole: [-0.0395, 0.0875]     # 발판 뒤·앞 끝(발목 기준 m) — 길이 127 mm
+      torso: {mass: 1.958, z: 0.10}        # 몸통·머리·팔(고관절 위 z m에 한 덩어리 — 어림)
+      leg_mass: {hip: 0.191, thigh: 0.115, shin: 0.040, ankle: 0.179, foot: 0.069}
+      servo: {stall: 4.1, rpm: 46, v_ref: 12.0, volts: 12.0}   # XM430-W350 (e-manual 12 V)
+      known:                      # Haarnoja 등 2024 (Sci. Robot.): 대본 보행 0.20, 심층 RL 가상 0.51·실물 0.57 m/s
+        scripted: 0.20
+        rl_sim: 0.51
+        rl_real: 0.57
+    op2:                          # ROBOTIS OP2(DARwIn-OP): 허벅지 93, 정강이 93, 발목 33.5 mm(문서·Williams 2012), 발 104 mm, 2.9 kg, MX-28
+      thigh: 0.093
+      shin: 0.093
+      ankle_h: 0.0335
+      hip_y: 0.037
+      sole: [-0.042, 0.062]       # 발 길이 104 mm, 발목이 가운데보다 10 mm 뒤(어림)
+      torso: {mass: 1.80, z: 0.09}
+      leg_mass: {hip: 0.160, thigh: 0.120, shin: 0.070, ankle: 0.150, foot: 0.050}
+      servo: {stall: 2.5, rpm: 55, v_ref: 12.0, volts: 12.0}   # MX-28 (e-manual 12 V)
+      known:                      # 기본 걸음 0.24 m/s(걸음 0.25 s), Dr. GUERO의 사람다운 걸음 0.17~0.23 m/s(걸음 약 0.6 s, 걸음 길이 0.10~0.13 m — 문서의 영상 측정)
+        default_walk: 0.24
+        guero: [0.17, 0.23]
+        guero_step_m: [0.10, 0.13]
+        guero_step_s: 0.6
+  v: [0.10, 0.80, 0.02]
+  knee: [30, 40, 50, 60]
+  step_k: [0.6, 0.8, 1.0, 1.25, 1.6]
+  d: [0.1, 0.2]
+  c: [0.006, 0.010, 0.020]
+  swing: [cos, trap]

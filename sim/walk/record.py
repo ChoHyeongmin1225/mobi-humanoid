@@ -115,4 +115,8 @@ class Recorder:
             meta={"volts": sim.volts, "variant": sim.variant, "kinds": dict(sim.kinds), "idle_w": float(np.sum(sim.idle) * sim.volts)})
         if self.probe is not None:
             lg.meta["phone"] = self.probe.summary()
+        law = getattr(sim, "law", None)                    # W1 서보 법칙(sim.walk.servo.WalkSim)이면 그 한계 모양으로 쓰임을 잰다
+        if law is not None:
+            lg.env = {k: getattr(law, k).copy() for k in ("cap", "w_cap", "w_max", "tau_wmax", "brake")}
+            lg.meta["servo_set"] = sim.servo_set
         return lg
