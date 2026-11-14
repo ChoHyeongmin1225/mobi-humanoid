@@ -34,7 +34,7 @@ def step_time(v: float, leg: float, human: dict) -> float:
 class Runner:
     """정책 + WalkSim. 서보 묶음·전압·모델 파일(학습용 또는 판정 모델)을 바꿔 가며 같은 정책을 잰다."""
 
-    def __init__(self, run, servo_set=None, volts=None, xml_path=None, rand=None, backlash_deg=0.0, option=None, hip_roll_scale=None):
+    def __init__(self, run, servo_set=None, volts=None, xml_path=None, rand=None, backlash_deg=0.0, option=None, hip_roll_scale=None, speed_limit=None):
         self.pol = Policy(run)
         sp = self.spec = self.pol.spec
         P = walk.robot_params()
@@ -54,6 +54,15 @@ class Runner:
                 if j.endswith("hip_roll"):
                     for name in ("cap", "tau_wmax", "brake", "cur_lim"):
                         getattr(sim.law, name)[i] *= k
+        # 조건 B2는 서보 속도 한계 없이 배운 정책이다 — 제 조건의 물리(어느 속도에서나 낮은 속도 상한까지)에서 돌린다. speed_limit=True를 주면
+        # 실물 한계(B3와 같은 서보)에서 돌려 '한계 없이 배운 정책이 실물 서보에서 어떻게 되는가'를 본다.
+        self.speed_limit = bool(sp.get("cond") != "B2" if speed_limit is None else speed_limit)
+        if not self.speed_limit:
+            law = sim.law
+            law.w_cap = np.full_like(law.w_cap, 1.0e6)
+            law.w_max = np.full_like(law.w_max, 2.0e6)
+            law.tau_wmax = law.cap.copy()
+            law.brake = law.cap.copy()
         m = sim.m
         self.pj = [sim.joints.index(j) for j in sp["policy_joints"]]                    # 관측의 관절 순서
         self.aj = [sim.joints.index(j) for j in sp.get("action_joints", sp["policy_joints"])]   # 행동의 관절 순서

@@ -208,12 +208,13 @@ def _servo_stats(sim) -> dict:
 
 # ---------------------------------------------------------------- 기준 값 스윕
 def sweep_job(args) -> dict:
-    """정책 하나를 속도 하나로 한 번(무작위화 없음)."""
+    """정책 하나를 속도 하나로 한 번(무작위화 없음). model: judge(판정 모델) · train(학습용 CPU 모델) · real(판정 모델 + 실물 서보 한계 —
+    조건 B2의 정책을 B3와 같은 서보에서 돌려 본다. 묶음 이름에 '@real'이 붙는다)."""
     from sim.walk.policy import Runner
     name, vx, model, seconds = args
     sp = spec_of(name)
-    xml = judge_xml(sp["foot"]) if model == "judge" else None
-    r = Runner(RL / name, xml_path=xml)
+    xml = judge_xml(sp["foot"]) if model in ("judge", "real") else None
+    r = Runner(RL / name, xml_path=xml, speed_limit=True if model == "real" else None)
     probe = {}
 
     def on_start(sim, _r):
@@ -221,7 +222,7 @@ def sweep_job(args) -> dict:
             probe["stop"] = StopProbe(sim, chain=sim.on_step)
             sim.on_step = probe["stop"]
     ok, lg = r.run(vx, seconds=seconds, phone=True, on_start=on_start)
-    row = {"run": name, "group": group(name), "cond": sp["cond"], "foot": sp["foot"], "vx": vx, "model": model, "fell": not ok,
+    row = {"run": name, "group": group(name) + ("@real" if model == "real" else ""), "cond": sp["cond"], "foot": sp["foot"], "vx": vx, "model": model, "fell": not ok,
            "fell_at": None if ok else round(float(r.fell_at), 2)}
     row.update(measure(lg, r.trace) if ok else {"ok": False})
     row.update(_servo_stats(r.sim))
@@ -238,6 +239,8 @@ def sweep(match=None, model="judge", jobs=10, trials=False, seconds=None, out=No
     for f in sorted({spec_of(n)["foot"] for n in names}):
         judge_xml(f)
     tasks = [(n, float(v), model, float(seconds or C["sweep_seconds"])) for n in names for v in C["speeds"]]
+    if model == "judge":                                     # 조건 B2는 실물 서보 한계에서도 한 번 더(묶음 '…@real')
+        tasks += [(n, float(v), "real", float(seconds or C["sweep_seconds"])) for n in names if spec_of(n)["cond"] == "B2" for v in C["speeds"]]
     t0 = time.time()
     with mp.get_context("spawn").Pool(jobs) as pool:
         rows = pool.map(sweep_job, tasks, chunksize=1)
@@ -443,10 +446,45 @@ def push(match=None, jobs=10, trials=False, vx=None, out=None):
     for nme in names:
         sp = spec_of(nme)
         T = step_time(vx, sp["leg_m"], sp["human"])
-        tp = [C["push"]["after_s"] + 2 * T * i / C["push"]["phases"] for i in range(C["push"]["phases"])]
+        nph = C["push"]["phases"] if vx > 0 else 2           # 서 있을 때는 걸음 위상이 없다 — 두 때만
+        tp = [C["push"]["after_s"] + 2 * T * i / nph for i in range(nph)]
         res[nme] = {"group": group(nme), "vx": vx, **P0.search(push_trial, (nme, vx, C["push"]["seconds"]), tp, jobs=jobs)}
         print(f"[w2] 밀림 {nme}: " + ", ".join(f"{d} {res[nme][d]['min']:.2f}" for d in P0.DIRS if d in res[nme]), flush=True)
-    out = Path(out) if out else REP / "walk_w2_push.json"
+    out = Path(out) if out else REP / ("walk_w2_push.json" if vx > 0 else "walk_w2_stand.json")
+    out.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    return res
+
+
+def b0_push_trial(args) -> bool:
+    """지금 걸음(B0)을 판정 모델에서 밀어 본다 — W0의 b0_trial과 같은 판정(끝까지 걷고 계획 거리의 moved_min 넘게)."""
+    from sim.stage3 import servo as sv
+    from sim.walk import zmp
+    from sim.walk.push import Pusher
+    vx, gp, seconds, servo_set, t_push, impulse, deg = args
+    C = walk.cfg()
+    P = walk.robot_params()
+    sv.MODEL_OVERRIDE[P.stage3.options[C["robot"]["option"]].variant] = judge_xml("flat")
+
+    def on_start(sim, _w):
+        sim.on_step = Pusher(sim, sim.d.time + t_push, impulse, deg, C["push"]["push_s"], chain=sim.on_step)
+    info, _lg = zmp.run(P, vx, gp, seconds=seconds, on_start=on_start, every=1000, servo_set=servo_set)
+    return bool(info.get("ok") and info["moved_mm"] >= C["push"]["moved_min"] * info["plan_mm"])
+
+
+def b0_push(jobs=10, out=None):
+    """B0(게이트 걸음새 0.10 m/s)의 밀림 회복을 판정 모델에서 — 사양서 서보와 실물 값 서보 둘 다."""
+    import yaml
+    from sim.walk import push as P0
+    C = walk.cfg()
+    best = yaml.safe_load((ROOT / "sim" / "stage3" / "best33.yaml").read_text())["R3"]["fwd_10"]["gp"]
+    T, n = float(best["step_s"]), int(C["push"]["phases"])
+    tp = [float(C["push"]["after_s"] + 2 * T * i / n) for i in range(n)]
+    judge_xml("flat")
+    res = {}
+    for ss in ("spec", "sysid"):
+        res[f"B0_{ss}"] = {"group": f"B0_flat_{ss}", "vx": 0.10, "gp": best, **P0.search(b0_push_trial, (0.10, best, float(C["push"]["seconds"]), ss), tp, jobs=jobs)}
+        print(f"[w2] B0 밀림({ss}): " + ", ".join(f"{d} {res[f'B0_{ss}'][d]['min']:.2f}" for d in P0.DIRS), flush=True)
+    out = Path(out) if out else REP / "walk_w2_b0_push.json"
     out.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     return res
 
@@ -564,12 +602,17 @@ def summary(tag: str = "", dst=None) -> dict:
         out["groups"][g] = e
     if rb:
         out["robust"] = robust_table(rb["rows"])
-    if pu:
+    bp = load("walk_w2_b0_push.json")
+    if pu and bp:
+        pu = {**pu, **bp}
+    for key, data in (("push", pu), ("stand", load(f"walk_w2_stand{tag}.json"))):
+        if not data:
+            continue
         by = {}
-        for name, r in pu.items():
+        for name, r in data.items():
             by.setdefault(r["group"], []).append(r)
-        out["push"] = {g: {d: [round(float(np.mean([r[d]["min"] for r in rs])), 3), round(float(np.mean([r[d]["median"] for r in rs])), 3)]
-                           for d in ("front", "back", "left", "right") if all(d in r for r in rs)} | {"vx": rs[0]["vx"], "n": len(rs)} for g, rs in sorted(by.items())}
+        out[key] = {g: {d: [round(float(np.mean([r[d]["min"] for r in rs])), 3), round(float(np.mean([r[d]["median"] for r in rs])), 3)]
+                        for d in ("front", "back", "left", "right") if all(d in r for r in rs)} | {"vx": rs[0]["vx"], "n": len(rs)} for g, rs in sorted(by.items())}
     if tu:
         by = {}
         for r in tu:
@@ -586,14 +629,15 @@ def summary(tag: str = "", dst=None) -> dict:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("models", "sweep", "robust", "push", "turn", "table", "b0", "bumps", "summary"))
+    ap.add_argument("cmd", choices=("models", "sweep", "robust", "push", "turn", "table", "b0", "b0push", "bumps", "summary"))
     ap.add_argument("--match", default=None)
     ap.add_argument("--trials", action="store_true")
-    ap.add_argument("--model", default="judge", choices=("judge", "train"))
+    ap.add_argument("--model", default="judge", choices=("judge", "train", "real"))
     ap.add_argument("--jobs", type=int, default=10)
     ap.add_argument("--n", type=int, default=1000)
     ap.add_argument("--out", default=None)
     ap.add_argument("--tag", default="")
+    ap.add_argument("--vx", type=float, default=None)
     a = ap.parse_args()
     if a.cmd == "models":
         from sim.walk import rl_model
@@ -604,8 +648,8 @@ def main():
     elif a.cmd == "robust":
         t = robust_table(robust(a.n, a.match, a.jobs, a.trials, out=a.out))
         print(json.dumps({g: {k: v for k, v in e.items() if k in ("n", "fell", "fell_ratio", "fell_by_push_ns", "phone_n_max")} for g, e in t.items()}, ensure_ascii=False, indent=1))
-    elif a.cmd == "push":
-        push(a.match, a.jobs, a.trials, out=a.out)
+    elif a.cmd == "push":                                    # --vx 0이면 서 있을 때의 밀림 회복(→ walk_w2_stand.json)
+        push(a.match, a.jobs, a.trials, vx=a.vx, out=a.out)
     elif a.cmd == "turn":
         for r in turn(a.match, a.jobs, a.trials, out=a.out):
             print(r)
@@ -613,6 +657,8 @@ def main():
         print(sweep_table(bumps(a.match, a.jobs, a.trials, out=a.out), keys=("speed", "step_length_L", "clearance_pass", "midstance_knee_deg")))
     elif a.cmd == "summary":
         summary(a.tag, a.out)
+    elif a.cmd == "b0push":
+        b0_push(a.jobs, out=a.out)
     elif a.cmd == "b0":
         print(sweep_table(b0(a.jobs, out=a.out)))
     elif a.cmd == "table":
