@@ -95,6 +95,8 @@ class StopProbe:
             jid = m.joint(j).id
             self.ang[(j, s)] = (int(m.jnt_qposadr[jid]), float(th), 1.0 if s == "hi" else -1.0)
         self.max, self.steps, self.n = {}, {}, 0
+        self.imp, self.events, self._on = {}, {}, set()      # 충격량(N·m·s), 닿기 시작한 횟수, 지난 단계에 닿아 있던 정지턱
+        self.dt = float(m.opt.timestep)
         side = lambda b: (m.body(b).name or " ")[:2]
         self.leg = np.array([{"l_": 1, "r_": 2}.get(side(m.geom_bodyid[g]), 0) if any(k in m.body(m.geom_bodyid[g]).name for k in ("hip", "thigh", "shin", "ankle", "foot"))
                              else 0 for g in range(m.ngeom)])
@@ -107,24 +109,32 @@ class StopProbe:
             a, b = self.leg[d.contact.geom1[:d.ncon]], self.leg[d.contact.geom2[:d.ncon]]
             if ((a * b) == 2).any():
                 self.self_steps += 1
+        now = {}
         for k, (qa, th, sg) in self.ang.items():
             ov = sg * (float(d.qpos[qa]) - th)
             if ov > 0.0 and k in self.kspr:
-                self.max[k] = max(self.max.get(k, 0.0), self.kspr[k] * ov)
-                self.steps[k] = self.steps.get(k, 0) + 1
+                now[k] = self.kspr[k] * ov
         if self.tlim and d.nefc:
             ty = d.efc_type[:d.nefc]
             for i in np.nonzero(ty == LIMIT_T)[0]:
                 k = self.tlim.get(int(d.efc_id[i]))
                 f = abs(float(d.efc_force[i]))
                 if k is not None and f > 0.0:
-                    self.max[k] = max(self.max.get(k, 0.0), f)
-                    self.steps[k] = self.steps.get(k, 0) + 1
+                    now[k] = max(now.get(k, 0.0), f)
+        for k, f in now.items():
+            self.max[k] = max(self.max.get(k, 0.0), f)
+            self.steps[k] = self.steps.get(k, 0) + 1
+            self.imp[k] = self.imp.get(k, 0.0) + f * self.dt
+            if k not in self._on:
+                self.events[k] = self.events.get(k, 0) + 1
+        self._on = set(now)
         if self.chain is not None:
             self.chain(sim)
 
     def summary(self) -> dict:
-        return {f"{j}:{s}": {"nm": round(v, 4), "time_ratio": round(self.steps.get((j, s), 0) / max(self.n, 1), 4)} for (j, s), v in sorted(self.max.items())}
+        # nm = 가장 큰 토크. 구속 정지턱(스프링이 아닌 것)은 부딪는 한 단계(1 ms)에 멈추므로 nm이 부딪는 속도에 비례해 크게 나온다 — 부딪는 세기는 충격량으로 본다
+        return {f"{j}:{s}": {"nm": round(v, 4), "time_ratio": round(self.steps.get((j, s), 0) / max(self.n, 1), 4), "events": self.events.get((j, s), 0),
+                             "impulse_nms": round(self.imp.get((j, s), 0.0), 5)} for (j, s), v in sorted(self.max.items())}
 
     @property
     def self_contact_ratio(self) -> float:
@@ -741,11 +751,18 @@ def summary(tag: str = "", dst=None) -> dict:
         # 가장 빠른 걸음: 모든 씨앗이 넘어지지 않고 속도가 명령의 90% 넘는 가장 큰 명령
         good = [float(v) for v, a in e["by_speed"].items() if a["fell"] == 0 and a["n_ok"] == a["n"] and a.get("speed") and a["speed"][0] >= 0.9 * float(v)]
         e["top_speed"] = max(good) if good else None
-        st = {}
+        st, sd = {}, {}
         for r in rr:
             for k, x in (r.get("stops") or {}).items():
                 st[k] = max(st.get(k, 0.0), x["nm"])
+                z = sd.setdefault(k, {"nm_max": 0.0, "runs": 0, "events": 0, "impulse_nms_max": 0.0, "speeds": []})
+                z["nm_max"] = max(z["nm_max"], x["nm"])
+                z["runs"] += 1
+                z["events"] += int(x.get("events", 0))
+                z["impulse_nms_max"] = max(z["impulse_nms_max"], float(x.get("impulse_nms", 0.0)) / max(int(x.get("events", 1)), 1))
+                z["speeds"].append(r["vx"])
         e["stops_nm_max"] = st
+        e["stops"] = {k: {**z, "speeds": sorted(set(z["speeds"]))} for k, z in sd.items()}      # 속도 스윕에서 정지턱에 닿은 것: 실행 수·횟수·한 번의 충격량·닿은 속도
         out["groups"][g] = e
     if rb:
         out["robust"] = robust_table(rb["rows"])
