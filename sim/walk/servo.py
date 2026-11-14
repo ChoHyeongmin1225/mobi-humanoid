@@ -151,6 +151,10 @@ class WalkSim(base.Sim):
         self.kp, self.kd = self.law.kp.copy(), self.law.kd.copy()
         self.last_tau = np.zeros(len(self.joints))
         self.brake_steps = np.zeros(len(self.joints), dtype=int)      # 끌려가는 쪽 한계에 잘린 단계 수
+        self.hold_target = False      # True면 새 목표를 한 주기 동안 잇지 않고 바로 건다(학습 환경과 같게 — sim.walk.policy)
+
+    def cur_target(self):
+        return self.target if self.hold_target else super().cur_target()
 
     def step_policy(self, record=True):
         n = int(round(self.policy_dt / self.dt))

@@ -15,12 +15,30 @@ from sim.walk.metrics import SIDES, GaitLog
 PHONE_GEOM = "phone__0"
 
 
+def foot_geoms(m, side: str) -> list:
+    """발 몸에 붙은 바닥 접촉 형상 번호. 설계 모델은 발바닥 상자('{side}_foot__sole'·'__sole_heel'), 학습용 모델은 바닥과 닿는 발 조각(공·상자)들."""
+    ids = sole_ids(m, side)
+    if ids:
+        return ids
+    b = m.body(f"{side}_foot").id
+    return [g for g in range(m.ngeom) if m.geom_bodyid[g] == b and (m.geom_conaffinity[g] & 1)]
+
+
 def sole_rect(m, side: str) -> tuple:
-    """발 좌표(발목 점)의 발바닥 직사각형 (x0, x1, y0, y1, z) — 바닥에 닿는 상자들의 바깥 범위와 아랫면."""
+    """발 좌표(발목 점)의 발바닥 직사각형 (x0, x1, y0, y1, z) — 바닥에 닿는 형상들의 바깥 범위와 아랫면(기울어 붙은 상자는 꼭짓점으로, 공은 반지름으로)."""
     lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
-    for g in sole_ids(m, side):
-        lo = np.minimum(lo, m.geom_pos[g] - m.geom_size[g])
-        hi = np.maximum(hi, m.geom_pos[g] + m.geom_size[g])
+    R = np.zeros(9)
+    for g in foot_geoms(m, side):
+        if m.geom_type[g] == mujoco.mjtGeom.mjGEOM_SPHERE:
+            r = m.geom_size[g][0]
+            lo, hi = np.minimum(lo, m.geom_pos[g] - r), np.maximum(hi, m.geom_pos[g] + r)
+            continue
+        mujoco.mju_quat2Mat(R, m.geom_quat[g])
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                for sz in (-1, 1):
+                    p = m.geom_pos[g] + R.reshape(3, 3) @ (m.geom_size[g] * np.array([sx, sy, sz]))
+                    lo, hi = np.minimum(lo, p), np.maximum(hi, p)
     return float(lo[0]), float(hi[0]), float(lo[1]), float(hi[1]), float(lo[2])
 
 
@@ -32,7 +50,7 @@ class Recorder:
         self.k = 0
         self.root = m.body("base_link").id
         self.foot = {s: m.body(f"{s}_foot").id for s in SIDES}
-        self.soles = {s: set(sole_ids(m, s)) for s in SIDES}
+        self.soles = {s: set(foot_geoms(m, s)) for s in SIDES}
         self.floor = m.geom("floor").id
         self.phone = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, PHONE_GEOM)
         self.jac = np.zeros((3, m.nv))
