@@ -60,7 +60,7 @@ def _group_label(g: str, e: dict) -> str:
         parts.append(f"발 간격 {sp} mm")
     if opt not in ("R3",):
         parts.append({"W1": "고관절 피치 W150", "W2": "고관절 피치·무릎 W150"}.get(opt, opt))
-    tags = {"h5x06": "고관절 롤 한계 0.6배", "h5x08": "고관절 롤 한계 0.8배", "h3p1": "낙하 보상 +1", "h3m1": "낙하 보상 −1", "facew1": "얼굴 각속도 벌점 키움"}
+    tags = {"arm0": "팔 보상을 넣기 전", "h5x06": "고관절 롤 한계 0.6배", "h5x08": "고관절 롤 한계 0.8배", "h3p1": "낙하 보상 +1", "h3m1": "낙하 보상 −1", "facew1": "얼굴 각속도 벌점 키움"}
     if tag:
         parts.append(tags.get(tag, tag))
     if real:
@@ -70,7 +70,7 @@ def _group_label(g: str, e: dict) -> str:
 
 def _progress() -> dict:
     """끝난 본 실행 수(시험 실행 빼고)."""
-    done = [p.parent.name for p in RL.glob("*/policy.json") if not re.search(r"_(try\d*\w*|smoke|fake)$", p.parent.name)]
+    done = [p.parent.name for p in RL.glob("*/policy.json") if not re.search(r"_(try\d*\w*|smoke|fake|arm0)$", p.parent.name)]
     by = {}
     for n in done:
         by.setdefault(n.split("_")[0], []).append(n)
