@@ -334,9 +334,14 @@ def main():
     ap.add_argument("--wz", type=float, default=0.0)
     ap.add_argument("--seconds", type=float, default=8.0)
     ap.add_argument("--set", default="sysid")
+    ap.add_argument("--label", default=None)                 # 영상 아래 글과 페이지 묶음 제목에 붙는 말(시험 학습·고치기 전 정책 등)
     a = ap.parse_args()
     if a.cmd == "clip":
-        print(clip(a.run, a.vx, a.seconds, a.wz))
+        res = clip(a.run, a.vx, a.seconds, a.wz, label=a.label)
+        if a.label:                                          # 페이지가 묶음 제목에 쓰도록 적어 둔다
+            p = OUT / f"{res['name']}.json"
+            p.write_text(json.dumps({**res, "label": a.label}, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(res)
     elif a.cmd == "b0":
         print(b0(a.vx, a.seconds, a.set))
     elif a.cmd == "standard":

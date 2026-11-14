@@ -2,8 +2,8 @@
 
     .venv-rl/bin/python -m sim.walk.rl.batch main --seeds 1 2 3 4 5 [--iters 2000]
 
-묶음(JOBS): main = 조건 B2~B5 × 발(flat·rocker), b1 = ToddlerBot식, h5 = 고관절 롤 한계 0.6·0.8·1.0배(B3 평발, 얼굴 각속도 벌점 0.2), h3 = 낙하 보상 ±(B4 굴림 발),
-face = 얼굴 각속도 벌점을 가볍게 한 B5 굴림 발, w3 = 공동 설계(서보 구성 × 발 × 발 간격, 조건 B5).
+묶음(JOBS): main = 조건 B2~B5 × 발(flat·rocker), b1 = ToddlerBot식, h5 = 고관절 롤 한계 0.6·0.8배(B3 평발), h3 = 낙하 보상 ±(B4 굴림 발),
+face = 얼굴 각속도 벌점을 키운 B5 굴림 발·B3 평발, w3 = 공동 설계(서보 구성 × 발 × 발 간격, 조건 B5).
 씨앗이 바깥 고리다(씨앗 1을 모든 조건에 먼저). 실행마다 끝나면 정책을 내보낸다(export). 공용 PC라 실행을 시작하기 전에 다른 사용자의
 GPU 계산 프로세스를 본다 — 있으면 기다린다(최대 wait_min분, 그 뒤에는 적고 진행).
 """
@@ -28,10 +28,12 @@ JOBS = {
     "main_r": [("B5", "rocker", {}), ("B3", "flat", {}), ("B4", "rocker", {}), ("B2", "flat", {}), ("B3", "rocker", {}), ("B5", "flat", {}), ("B2", "rocker", {}),
                ("B4", "flat", {})],
     "b1": [("B1", "flat", {})],
-    # H5(뒤뚱은 고관절 롤 부하 때문인가)는 몸통 흔들림을 누르는 벌점 없이 봐야 한다(결정 76·92) — 세 배율 모두 얼굴 각속도 벌점을 가볍게(0.2) 두고 견준다
-    "h5": [("B3", "flat", {"hip_roll_scale": k, "tag": t, "walk_set": "rl.reward.phone_w=0.2"}) for k, t in ((0.6, "h5x06"), (0.8, "h5x08"), (1.0, "h5x10"))],
+    "h5": [("B3", "flat", {"hip_roll_scale": 0.6, "tag": "h5x06"}), ("B3", "flat", {"hip_roll_scale": 0.8, "tag": "h5x08"})],
     "h3": [("B4", "rocker", {"fall_weight": 1.0, "tag": "h3p1"}), ("B4", "rocker", {"fall_weight": -1.0, "tag": "h3m1"})],
-    "face": [("B5", "rocker", {"tag": "facew02", "walk_set": "rl.reward.phone_w=0.2"})],    # 얼굴 각속도 벌점을 가볍게 한 변형(기본 1.0 — 이 벌점이 걸음에서 무엇을 바꾸는지)
+    # 얼굴 각속도 벌점을 다섯 배(0.2 → 1.0)로 키운 변형: 굴림 발 B5(뒤뚱이 주는가)와 평발 B3(걸음이 얼마나 웅크려지는가)
+    "face": [("B5", "rocker", {"tag": "facew1", "walk_set": "rl.reward.phone_w=1.0"}), ("B3", "flat", {"tag": "facew1", "walk_set": "rl.reward.phone_w=1.0"})],
+    "face_r": [("B5", "rocker", {"tag": "facew1", "walk_set": "rl.reward.phone_w=1.0"})],     # face의 굴림 발 쪽만(먼저 돌려 보려고)
+    "face_f": [("B3", "flat", {"tag": "facew1", "walk_set": "rl.reward.phone_w=1.0"})],       # face의 평발 쪽만
     # W3 공동 설계(문서 H4): 서보 3조합(R3 지금 · W1 고관절 피치 W150 · W2 + 무릎 W150) × 발 3종 × 발 간격 2 — 본 묶음에 있는 둘(R3 평발·굴림 발)은 뺀다
     "w3": [("B5", f"{k}{sp}", {"option": o}) for o in ("R3", "W1", "W2") for sp in ("", "66") for k in ("flat", "rocker", "toe")
            if not (o == "R3" and sp == "" and k in ("flat", "rocker"))],

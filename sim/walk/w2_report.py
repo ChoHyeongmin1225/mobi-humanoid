@@ -257,7 +257,7 @@ def arms(S: dict, speeds=("0.10", "0.20", "0.30"), pattern: str = MAIN) -> str:
 
 
 SHAPE_KEYS = (("self_contact_ratio", "두 다리 닿음 (%)", 100.0, 1), ("toe_out_deg", "발끝 벌어짐 (°)", 1.0, 1), ("toe_out_diff_deg", "발끝 좌우 차 (°)", 1.0, 1),
-              ("foot_tilt_deg", "디딘 발 옆 기울기 (°)", 1.0, 1), ("step_len_asym", "걸음 길이 좌우 차 (%)", 100.0, 0), ("trunk_roll_mean_deg", "몸통 기운 각 (°)", 1.0, 1),
+              ("foot_tilt_deg", "디딘 발 옆 기울기 (°)", 1.0, 1), ("step_len_asym", "걸음 길이 좌우 차 (%)", 100.0, 0), ("trunk_roll_mean_deg", "몸통 옆으로 기운 각 (°)", 1.0, 1), ("trunk_pitch_mean_deg", "몸통 앞(+)뒤(−)로 기운 각 (°)", 1.0, 1),
               ("trunk_roll_amp_deg", "몸통 좌우 흔들림 폭 (±°)", 1.0, 1), ("face_w_roll_dps", "얼굴 각속도 롤 (°/s)", 1.0, 0), ("face_w_pitch_dps", "피치 (°/s)", 1.0, 0),
               ("face_w_yaw_dps", "요 (°/s)", 1.0, 0))
 
@@ -278,8 +278,9 @@ H5_KEYS = (("trunk_roll_amp_deg", "몸통 좌우 기울기 진폭 (°)", 1.0, 2)
            ("cot", "이동 비용", 1.0, 2))
 H3_KEYS = (("fall_ratio", "낙하 비율", 1.0, 3), ("cot", "이동 비용", 1.0, 2), ("cot_act", "이동 비용(서보 일만)", 1.0, 2), ("speed", "실제 속도 (m/s)", 1.0, 3),
            ("midstance_knee_deg", "지지 중간 무릎 (°)", 1.0, 1), ("capture_err_x", "포획 오차 앞뒤 (m)", 1.0, 3))
-FACE_KEYS = (("face_w_rms_dps", "얼굴 각속도 RMS (°/s)", 1.0, 1), ("face_a_max", "얼굴 가속도 최대 (m/s²)", 1.0, 1), ("speed", "실제 속도 (m/s)", 1.0, 3),
-             ("midstance_knee_deg", "지지 중간 무릎 (°)", 1.0, 1), ("cot", "이동 비용", 1.0, 2))
+FACE_KEYS = (("face_w_rms_dps", "얼굴 각속도 RMS (°/s)", 1.0, 1), ("trunk_roll_amp_deg", "몸통 좌우 흔들림 폭 (±°)", 1.0, 1), ("trunk_pitch_mean_deg", "몸통 앞(+)뒤(−) 기운 각 (°)", 1.0, 1),
+             ("speed", "실제 속도 (m/s)", 1.0, 3), ("midstance_knee_deg", "지지 중간 무릎 (°)", 1.0, 1), ("swing_knee_peak_deg", "휘두르는 무릎 (°)", 1.0, 0),
+             ("step_time", "걸음 시간 (s)", 1.0, 2), ("foot_tilt_deg", "디딘 발 옆 기울기 (°)", 1.0, 1), ("cot", "이동 비용", 1.0, 2))
 
 
 def _phone_limit() -> float:
@@ -307,12 +308,14 @@ def build(S: dict) -> str:
               "## 밀림 회복 — 서 있을 때", "", push(S, "stand"), "",
               "## 방향 전환", "", turn(S), "",
               "## 요철 바닥 ±3 mm", "", bumps(S), "",
-              "## H5 — 고관절 롤 토크 한계(B3 평발, 세 배율 모두 얼굴 각속도 벌점 0.2)", "",
-              variants(S, "B3_flat_R3", {"1.0배(지금)": "h5x10", "0.8배": "h5x08", "0.6배": "h5x06"}, H5_KEYS, [v for v in ("0.15", "0.25", "0.35") if v in sp]), "",
+              "## H5 — 고관절 롤 토크 한계(B3 평발)", "",
+              variants(S, "B3_flat_R3", {"1.0배(지금)": None, "0.8배": "h5x08", "0.6배": "h5x06"}, H5_KEYS, [v for v in ("0.15", "0.25", "0.35") if v in sp]), "",
               "## H3 — 낙하 보상(B4 굴림 발)", "",
               variants(S, "B4_rocker_R3", {"−1": "h3m1", "0(기본)": None, "+1": "h3p1"}, H3_KEYS, [v for v in ("0.20", "0.30", "0.40") if v in sp]), "",
               "## 얼굴 각속도 벌점(B5 굴림 발)", "",
-              variants(S, "B5_rocker_R3", {"기본(1.0)": None, "가볍게(0.2)": "facew02"}, FACE_KEYS, [v for v in ("0.10", "0.20", "0.30") if v in sp]), "",
+              variants(S, "B5_rocker_R3", {"기본(0.2)": None, "키움(1.0)": "facew1"}, FACE_KEYS, [v for v in ("0.10", "0.20", "0.30") if v in sp]), "",
+              "## 얼굴 각속도 벌점(B3 평발)", "",
+              variants(S, "B3_flat_R3", {"기본(0.2)": None, "키움(1.0)": "facew1"}, FACE_KEYS, [v for v in ("0.10", "0.20", "0.30") if v in sp]), "",
               "## B1 — ZMP 참조 따라 하기(평발)", "", by_speed(S, "speed", 1.0, 3, pattern=r"B1_flat_R3"), ""]
     return "\n".join(parts)
 

@@ -380,12 +380,20 @@ def torque_use(env) -> torch.Tensor:
     return ((tau / cap)[:, w.pj] ** 2).mean(dim=1)
 
 
-def phone_shake(env, acc_weight: float = 0.05, w_weight: float = 0.2) -> torch.Tensor:
-    """머리(폰) 가속도(문서 '효율·안전' 묶음): acc_weight × (가속도계 크기 − g)² + w_weight × 각속도².
-    각속도 항은 가볍게만 둔다 — 크게 걸면 몸통 좌우 기울이기(뒤뚱, 가설 H5)를 모든 조건에서 막아 버린다. 얼굴 각속도는 지표로 잰다."""
-    gyro = env.scene["robot/phone_ang_vel"].data
+def phone_shake(env, acc_weight: float = 0.05, w_weight: float = 0.2, command_name: str = "twist") -> torch.Tensor:
+    """머리(폰) 흔들림(문서 '효율·안전' 묶음): acc_weight × (가속도계 크기 − g)² + w_weight × 각속도².
+    각속도는 **명령한 돌기를 뺀 값**이다 — 돌라는 명령(ωz)을 따르는 회전은 흔들림이 아니다. 빼지 않고 가중치를 1.0으로 올렸더니 1.2 rad/s 돌기 명령에
+    벌점이 1.4나 걸려 돌기 추종이 91~97%에서 70%로 떨어졌다(2026-11-15)."""
+    w = walk(env)
+    a = env.scene["robot"]
+    if not hasattr(w, "_phone_site"):
+        w._phone_site = a.find_sites(("phone",))[0][0]
+    gyro = env.scene["robot/phone_ang_vel"].data                              # 폰 자리 좌표
     acc = env.scene["robot/phone_acc"].data
-    wn = (gyro ** 2).sum(dim=1)
+    q = a.data.site_quat_w[:, w._phone_site]                                  # w·x·y·z
+    up = torch.stack([2.0 * (q[:, 1] * q[:, 3] - q[:, 0] * q[:, 2]), 2.0 * (q[:, 2] * q[:, 3] + q[:, 0] * q[:, 1]), 1.0 - 2.0 * (q[:, 1] ** 2 + q[:, 2] ** 2)], dim=1)   # 세계 위쪽을 폰 자리 좌표로
+    wz = env.command_manager.get_command(command_name)[:, 2]
+    wn = ((gyro - wz[:, None] * up) ** 2).sum(dim=1)
     a2 = (torch.linalg.norm(acc, dim=1) - GRAV) ** 2
     env.extras["log"]["Metrics/face_w_rms_dps"] = torch.rad2deg(torch.sqrt(wn.mean()))
     env.extras["log"]["Metrics/face_a_rms"] = torch.sqrt(a2.mean())

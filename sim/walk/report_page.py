@@ -23,7 +23,7 @@ OUT = ROOT / "out" / "walk_report"
 RL = ROOT / "out" / "rl"
 DEVLOG = ROOT / "docs" / "reports" / "walk_devlog.yaml"
 DESIGN = ROOT / "docs" / "reports" / "walk_design.html"       # 사용자의 설계서를 줄여 옮긴 것('어떤 생각으로 만드나' 칸)
-PLANNED = 63                       # 본 묶음 40 + B1 5 + H5 9 + H3 6 + 얼굴 3
+PLANNED = 63                       # 본 묶음 40 + B1 5 + H5 6 + H3 6 + 얼굴 벌점 변형 6
 COND_COLOR = {"B0": "base", "B1": "base", "B2": "b2", "B3": "b3", "B4": "b4", "B5": "b5"}
 FOOT_KO = {"flat": "평발", "rocker": "굴림 발", "toe": "앞꿈치 굴림 발"}
 FIGS = (   # 파일 이름, 제목, 풀이
@@ -62,7 +62,7 @@ def _group_label(g: str, e: dict) -> str:
         parts.append(f"발 간격 {sp} mm")
     if opt not in ("R3",):
         parts.append({"W1": "고관절 피치 W150", "W2": "고관절 피치·무릎 W150"}.get(opt, opt))
-    tags = {"arm0": "팔 보상을 넣기 전", "leg0": "다리 형상을 고치기 전", "h5x06": "고관절 롤 한계 0.6배(얼굴 벌점 0.2)", "h5x08": "고관절 롤 한계 0.8배(얼굴 벌점 0.2)", "h5x10": "고관절 롤 한계 1.0배(얼굴 벌점 0.2)", "h3p1": "낙하 보상 +1", "h3m1": "낙하 보상 −1", "facew1": "얼굴 각속도 벌점 키움", "facew02": "얼굴 각속도 벌점 가볍게(0.2)", "sym0": "좌우 대칭 학습 전"}
+    tags = {"arm0": "팔 보상을 넣기 전", "leg0": "다리 형상을 고치기 전", "h5x06": "고관절 롤 한계 0.6배", "h5x08": "고관절 롤 한계 0.8배", "h3p1": "낙하 보상 +1", "h3m1": "낙하 보상 −1", "facew1": "얼굴 각속도 벌점 키움", "facew02": "얼굴 각속도 벌점 가볍게(0.2)", "sym0": "좌우 대칭 학습 전"}
     if tag:
         parts.append(tags.get(tag, tag))
     if real:
@@ -72,7 +72,8 @@ def _group_label(g: str, e: dict) -> str:
 
 def _progress() -> dict:
     """끝난 본 실행 수(시험 실행 빼고)."""
-    done = [p.parent.name for p in RL.glob("*/policy.json") if not re.search(r"_(try\d*\w*|smoke|fake|arm0)$", p.parent.name)]
+    from sim.walk import w2
+    done = w2.runs()                                         # 시험 실행·옮겨 둔 묶음은 세지 않는다(w2.runs와 같은 규칙)
     by = {}
     for n in done:
         by.setdefault(n.split("_")[0], []).append(n)
