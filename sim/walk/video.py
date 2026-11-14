@@ -219,7 +219,8 @@ def _foot_ko(foot: str) -> str:
     return FOOT_KO[kind] + (f" · 발 간격 {spacing:.0f} mm" if spacing else "")
 
 
-def clip(run, vx: float, seconds: float = 8.0, wz: float = 0.0, out: Path | None = None, label: str | None = None) -> dict:
+def clip(run, vx: float, seconds: float = 8.0, wz: float = 0.0, out: Path | None = None, label: str | None = None, ckpt: str | None = None) -> dict:
+    """ckpt: 그 정책이 나온 저장본 이름(적어 두면 standard()가 같은 정책의 영상을 다시 찍지 않는다)."""
     run = Path(run)
     rows, info = record_policy(run, vx, seconds, wz)
     name = f"{run.name}_v{int(round(vx * 100)):03d}" + (f"_w{int(round(abs(wz) * 10)):02d}" if wz else "")
@@ -228,7 +229,7 @@ def clip(run, vx: float, seconds: float = 8.0, wz: float = 0.0, out: Path | None
     seed = re.search("_s([0-9]+)", run.name)
     sub = (label or ("씨앗 " + seed.group(1) if seed else run.name)) + (f" · 돌기 명령 {wz:.1f} rad/s" if wz else "")
     res = render(rows, path, title, sub, info["foot"], vx)
-    res.update(info, vx=vx, wz=wz, name=name, title=title)
+    res.update(info, vx=vx, wz=wz, name=name, title=title, ckpt=ckpt)
     path.with_suffix(".json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     return res
 
@@ -274,9 +275,57 @@ def progress(run, vx: float, iters=(100, 300, 700, 1100, 1999), seconds: float =
     return res
 
 
+def _one(args):
+    kind, a, kw = args
+    try:
+        if kind == "clip":
+            return clip(*a, **kw)
+        if kind == "b0":
+            return b0(*a, **kw)
+        return progress(*a, **kw)
+    except Exception as e:                                         # 영상 하나가 안 되어도 나머지는 찍는다
+        return {"error": f"{kind} {a}: {e!r}"[:300]}
+
+
+def standard(speeds=(0.10, 0.20, 0.30), jobs: int = 6, progress_for=("B3_flat_R3", "B5_rocker_R3"), force: bool = False) -> list:
+    """페이지에 올릴 기본 묶음: 지금 걸음(B0) 둘 + 끝난 본 실행의 묶음(조건 × 발 × 변형)마다 가장 낮은 씨앗의 정책을 speeds로 + 고른 묶음의 학습 진행 영상.
+    이미 같은 정책(저장본 이름)으로 찍은 영상은 건너뛴다(force면 다시)."""
+    import multiprocessing as mp
+    from sim.walk import w2
+    names = w2.runs()
+    first = {}
+    for n in names:
+        first.setdefault(w2.group(n), n)                           # 이름 순서라 가장 낮은 씨앗
+    tasks = []
+
+    def fresh(name: str, ckpt: str | None) -> bool:
+        p = OUT / f"{name}.json"
+        if force or not p.exists() or not (OUT / f"{name}.mp4").exists():
+            return True
+        return ckpt is not None and json.loads(p.read_text(encoding="utf-8")).get("ckpt") != ckpt
+    for vx in (0.10, 0.16):
+        if fresh(f"B0_sysid_v{int(round(vx * 100)):03d}", None):
+            tasks.append(("b0", (vx,), {}))
+    for g, n in sorted(first.items()):
+        ck = w2.spec_of(n)["ckpt"]
+        for vx in speeds:
+            if fresh(f"{n}_v{int(round(vx * 100)):03d}", ck):
+                tasks.append(("clip", (str(RL / n), vx), {"ckpt": ck}))
+        if g in progress_for and fresh(f"{n}_it2000_v020", None):
+            tasks.append(("progress", (str(RL / n), 0.20), {}))
+    with mp.get_context("spawn").Pool(jobs) as pool:
+        res = pool.map(_one, tasks, chunksize=1)
+    out = []
+    for r in res:
+        out += r if isinstance(r, list) else [r]
+    for r in out:
+        print(r.get("error") or f"{r['file']} {r['speed']:.2f} m/s" + (" 넘어짐" if r.get("fell") else ""), flush=True)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("clip", "b0", "progress"))
+    ap.add_argument("cmd", choices=("clip", "b0", "progress", "standard"))
     ap.add_argument("run", nargs="?")
     ap.add_argument("--vx", type=float, default=0.20)
     ap.add_argument("--wz", type=float, default=0.0)
@@ -287,6 +336,8 @@ def main():
         print(clip(a.run, a.vx, a.seconds, a.wz))
     elif a.cmd == "b0":
         print(b0(a.vx, a.seconds, a.set))
+    elif a.cmd == "standard":
+        standard()
     else:
         for r in progress(a.run, a.vx, seconds=a.seconds):
             print(r)

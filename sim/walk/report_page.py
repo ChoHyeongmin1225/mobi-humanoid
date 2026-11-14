@@ -330,12 +330,37 @@ video:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline
 """
 
 
+def refresh(partial: bool = True, jobs: int = 8, note: str | None = None) -> Path:
+    """끝난 실행까지로 평가(속도 스윕) → 요약 → 그림 → 영상 기본 묶음 → 페이지. partial이면 중간 결과용 파일(out/walk_report 아래)에 쓰고,
+    아니면 본 결과(docs/reports/walk_w2/summary.json·그림)를 그대로 쓴다(그쪽은 sim.walk.w2의 명령들로 먼저 만들어 둔다)."""
+    from sim.walk import video, w2, w2_figures
+    if partial:
+        w2.sweep(jobs=jobs, out=w2.REP / "walk_w2_sweep_partial.json")
+        summary = OUT / "summary_partial.json"
+        w2.summary("_partial", summary)
+        figs = OUT / "figs"
+        w2_figures.SUMMARY, w2_figures.FIG = summary, figs
+        for name in ("knee", "swing_knee", "speed", "human", "learning"):
+            try:
+                getattr(w2_figures, name)()
+            except Exception as e:                               # 자료가 아직 없는 그림은 건너뛴다
+                print(f"[page] 그림 {name} 건너뜀: {e!r}"[:200])
+    else:
+        summary, figs = ROOT / "docs" / "reports" / "walk_w2" / "summary.json", ROOT / "docs" / "reports" / "walk_w2"
+    video.standard(jobs=min(jobs, 6))
+    return build(summary, figs, note=note)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--summary", default=None)
     ap.add_argument("--figs", default=None)
     ap.add_argument("--note", default=None)
+    ap.add_argument("--refresh", default=None, choices=("partial", "final"))
     a = ap.parse_args()
+    if a.refresh:
+        refresh(a.refresh == "partial", note=a.note)
+        return
     summary = a.summary or (ROOT / "docs" / "reports" / "walk_w2" / "summary.json")
     figs = a.figs or (ROOT / "docs" / "reports" / "walk_w2")
     build(summary, figs, note=a.note)
