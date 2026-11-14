@@ -28,9 +28,12 @@ def latest(run: Path) -> Path:
     return cks[-1]
 
 
-def export(run: Path, ckpt: str | None = None) -> Path:
+def export(run: Path, ckpt: str | None = None, out: Path | None = None) -> Path:
+    """out을 주면 정책 파일을 실행 폴더가 아니라 그 폴더에 쓴다(중간 저장본을 따로 내보낼 때 — 마지막 정책 파일을 덮어쓰지 않게)."""
     run = Path(run)
     ck = run / ckpt if ckpt else latest(run)
+    dst = Path(out) if out else run
+    dst.mkdir(parents=True, exist_ok=True)
     sd = torch.load(ck, map_location="cpu", weights_only=False)["actor_state_dict"]
     arrs = {"mean": sd["obs_normalizer._mean"].numpy()[0], "std": sd["obs_normalizer._std"].numpy()[0]}
     layers = sorted({int(k.split(".")[1]) for k in sd if k.startswith("mlp.")})
@@ -49,10 +52,10 @@ def export(run: Path, ckpt: str | None = None) -> Path:
             "terrain": env.get("terrain"), "action_std": sd["distribution.std_param"].numpy().tolist()}
     if cond == "B1":                                           # 참조 동작 표를 같이 둔다(설계 환경의 CPU 시뮬이 같은 참조에 더한다)
         import shutil
-        shutil.copyfile(HERE / "zmp_ref.npz", run / "policy_ref.npz")
+        shutil.copyfile(HERE / "zmp_ref.npz", dst / "policy_ref.npz")
         spec["ref"] = "policy_ref.npz"
-    np.savez(run / "policy.npz", **arrs)
-    (run / "policy.json").write_text(json.dumps(spec, ensure_ascii=False, indent=1), encoding="utf-8")
+    np.savez(dst / "policy.npz", **arrs)
+    (dst / "policy.json").write_text(json.dumps(spec, ensure_ascii=False, indent=1), encoding="utf-8")
     # 내보낸 계산이 학습 때의 신경망과 같은지
     x = torch.randn(64, arrs["mean"].shape[0])
     h = (x - sd["obs_normalizer._mean"]) / (sd["obs_normalizer._std"] + 1e-2)
@@ -61,18 +64,19 @@ def export(run: Path, ckpt: str | None = None) -> Path:
         if n < len(layers) - 1:
             h = torch.nn.functional.elu(h)
     from sim.walk.policy_net import Policy
-    y = Policy(run).act(x.numpy())
+    y = Policy(dst).act(x.numpy())
     assert np.abs(y - h.numpy()).max() < 1e-4, "내보낸 정책이 학습 신경망과 다르다"
-    print(f"[export] {run.name} {ck.name} → policy.npz·policy.json (관측 {arrs['mean'].shape[0]}, 행동 {arrs['b' + str(len(layers) - 1)].shape[0]})")
-    return run / "policy.npz"
+    print(f"[export] {run.name} {ck.name} → {dst.name}/policy.npz·policy.json (관측 {arrs['mean'].shape[0]}, 행동 {arrs['b' + str(len(layers) - 1)].shape[0]})")
+    return dst / "policy.npz"
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("run")
     ap.add_argument("--ckpt", default=None)
+    ap.add_argument("--out", default=None)
     a = ap.parse_args()
-    export(Path(a.run), a.ckpt)
+    export(Path(a.run), a.ckpt, a.out)
 
 
 if __name__ == "__main__":
