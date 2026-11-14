@@ -18,3 +18,5 @@ refs_private/
 
 # 보행 연구(walk-rl) 사람 보행 공개 자료(Fukuchi 2018, CC BY 4.0, 약 690 MB) — python -m sim.walk.human fetch로 받는다
 vendor/fukuchi2018/
+# 보행 연구 RL 환경(mjlab — mujoco 3.11 계열이라 설계용 .venv와 따로 둔다)
+.venv-rl/

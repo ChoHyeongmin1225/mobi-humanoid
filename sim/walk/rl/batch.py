@@ -1,0 +1,118 @@
+"""W2 학습 묶음: 실행 목록을 차례로 돌린다(실행마다 따로 프로세스 — GPU 메모리를 끝날 때마다 돌려준다). 끝난 실행은 건너뛴다.
+
+    .venv-rl/bin/python -m sim.walk.rl.batch main --seeds 1 2 3 4 5 [--iters 2000]
+
+묶음(JOBS): main = 조건 B2~B5 × 발(flat·rocker), b1 = ToddlerBot식, h5 = 고관절 롤 한계 0.6·0.8배(B3 평발), h3 = 낙하 보상 ±(B4 굴림 발),
+face = 얼굴 각속도 벌점을 키운 B5 굴림 발, w3 = 공동 설계(서보 구성 × 발 × 발 간격, 조건 B5).
+씨앗이 바깥 고리다(씨앗 1을 모든 조건에 먼저). 실행마다 끝나면 정책을 내보낸다(export). 공용 PC라 실행을 시작하기 전에 다른 사용자의
+GPU 계산 프로세스를 본다 — 있으면 기다린다(최대 wait_min분, 그 뒤에는 적고 진행).
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import pwd
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from sim.walk.rl.robot import ROOT
+
+OUT = Path(os.environ.get("WALK_OUT") or ROOT / "out" / "rl")     # 얼려 둔 코드 사본에서 돌릴 때 결과는 저장소의 out/rl로(환경 변수 WALK_OUT)
+JOBS = {
+    "main": [(c, f, {}) for f in ("flat", "rocker") for c in ("B2", "B3", "B4", "B5")],
+    "b1": [("B1", "flat", {})],
+    "h5": [("B3", "flat", {"hip_roll_scale": 0.6, "tag": "h5x06"}), ("B3", "flat", {"hip_roll_scale": 0.8, "tag": "h5x08"})],
+    "h3": [("B4", "rocker", {"fall_weight": 1.0, "tag": "h3p1"}), ("B4", "rocker", {"fall_weight": -1.0, "tag": "h3m1"})],
+    "face": [("B5", "rocker", {"tag": "facew1", "walk_set": "rl.reward.phone_w=1.0"})],     # 얼굴 각속도 벌점을 키운 변형
+    # W3 공동 설계(문서 H4): 서보 3조합(R3 지금 · W1 고관절 피치 W150 · W2 + 무릎 W150) × 발 3종 × 발 간격 2 — 본 묶음에 있는 둘(R3 평발·굴림 발)은 뺀다
+    "w3": [("B5", f"{k}{sp}", {"option": o}) for o in ("R3", "W1", "W2") for sp in ("", "66") for k in ("flat", "rocker", "toe")
+           if not (o == "R3" and sp == "" and k in ("flat", "rocker"))],
+}
+
+
+def others_on_gpu(min_mb: int = 4000) -> list:
+    """다른 사용자의 GPU 계산 프로세스 [(pid, 사용자, MiB)] — min_mb 넘게 쓰는 것만."""
+    try:
+        txt = subprocess.run(["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=20).stdout
+    except Exception:
+        return []
+    me = os.getuid()
+    out = []
+    for line in txt.strip().splitlines():
+        try:
+            pid, mb = (int(x) for x in line.split(","))
+            uid = os.stat(f"/proc/{pid}").st_uid
+        except (ValueError, OSError):
+            continue
+        if uid != me and mb >= min_mb:
+            out.append((pid, pwd.getpwuid(uid).pw_name, mb))
+    return out
+
+
+def run_name(cond, foot, option, seed, tag=None) -> str:
+    return f"{cond}_{foot}_{option}_s{seed}" + (f"_{tag}" if tag else "")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("sets", nargs="+", choices=sorted(JOBS))
+    ap.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3, 4, 5])
+    ap.add_argument("--iters", type=int, default=2000)
+    ap.add_argument("--envs", type=int, default=4096)
+    ap.add_argument("--option", default="R3")
+    ap.add_argument("--wait-min", type=int, default=120)
+    ap.add_argument("--dry", action="store_true")
+    a = ap.parse_args()
+    jobs = [(c, f, kw, s) for s in a.seeds for name in a.sets for c, f, kw in JOBS[name]]
+    log = OUT / "batch.log"
+    OUT.mkdir(parents=True, exist_ok=True)
+
+    def say(msg):
+        line = f"{time.strftime('%m-%d %H:%M:%S')} {msg}"
+        print(line, flush=True)
+        with open(log, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    say(f"묶음 {a.sets} 씨앗 {a.seeds} 반복 {a.iters} — 실행 {len(jobs)}개")
+    for k, (cond, foot, kw, seed) in enumerate(jobs):
+        option = kw.get("option", a.option)
+        name = run_name(cond, foot, option, seed, kw.get("tag"))
+        d = OUT / name
+        if (d / f"model_{a.iters - 1}.pt").exists() and (d / "policy.npz").exists():
+            say(f"[{k + 1}/{len(jobs)}] {name}: 이미 끝남")
+            continue
+        if a.dry:
+            say(f"[{k + 1}/{len(jobs)}] {name}: (시험) 돌릴 것")
+            continue
+        t_wait = time.time()
+        while True:
+            oth = others_on_gpu()
+            if not oth or time.time() - t_wait > a.wait_min * 60:
+                break
+            say(f"다른 사용자의 GPU 작업이 있어 기다림: {oth}")
+            time.sleep(120)
+        if oth:
+            say(f"기다린 지 {a.wait_min}분 — 다른 사용자의 GPU 작업이 남아 있지만 진행: {oth}")
+        cmd = [sys.executable, "-m", "sim.walk.rl.train", "--cond", cond, "--foot", foot, "--option", option, "--seed", str(seed), "--iters", str(a.iters),
+               "--envs", str(a.envs)]
+        for key, flag in (("tag", "--tag"), ("hip_roll_scale", "--hip-roll-scale"), ("fall_weight", "--fall-weight")):
+            if key in kw:
+                cmd += [flag, str(kw[key])]
+        t0 = time.time()
+        env = dict(os.environ)
+        env.pop("WALK_SET", None)                            # 본 실행은 파일 값 그대로 — 변형만 값 바꾸기를 건다
+        if kw.get("walk_set"):
+            env["WALK_SET"] = kw["walk_set"]
+        with open(OUT / f"{name}.log", "w", encoding="utf-8") as f:
+            rc = subprocess.run(cmd, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, env=env).returncode
+        if rc != 0 or not (d / f"model_{a.iters - 1}.pt").exists():
+            say(f"[{k + 1}/{len(jobs)}] {name}: 실패(코드 {rc}) — {OUT / (name + '.log')}")
+            continue
+        rc2 = subprocess.run([sys.executable, "-m", "sim.walk.rl.export", str(d)], cwd=ROOT, capture_output=True, text=True)
+        say(f"[{k + 1}/{len(jobs)}] {name}: 끝 {time.time() - t0:.0f}s" + ("" if rc2.returncode == 0 else f" — 내보내기 실패: {rc2.stderr[-300:]}"))
+    say("묶음 끝")
+
+
+if __name__ == "__main__":
+    main()

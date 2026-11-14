@@ -1,0 +1,172 @@
+<!-- 자동 생성 파일 — 손으로 고치지 않는다. python -m sim.walk.rl_model (flat66) — 원본 robot_stage3_xmc.xml, 발판을 옮겨 발 간격 66 mm -->
+<mujoco model="phone_humanoid_walk_flat66">
+  <compiler angle="radian" autolimits="true"/>
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="implicitfast"/>
+  <worldbody>
+    <geom name="floor" type="plane" size="5 5 0.1" friction="0.8 0.02 0.002" contype="1" conaffinity="1" rgba="0.85 0.85 0.85 1"/>
+    <light directional="true" pos="0 0 2" dir="-0.3 0.3 -1"/>
+    <body name="base_link" pos="0 0 0.173" quat="1 0 0 0">
+      <freejoint name="root"/>
+      <inertial pos="0.003639346 -0.0005454507 0.0764853" quat="0.7178573 0.6922477 -0.05148626 0.05313373" mass="0.801059015" diaginertia="0.002182469 0.001612228 0.001162319"/>
+      <site name="imu" pos="0 0 0" quat="1 0 0 0" size="0.004"/>
+      <body name="neck" pos="0 0 0.1335" quat="1 0 0 0">
+        <joint name="neck_pan" type="hinge" axis="0 0 1" pos="0 0 0" range="-1.658063 1.658063"/>
+        <inertial pos="0.01201753 -6.310495e-20 0.01517472" quat="0 0.6938445 0 0.7201248" mass="0.0771799946" diaginertia="2.735484e-05 2.515044e-05 1.50577e-05"/>
+        <body name="head" pos="0 0 0.01725" quat="1 0 0 0">
+          <joint name="neck_tilt" type="hinge" axis="0 1 0" pos="0 0 0" range="-0.9599311 0.4363323"/>
+          <inertial pos="0.0001197729 -4.075934e-20 0.06023793" quat="0.7070556 0.7070556 0.008503672 -0.008503672" mass="0.332501174" diaginertia="0.0009716195 0.0007523335 0.0002444734"/>
+          <site name="phone" pos="0.00171405 0 0.0638562" quat="1 0 0 0" size="0.004"/>
+          <geom name="phone__0" type="box" pos="0.00171405 0 0.0638562" quat="1 0 0 0" size="0.008 0.0875 0.0425" contype="0" conaffinity="0" group="2" mass="0" rgba="0.15 0.15 0.18 1"/>
+        </body>
+      </body>
+      <body name="l_shoulder" pos="0 0.0915 0.1165" quat="1 0 0 0">
+        <joint name="l_shoulder_pitch" type="hinge" axis="0 1 0" pos="0 0 0" range="-3.228859 1.134464"/>
+        <inertial pos="0 0.01526601 -0.009296845" quat="0.7023406 0.08196104 -0.08196104 0.7023406" mass="0.072067998" diaginertia="2.135362e-05 2.120456e-05 1.326672e-05"/>
+        <body name="l_upper_arm" pos="0 0.01825 0" quat="1 0 0 0">
+          <joint name="l_shoulder_roll" type="hinge" axis="1 0 0" pos="0 0 0" range="-0.1745329 2.879793"/>
+          <inertial pos="-5.114551e-19 0 -0.02394299" quat="0.7071068 0 0 0.7071068" mass="0.02649798" diaginertia="2.490102e-05 1.908571e-05 7.549134e-06"/>
+          <body name="l_forearm" pos="0 0 -0.07" quat="1 0 0 0">
+            <joint name="l_elbow" type="hinge" axis="1 0 0" pos="0 0 0" range="-1.832596 0.4363323"/>
+            <inertial pos="-4.192899e-21 0.0001056628 -0.03056794" quat="0.7071056 -0.001285742 0.001285742 0.7071056" mass="0.10100803" diaginertia="0.0001043729 0.0001016882 1.916884e-05"/>
+          </body>
+        </body>
+      </body>
+      <body name="r_shoulder" pos="0 -0.0915 0.1165" quat="1 0 0 0">
+        <joint name="r_shoulder_pitch" type="hinge" axis="0 1 0" pos="0 0 0" range="-3.228859 1.134464"/>
+        <inertial pos="0 -0.01526601 -0.009296845" quat="0.7023406 -0.08196104 0.08196104 0.7023406" mass="0.072067998" diaginertia="2.135362e-05 2.120456e-05 1.326672e-05"/>
+        <body name="r_upper_arm" pos="0 -0.01825 0" quat="1 0 0 0">
+          <joint name="r_shoulder_roll" type="hinge" axis="1 0 0" pos="0 0 0" range="-2.879793 0.1745329"/>
+          <inertial pos="-5.114551e-19 0 -0.02394299" quat="0.7071068 0 0 0.7071068" mass="0.02649798" diaginertia="2.490102e-05 1.908571e-05 7.549134e-06"/>
+          <body name="r_forearm" pos="0 0 -0.07" quat="1 0 0 0">
+            <joint name="r_elbow" type="hinge" axis="1 0 0" pos="0 0 0" range="-0.4363323 1.832596"/>
+            <inertial pos="-4.192899e-21 -0.0001056628 -0.03056794" quat="0.7071056 0.001285742 -0.001285742 0.7071056" mass="0.10100803" diaginertia="0.0001043729 0.0001016882 1.916884e-05"/>
+          </body>
+        </body>
+      </body>
+      <body name="l_hip_yaw_link" pos="0 0.0355 0.0325" quat="1 0 0 0">
+        <joint name="l_hip_yaw" type="hinge" axis="0 0 1" pos="0 0 0" range="-0.6108652 0.6108652"/>
+        <inertial pos="-0.01920568 0.002709404 -0.005749582" quat="-0.1429907 0.6198563 -0.07722177 0.7677035" mass="0.025580334" diaginertia="1.720136e-05 1.673203e-05 3.751096e-06"/>
+        <body name="l_hip_roll_link" pos="0 0 -0.0255" quat="1 0 0 0">
+          <joint name="l_hip_roll" type="hinge" axis="1 0 0" pos="0 0 0" range="-0.4363323 0.8726646"/>
+          <inertial pos="-0.02275323 -8.394316e-05 -0.01447726" quat="0.5055341 0.4926552 0.4858782 0.515411" mass="0.18718031" diaginertia="0.0001448232 0.0001235275 5.799295e-05"/>
+          <body name="l_thigh" pos="0 0 -0.007" quat="1 0 0 0">
+            <joint name="l_hip_pitch" type="hinge" axis="0 1 0" pos="0 0 0" range="-1.658063 0.5235988"/>
+            <inertial pos="0.0007019786 -2.835219e-19 -0.01847886" quat="0.9998174 0 -0.01910775 0" mass="0.02390032" diaginertia="1.902052e-05 1.356578e-05 6.874972e-06"/>
+            <geom name="l_thigh_col" type="capsule" fromto="0 0 -0.012 0 0 -0.049" size="0.017" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+            <body name="l_shin" pos="0 0 -0.061" quat="1 0 0 0">
+              <joint name="l_knee" type="hinge" axis="0 1 0" pos="0 0 0" range="-0.08726646 1.884956"/>
+              <inertial pos="0.01104778 7.108938e-20 -0.005111631" quat="0.6943999 0.1334494 0.1334494 0.6943999" mass="0.095320331" diaginertia="5.137567e-05 4.632302e-05 2.818728e-05"/>
+              <geom name="l_shin_col" type="capsule" fromto="0 0 -0.012 0 0 -0.06" size="0.017" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+              <body name="l_ankle_link" pos="0 0 -0.072" quat="1 0 0 0">
+                <joint name="l_ankle_pitch" type="hinge" axis="0 1 0" pos="0 0 0" range="-0.837758 0.7853982"/>
+                <inertial pos="0.01766285 0.004445239 0.005163433" quat="0.2152935 0.6444572 0.4142776 0.6055557" mass="0.149480326" diaginertia="0.0001046525 0.0001022056 4.50971e-05"/>
+                <body name="l_foot" pos="0 0 0" quat="1 0 0 0">
+                  <joint name="l_ankle_roll" type="hinge" axis="1 0 0" pos="0 0 0" range="-0.6108652 0.6108652"/>
+                  <inertial pos="0.01053406 0.0004230503 -0.02415209" quat="0.4331818 0.5728218 0.5282038 0.4530225" mass="0.0433788" diaginertia="3.457938e-05 3.038042e-05 1.725751e-05"/>
+                  <site name="l_foot__sole" pos="0.012 -0.0025 -0.04" quat="1 0 0 0" size="0.004"/>
+                  <site name="l_toe" pos="0.062 -0.0025 -0.04" size="0.003"/>
+                  <site name="l_heel" pos="-0.038 -0.0025 -0.04" size="0.003"/>
+                  <geom name="l_foot_heel1a" type="sphere" pos="-0.0315 -0.0305 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_heel1b" type="sphere" pos="-0.0315 -0.0025 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_heel1c" type="sphere" pos="-0.036 0.0255 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_heel2a" type="sphere" pos="-0.012 -0.0305 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_heel2b" type="sphere" pos="-0.012 -0.0025 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_heel2c" type="sphere" pos="-0.012 0.0255 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_mid1a" type="sphere" pos="0.012 -0.0305 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_mid1b" type="sphere" pos="0.012 -0.0025 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_mid1c" type="sphere" pos="0.012 0.0255 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_toe1a" type="sphere" pos="0.036 -0.0305 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_toe1b" type="sphere" pos="0.036 -0.0025 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_toe1c" type="sphere" pos="0.036 0.0255 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_toe2a" type="sphere" pos="0.06 -0.0305 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_toe2b" type="sphere" pos="0.06 -0.0025 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_toe2c" type="sphere" pos="0.06 0.0255 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_col" type="box" pos="0.012 -0.0025 -0.035" size="0.05 0.03 0.005" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="r_hip_yaw_link" pos="0 -0.0355 0.0325" quat="1 0 0 0">
+        <joint name="r_hip_yaw" type="hinge" axis="0 0 1" pos="0 0 0" range="-0.6108652 0.6108652"/>
+        <inertial pos="-0.01920568 -0.002709404 -0.005749582" quat="0.1429907 0.6198563 0.07722177 0.7677035" mass="0.025580334" diaginertia="1.720136e-05 1.673203e-05 3.751096e-06"/>
+        <body name="r_hip_roll_link" pos="0 0 -0.0255" quat="1 0 0 0">
+          <joint name="r_hip_roll" type="hinge" axis="1 0 0" pos="0 0 0" range="-0.8726646 0.4363323"/>
+          <inertial pos="-0.02275323 8.394316e-05 -0.01447726" quat="0.515411 0.4858782 0.4926552 0.5055341" mass="0.18718031" diaginertia="0.0001448232 0.0001235275 5.799295e-05"/>
+          <body name="r_thigh" pos="0 0 -0.007" quat="1 0 0 0">
+            <joint name="r_hip_pitch" type="hinge" axis="0 1 0" pos="0 0 0" range="-1.658063 0.5235988"/>
+            <inertial pos="0.0007019786 2.835219e-19 -0.01847886" quat="0.9998174 0 -0.01910775 0" mass="0.02390032" diaginertia="1.902052e-05 1.356578e-05 6.874972e-06"/>
+            <geom name="r_thigh_col" type="capsule" fromto="0 0 -0.012 0 0 -0.049" size="0.017" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+            <body name="r_shin" pos="0 0 -0.061" quat="1 0 0 0">
+              <joint name="r_knee" type="hinge" axis="0 1 0" pos="0 0 0" range="-0.08726646 1.884956"/>
+              <inertial pos="0.01104778 -7.108938e-20 -0.005111631" quat="0.6943999 0.1334494 0.1334494 0.6943999" mass="0.095320331" diaginertia="5.137567e-05 4.632302e-05 2.818728e-05"/>
+              <geom name="r_shin_col" type="capsule" fromto="0 0 -0.012 0 0 -0.06" size="0.017" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+              <body name="r_ankle_link" pos="0 0 -0.072" quat="1 0 0 0">
+                <joint name="r_ankle_pitch" type="hinge" axis="0 1 0" pos="0 0 0" range="-0.837758 0.7853982"/>
+                <inertial pos="0.01766285 -0.004445239 0.005163433" quat="0.6055557 0.4142776 0.6444572 0.2152935" mass="0.149480326" diaginertia="0.0001046525 0.0001022056 4.50971e-05"/>
+                <body name="r_foot" pos="0 0 0" quat="1 0 0 0">
+                  <joint name="r_ankle_roll" type="hinge" axis="1 0 0" pos="0 0 0" range="-0.6108652 0.6108652"/>
+                  <inertial pos="0.01053406 -0.0004230503 -0.02415209" quat="0.4530225 0.5282038 0.5728218 0.4331818" mass="0.0433788" diaginertia="3.457938e-05 3.038042e-05 1.725751e-05"/>
+                  <site name="r_foot__sole" pos="0.012 0.0025 -0.04" quat="1 0 0 0" size="0.004"/>
+                  <site name="r_toe" pos="0.062 0.0025 -0.04" size="0.003"/>
+                  <site name="r_heel" pos="-0.038 0.0025 -0.04" size="0.003"/>
+                  <geom name="r_foot_heel1a" type="sphere" pos="-0.036 -0.0255 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_heel1b" type="sphere" pos="-0.0315 0.0025 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_heel1c" type="sphere" pos="-0.0315 0.0305 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_heel2a" type="sphere" pos="-0.012 -0.0255 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_heel2b" type="sphere" pos="-0.012 0.0025 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_heel2c" type="sphere" pos="-0.012 0.0305 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_mid1a" type="sphere" pos="0.012 -0.0255 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_mid1b" type="sphere" pos="0.012 0.0025 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_mid1c" type="sphere" pos="0.012 0.0305 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_toe1a" type="sphere" pos="0.036 -0.0255 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_toe1b" type="sphere" pos="0.036 0.0025 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_toe1c" type="sphere" pos="0.036 0.0305 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_toe2a" type="sphere" pos="0.06 -0.0255 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_toe2b" type="sphere" pos="0.06 0.0025 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_toe2c" type="sphere" pos="0.06 0.0305 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_col" type="box" pos="0.012 0.0025 -0.035" size="0.05 0.03 0.005" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <motor name="neck_pan" joint="neck_pan" ctrlrange="-20 20"/>
+    <motor name="neck_tilt" joint="neck_tilt" ctrlrange="-20 20"/>
+    <motor name="l_shoulder_pitch" joint="l_shoulder_pitch" ctrlrange="-20 20"/>
+    <motor name="l_shoulder_roll" joint="l_shoulder_roll" ctrlrange="-20 20"/>
+    <motor name="l_elbow" joint="l_elbow" ctrlrange="-20 20"/>
+    <motor name="r_shoulder_pitch" joint="r_shoulder_pitch" ctrlrange="-20 20"/>
+    <motor name="r_shoulder_roll" joint="r_shoulder_roll" ctrlrange="-20 20"/>
+    <motor name="r_elbow" joint="r_elbow" ctrlrange="-20 20"/>
+    <motor name="l_hip_yaw" joint="l_hip_yaw" ctrlrange="-20 20"/>
+    <motor name="l_hip_roll" joint="l_hip_roll" ctrlrange="-20 20"/>
+    <motor name="l_hip_pitch" joint="l_hip_pitch" ctrlrange="-20 20"/>
+    <motor name="l_knee" joint="l_knee" ctrlrange="-20 20"/>
+    <motor name="l_ankle_pitch" joint="l_ankle_pitch" ctrlrange="-20 20"/>
+    <motor name="l_ankle_roll" joint="l_ankle_roll" ctrlrange="-20 20"/>
+    <motor name="r_hip_yaw" joint="r_hip_yaw" ctrlrange="-20 20"/>
+    <motor name="r_hip_roll" joint="r_hip_roll" ctrlrange="-20 20"/>
+    <motor name="r_hip_pitch" joint="r_hip_pitch" ctrlrange="-20 20"/>
+    <motor name="r_knee" joint="r_knee" ctrlrange="-20 20"/>
+    <motor name="r_ankle_pitch" joint="r_ankle_pitch" ctrlrange="-20 20"/>
+    <motor name="r_ankle_roll" joint="r_ankle_roll" ctrlrange="-20 20"/>
+  </actuator>
+  <sensor>
+    <gyro name="imu_ang_vel" site="imu"/>
+    <velocimeter name="imu_lin_vel" site="imu"/>
+    <accelerometer name="imu_acc" site="imu"/>
+    <framequat name="imu_quat" objtype="site" objname="imu"/>
+    <gyro name="phone_ang_vel" site="phone"/>
+    <accelerometer name="phone_acc" site="phone"/>
+    <subtreecom name="com_pos" body="base_link"/>
+    <subtreelinvel name="com_vel" body="base_link"/>
+    <subtreeangmom name="root_angmom" body="base_link"/>
+    <gyro name="imu_gyro" site="imu"/>
+  </sensor>
+</mujoco>
