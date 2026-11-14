@@ -41,8 +41,11 @@ TABLE_KEYS = (("speed", "실제 속도 m/s", 1.0, 3), ("step_length_L", "걸음 
               ("swing_knee_peak_deg", "휘두르는 무릎 °", 1.0, 0), ("heel_strike_ratio", "뒤꿈치 닿기", 1.0, 2), ("sway", "옆 흔들림 mm", 1000.0, 1),
               ("fall_ratio", "낙하 비율", 1.0, 2), ("cot", "이동 비용", 1.0, 1), ("face_w_rms_dps", "얼굴 흔들림 °/s", 1.0, 0),
               ("arm_amp_deg", "팔 진폭 °", 1.0, 0), ("arm_lr_corr", "두 팔 상관", 1.0, 2), ("self_contact_ratio", "다리끼리 닿음 %", 100.0, 0),
-              ("phone_n", "폰 하중 N", 1.0, 1), ("bl_phone_n", "폰 하중 N (백래시 0.25°)", 1.0, 1))
+              ("phone_n", "폰 하중 N", 1.0, 1))
 TABLE_SPEEDS = ("0.10", "0.20", "0.30", "0.40")
+
+
+TAGS = {"arm0": "팔 보상을 넣기 전", "leg0": "다리 형상을 고치기 전", "h5x06": "고관절 롤 한계 0.6배", "h5x08": "고관절 롤 한계 0.8배", "h3p1": "낙하 보상 +1", "h3m1": "낙하 보상 −1", "facew1": "얼굴 각속도 벌점 키움", "facew02": "얼굴 각속도 벌점 가볍게(0.2)", "sym0": "좌우 대칭 학습 전"}       # 실행 이름 꼬리표 → 읽는 말
 
 
 def esc(s) -> str:
@@ -62,7 +65,7 @@ def _group_label(g: str, e: dict) -> str:
         parts.append(f"발 간격 {sp} mm")
     if opt not in ("R3",):
         parts.append({"W1": "고관절 피치 W150", "W2": "고관절 피치·무릎 W150"}.get(opt, opt))
-    tags = {"arm0": "팔 보상을 넣기 전", "leg0": "다리 형상을 고치기 전", "h5x06": "고관절 롤 한계 0.6배", "h5x08": "고관절 롤 한계 0.8배", "h3p1": "낙하 보상 +1", "h3m1": "낙하 보상 −1", "facew1": "얼굴 각속도 벌점 키움", "facew02": "얼굴 각속도 벌점 가볍게(0.2)", "sym0": "좌우 대칭 학습 전"}
+    tags = TAGS
     if tag:
         parts.append(tags.get(tag, tag))
     if real:
@@ -93,7 +96,7 @@ def _video(c: dict, caption: str) -> str:
     fell = ' <span class="tag bad">넘어짐</span>' if c.get("fell") else ""
     return (f'<figure class="clip"><video controls preload="none" playsinline muted loop poster="vid/{esc(c["poster"])}" src="vid/{esc(c["file"])}"></video>'
             f'<figcaption><span class="dot {COND_COLOR.get(c.get("cond"), "base")}"></span><b>{esc(caption)}</b>{fell}'
-            f'<span class="num">명령 {c["vx"]:.2f} → 실제 {c["speed"]:.2f} m/s</span></figcaption></figure>')
+            + ("" if c.get("wz") else f'<span class="num">명령 {c["vx"]:.2f} → 실제 {c["speed"]:.2f} m/s</span>') + "</figcaption></figure>")   # 도는 영상의 '실제 속도'(끝점까지 곧은 거리)는 뜻이 없어 뺀다
 
 
 def _videos_html(clips: list) -> str:
@@ -102,11 +105,14 @@ def _videos_html(clips: list) -> str:
     prog = [c for c in clips if c.get("iter")]
     main = [c for c in clips if not c.get("iter")]
     order = {"B0": 0, "B1": 1, "B2": 2, "B3": 3, "B4": 4, "B5": 5}
-    main.sort(key=lambda c: (order.get(c.get("cond"), 9), c.get("foot", ""), "try" in c["name"], c["vx"]))
+    main.sort(key=lambda c: (order.get(c.get("cond"), 9), c.get("foot", ""), "try" in c["name"], bool(c.get("wz")), c["vx"]))
     parts = []
     groups = {}
     for c in main:
         trial = bool(re.search(r"_try\d", c["name"]))
+        tag = re.search(r"_s\d+_([A-Za-z0-9]+)$", c.get("run") or "")              # 변형 묶음(얼굴 벌점·H5·H3)은 꼬리표를 제목에 붙인다
+        if tag and not c.get("label") and tag.group(1) in TAGS:
+            c = {**c, "label": TAGS[tag.group(1)]}
         key = (c.get("cond"), c.get("foot"), trial, c.get("label") or "")
         groups.setdefault(key, []).append(c)
     for (cond, foot, trial, label), cs in groups.items():
@@ -161,6 +167,49 @@ def _table_html(S: dict | None) -> str:
     return f'<div class="scroll"><table class="data"><thead>{head}</thead><tbody>{"".join(body)}</tbody></table></div>'
 
 
+QUALITY_KO = {"self_contact_ratio": "두 다리가 닿는 시간(비율)", "toe_out_deg": "발끝 벌어짐 °", "toe_out_diff_deg": "발끝 방향 좌우 차 °", "foot_tilt_deg": "디딘 발 옆 기울기 °",
+              "step_len_asym": "걸음 길이 좌우 차(비율)", "trunk_roll_mean_deg": "몸통이 옆으로 기운 각 °", "trunk_roll_amp_deg": "몸통 좌우 흔들림 폭 °",
+              "trunk_pitch_mean_deg": "몸통이 앞(+)뒤(−)로 기운 각 °", "arm_amp_diff_deg": "두 팔 진폭 차 °", "arm_offset_deg": "팔 가운데 자리 치우침 °", "arm_lr_corr": "두 팔 상관",
+              "face_w_rms_dps": "얼굴 각속도 °/s", "phone_n": "폰 순간 하중 N", "넘어짐": "넘어짐"}
+
+
+def _quality_html(sweep: Path | None) -> str:
+    """걸음 모양 점검: 실행마다 한도를 넘은 항목(속도별 값). 숫자가 좋아도 모양이 어색한 걸음을 그대로 적는다."""
+    if not sweep or not Path(sweep).exists():
+        return ""
+    from sim import walk
+    from sim.walk import w2
+    rows = json.loads(Path(sweep).read_text(encoding="utf-8"))["rows"]
+    tp = Path(sweep).with_name(Path(sweep).name.replace("sweep", "turn"))
+    turns = json.loads(tp.read_text(encoding="utf-8")) if tp.exists() and tp != Path(sweep) else None
+    q = w2.quality(rows, turns)
+    if not q:
+        return ""
+    Q = walk.cfg()["w2"]["quality"]
+    body = []
+    for run, bad in sorted(q.items()):
+        sp = w2.spec_of(run) if (RL / run / "policy.json").exists() else {}
+        label = _group_label(w2.group(run), sp) + (f" · 씨앗 {m.group(1)}" if (m := re.search(r"_s(\d+)", run)) else "")
+        if not bad:
+            body.append(f'<tr class="first"><th class="grp">{esc(label)}</th><td colspan="3" style="text-align:left;color:var(--ok)">한도를 넘은 것 없음</td></tr>')
+            continue
+        by = {}
+        for vx, k, v, lim in bad:
+            by.setdefault(k, []).append((vx, v, lim))
+        for i, (k, vs) in enumerate(by.items()):
+            name = "걸으며 돌기 추종(비율, 명령 " + k.split("@")[1] + " rad/s)" if k.startswith("yaw_track") else QUALITY_KO.get(k, k)
+            lim = vs[0][2]
+            vals = ", ".join(f"{vx:.2f} m/s: {'–' if v is None else v}" for vx, v, _l in vs)
+            first = f'<th class="grp" rowspan="{len(by)}">{esc(label)}</th>' if i == 0 else ""
+            body.append(f'<tr{" class=\"first\"" if i == 0 else ""}>{first}<td style="text-align:left;font-family:inherit">{esc(name)}</td><td>{"" if lim is None else lim}</td>'
+                        f'<td class="bad" style="text-align:left">{esc(vals)}</td></tr>')
+    sp_txt = ", ".join(f"{v:.2f}" for v in Q["speeds"])
+    return ('<h3>걸음 모양 점검</h3><p class="note read">속도·무릎 숫자가 좋아도 모양이 어색한 걸음(절뚝, 기운 몸통, 벌어진 발끝, 따로 노는 팔, 닿는 다리)을 걸러 내려고 '
+            f'정책마다 명령 {sp_txt} m/s에서 재는 값이다. 아래는 한도를 넘은 것만 적었다.</p>'
+            '<div class="scroll"><table class="data"><thead><tr><th style="text-align:left">정책</th><th style="text-align:left">항목</th><th>한도</th>'
+            f'<th style="text-align:left">값</th></tr></thead><tbody>{"".join(body)}</tbody></table></div>')
+
+
 def _history_html(D: dict) -> str:
     parts = []
     st_ko = {"done": "끝", "running": "진행 중", "todo": "아직"}
@@ -171,7 +220,7 @@ def _history_html(D: dict) -> str:
     return "\n".join(parts)
 
 
-def build(summary: Path | None = None, figs: Path | None = None, headline: list | None = None, note: str | None = None) -> Path:
+def build(summary: Path | None = None, figs: Path | None = None, headline: list | None = None, note: str | None = None, sweep: Path | None = None) -> Path:
     D = yaml.safe_load(DEVLOG.read_text(encoding="utf-8"))
     S = json.loads(Path(summary).read_text(encoding="utf-8")) if summary and Path(summary).exists() else None
     pr = _progress()
@@ -188,7 +237,7 @@ def build(summary: Path | None = None, figs: Path | None = None, headline: list 
     design = re.sub(r"<!--.*?-->", "", DESIGN.read_text(encoding="utf-8"), flags=re.S).strip() if DESIGN.exists() else ""
     for key, val in (("@@DESIGN@@", design), ("@@STAMP@@", stamp), ("@@STATUS@@", esc(status)), ("@@GOAL@@", esc(D["goal"])), ("@@HEADLINE@@", hl or ""),
                      ("@@NOTE@@", f'<p class="note lead">{esc(note)}</p>' if note else ""),
-                     ("@@VIDEOS@@", _videos_html(clips)), ("@@FIGS@@", _figs_html(Path(figs) if figs else None)), ("@@TABLE@@", _table_html(S)),
+                     ("@@VIDEOS@@", _videos_html(clips)), ("@@FIGS@@", _figs_html(Path(figs) if figs else None)), ("@@TABLE@@", _table_html(S) + _quality_html(sweep)),
                      ("@@HISTORY@@", _history_html(D)), ("@@CONDS@@", conds), ("@@TERMS@@", terms), ("@@NEXT@@", nxt)):
         page = page.replace(key, val)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -369,8 +418,10 @@ def refresh(partial: bool = True, jobs: int = 8, note: str | None = None) -> Pat
     """끝난 실행까지로 평가(속도 스윕) → 요약 → 그림 → 영상 기본 묶음 → 페이지. partial이면 중간 결과용 파일(out/walk_report 아래)에 쓰고,
     아니면 본 결과(docs/reports/walk_w2/summary.json·그림)를 그대로 쓴다(그쪽은 sim.walk.w2의 명령들로 먼저 만들어 둔다)."""
     from sim.walk import video, w2, w2_figures
+    sweep = w2.REP / ("walk_w2_sweep_partial.json" if partial else "walk_w2_sweep.json")
     if partial:
-        w2.sweep(jobs=jobs, out=w2.REP / "walk_w2_sweep_partial.json")
+        w2.sweep(jobs=jobs, out=sweep)
+        w2.turn(jobs=jobs, out=w2.REP / "walk_w2_turn_partial.json")
         summary = OUT / "summary_partial.json"
         w2.summary("_partial", summary)
         figs = OUT / "figs"
@@ -383,7 +434,7 @@ def refresh(partial: bool = True, jobs: int = 8, note: str | None = None) -> Pat
     else:
         summary, figs = ROOT / "docs" / "reports" / "walk_w2" / "summary.json", ROOT / "docs" / "reports" / "walk_w2"
     video.standard(jobs=min(jobs, 6))
-    return build(summary, figs, note=note)
+    return build(summary, figs, note=note, sweep=sweep)
 
 
 def main():
@@ -391,6 +442,7 @@ def main():
     ap.add_argument("--summary", default=None)
     ap.add_argument("--figs", default=None)
     ap.add_argument("--note", default=None)
+    ap.add_argument("--sweep", default=None)                 # 걸음 모양 점검에 쓸 스윕 결과 파일(없으면 그 칸을 뺀다)
     ap.add_argument("--refresh", default=None, choices=("partial", "final"))
     a = ap.parse_args()
     if a.refresh:
@@ -398,7 +450,7 @@ def main():
         return
     summary = a.summary or (ROOT / "docs" / "reports" / "walk_w2" / "summary.json")
     figs = a.figs or (ROOT / "docs" / "reports" / "walk_w2")
-    build(summary, figs, note=a.note)
+    build(summary, figs, note=a.note, sweep=a.sweep)
 
 
 if __name__ == "__main__":

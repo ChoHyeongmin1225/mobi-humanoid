@@ -88,11 +88,12 @@ def robust(S: dict, pattern: str = MAIN) -> str:
     if not gs:
         return "(무작위 평가 결과 없음)"
     bins = list(R[gs[0]]["fell_by_push_ns"])
-    head = ["조건", "횟수", "넘어짐 (%)", "그중 밀기 뒤 2초 안"] + [f"밀기 {b} N·s" for b in bins]
+    head = ["조건", "횟수", "넘어짐 (%)", "그중 밀기 뒤 2초 안", "기어 백래시를 넣은 실행의 넘어짐"] + [f"밀기 {b} N·s" for b in bins]
     rows = []
     for g in gs:
         e = R[g]
-        rows.append([_group_label(g, S["groups"][g]), e["n"], f"{100 * e['fell_ratio']:.1f}", f"{e.get('fell_within_2s_of_push', '–')}/{e['fell']}"]
+        rows.append([_group_label(g, S["groups"][g]), e["n"], f"{100 * e['fell_ratio']:.1f}", f"{e.get('fell_within_2s_of_push', '–')}/{e['fell']}",
+                     f"{e['fell_backlash']}/{e['n_backlash']}" if "n_backlash" in e else "–"]
                     + [f"{100 * a / b:.0f}% ({a}/{b})" if b else "–" for a, b in (e["fell_by_push_ns"][k] for k in bins)])
     return md_table(head, rows)
 
@@ -120,9 +121,11 @@ def robust_loads(S: dict, pattern: str = MAIN) -> str:
         e = R[g]
         st = e.get("stops_walking") or {}
         top = sorted(st.items(), key=lambda kv: -kv[1]["nm_max"])[:2]
-        rows.append([_group_label(g, S["groups"][g]), f(e, "phone_n_p50"), f(e, "phone_n_p99"), f(e, "phone_n_max"), f(e, "phone_avg_n_p50"), f(e, "phone_avg_n_p99"),
-                     f(e, "phone_avg_n_max"), ", ".join(f"{k} {v['nm_max']:.2f} ({v['runs']}번)" for k, v in top) if top else "닿지 않음"])
-    return md_table(["조건", "폰 순간 최대 — 중앙 (N)", "99% (N)", "최대 (N)", "폰 5 ms 평균 최대 — 중앙 (N)", "99% (N)", "최대 (N)", "정지턱 최대 토크 (N·m, 닿은 실행 수)"], rows)
+        rows.append([_group_label(g, S["groups"][g]), f(e, "phone_n_p50"), f(e, "phone_n_p99"), f(e, "phone_n_max"), f(e, "phone_avg_n_p99"),
+                     f(e, "bl_phone_n_p50"), f(e, "bl_phone_n_p99"), f(e, "bl_phone_avg_n_p99"),
+                     ", ".join(f"{k} {v['nm_max']:.2f} ({v['runs']}번)" for k, v in top) if top else "닿지 않음"])
+    return md_table(["조건", "폰 순간 최대 — 중앙 (N, 백래시 없는 실행)", "99% (N)", "최대 (N)", "5 ms 평균 99% (N)", "기어 모형을 넣은 실행 — 순간 중앙 (N)", "순간 99% (N)", "5 ms 평균 99% (N)",
+                     "정지턱 최대 토크 (N·m, 닿은 실행 수)"], rows)
 
 
 def phone(S: dict, pattern: str = MAIN, limit: float | None = None) -> str:
@@ -131,7 +134,7 @@ def phone(S: dict, pattern: str = MAIN, limit: float | None = None) -> str:
     rows = []
     for g in [x for x in sorted(S["groups"]) if x.startswith("B0_")] + groups(S, pattern):
         e = S["groups"][g]
-        for name, k1, k2 in (("백래시 없음", "phone_n", "phone_avg_n"), ("백래시 0.25°", "bl_phone_n", "bl_phone_avg_n")):
+        for name, k1, k2 in (("백래시 없음", "phone_n", "phone_avg_n"), ("백래시 0.25°(기어 모형 — 부풀려진 값)", "bl_phone_n", "bl_phone_avg_n")):
             cells = []
             for v in (speeds if e["cond"] != "B0" else sorted(e["by_speed"])):
                 a = e["by_speed"].get(v)
@@ -151,7 +154,8 @@ def phone(S: dict, pattern: str = MAIN, limit: float | None = None) -> str:
             else:
                 rows.append([_group_label(g, e), name] + cells)
     head = ["조건", "서보 기어", *speeds]
-    note = "" if limit is None else f"\n\n한도(자석 최소 떼는 힘 ÷ 3) = {limit:.2f} N. 칸 = 순간 최대 / 5 ms 평균 최대 (N), 씨앗 평균."
+    note = "" if limit is None else (f"\n\n한도(자석 최소 떼는 힘 ÷ 3) = {limit:.2f} N. 칸 = 순간 최대 / 5 ms 평균 최대 (N), 씨앗 평균. "
+                                     "백래시 판의 값은 기어 모형(감쇠가 거의 없는 스프링, 25 Hz로 울림)이 부풀린 것이라 판단에는 백래시 없는 판을 쓴다(95번).")
     return (md_table(head, rows) if rows else "(결과 없음)") + note
 
 

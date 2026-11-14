@@ -249,7 +249,8 @@ def _fake_summary():
         "robust": {"B5_rocker_R3": {"n": 1000, "fell": 20, "fell_ratio": 0.02, "fell_by_push_ns": {"0.0~0.2": [0, 200], "0.8~1.0": [20, 200]}, "by_speed": {},
                                     "fell_within_2s_of_push": 18, "fell_by_speed": {"0.10": [0, 400], "0.40": [20, 380]},
                                     "stops": {"l_knee:hi": {"nm_max": 9.0, "runs": 20}}, "stops_walking": {"l_knee:hi": {"nm_max": 0.31, "runs": 4}},
-                                    "phone_n_p50": 1.0, "phone_n_p99": 1.4, "phone_n_max": 2.1, "phone_avg_n_p50": 0.5, "phone_avg_n_p99": 0.7, "phone_avg_n_max": 0.9}},
+                                    "phone_n_p50": 1.0, "phone_n_p99": 1.4, "phone_n_max": 2.1, "phone_avg_n_p50": 0.5, "phone_avg_n_p99": 0.7, "phone_avg_n_max": 0.9,
+                                    "n_backlash": 500, "fell_backlash": 12, "bl_phone_n_p50": 4.8, "bl_phone_n_p99": 10.6, "bl_phone_avg_n_p99": 6.7}},
         "push": {"B5_rocker_R3": {"front": [0.9, 1.1], "back": [0.4, 0.6], "left": [1.0, 1.2], "right": [1.0, 1.1], "vx": 0.1, "n": 2}},
         "turn": {"B5_rocker_R3@0.15@1.2": {"fell": 0, "n": 2, "n_180": 1, "t_180": 2.9, "yaw_rate": 1.08, "self_contact_ratio": 0.021}}}
 
@@ -279,7 +280,8 @@ def test_report_tables_are_valid_markdown():
     assert "try9" not in txt and "h5x06" not in R.glance(S)
     assert "0.6배" in txt and "(요철 바닥 결과 없음)" in txt
     assert "| 0.15 m/s로 걸으며 | 1.2 | 0/2 | 1.08 | 90 | 2.9 (1/2) | 2 |" in R.turn(S)
-    assert "2.0" in R.robust(S) and "18/20" in R.robust(S)
+    assert "2.0" in R.robust(S) and "18/20" in R.robust(S) and "12/500" in R.robust(S)
+    assert "| 1.00 | 1.40 | 2.10 | 0.70 | 4.80 | 10.60 | 6.70 |" in R.robust_loads(S)           # 폰 하중은 백래시 없는 실행과 기어 모형 실행을 따로
     assert "l_knee:hi 0.31 (4번)" in R.robust_loads(S) and "9.0" not in R.robust_loads(S)       # 넘어지는 동안의 정지턱 하중은 걷는 표에 넣지 않는다
     assert "20/380" in R.robust_speed(S)
     S["groups"]["B5_rocker_R3"]["by_speed"]["0.20"].update(phone_n=[2.0, 0.1], phone_avg_n=[0.8, 0.0], bl_n=2, bl_fell=1, bl_phone_n=[4.5, 0.0], bl_phone_avg_n=[1.9, 0.0])
