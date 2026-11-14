@@ -42,6 +42,8 @@ class GaitLog:
     w0: np.ndarray | None = None     # (nj,) 그 전압의 무부하 속도
     stall: np.ndarray | None = None  # (nj,) 그 전압의 스톨 토크(전류 제한이 있으면 그 값은 tau_cap)
     tau_cap: np.ndarray | None = None  # (nj,) 속도와 상관없는 토크 상한(없으면 inf)
+    env: dict | None = None          # W1 서보 한계 모양(관절 배열): cap(낮은 속도 상한), w_cap(여기까지 평평), w_max, tau_wmax, brake(nan이면 대칭).
+                                     #   없으면 사양서 직선(stall, 0, w0, 0)
     p_elec: np.ndarray | None = None  # (N,) 서보 전체 전기 일률(W)
     head_w: np.ndarray | None = None  # (N, 3) 폰 각속도(rad/s)
     head_v: np.ndarray | None = None  # (N, 3) 폰 가운데 속도(m/s)
@@ -415,27 +417,51 @@ def _ankle_push_power(log: GaitLog, side: str):
     return np.where(log.qd[:, i] > 0, np.maximum(p, 0.0), 0.0)            # 발끝 내림 = + (SPEC 3장 부호)
 
 
+def drive_limit(env: dict, i: int, w_abs):
+    """관절 i가 속도 w_abs로 밀 때 낼 수 있는 토크(W1 서보 한계 모양)."""
+    cap, wc, wm, tw = env["cap"][i], env["w_cap"][i], env["w_max"][i], env["tau_wmax"][i]
+    lim = np.maximum(0.0, np.minimum(cap, cap + (tw - cap) * (w_abs - wc) / (wm - wc)))
+    return np.where(w_abs >= wm, 0.0, lim)
+
+
+def speed_at(env: dict, i: int, tau_abs):
+    """관절 i가 토크 tau_abs를 내면서 낼 수 있는 속도(한계 모양을 뒤집은 것)."""
+    cap, wc, wm, tw = env["cap"][i], env["w_cap"][i], env["w_max"][i], env["tau_wmax"][i]
+    t = np.minimum(tau_abs, cap)
+    w = wc + (cap - t) * (wm - wc) / max(cap - tw, 1e-9)
+    return np.clip(w, 1e-6, wm)
+
+
 def servo_use(log: GaitLog, mask: dict, ka: int, kb: int) -> dict:
     """다리 관절마다 속도·토크 쓰임(전체, 디딤, 휘두름): 속도 비 최대(|ω| ÷ 무부하), 쓰임 최대(|ω|/ω₀ + |τ|/스톨 — 1이면 속도-토크
-    직선 위), 포화 시간 비율, 속도 여유 = 1 − 최대(|ω| ÷ 그 토크에서 낼 수 있는 속도)."""
+    직선 위), 하중 최대(|τ| ÷ 그 속도에서 낼 수 있는 토크 — 한계 모양이 직선이 아니어도 1이면 한계), 포화 시간 비율,
+    속도 여유 = 1 − 최대(|ω| ÷ 그 토크에서 낼 수 있는 속도)."""
     out = {}
     seg = slice(ka, kb)
     cap = log.tau_cap if log.tau_cap is not None else np.full(len(log.joints), np.inf)
+    env = log.env or {"cap": log.stall, "w_cap": np.zeros(len(log.joints)), "w_max": log.w0, "tau_wmax": np.zeros(len(log.joints)),
+                      "brake": np.full(len(log.joints), np.nan)}
     for i, j in enumerate(log.joints):
         side = j[0] if j[:2] in ("l_", "r_") else None
-        w = np.abs(log.qd[seg, i]) / log.w0[i]
-        tq = np.abs(log.tau[seg, i]) / log.stall[i] if log.tau is not None else np.zeros_like(w)
-        use = w + tq
-        lim = np.minimum(log.stall[i] * np.maximum(0.0, 1.0 - w), cap[i])
-        sat = (np.abs(log.tau[seg, i]) >= lim - 1e-9) if log.tau is not None else np.zeros_like(w, dtype=bool)
-        avail = np.maximum(1.0 - tq, 1e-6)
-        row = {"speed_ratio_max": float(w.max()), "use_max": float(use.max()), "sat_ratio": float(sat.mean()),
-               "margin": float(1.0 - np.max(w / avail)), "torque_rms": float(np.sqrt(np.mean(log.tau[seg, i] ** 2))) if log.tau is not None else None}
+        wa = np.abs(log.qd[seg, i])
+        ta = np.abs(log.tau[seg, i]) if log.tau is not None else np.zeros_like(wa)
+        w = wa / log.w0[i]
+        use = w + ta / log.stall[i]
+        drive = drive_limit(env, i, wa)
+        braking = (log.tau[seg, i] * log.qd[seg, i] < 0) if log.tau is not None else np.zeros_like(wa, dtype=bool)
+        lim = np.where(braking & np.isfinite(env["brake"][i]), env["brake"][i], drive)
+        lim = np.minimum(lim, cap[i])
+        load = ta / np.maximum(lim, 1e-9)
+        sat = ta >= lim - 1e-9
+        row = {"speed_ratio_max": float(w.max()), "use_max": float(use.max()), "load_max": float(np.minimum(load, 99.0).max()),
+               "sat_ratio": float(sat.mean()), "margin": float(1.0 - np.max(wa / speed_at(env, i, ta))),
+               "torque_rms": float(np.sqrt(np.mean(log.tau[seg, i] ** 2))) if log.tau is not None else None,
+               "torque_max": float(ta.max())}
         if side is not None and any(x in j for x in ("hip", "knee", "ankle")):
             st = mask[side][seg]
             for name, m in (("stance", st), ("swing", ~st)):
                 if m.any():
-                    row[name] = {"speed_ratio_max": float(w[m].max()), "use_max": float(use[m].max()), "sat_ratio": float(sat[m].mean()),
-                                 "sat_s": float(sat[m].sum() * log.dt)}
+                    row[name] = {"speed_ratio_max": float(w[m].max()), "use_max": float(use[m].max()), "load_max": float(np.minimum(load[m], 99.0).max()),
+                                 "sat_ratio": float(sat[m].mean()), "sat_s": float(sat[m].sum() * log.dt)}
         out[j] = row
     return out

@@ -25,9 +25,12 @@ def gait_params(P, gp: dict | None = None) -> dict:
 
 
 def run(P, vx: float, gp: dict | None = None, seconds: float = 16.0, option: str | None = None, volts: float | None = None,
-        rand: dict | None = None, every: int | None = None, phone: bool = False, on_start=None):
+        rand: dict | None = None, every: int | None = None, phone: bool = False, on_start=None, servo_set: str | None = None,
+        backlash_deg: float = 0.0, only=None):
     """한 번 걷기. 반환: {"ok", "fell_at", "cfg", "plan_mm", "moved_mm", "ik_miss", "plan_speed_ratio"}, GaitLog(못 걸으면 None).
-    on_start(sim, walker): 걷기 직전에 부른다(밀기 시험이 힘을 거는 자리)."""
+    on_start(sim, walker): 걷기 직전에 부른다(밀기 시험이 힘을 거는 자리).
+    servo_set: W1 서보 묶음 이름(params/walk.yaml servo_model.sets 또는 'spec'). 없으면 사양서 서보(sim.stage3.servo.Sim) 그대로.
+    걸음을 만드는 쪽(Walker)은 어느 묶음이든 사양서의 이름값 게인만 안다."""
     C = walk.cfg()
     option = option or C["robot"]["option"]
     volts = float(C["robot"]["volts"] if volts is None else volts)
@@ -36,7 +39,12 @@ def run(P, vx: float, gp: dict | None = None, seconds: float = 16.0, option: str
     cfg["vx"] = float(vx)
     opt = resolve(P, option)
     with _Override(P.stage3.gait, {"step_height": cfg["step_height"], "double_ratio": cfg["double_ratio"]}):
-        sim = sc.Sim(opt["variant"], P, rand, volts=volts, kinds=opt["kinds"], gear=opt["gear"])
+        if servo_set is None and not backlash_deg:
+            sim = sc.Sim(opt["variant"], P, rand, volts=volts, kinds=opt["kinds"], gear=opt["gear"])
+        else:
+            from sim.walk.servo import WalkSim
+            sim = WalkSim(opt["variant"], P, rand, volts=volts, kinds=opt["kinds"], gear=opt["gear"], servo_set=servo_set or "spec",
+                          backlash_deg=backlash_deg, only=only)
         try:
             w = sc.Walker(sim, P, knee=cfg["knee"])
         except ValueError as e:
