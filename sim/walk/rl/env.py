@@ -81,7 +81,7 @@ def make_env_cfg(cond="B3", foot="flat", option="R3", servo_set=None, num_envs=4
     rate = R["action_rate_limit_b2"] if cond == "B2" else R["action_rate_limit"]     # B2(서보 속도 한계 없음)는 목표 변화율도 사실상 풀어 둔다
     cfg.walk = {"cond": cond, "foot": foot, "option": option, "servo_set": servo_set, "step_width": R["step_width"], "terrain": terrain,
                 "hip_roll_scale": hip_roll_scale, "fall_weight": fall_weight, "rate_limit": rate,
-                "track": {**R["track"], "steps_per_iter": R["steps_per_iter"], "fixed": bool(play)}}
+                "track": {**R["track"], "steps_per_iter": R["steps_per_iter"], "fixed": bool(play)}, "arm_tau": R["reward"]["arm_tau"]}
     # ---- 물리
     cfg.sim.mujoco.timestep = dt
     cfg.decimation = int(round(1.0 / R["policy_hz"] / dt))
@@ -204,6 +204,13 @@ def make_env_cfg(cond="B3", foot="flat", option="R3", servo_set=None, num_envs=4
         "stand_still": RewardTermCfg(func=mdp.stand_still, weight=w["stand_still"]),
         "self_contact": RewardTermCfg(func=mdp.self_contact, weight=w["self_contact"]),
     }
+    # 팔 흔들기(문서 '넘을 기준' 표: 팔 흔들기 있음) — 모든 조건 같게. B1은 참조 동작의 팔이 가만히 있어 가운데 자리만 본다
+    rew["arm_center"] = RewardTermCfg(func=mdp.arm_center, weight=w["arm_center"])
+    if cond != "B1" and w["arm_mode"] == "couple":
+        rew["arm_swing"] = RewardTermCfg(func=mdp.arm_swing, weight=w["arm_swing"], params={"k": w["arm_k"]})
+    elif cond != "B1" and w["arm_mode"] == "momentum":
+        rew["arm_mirror"] = RewardTermCfg(func=mdp.arm_mirror, weight=w["arm_mirror"])
+        rew["yaw_momentum"] = RewardTermCfg(func=mdp.yaw_momentum, weight=w["yaw_momentum"], params={"ref": w["yaw_momentum_ref"]})
     tm = w.get("track_mode", "avg")                          # 견줘 보는 시험용: 예전 추종 보상(순간 값) — root = 둘 다, lin_root·ang_root = 하나만
     if tm in ("root", "lin_root"):
         rew["track_lin_vel"] = RewardTermCfg(func=mdp.track_lin_vel_root, weight=w["track_lin_vel"], params={"std": w["lin_std"]})

@@ -73,6 +73,7 @@ def visual_xml(foot: str = "flat") -> str:
         v36.prepare(P)
     txt = v36.VIS.read_text(encoding="utf-8")
     txt = txt.replace(f'offwidth="{v36.W}" offheight="{v36.H}"', f'offwidth="{W}" offheight="{H}"')
+    txt = txt.replace('<headlight ambient="0.38 0.38 0.38" diffuse="0.35 0.35 0.35"', '<headlight ambient="0.62 0.62 0.62" diffuse="0.55 0.55 0.55"')   # 어두운 부품의 팔·다리가 보이게 밝게
     if spacing:
         txt = rl_model.shift_foot_y(txt, rl_model.foot_shift(spacing))
         dy = rl_model.foot_shift(spacing)

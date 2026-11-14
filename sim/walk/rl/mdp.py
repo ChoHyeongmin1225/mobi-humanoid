@@ -82,6 +82,13 @@ class Walk:
         self.track_fixed = bool(ts.get("fixed"))
         self.gyro_bias = torch.zeros(n, 3, device=dev)                        # IMU 치우침(다시 시작할 때마다 뽑는다)
         self.tilt_bias = torch.zeros(n, 3, device=dev)
+        # 팔 흔들기 보상이 쓰는 값: 어깨 피치·고관절 피치(왼·오른)와 그 가운데 자리(천천히 고른 값), 세로 각운동량의 고른 값
+        self.arm = torch.tensor([names.index("l_shoulder_pitch"), names.index("r_shoulder_pitch")], device=dev)
+        self.hip = torch.tensor([names.index("l_hip_pitch"), names.index("r_hip_pitch")], device=dev)
+        self.arm_tau = float(env.cfg.walk.get("arm_tau", 0.8))
+        self.arm_mid = torch.zeros(n, 2, device=dev)
+        self.hip_mid = torch.zeros(n, 2, device=dev)
+        self.lz_mid = torch.zeros(n, device=dev)
         self.ref = None                                                       # 조건 B1: ZMP 참조 동작 표(정책 관절 순서)
         if env.cfg.walk["cond"] == "B1":
             z = zmp_ref()
@@ -155,6 +162,12 @@ class Walk:
         self.v_avg = self.v_avg + k * (_yaw_frame(env, rd.root_link_vel_w[:, :2]) - self.v_avg)        # 몸통(골반) 수평 속도, 몸통이 보는 쪽 기준
         self.wz_avg = self.wz_avg + k * (rd.root_link_ang_vel_b[:, 2] - self.wz_avg)
         fresh = env.episode_length_buf <= 1
+        ka = env.step_dt / self.arm_tau                                       # 팔·다리 각의 가운데 자리(다시 시작한 걸음에는 지금 값으로)
+        q = rd.joint_pos
+        lz = env.scene["robot/root_angmom"].data[:, 2]
+        self.arm_mid = torch.where(fresh[:, None], q[:, self.arm], self.arm_mid + ka * (q[:, self.arm] - self.arm_mid))
+        self.hip_mid = torch.where(fresh[:, None], q[:, self.hip], self.hip_mid + ka * (q[:, self.hip] - self.hip_mid))
+        self.lz_mid = torch.where(fresh, lz, self.lz_mid + ka * (lz - self.lz_mid))
         self._events(env, cmd, self.T, fresh)
         return self
 
@@ -506,6 +519,40 @@ def randomize_servo(env, env_ids, strength: float, speed: float, volts: tuple, k
             a.set_lags(lags, env_ids)
     for k, val in (("torque", st * vr), ("speed", sp * vr), ("kd", kdr), ("volts", vr), ("lag", lags.float() / max(float(lag[1]), 1.0))):
         w.scale[k][env_ids] = val
+
+
+# ---------------------------------------------------------------- 보상(팔 흔들기 — 모든 조건)
+def arm_center(env) -> torch.Tensor:
+    """두 팔의 가운데 자리(어깨 피치를 천천히 고른 값)가 기본 자세(아래로 늘어뜨림)에서 벗어난 제곱(rad²). 한 팔을 젖힌 채 걷지 않게."""
+    w = walk(env)
+    d0 = env.scene["robot"].data.default_joint_pos[:, w.arm]
+    return ((w.arm_mid - d0) ** 2).sum(dim=1)
+
+
+def arm_swing(env, k: float = 0.7) -> torch.Tensor:
+    """팔 흔들기(문서 '넘을 기준': 팔 흔들기 있음): 어깨 피치가 같은 쪽 고관절 피치와 반대로, 그 k배만큼 흔들리는가 —
+    (팔의 흔들림 + k × 같은 쪽 다리의 흔들림)²의 두 팔 합(rad²). 흔들림 = 각 − 그 가운데 자리. 사람은 왼팔이 오른다리와 같이 앞으로 나간다."""
+    w = walk(env)
+    q = env.scene["robot"].data.joint_pos
+    e = (q[:, w.arm] - w.arm_mid) + k * (q[:, w.hip] - w.hip_mid)
+    a, h = q[:, w.arm] - w.arm_mid, q[:, w.hip] - w.hip_mid
+    env.extras["log"]["Metrics/arm_leg_sync"] = -(a * h).sum() / ((a ** 2).sum().sqrt() * (h ** 2).sum().sqrt()).clamp(min=1e-6)   # 1 = 같은 쪽 다리와 정반대
+    env.extras["log"]["Metrics/arm_amp_deg"] = torch.rad2deg(a.abs().mean()) * 1.57
+    return (e ** 2).sum(dim=1) * w.moving.float()
+
+
+def arm_mirror(env) -> torch.Tensor:
+    """두 팔이 서로 반대로 흔들리는가 — (왼 어깨 피치 + 오른 어깨 피치)²(rad², 기본 자세 기준)."""
+    w = walk(env)
+    rd = env.scene["robot"].data
+    return ((rd.joint_pos[:, w.arm] - rd.default_joint_pos[:, w.arm]).sum(dim=1)) ** 2
+
+
+def yaw_momentum(env, ref: float = 0.01) -> torch.Tensor:
+    """몸 전체의 세로(z) 각운동량이 흔들리는 크기² — (L_z − 그 고른 값)² ÷ ref². 다리가 만드는 세로 각운동량을 팔이 반대로 흔들려 지우면 준다."""
+    w = walk(env)
+    lz = env.scene["robot/root_angmom"].data[:, 2]
+    return ((lz - w.lz_mid) / ref) ** 2
 
 
 # ---------------------------------------------------------------- 교육 과정
