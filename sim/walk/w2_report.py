@@ -185,6 +185,17 @@ def push(S: dict, key: str = "push", pattern: str = MAIN) -> str:
     return md_table(["조건", "걷는 속도 (m/s)", "씨앗"] + [f"{n}에서 밀림 (N·s, 최소 / 중앙)" for _d, n in DIRS], rows)
 
 
+def stops(S: dict, pattern: str = MAIN) -> str:
+    """속도 스윕(무작위화 없음)에서 걷는 동안 정지턱에 닿은 것: 어느 정지턱, 어느 속도에서, 몇 번, 한 번의 충격량과 최대 토크.
+    구속 정지턱의 최대 토크는 부딪는 한 단계에 멈추는 값이라 크게 나온다 — 세기는 충격량(N·m·s)으로 본다."""
+    rows = []
+    for g in [x for x in sorted(S["groups"]) if x.startswith("B0_")] + groups(S, pattern):
+        e = S["groups"][g]
+        for k, z in sorted((e.get("stops") or {}).items()):
+            rows.append([_group_label(g, e), k, ", ".join(f"{v:.2f}" for v in z["speeds"]), z["runs"], z["events"], f"{1000 * z['impulse_nms_max']:.1f}", f"{z['nm_max']:.1f}"])
+    return md_table(["조건", "정지턱(관절:방향)", "닿은 명령 속도 (m/s)", "닿은 실행 수", "닿은 횟수", "한 번의 충격량 (mN·m·s, 가장 큰 것)", "최대 토크 (N·m)"], rows) if rows else "걷는 동안 정지턱에 닿은 조건이 없다."
+
+
 def turn(S: dict, pattern: str = MAIN) -> str:
     """방향 전환: 제자리·걸으면서, 돌기 명령마다 실제 돌기 속도·180° 도는 시간·두 다리가 닿은 시간 비율."""
     T = S.get("turn") or {}
@@ -310,6 +321,7 @@ def build(S: dict) -> str:
               "### 무작위 평가 구간의 지지 중간 무릎 (°, 괄호 = 구간 수)", "", robust_by_speed(S), "",
               "## 밀림 회복 — 걷는 중", "", push(S, "push"), "",
               "## 밀림 회복 — 서 있을 때", "", push(S, "stand"), "",
+              "## 걷는 동안 정지턱에 닿은 것(속도 스윕)", "", stops(S), "",
               "## 방향 전환", "", turn(S), "",
               "## 요철 바닥 ±3 mm", "", bumps(S), "",
               "## H5 — 고관절 롤 토크 한계(B3 평발)", "",

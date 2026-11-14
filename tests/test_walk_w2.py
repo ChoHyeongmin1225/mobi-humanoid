@@ -284,6 +284,9 @@ def test_report_tables_are_valid_markdown():
     assert "| 1.00 | 1.40 | 2.10 | 0.70 | 4.80 | 10.60 | 6.70 |" in R.robust_loads(S)           # 폰 하중은 백래시 없는 실행과 기어 모형 실행을 따로
     assert "l_knee:hi 0.31 (4번)" in R.robust_loads(S) and "9.0" not in R.robust_loads(S)       # 넘어지는 동안의 정지턱 하중은 걷는 표에 넣지 않는다
     assert "20/380" in R.robust_speed(S)
+    assert R.stops(S) == "걷는 동안 정지턱에 닿은 조건이 없다."
+    S["groups"]["B3_flat_R3"]["stops"] = {"l_hip_pitch:hi": {"nm_max": 40.1, "runs": 2, "events": 3, "impulse_nms_max": 0.0401, "speeds": [0.4, 0.45]}}
+    assert "| B3 · 평발 | l_hip_pitch:hi | 0.40, 0.45 | 2 | 3 | 40.1 | 40.1 |" in R.stops(S)
     S["groups"]["B5_rocker_R3"]["by_speed"]["0.20"].update(phone_n=[2.0, 0.1], phone_avg_n=[0.8, 0.0], bl_n=2, bl_fell=1, bl_phone_n=[4.5, 0.0], bl_phone_avg_n=[1.9, 0.0])
     ph = R.phone(S, limit=10 / 3)
     assert "2.0 / 0.8" in ph and "4.5 / 1.9 (넘어짐 1/2)" in ph and "3.33 N" in ph
