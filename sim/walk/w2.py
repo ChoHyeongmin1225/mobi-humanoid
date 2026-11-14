@@ -430,7 +430,9 @@ def robust_job(args) -> dict:
     rng = np.random.default_rng(seed)
     sp = spec_of(name)
     rand, volts = _rand(rng, Z, list(sp["default_pose"]))
-    bl = float(rng.uniform(0.0, R["backlash_deg"]))
+    # 서보 기어 백래시: 절반은 없음(기어를 단단히 물린 것으로), 절반은 0~backlash_deg. 백래시를 넣는 기어 모형은 감쇠가 거의 없는 스프링이라
+    # 25 Hz로 울려 폰 하중을 부풀린다 — 폰 하중은 백래시 없는 실행으로 따로 적고, 넘어짐은 둘 다로 센다(95번)
+    bl = float(rng.uniform(0.0, R["backlash_deg"])) if rng.random() < R.get("backlash_prob", 1.0) else 0.0
     r = Runner(RL / name, xml_path=judge_xml(sp["foot"]), rand=rand, volts=volts, backlash_deg=bl)
     seg, nseg = float(R["segment_s"]), int(R["segments"])
     speeds = [float(rng.choice(C["speeds"])) for _ in range(nseg)]
@@ -509,10 +511,14 @@ def robust_table(rows) -> dict:
                 s_["nm_max"] = max(s_["nm_max"], v["nm"])
                 s_["runs"] += 1
         e["stops"] = stops
-        for key in ("phone_n", "phone_avg_n"):               # 넘어지지 않은 실행의 폰 하중(순간 최대, 5 ms 평균 최대) — 중앙·99%·최대
-            ph = [r[key] for r in rr if r.get(key) is not None and not r["fell"]]
-            for name, f in (("p50", lambda x: float(np.percentile(x, 50))), ("p99", lambda x: float(np.percentile(x, 99))), ("max", max)):
-                e[f"{key}_{name}"] = round(f(ph), 3) if ph else None
+        nobl = lambda r: not r["rand"].get("backlash_deg")
+        e["n_backlash"] = sum(1 for r in rr if not nobl(r))
+        e["fell_backlash"] = sum(1 for r in fell if not nobl(r))
+        for key in ("phone_n", "phone_avg_n"):               # 넘어지지 않은 실행의 폰 하중(순간 최대, 5 ms 평균 최대) — 중앙·99%·최대. 백래시 없는 실행 / 있는 실행 따로
+            for tag, pick in (("", nobl), ("bl_", lambda r: not nobl(r))):
+                ph = [r[key] for r in rr if r.get(key) is not None and not r["fell"] and pick(r)]
+                for name, f in (("p50", lambda x: float(np.percentile(x, 50))), ("p99", lambda x: float(np.percentile(x, 99))), ("max", max)):
+                    e[f"{tag}{key}_{name}"] = round(f(ph), 3) if ph else None
         # 정지턱 하중은 넘어지지 않은 실행의 것만 따로(넘어지는 동안의 하중은 넘어짐 시험의 몫)
         walk_stops = {}
         for r in rr:
