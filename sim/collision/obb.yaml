@@ -1,5 +1,5 @@
 about: 자기 충돌 감시 모델(SPEC v1.3 3장·6장). 자동 생성 — python -m sim.collision.build. 손으로 고치지 않는다.
-source: {mjcf: sim/mjcf/robot_stage2.xml, sha256: 2253c0c76e9fb6d6cc5cdc5190706877b1a1b73b27ce3eb9df704a856dedce10, params_version: '0.16', gait_poses: sim/collision/gait_poses.npz,
+source: {mjcf: sim/mjcf/robot_stage2.xml, sha256: eec25fa64ae410a7fbbd89d7776e0cea661dea17e4fe5b148f37ad9e9132d781, params_version: '0.17', gait_poses: sim/collision/gait_poses.npz,
   gait_sha256: 54cb6903ad47d2648b2f54a1fc98ab83182ad745e5a4c0cb96e925ca5e20a468}
 units: mm, deg
 box_axes: link

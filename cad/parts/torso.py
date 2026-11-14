@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 from cad.assemblies import robot as rb
+from cad.parts import bought
 from cad.parts.brackets import face_cuts
 from cad.parts.prim import Part, Prim
 from cad.parts.servo_mount import cable_cuts, dims, face_holes
@@ -84,6 +85,43 @@ def hub_hole(P, T, col: float, row: float) -> tuple:
     B = board_frame(P, T)
     g = P.torso_parts.hub_board.grid
     return B["hy"] - (col - 1) * g, B["zc"] + B["hz"] - (row - 1) * g
+
+
+def opencr_location(P, T):
+    """OpenCR 공식 STEP 좌표계 → base(board_point와 같은 약속: STEP x → +z, y → −y, z → +x)."""
+    from build123d import Location, Plane
+    return Location(Plane(origin=board_point(P, T, 0.0, 0.0), x_dir=(0, 0, 1), z_dir=(1, 0, 0)))
+
+
+def battery_center(P, T) -> tuple:
+    """배터리 셀 칸 상자의 가운데(base) — 칸막이 앞면·바닥에서 gap_static."""
+    sx, _sy, sz, _cell = bought.battery_size(P)
+    gs = P.frame.gap_static
+    return (T["rib1"] + gs + sx / 2, 0.0, T["floor1"] + gs + sz / 2)
+
+
+def charger_center(P, T) -> tuple:
+    """충전 모듈 좌표계(원점 = 기판 가운데·아랫면, +x 인덕터 쪽) → base(돌리지 않음): 기판 뒤 끝이 뒤벽 안쪽 면에 닿고,
+    USB-C 단자 가운데가 뒤벽 USB-C 구멍 가운데(charger.y, charger_z)에 온다 — 단자가 기판 가운데에서 치우친 만큼 기판이 옆으로 간다."""
+    ch = P.torso_parts.charger
+    uy, uz = bought.charger_usb(P)
+    return (T["x_back_in"] + ch.board[0] / 2, ch.y - uy, charger_z(P, T) - uz)
+
+
+def hub_location(P, T):
+    """허브 좌표계(cad/parts/bought.py: X 오른쪽·Y 위·Z 부품 면 바깥) → base: X → −y, Y → +z, Z → −x. 원점 = 기판 가운데·부품 면."""
+    from build123d import Location, Plane
+    B = board_frame(P, T)
+    return Location(Plane(origin=(B["x0"], 0.0, B["zc"]), x_dir=(0, -1, 0), z_dir=(-1, 0, 0)))
+
+
+def bought_locations(P, F) -> dict:
+    """사서 쓰는 부품의 자리: 이름 → 제 좌표계를 base로 옮기는 Location(cad/bought.py가 STEP 자리 표에 쓴다)."""
+    from build123d import Pos
+    T = layout(P, F)
+    hub = hub_location(P, T)
+    return {"opencr": opencr_location(P, T), "battery": Pos(*battery_center(P, T)), "power_hub": hub,
+            "xiao": hub * bought.xiao_on_hub(P), "charger": Pos(*charger_center(P, T))}
 
 
 def switch_frame(P, T) -> dict:
@@ -480,8 +518,10 @@ def inner(P, F, M) -> list:
     T = layout(P, F)
     m = c.envelope_margin
     env = board_box(P, T, oc.board_x, oc.board_y, (-c.board_t - c.below_board - m, c.above_board + m))
+    loc = bought_locations(P, F)
     out = [Part("opencr", "base_link", [env], kind="pcb", printed=False, collide=False, mass=c.mass,
-                note="OpenCR 1.0(부품 포함 + 실측 전 여유)")]
+                solid_fn=lambda: loc["opencr"] * bought.opencr(P),
+                note="OpenCR 1.0 — 모양은 공식 STEP REV H에서 잰 외곽(기판 + 커넥터·헤더·큰 콘덴서), 붙이는 상자는 부품 포함 + 실측 전 여유")]
     for name, box in keepouts(P, T).items():
         out.append(Part(f"keepout_{name}", "base_link", [box], kind="keepout", printed=False, collide=False, mass=0.0,
                         note="짝 플러그 + 케이블 굽힘 금지 공간"))
@@ -494,12 +534,14 @@ def inner(P, F, M) -> list:
     out.append(Part("battery", "base_link", [Prim.box((T["rib1"] + fr.gap_static, -bl / 2, z0),
                                                       (T["rib1"] + fr.gap_static + cell, bl / 2, z0 + n * cell))],
                     kind="battery", printed=False, collide=False, mass=P.mass_budget_g.battery,
-                    note="Molicel P28A 3S1P, 1열 3단(팩 주문 그림 기준)"))
+                    solid_fn=lambda: loc["battery"] * bought.battery(P),
+                    note="Molicel P28A 3S1P, 1열 3단(팩 주문 그림 기준) — 모양은 수축 튜브로 감싼 최대 외곽 + 맨 위 BMS 자리, 붙이는 상자는 셀 칸"))
     # v0.16(SPEC v1.17): 전원 허브 = 만능기판(스루홀 손납땜)을 칸막이 뒷면에 세운다 — 포트는 뒤로 꽂는다(금지 공간 = 짝 플러그 + 굽힘)
     pb = tp.hub_board
     B = board_frame(P, T)
     hb = Prim.box((B["x0"], -B["y"], B["z0"]), (B["x1"], B["y"], B["z1"]))
     out.append(Part("power_hub", "base_link", [hb], kind="pcb", printed=False, collide=False, mass=pb.mass,
+                    solid_fn=lambda: loc["power_hub"] * bought.hub(P),
                     note="전원 허브(만능기판 26 × 9 구멍에 스루홀 부품 손납땜 — 주문 기판 없음): JST B3B-EH-A 7, XIAO 소켓, 버튼 다이오드 2, OFF 풀다운, 16 AWG 버스선"))
     cols = sorted(pb.ports.values())
     ya, _ = hub_hole(P, T, cols[0] - 1, 1)
@@ -509,10 +551,17 @@ def inner(P, F, M) -> list:
     out.append(Part("keepout_hub_ports", "base_link",
                     [Prim.box((B["x0"] - pb.port_keepout, min(ya, yb), min(zt_, zb_)), (B["x0"], max(ya, yb), max(zt_, zb_)))],
                     kind="keepout", printed=False, collide=False, mass=0.0, note="허브 포트 7개의 짝 플러그 + 케이블 굽힘"))
-    xi = tp.xiao.size                                        # XIAO: 소켓 두 줄 위 — 가운데 hub_board.xiao_center, 긴 쪽이 좌우
+    # XIAO: 소켓 두 줄 위 — 핀 줄 가운데가 hub_board.xiao_center, 긴 쪽이 좌우. v0.17: 공식 3D 모델 치수 + 핀 헤더 받침만큼 소켓 위로 뜬다.
+    # 붙이는 상자 = 외곽 형상의 범위(USB-C가 기판 밖으로 나온 것까지)
     yc, zc_ = hub_hole(P, T, *pb.xiao_center)
-    xb = Prim.box((B["x0"] - pb.header_h - xi[2], yc - xi[0] / 2, zc_ - xi[1] / 2), (B["x0"] - pb.header_h, yc + xi[0] / 2, zc_ + xi[1] / 2))
-    out.append(Part("xiao", "base_link", [xb], kind="pcb", printed=False, collide=False, mass=0.0, note="XIAO ESP32S3(허브의 핀 소켓에 꽂음 — 질량은 허브에)"))
+    x_ant, x_usb, xhw, xth = bought.xiao_extent(P)
+    sgn = -bought.xiao_usb_sign()                            # 허브 X(오른쪽 = base −y)에서 USB-C가 왼쪽이면 base +y 쪽
+    ya, yb = sorted((yc + sgn * x_ant, yc + sgn * x_usb))
+    x_bot = B["x0"] - pb.header_h - tp.xiao.header_spacer    # XIAO 아랫면
+    xb = Prim.box((x_bot - xth, ya, zc_ - xhw), (x_bot, yb, zc_ + xhw))
+    out.append(Part("xiao", "base_link", [xb], kind="pcb", printed=False, collide=False, mass=0.0,
+                    solid_fn=lambda: loc["xiao"] * bought.xiao(P),
+                    note="XIAO ESP32S3(허브의 핀 소켓에 꽂음 — 질량은 허브에). 모양은 Seeed 공식 3D 모델에서 잰 외곽(기판 + USB-C + 차폐 캔)"))
     # v0.16(SPEC v1.17): 스위치 모듈(Pololu #2813) — 뒤벽 안쪽, 부품 면이 벽을 본다. 정밀 형상은 공식 STEP(있을 때)
     sm = tp.switch_module
     S = switch_frame(P, T)
@@ -523,12 +572,15 @@ def inner(P, F, M) -> list:
     out.append(Part("keepout_switch_wires", "base_link",
                     [Prim.box((S["x_bot"], S["y0"], S["z0"]), (S["x_bot"] + sm.wire_keepout, S["y1"], S["z1"]))],
                     kind="keepout", printed=False, collide=False, mass=0.0, note="스위치 모듈 뒷면에 납땜한 선이 꺾이는 공간"))
-    # 충전 모듈(자리값 — 판매처 표기 크기, 구멍 자리·두께는 구매 뒤 실측): 뒤벽 USB-C 구멍 안쪽, 목 팬 서보 옆(+y)
+    # 충전 모듈: 뒤벽 USB-C 구멍 안쪽, 목 팬 서보 옆(+y). 붙이는 상자 = 예약 공간(판매처 표기 크기 — 구멍 자리·두께는 구매 뒤 실측),
+    # 정밀 형상 = 사용자가 준 모델에서 잰 외곽을 USB-C가 구멍 가운데에 오게 놓은 것(v0.17)
     ch = tp.charger
     zc = charger_z(P, T)
     cb = Prim.box((T["x_back_in"], ch.y - ch.size[1] / 2, zc - ch.size[2] / 2), (T["x_back_in"] + ch.size[0], ch.y + ch.size[1] / 2, zc + ch.size[2] / 2))
     out.append(Part("charger", "base_link", [cb], kind="pcb", printed=False, collide=False, mass=ch.mass,
-                    note="USB-C PD 충전 모듈(IP2369 45 W 2S~6S, 3셀로 맞춤) — 받침은 모듈 실측 뒤(사용자 확인 목록)"))
+                    solid_fn=lambda: loc["charger"] * bought.charger(P),
+                    note="USB-C PD 충전 모듈(IP2369 45 W 2S~6S, 3셀로 맞춤) — 모양은 사용자가 준 모델에서 잰 외곽(기판 + USB-C + 인덕터 + 콘덴서), "
+                         "붙이는 상자는 예약 공간(판매처 표기 크기). 받침은 모듈 실측 뒤(사용자 확인 목록)"))
     eg = tp.electronics_g
     out.append(Part("electronics_misc", "base_link",
                     [Prim.box((-sw / 2, -sw / 2, B["z0"]), (sw / 2 - pb.standoff - pb.t, sw / 2, B["z0"] + pb.t))],

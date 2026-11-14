@@ -31,7 +31,8 @@ parts:                                       # holes = 다리가 들어가는 �
   - {id: R1, name: "10 kΩ 1/4 W(OFF 풀다운)", holes: [[8, 9], [11, 9]], pins: ["OFF", GND], nets: ["OFF", GND]}
   - {id: D3, name: "1N5819 — 음극(띠)이 XIAO 5V 쪽 [19, 4]", holes: [[19, 4], [23, 4]], pins: [K, A], nets: [5V_X, 5V]}
 
-xiao: {center: [21, 5], size_mm: [21.0, 17.5], usb: left}   # 소켓에 꽂는 XIAO ESP32S3(USB-C가 왼쪽, 뒤에서 보아). 펌웨어를 올릴 때는 소켓에서 뺀다
+xiao: {center: [21, 5], size_mm: [20.955, 17.78], usb: left}   # 소켓에 꽂는 XIAO ESP32S3(USB-C가 왼쪽, 뒤에서 보아). 펌웨어를 올릴 때는 소켓에서 뺀다.
+                                             # 크기는 Seeed 공식 3D 모델 값(params torso_parts.xiao.size와 같다 — 테스트가 대조). USB-C 단자는 기판 왼쪽 끝 밖으로 1.5 mm 더 나온다
 
 bus:                                         # 납땜 면의 굵은 선(16 AWG 주석 도금 단선, 지름 1.3) — 만능기판 동박으로는 전류를 보내지 않는다
   - {net: VDD, awg: 16, path: [[1, 4], [14, 4]], note: "J1~J7 핀 2를 지나며 핀마다 납땜. 1열 끝에서 스위치 뒤 전원선 W1과 겹쳐 납땜"}

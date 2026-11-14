@@ -39,6 +39,17 @@ MISC_KO = {"opencr": "OpenCR 1.0", "battery": "배터리 팩 3S1P", "power_hub":
            "switch_module": "스위치 모듈 Pololu #2813", "charger": "충전 모듈 IP2369", "phone": "폰(가장 큰 대상 외곽)",
            "magsafe_ring": "MagSafe 링 모듈", "head_friction_pad": "받침판 마찰 패드", "head_rest_pads": "아래 받침 패드",
            "l_foot_pad": "왼쪽 발바닥 패드", "r_foot_pad": "오른쪽 발바닥 패드"}
+MISC_BASIS = {                      # 출력하지 않는 부품의 모양이 어디서 왔는지(페이지 표) — 형상은 cad/parts/bought.py, STEP은 python -m cad.bought
+    "opencr": "공식 STEP REV H에서 잰 외곽: 기판(모서리 R2, 구멍 Ø4 넷) + 커넥터·헤더·큰 콘덴서",
+    "battery": "P28A 데이터시트 최대 치수 + 팩 주문 그림: 1열 3단을 감싼 외곽 + 맨 위 BMS 자리 8",
+    "power_hub": "만능기판 배치 + JST EH 데이터시트: 기판 + 포트 7 · XIAO 소켓 2줄 · 핀 헤더 2",
+    "xiao": "Seeed 공식 3D 모델에서 잰 외곽: 기판 + USB-C + 차폐 캔(소켓 위 핀 헤더 받침 2.54만큼 뜬다)",
+    "switch_module": "Pololu 공식 STEP 그대로",
+    "charger": "사용자가 준 모델(GrabCAD)에서 잰 외곽: 기판 38 × 28 × 1.6(구멍 Ø2.5 셋) + USB-C + 인덕터 + 콘덴서 6. 예약 공간은 판매처 표기 40 × 37 × 8 그대로",
+    "phone": "설계 외곽 — 대상 폰 가운데 가장 큰 것(케이스를 씌운 1호기 폰 실측은 아직)",
+    "magsafe_ring": "제품 이름의 치수(실측 전)",
+    "head_friction_pad": "설계 값", "head_rest_pads": "설계 값", "l_foot_pad": "설계 값(발판 둘레 띠)", "r_foot_pad": "설계 값(발판 둘레 띠)",
+}
 FINISH = {                          # 기본 형상(붙이기 − 빼기) 밖에서 하는 마무리 — cad/parts의 정밀 형상 함수가 하는 일을 글로
     "l_forearm": ["손 상자(붙이는 형상의 마지막 몸체 상자)는 손목이 붙는 윗면 모서리만 빼고 모든 모서리를 45° 모따기 {hand_chamfer:g} mm.",
                   "손·손목 속 빈 곳: 벽 {cv_wall:g} mm를 남긴 세로 상자 + 그 위 45° 지붕(마루가 x 방향). 바닥은 모따기 위 {cv_floor:g} mm, "
@@ -327,11 +338,15 @@ def build(log=print) -> dict:
         if src not in meshes:
             meshes[src] = mesh(byname[src].solid)
         lo, hi = meshes[src]["lo"], meshes[src]["hi"]
+        if not p.printed:                                    # 자리 표에 쓰는 범위는 메시(곡면을 잘게 나눈 것)가 아니라 솔리드에서
+            sb = byname[src].solid.bounding_box()
+            lo, hi = _r((sb.min.X, sb.min.Y, sb.min.Z)), _r((sb.max.X, sb.max.Y, sb.max.Z))
         if mir:
             lo, hi = [lo[0], -hi[1], lo[2]], [hi[0], -lo[1], hi[2]]
         inst.append({"name": p.name, "ko": ko(p.name) if p.printed else MISC_KO.get(p.name, p.name), "kind": "print" if p.printed else p.kind,
                      "link": p.link, "mesh": src, "mirror": mir, "lo": lo, "hi": hi,
-                     "g": slicer[src]["slicer_g"] if p.printed and src in slicer else p.mass})
+                     "g": slicer[src]["slicer_g"] if p.printed and src in slicer else p.mass,
+                     **({} if p.printed else {"basis": MISC_BASIS.get(p.name, "")})})
     (data / "meshes.json").write_text(json.dumps(meshes, separators=(",", ":")), encoding="utf-8")
     log(f"  메시 {len(meshes)}개 삼각형 {sum(m['nt'] for m in meshes.values()):,}  {time.time() - t0:.0f}s")
 
