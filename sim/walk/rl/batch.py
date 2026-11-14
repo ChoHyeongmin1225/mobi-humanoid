@@ -21,7 +21,9 @@ from sim.walk.rl.robot import ROOT
 
 OUT = Path(os.environ.get("WALK_OUT") or ROOT / "out" / "rl")     # 얼려 둔 코드 사본에서 돌릴 때 결과는 저장소의 out/rl로(환경 변수 WALK_OUT)
 JOBS = {
-    "main": [(c, f, {}) for f in ("flat", "rocker") for c in ("B2", "B3", "B4", "B5")],
+    # 본 묶음: 조건 B2~B5 × 발 둘. 순서는 탈이 나기 쉬운 것부터(모양 보상이 많은 B5 굴림 발, 걸음을 늦게 찾는 B3 평발) — 씨앗 1의 결과를 빨리 본다
+    "main": [("B5", "rocker", {}), ("B3", "flat", {}), ("B4", "rocker", {}), ("B2", "flat", {}), ("B3", "rocker", {}), ("B5", "flat", {}), ("B2", "rocker", {}),
+             ("B4", "flat", {})],
     "b1": [("B1", "flat", {})],
     "h5": [("B3", "flat", {"hip_roll_scale": 0.6, "tag": "h5x06"}), ("B3", "flat", {"hip_roll_scale": 0.8, "tag": "h5x08"})],
     "h3": [("B4", "rocker", {"fall_weight": 1.0, "tag": "h3p1"}), ("B4", "rocker", {"fall_weight": -1.0, "tag": "h3m1"})],

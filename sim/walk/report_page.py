@@ -104,10 +104,10 @@ def _videos_html(clips: list) -> str:
     groups = {}
     for c in main:
         trial = bool(re.search(r"_try\d", c["name"]))
-        key = (c.get("cond"), c.get("foot"), trial)
+        key = (c.get("cond"), c.get("foot"), trial, c.get("label") or "")
         groups.setdefault(key, []).append(c)
-    for (cond, foot, trial), cs in groups.items():
-        title = cs[0]["title"] + (" — 시험 학습(짧게 돌린 것)" if trial else "")
+    for (cond, foot, trial, label), cs in groups.items():
+        title = cs[0]["title"] + (" — 시험 학습(짧게 돌린 것)" if trial else "") + (f" — {label}" if label else "")
         parts.append(f'<h3>{esc(title)}</h3><div class="clips">' + "".join(_video(c, f"명령 {c['vx']:.2f} m/s" + (f", 돌기 {c['wz']:.1f} rad/s" if c.get("wz") else "")) for c in cs) + "</div>")
     if prog:
         runs = {}
@@ -115,7 +115,8 @@ def _videos_html(clips: list) -> str:
             runs.setdefault(c["run"], []).append(c)
         for run, cs in runs.items():
             cs.sort(key=lambda c: c["iter"])
-            parts.append(f'<h3>학습이 진행되며 걸음이 바뀌는 모습 — {esc(cs[0]["title"])}</h3>'
+            lab = f' — {cs[0]["label"]}' if cs[0].get("label") else ""
+            parts.append(f'<h3>학습이 진행되며 걸음이 바뀌는 모습 — {esc(cs[0]["title"] + lab)}</h3>'
                          '<p class="note">같은 정책을 학습 도중에 꺼내 같은 명령으로 걸려 본 것이다. 처음에는 서 있기만 하다가 걸음을 찾고, 그 뒤로 다듬어진다.</p>'
                          '<div class="clips small">' + "".join(_video(c, f"갱신 {c['iter']:,}번째") for c in cs) + "</div>")
     return "\n".join(parts)
