@@ -1,0 +1,114 @@
+# 보행 연구(W0–W3) 설정 — 브랜치 walk-rl. 설계 값(params/robot.yaml)과 따로 둔다: W0–W3는 사양서(SPEC v1.17)를 바꾸지 않는다.
+# 근거 문서: 사용자 문서 '넘어지듯 걷는 소형 휴머노이드 — 보행 연구·RL 설계서 v0.1'(2026-11-14, 읽은 판 rev 36)
+#   claude.ai 페이지 주소 생략
+# 값 옆에 '문서' = 그 문서의 표·본문 값, 'W0' = W0에서 재거나 정한 값(보고서 docs/reports/walk_w0.md).
+version: "0.1"
+
+robot:
+  option: R3                      # 1호기 서보 구성(고관절 롤 XM430-W350, 무릎 XC430-W240, 나머지 XL430) — params/robot.yaml stage3.options
+  volts: 10.2                     # 판정 전압(actuation.judge_voltage와 같다)
+  leg_m: 0.173                    # L = 엉덩이 높이(허벅지 61 + 정강이 72 + 발목 40 mm). 문서: 프루드 수 Fr = v²/(gL)의 L
+
+servos:                           # 보행 연구가 견주는 서보(시뮬 비교만 — 살지는 관문 G1에서 사용자가 정한다). 꼴은 robot.yaml actuators와 같다
+  # XC430-W150-T e-manual(2026-11-14 확인): 12.0 V 1.6 N·m·1.4 A·106 rpm(11.1 V 1.4 N·m·99 rpm, 9.0 V 1.2 N·m·80 rpm), 1:159.59, 대기 46 mA, 65 g.
+  # 다른 전압은 robot.yaml 규칙대로 비례(10.2 V: 1.36 N·m, 9.43 rad/s — 문서는 9.0·11.1 V 값을 이어 1.31 N·m, 9.5 rad/s).
+  # armature = XL430 회전자(0.0027 ÷ 258.5²) × 159.59². 값은 문서의 $137.89(W240과 같은 값).
+  XC430W150: {v_ref: 12.0, stall: 1.6, no_load_rpm: 106, stall_a: 1.4, idle_a: 0.046, mass: 65.0, armature: 0.00103, gear: 159.59, price: 137.89, cont_ref_v: 11.1}
+
+options:                          # 서보 구성(robot.yaml stage3.options와 같은 꼴). variant = MJCF 질량 경우(W150·W240은 같은 65 g, 고관절 피치 XL430 → W150의 +7.8 g씩은 W3에서 반영)
+  W1: {label: "R3 + 고관절 피치 XC430-W150", variant: xmc, default: XL430, servos: {hip_roll: XM430, knee: XC430, hip_pitch: XC430W150}}
+  W2: {label: "R3 + 고관절 피치·무릎 XC430-W150", variant: xmc, default: XL430, servos: {hip_roll: XM430, knee: XC430W150, hip_pitch: XC430W150}}
+  W3: {label: "R3 + 고관절 피치·무릎·발목 피치 XC430-W150", variant: xmc, default: XL430, servos: {hip_roll: XM430, knee: XC430W150, hip_pitch: XC430W150, ankle_pitch: XC430W150}}   # W0 속도 예산에서 발목 피치가 다음 병목으로 나와 더한 비교(문서 후보에는 없다)
+
+human_data:                       # 사람 공개 자료(Fukuchi 2018)를 같은 기록 틀로 바꿀 때 쓰는 값(sim.walk.human)
+  plate_on_n: 20.0                # 힘판에 이만큼(N) 넘게 실리면 발이 올라와 있다
+  foot_up_m: 0.03                 # 발의 가장 낮은 마커가 바닥에서 이만큼 뜨면 그 발은 힘을 받지 않는다
+  com_fc_hz: 0.4                  # 무게중심: 이 주파수 아래는 골반 마커, 위는 바닥 반력 두 번 적분
+  com_height_L: 1.1               # 무게중심 높이 ÷ 다리 길이(서 있는 어른 약 0.55 × 키 ÷ 0.5 × 키). 포획점의 ω = √(g ÷ 높이)에만 쓴다
+  foot_len_h: 0.152               # 발 길이 ÷ 키 (Winter 2009)
+  heel_back_m: 0.02               # 뒤꿈치 마커 뒤로 발바닥 끝까지
+  foot_half_w_m: 0.045
+  metrics: {skip_first: 6, skip_last: 6, edge_window_s: 0.04}   # 닿는·떠나는 순간의 압력 중심은 힘이 작을 때 흔들려 40 ms를 본다(150 Hz)
+
+human:                            # 문서 '사람다움 지표' 표의 사람 값(같은 프루드 수 Fr 0.053 = 사람 0.68 m/s, 다리 0.9 m 가정)
+  leg_m: 0.9
+  alexander: {a: 2.3, b: 0.3}     # 활보 길이 ÷ L = 2.3 Fr^0.3 (Alexander 1976) → 걸음 = 그 절반
+  step_width_L: 0.13              # Donelan 2001
+  sway_L: 0.039                   # Orendurff 2004, 0.7 m/s (한쪽 6.7 mm ÷ 173)
+  bob_L: 0.030                    # 같은 자료
+  mtc_L: 0.014                    # Winter 1992 최소 발끝 여유 1.29 cm ÷ 0.9 m
+  placement_r2: 0.8               # Wang & Srinivasan 2014
+
+targets:                          # 문서 '한눈에'·'사람다움 지표' 표의 목표(관문 G1 기준 포함)
+  speed: 0.30                     # 1차 목표 m/s (Fr 0.053). 2차 0.40
+  speed2: 0.40
+  step_length_L: [0.4, 0.6]
+  step_width_L_max: 0.38          # 66 mm(발 폭 60 + 여유 6)
+  sway_L_max: 0.05                # 9 mm
+  bob_L: [0.02, 0.04]
+  midstance_knee_deg_max: 10
+  heel_strike_min: 0.9
+  toe_off_min: 0.9
+  clearance_mm: [3, 6]
+  placement_r2_min: 0.8
+  speed_margin_min: 0.2
+  stance_ratio: [0.55, 0.65]
+  phone_load_max_n: 3.33          # W0: 걷는 중 폰 하중 상한 = SPEC 5장 10 N ÷ 3(아래 phone). 지금 걸음 0.37(0.10 m/s)~0.89 N(0.18 m/s)
+  face_w_rms_dps_max: 10.0        # W0 제안: 얼굴(폰) 각속도 RMS 상한 = 지금 걸음의 가장 빠른 속도(0.18 m/s 9.5°/s) 수준. 앞 카메라 노출 1/60 s에서 흐림 약 6 px
+
+metrics:                          # sim.walk.metrics.analyze 설정
+  contact_on: 0.05                # 수직 반력이 몸무게의 5%를 넘으면 닿음
+  contact_off: 0.02               # 2% 아래면 떨어짐
+  min_gap_s: 0.02                 # 이보다 짧게 떨어진 틈은 닿은 것으로 본다(착지 뒤 튐 — W0에서 4~10 ms 튐을 걸음으로 세던 것을 고침)
+  min_run_s: 0.02                 # 이보다 짧게 닿은 것은 걸음으로 치지 않는다
+  skip_first: 4                   # 처음 몇 걸음(출발)은 뺀다
+  skip_last: 2                    # 마지막 몇 걸음(멈춤)은 뺀다
+  edge_window_s: 0.010            # 닿는·떠나는 순간 압력 중심을 보는 시간
+  third: 0.3333                   # 발 길이의 뒤·앞 1/3
+  push_frac: 0.1                  # 밀기 시작 = 그 걸음 발목 미는 일률 꼭대기의 10%
+  push_min: 0.01                  # 발목 미는 일률 꼭대기가 m·g·√(gL)의 1%(로봇 0.34 W, 사람 70 kg이면 20 W)보다 작으면 밀기 없음
+  r2_min_sd: 0.0005               # 발 자리 표준편차가 0.5 mm 아래면 예측 R²를 내지 않는다(변동 없음)
+  record_every: 2                 # 물리 2단계(2 ms)마다 기록
+
+phone:                            # 폰 보호(우선순위 가). SPEC 5장: 폰 가운데를 앞으로 10 N으로 당겨도 붙어 있고, 걷기 중 앞 방향 관성력 최대의 3배 이상이어야 한다
+  hold_n: 10.0
+  safety_factor: 3.0              # → 걷는 중 폰 하중 상한 3.33 N
+
+sweep:                            # W0 지금 걸음(ZMP 미리보기 + LIPM, 열린 루프 + IMU 보정) 속도 스윕
+  seconds: 12.0
+  vx: [0.05, 0.08, 0.10, 0.12, 0.14, 0.16, 0.18, 0.20, 0.22, 0.24, 0.26, 0.28, 0.30]
+  knee: [25, 30, 35, 40, 45, 50]          # 걸음새 무릎 굽힘(서기 자세 무릎 각 — 골반 높이를 정한다)
+  step_s: [0.25, 0.3, 0.35, 0.4, 0.5, 0.6]
+  double_ratio: [0.1, 0.2]
+  step_height: [6, 10, 15]                # 발 들기 mm
+  sway: [1.0, 1.2]
+  moved_min: 0.9                          # 계획 거리의 90% 넘게 가야 '걸었다'
+  jobs: 10
+
+budget:                           # W0 속도 예산(sim.walk.budget): 걸음 방식마다 서보 속도-토크 직선 안의 가장 빠른 걸음(기준 동작의 역동역학, 시뮬 없음)
+  options: [R3, W1, W2, W3]       # 지금 서보 / 고관절 피치 → W150 / 고관절 피치·무릎 → W150 / + 발목 피치 → W150
+  v: [0.10, 0.70, 0.02]           # 속도 격자(처음, 끝, 간격 m/s)
+  step_k: [0.6, 0.8, 1.0, 1.25]   # 걸음 길이 ÷ 같은 프루드 수의 사람 걸음 길이(Alexander). 0.6은 사람 기준 밖(참고)
+  human_k: [0.8, 1.25]            # 문서: 걸음 길이는 사람 기준의 0.8~1.25배 안에서
+  d: [0.1, 0.2]                   # 양발 지지 ÷ 걸음 시간(문서: 10% 이상)
+  c: [0.003, 0.006, 0.010]        # 휘두르는 발 여유(m). 문서 기준 6 mm
+  jobs: 10
+  families:                       # 걸음 방식마다 고정 값(base)과 훑는 값(grid — 사전이면 그 안의 값들을 한꺼번에 넣는다)
+    crouch:                       # 웅크린 걸음: 골반 높이 일정, 평발, 압력 중심 발목 점(지금 걸음)
+      base: {kind: crouch}
+      grid: {knee: [30, 40, 50]}
+    flat:                         # 편 무릎 · 평발(지금 발판)
+      base: {kind: flat, load: 0.1, pre: 0.1}
+      grid: {phi: [5, 10], cop: [{a0: 0.0, a1: 0.0}, {a0: -0.015, a1: 0.02}], dip_mm: [0.0, 3.0]}
+    roll:                         # 편 무릎 · 굴림 발(후보 발바닥: 가운데 평평 −20~+29 mm, 뒤꿈치·앞꿈치 호 반지름 52 mm = 0.3 L — 문서 '굴림 발바닥')
+      base: {kind: roll, load: 0.1, pre: 0.1, x_heel: -0.020, x_toe: 0.029, r_heel: 0.052, r_toe: 0.052}
+      grid: {phi: [5, 10], beta_hs: [0, 8], beta_to: [10, 20], t_ho: [0.6, 0.9], dip_mm: [0.0, 3.0]}
+
+push:                             # 밀림 회복 시험(sim.walk.push): 걷는 중 몸통에 수평 힘을 push_s 동안 — 버티는 가장 큰 충격량을 방향 × 걸음 위상마다 이분법으로
+  push_s: 0.1                     # 미는 시간(robot.yaml stage3.head36.fall.push_s와 같다)
+  impulse_max: 1.6                # 찾는 상한(N·s). 2.66 kg 로봇이 0.6 m/s를 얻는 충격량
+  iters: 6                        # 이분법 횟수 → 눈금 0.025 N·s
+  phases: 8                       # 한 활보를 고르게 나눈 미는 때
+  after_s: 4.0                    # 걷기 시작한 뒤 이만큼 지나 첫 위상
+  seconds: 10.0                   # 걷는 시간
+  moved_min: 0.8                  # 민 뒤에도 계획 거리의 이만큼은 가야 '버팀'
