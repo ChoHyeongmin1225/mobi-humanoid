@@ -42,12 +42,97 @@ def squat(options=OPTIONS) -> dict:
     return out
 
 
+COMBO = r"B5_(flat|rocker|toe)(66)?_(R3|W1|W2)"            # W3 조합의 묶음 이름(변형 꼬리 없음)
+KEYS = (("speed", "실제 속도 (m/s)", 1.0, 3), ("midstance_knee_deg", "지지 중간 무릎 (°)", 1.0, 1), ("heel_strike_ratio", "뒤꿈치 먼저 (%)", 100.0, 0),
+        ("cot", "이동 비용", 1.0, 2), ("face_w_rms_dps", "얼굴 각속도 (°/s)", 1.0, 1), ("phone_n", "폰 하중 (N)", 1.0, 2), ("sat_ratio_max", "포화 시간 (%, 가장 큰 관절)", 100.0, 0),
+        ("self_contact_ratio", "다리끼리 닿음 (%)", 100.0, 1))
+
+
+def servo_cost(option: str) -> dict:
+    """서보 구성의 서보 값 합(USD)·질량 합(g)과 지금 구성(R3)과의 차 — 값·질량은 params의 서보 표(e-manual·판매가)."""
+    P = walk.robot_params()
+    from sim.stage3.model import servo_kind
+
+    def total(o):
+        opt = P.stage3.options[o]
+        kinds = [dict(opt.servos).get(j.split("_", 1)[1] if j[:2] in ("l_", "r_") else j, opt.default) for j in P.joint_ranges]
+        return sum(float(P.actuators[k].price) for k in kinds), sum(float(P.actuators[k].mass) for k in kinds), len(kinds)
+    c, m, n = total(option)
+    c0, m0, _n = total("R3")
+    return {"servos": n, "price_usd": round(c, 2), "mass_g": round(m, 1), "price_diff_usd": round(c - c0, 2), "mass_diff_g": round(m - m0, 1)}
+
+
+def table(summary=None, v: str = "0.30") -> dict:
+    """W3 조합 표: 평가 요약(sim.walk.w2 summary — 조합 정책도 같은 틀로 모인다)에서 조합마다 명령 v의 지표·가장 빠른 걸음·밀림 회복·무작위 넘어짐 + 서보 값·질량 차,
+    그리고 요인(서보 구성·발·발 간격)마다의 평균(주 효과) → docs/reports/walk_w3/summary.json."""
+    import re
+    S = json.loads((ROOT / "docs" / "reports" / "walk_w2" / "summary.json").read_text(encoding="utf-8")) if summary is None else summary
+    rows = {}
+    for g, e in S["groups"].items():
+        m = re.fullmatch(COMBO, g)
+        if not m:
+            continue
+        foot, sp, opt = m.group(1), m.group(2) or "83", m.group(3)
+        a = e["by_speed"].get(v) or {}
+        row = {"foot": foot, "spacing_mm": int(sp), "option": opt, "seeds": len(e.get("runs", [])), "top_speed": e.get("top_speed"), "fell": a.get("fell"), "n": a.get("n")}
+        row.update({k: a[k][0] for k, _n, _s, _d in KEYS if k in a})
+        rb = (S.get("robust") or {}).get(g)
+        if rb:
+            row["robust_fell_ratio"] = rb["fell_ratio"]
+        for key, name in (("push", "push_min_ns"), ("stand", "stand_min_ns")):
+            pu = (S.get(key) or {}).get(g)
+            if pu:
+                row[name] = min(pu[d][0] for d in ("front", "back", "left", "right") if d in pu)
+        row.update(servo_cost(opt))
+        rows[g] = row
+    eff = {}
+    for fac in ("option", "foot", "spacing_mm"):
+        for lv in sorted({r[fac] for r in rows.values()}, key=str):
+            rr = [r for r in rows.values() if r[fac] == lv]
+            mean = lambda k: round(sum(r[k] for r in rr if r.get(k) is not None) / max(sum(1 for r in rr if r.get(k) is not None), 1), 4) if any(r.get(k) is not None for r in rr) else None
+            eff[f"{fac}={lv}"] = {"n": len(rr), **{k: mean(k) for k in ("top_speed", "speed", "cot", "face_w_rms_dps", "phone_n", "midstance_knee_deg", "robust_fell_ratio", "push_min_ns")}}
+    out = {"speed": v, "combos": rows, "main_effects": eff, "squat": json.loads((REP / "walk_w3_squat.json").read_text(encoding="utf-8")) if (REP / "walk_w3_squat.json").exists() else None}
+    if summary is None:
+        dst = ROOT / "docs" / "reports" / "walk_w3" / "summary.json"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"[w3] 조합 {len(rows)}개 → {dst}")
+    return out
+
+
+def table_md(T: dict) -> str:
+    """조합 표와 주 효과 표(md)."""
+    from sim.walk.report_page import FOOT_KO
+    from sim.walk.w2_report import md_table
+    f = lambda x, d=2: "–" if x is None else f"{x:.{d}f}"
+    head = ["서보 구성", "발", "발 간격 (mm)", "씨앗", "가장 빠른 걸음 (m/s)"] + [n for _k, n, _s, _d in KEYS] + ["무작위 넘어짐 (%)", "밀림 회복 최소 (N·s)", "서보 값 차 (USD)", "서보 질량 차 (g)"]
+    rows = []
+    for g, r in sorted(T["combos"].items(), key=lambda kv: (kv[1]["option"], kv[1]["spacing_mm"], kv[1]["foot"])):
+        rows.append([r["option"], FOOT_KO.get(r["foot"], r["foot"]), r["spacing_mm"], r["seeds"], f(r.get("top_speed"))]
+                    + [f(r[k] * sc, dg) if r.get(k) is not None else "–" for k, _n, sc, dg in KEYS]
+                    + [f(100 * r["robust_fell_ratio"], 1) if r.get("robust_fell_ratio") is not None else "–", f(r.get("push_min_ns")), f(r["price_diff_usd"], 0), f(r["mass_diff_g"], 0)])
+    out = [f"### 조합마다(명령 {T['speed']} m/s)", "", md_table(head, rows), "", "### 요인마다 평균(주 효과)", ""]
+    names = {"option": "서보 구성", "foot": "발", "spacing_mm": "발 간격"}
+    er = []
+    for k, e in T["main_effects"].items():
+        fac, lv = k.split("=")
+        er.append([names[fac], FOOT_KO.get(lv, lv), e["n"], f(e["top_speed"]), f(e["speed"], 3), f(e["cot"]), f(e["face_w_rms_dps"], 1), f(e["phone_n"]), f(e["midstance_knee_deg"], 1),
+                   f(100 * e["robust_fell_ratio"], 1) if e.get("robust_fell_ratio") is not None else "–", f(e["push_min_ns"])])
+    out.append(md_table(["요인", "수준", "조합 수", "가장 빠른 걸음 (m/s)", "실제 속도 (m/s)", "이동 비용", "얼굴 각속도 (°/s)", "폰 하중 (N)", "지지 중간 무릎 (°)", "무작위 넘어짐 (%)", "밀림 회복 최소 (N·s)"], er))
+    return "\n".join(out)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("squat",))
+    ap.add_argument("cmd", choices=("squat", "table"))
+    ap.add_argument("--speed", default="0.30")
     a = ap.parse_args()
     if a.cmd == "squat":
         squat()
+    else:
+        T = table(v=a.speed)
+        (REP / "walk_w3_tables.md").write_text(table_md(T), encoding="utf-8")
+        print(f"[w3] 표 → {REP / 'walk_w3_tables.md'}")
 
 
 if __name__ == "__main__":

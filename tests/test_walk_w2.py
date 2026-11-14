@@ -293,6 +293,26 @@ def test_report_tables_are_valid_markdown():
     assert "0.90 / 1.10" in R.push(S)
 
 
+def test_w3_table_groups_combinations_and_costs():
+    """W3 조합 표: 묶음 이름에서 서보 구성·발·발 간격을 읽고, 변형·다른 조건은 빼고, 서보 값·질량 차는 params의 서보 표에서 나온다(W1 = 고관절 피치 둘을 W150으로)."""
+    from sim.walk import w3
+    a = lambda cot: {"n": 2, "fell": 0, "n_ok": 2, "speed": [0.28, 0.0], "midstance_knee_deg": [3.0, 0], "heel_strike_ratio": [1.0, 0], "cot": [cot, 0], "face_w_rms_dps": [20.0, 0],
+                     "phone_n": [1.5, 0], "sat_ratio_max": [0.3, 0], "self_contact_ratio": [0.0, 0]}
+    g = lambda cot, top: {"runs": ["a", "b"], "top_speed": top, "by_speed": {"0.30": a(cot)}}
+    S = {"groups": {"B5_flat_R3": g(3.1, 0.40), "B5_rocker_R3": g(2.8, 0.40), "B5_rocker66_W1": g(2.7, 0.45), "B5_toe_W2": g(2.9, 0.45), "B5_rocker_R3_facew1": g(2.0, 0.5), "B3_flat_R3": g(3.8, 0.3)},
+         "robust": {"B5_rocker_R3": {"fell_ratio": 0.012}}, "push": {"B5_rocker_R3": {"front": [0.9, 1.0], "back": [0.4, 0.5], "left": [1.0, 1.1], "right": [1.0, 1.1]}}}
+    T = w3.table(S)
+    assert sorted(T["combos"]) == ["B5_flat_R3", "B5_rocker66_W1", "B5_rocker_R3", "B5_toe_W2"]
+    r = T["combos"]["B5_rocker66_W1"]
+    assert (r["foot"], r["spacing_mm"], r["option"]) == ("rocker", 66, "W1")
+    P = walk.robot_params()
+    assert r["price_diff_usd"] == pytest.approx(2 * (P.actuators.XC430W150.price - P.actuators.XL430.price), abs=0.01) and T["combos"]["B5_flat_R3"]["price_diff_usd"] == 0
+    assert T["combos"]["B5_rocker_R3"]["push_min_ns"] == 0.4 and T["combos"]["B5_rocker_R3"]["robust_fell_ratio"] == 0.012
+    assert T["main_effects"]["foot=rocker"]["n"] == 2 and T["main_effects"]["option=R3"]["cot"] == pytest.approx(2.95)
+    md = w3.table_md(T)
+    assert {line.count("|") for line in md.splitlines() if line.startswith("| W1")} == {18}
+
+
 def test_quality_check_flags_awkward_gaits():
     """걸음 모양 점검: 숫자(속도·무릎)가 좋아도 절뚝이거나 기운 걸음은 걸린다 — 한도는 params/walk.yaml w2.quality."""
     from sim.walk import w2
