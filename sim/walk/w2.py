@@ -137,7 +137,7 @@ def runs(match: str | None = None, trials: bool = False) -> list:
     out = []
     for p in sorted(RL.glob("*/policy.json")):
         n = p.parent.name
-        if not trials and re.search(r"_(try\d*\w*|smoke)$", n):
+        if not trials and re.search(r"_(try\d*\w*|smoke|arm0)$", n):      # arm0 = 팔 보상을 넣기 전의 첫 묶음(옮겨 둔 것)
             continue
         if match and match not in n:
             continue
