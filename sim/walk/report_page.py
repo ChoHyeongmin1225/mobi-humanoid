@@ -22,6 +22,7 @@ from cad import ROOT
 OUT = ROOT / "out" / "walk_report"
 RL = ROOT / "out" / "rl"
 DEVLOG = ROOT / "docs" / "reports" / "walk_devlog.yaml"
+DESIGN = ROOT / "docs" / "reports" / "walk_design.html"       # 사용자의 설계서를 줄여 옮긴 것('어떤 생각으로 만드나' 칸)
 PLANNED = 60                       # 본 묶음 40 + B1 5 + H5 6 + H3 6 + 얼굴 3
 COND_COLOR = {"B0": "base", "B1": "base", "B2": "b2", "B3": "b3", "B4": "b4", "B5": "b5"}
 FOOT_KO = {"flat": "평발", "rocker": "굴림 발", "toe": "앞꿈치 굴림 발"}
@@ -180,7 +181,8 @@ def build(summary: Path | None = None, figs: Path | None = None, headline: list 
     terms = "".join(f'<div class="kv"><dt>{esc(k)}</dt><dd>{esc(v)}</dd></div>' for k, v in D["terms"].items())
     nxt = "".join(f"<li>{esc(x)}</li>" for x in D["next"])
     page = TEMPLATE
-    for key, val in (("@@STAMP@@", stamp), ("@@STATUS@@", esc(status)), ("@@GOAL@@", esc(D["goal"])), ("@@HEADLINE@@", hl or ""),
+    design = re.sub(r"<!--.*?-->", "", DESIGN.read_text(encoding="utf-8"), flags=re.S).strip() if DESIGN.exists() else ""
+    for key, val in (("@@DESIGN@@", design), ("@@STAMP@@", stamp), ("@@STATUS@@", esc(status)), ("@@GOAL@@", esc(D["goal"])), ("@@HEADLINE@@", hl or ""),
                      ("@@NOTE@@", f'<p class="note lead">{esc(note)}</p>' if note else ""),
                      ("@@VIDEOS@@", _videos_html(clips)), ("@@FIGS@@", _figs_html(Path(figs) if figs else None)), ("@@TABLE@@", _table_html(S)),
                      ("@@HISTORY@@", _history_html(D)), ("@@CONDS@@", conds), ("@@TERMS@@", terms), ("@@NEXT@@", nxt)):
@@ -246,6 +248,29 @@ section.block { display: flex; flex-direction: column; gap: 1.1rem }
 .dot { display: inline-block; width: .62rem; height: .62rem; border-radius: 50%; background: var(--base); flex: none; margin-right: .1rem; translate: 0 .02rem }
 .dot.b2 { background: var(--b2) } .dot.b3 { background: var(--b3) } .dot.b4 { background: var(--b4) } .dot.b5 { background: var(--b5) }
 .note { color: var(--mute); font-size: .88rem }
+.toc { display: flex; flex-wrap: wrap; gap: .35rem .5rem; font-size: .86rem }
+.toc a { color: var(--accent); text-decoration: none; padding: .12rem .6rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface) }
+.toc a:hover { border-color: var(--accent) }
+a { color: var(--accent) }
+.body { color: var(--sub) }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1.6rem 2.4rem }
+.two > div { display: flex; flex-direction: column; gap: .7rem; min-width: 0 }
+ol.why { margin: 0; padding-left: 1.25rem; color: var(--sub); display: flex; flex-direction: column; gap: .35rem } ol.why b { color: var(--ink) }
+ul.plainlist { margin: 0; padding-left: 1.2rem; color: var(--sub); display: flex; flex-direction: column; gap: .3rem } ul.plainlist b { color: var(--ink) }
+table.plain { border-collapse: collapse; width: 100%; font-size: .88rem }
+table.plain th, table.plain td { padding: .45rem .8rem; text-align: left; vertical-align: top; border-top: 1px solid var(--line-soft) }
+table.plain thead th { font-weight: 500; color: var(--sub); border-top: 0; border-bottom: 1px solid var(--line); white-space: nowrap }
+table.plain tbody th { font-weight: 500; white-space: nowrap } table.plain td { color: var(--sub); min-width: 9rem }
+details { border-top: 1px solid var(--line); padding: .15rem 0 }
+details:last-of-type { border-bottom: 1px solid var(--line) }
+details > summary { cursor: pointer; padding: .6rem 0; font-family: var(--display); font-weight: 600; font-size: 1rem; list-style-position: inside }
+details > summary:hover { color: var(--accent) }
+details[open] { padding-bottom: 1rem } details[open] > * + * { margin-top: .8rem }
+svg.cycle { width: 100%; max-width: 26rem; height: auto; display: block }
+svg.cycle .t { font-family: var(--body); font-size: 9.5px; fill: var(--sub) } svg.cycle .t.c { fill: var(--accent); font-weight: 500 } svg.cycle .t.m { fill: var(--mute) }
+svg.cycle .curve { stroke: var(--ink); stroke-width: 1.6 } svg.cycle .bar { fill: var(--b2); opacity: .85 } svg.cycle .bar.b { fill: var(--b3) }
+svg.cycle .cap line { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 3 }
+pre.mermaid { margin: 0; overflow-x: auto; background: var(--paper); border: 1px solid var(--line); border-radius: .45rem; padding: .8rem }
 .empty { color: var(--mute); padding: 1rem 1.1rem; border: 1px dashed var(--line); border-radius: .5rem }
 .clips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: 1.1rem }
 .clips.small { grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.5rem), 1fr)) }
@@ -284,7 +309,13 @@ video:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline
     <h1>보행 개발 보고</h1>
     <div class="meta"><span class="tag running">@@STATUS@@</span><span>기준 @@STAMP@@</span><span>가상(시뮬레이션)에서만 — 실물 시험 전</span></div>
     <p class="lead read">@@GOAL@@</p>
+    <nav class="toc" aria-label="이 페이지의 칸"><a href="#idea">어떤 생각으로 만드나</a><a href="#now">지금까지</a><a href="#video">걷는 모습</a><a href="#figures">결과 그림</a><a href="#table">속도마다 지표</a><a href="#history">개발 내역</a><a href="#next">남은 일</a></nav>
   </header>
+
+  <section class="block" id="idea">
+    <h2>어떤 생각으로 만드나</h2>
+    @@DESIGN@@
+  </section>
 
   <section class="block" id="now">
     <h2>지금까지</h2>
