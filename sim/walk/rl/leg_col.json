@@ -1,0 +1,61 @@
+{
+ "geoms": [
+  "ankle_link__4",
+  "ankle_link__5",
+  "ankle_roll_servo__0",
+  "foot__0",
+  "foot__15",
+  "foot__2",
+  "foot__20",
+  "foot__22",
+  "foot_pad__0",
+  "foot_pad__8",
+  "hip_roll_link__18",
+  "hip_roll_link__22",
+  "hip_roll_link__3",
+  "hip_roll_link__45",
+  "knee_servo__0",
+  "shin__0",
+  "shin__1",
+  "shin__2",
+  "shin__6",
+  "shin__7",
+  "shin__8"
+ ],
+ "poses_per_spacing": 8000,
+ "seed": 0,
+ "ranges_deg": {
+  "hip_yaw": [
+   -25,
+   25
+  ],
+  "hip_roll": [
+   -15,
+   20
+  ],
+  "hip_pitch": [
+   -60,
+   20
+  ],
+  "knee": [
+   0,
+   80
+  ],
+  "ankle_pitch": [
+   -35,
+   35
+  ],
+  "ankle_roll": [
+   -20,
+   20
+  ]
+ },
+ "overlap_poses": {
+  "83": 1734,
+  "66": 2107
+ },
+ "deeper_than_mm": 1.0,
+ "deep_overlap_poses": 3614,
+ "uncovered": 13,
+ "deepest_uncovered_mm": 2.62
+}

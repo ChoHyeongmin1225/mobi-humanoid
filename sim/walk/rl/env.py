@@ -136,7 +136,7 @@ def make_env_cfg(cond="B3", foot="flat", option="R3", servo_set=None, num_envs=4
         "base_lin_vel": ObservationTermCfg(func=vmdp.builtin_sensor, params={"sensor_name": "robot/imu_lin_vel"}),
         "com_vel": ObservationTermCfg(func=mdp.com_vel_b, scale=5.0),
         "foot_contact": ObservationTermCfg(func=vmdp.foot_contact, params={"sensor_name": "feet_ground_contact"}),
-        "foot_force": ObservationTermCfg(func=vmdp.foot_contact_forces, params={"sensor_name": "feet_ground_contact"}, scale=0.05),
+        "foot_force": ObservationTermCfg(func=mdp.foot_force_b, params={"sensor_name": "feet_ground_contact"}, scale=0.05),
         "servo": ObservationTermCfg(func=mdp.servo_scales),
         "world": ObservationTermCfg(func=mdp.world_params),
     })
@@ -206,6 +206,9 @@ def make_env_cfg(cond="B3", foot="flat", option="R3", servo_set=None, num_envs=4
     }
     # 팔 흔들기(문서 '넘을 기준' 표: 팔 흔들기 있음) — 모든 조건 같게. B1은 참조 동작의 팔이 가만히 있어 가운데 자리만 본다
     rew["arm_center"] = RewardTermCfg(func=mdp.arm_center, weight=w["arm_center"])
+    rew["foot_yaw_center"] = RewardTermCfg(func=mdp.foot_yaw_center, weight=w["foot_yaw_center"])
+    if w.get("foot_flat"):
+        rew["foot_flat"] = RewardTermCfg(func=mdp.foot_flat, weight=w["foot_flat"])
     if cond != "B1" and w["arm_mode"] == "couple":
         rew["arm_swing"] = RewardTermCfg(func=mdp.arm_swing, weight=w["arm_swing"], params={"k": w["arm_k"]})
     elif cond != "B1" and w["arm_mode"] == "momentum":

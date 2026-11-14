@@ -137,7 +137,7 @@ def runs(match: str | None = None, trials: bool = False) -> list:
     out = []
     for p in sorted(RL.glob("*/policy.json")):
         n = p.parent.name
-        if not trials and re.search(r"_(try\d*\w*|smoke|arm0)$", n):      # arm0 = 팔 보상을 넣기 전의 첫 묶음(옮겨 둔 것)
+        if not trials and re.search(r"_(try\d*\w*|smoke|arm0|leg0|sym0)$", n):   # 옮겨 둔 묶음: arm0 = 팔 보상 전, leg0 = 다리끼리 닿는 형상을 고치기 전, sym0 = 좌우 대칭 학습 전
             continue
         if match and match not in n:
             continue
@@ -187,6 +187,8 @@ def measure(lg, trace=None) -> dict:
         if kn is not None:
             pk.append(float(np.degrees(kn[st.k_prev_to:st.k_ic].max())))
     out["swing_knee_peak_deg"] = round(float(np.mean(pk)), 2) if pk else None
+    out.update(arm_swing(lg, steps))
+    out.update(posture(lg, steps, trace))
     if trace is not None and len(trace) > 10 and steps:
         tr = np.asarray(trace)
         t0, t1 = lg.t[steps[0].k_ic] - lg.meta.get("t0", 0.0), lg.t[steps[-1].k_ic] - lg.meta.get("t0", 0.0)
@@ -195,6 +197,79 @@ def measure(lg, trace=None) -> dict:
             roll, pitch = np.degrees(tr[k, 4]), np.degrees(tr[k, 5])
             out["trunk_roll_amp_deg"] = round(float(0.5 * (np.percentile(roll, 97.5) - np.percentile(roll, 2.5))), 3)   # 몸통 좌우 기울기 진폭(뒤뚱 — H5)
             out["trunk_pitch_mean_deg"] = round(float(pitch.mean()), 3)
+    return out
+
+
+def arm_swing(lg, steps) -> dict:
+    """팔 흔들기(어깨 피치): 좌우 진폭(°, 97.5 − 2.5 백분위의 절반)과 가운데 자리(°, 기본 자세 0 기준), 두 팔의 상관(사람 = −1 쪽),
+    같은 쪽 다리(고관절 피치)와의 상관(사람은 반대로 흔든다 = −1 쪽). 첫 걸음과 끝 걸음 사이 구간."""
+    J = list(lg.joints)
+    need = ("l_shoulder_pitch", "r_shoulder_pitch", "l_hip_pitch", "r_hip_pitch")
+    if len(steps) < 4 or any(j not in J for j in need):
+        return {}
+    k0, k1 = steps[0].k_ic, steps[-1].k_ic
+    if k1 - k0 < 20:
+        return {}
+    ls, rs, lh, rh = (np.degrees(lg.q[k0:k1, J.index(j)]) for j in need)
+    amp = lambda x: 0.5 * float(np.percentile(x, 97.5) - np.percentile(x, 2.5))
+    cc = lambda a, b: float(np.corrcoef(a, b)[0, 1]) if a.std() > 1e-3 and b.std() > 1e-3 else None
+    out = {"arm_amp_deg": round(0.5 * (amp(ls) + amp(rs)), 2), "arm_amp_diff_deg": round(abs(amp(ls) - amp(rs)), 2),
+           "arm_offset_deg": round(max(abs(float(ls.mean())), abs(float(rs.mean()))), 2)}
+    c1, c2, c3 = cc(ls, rs), cc(ls, lh), cc(rs, rh)
+    if c1 is not None:
+        out["arm_lr_corr"] = round(c1, 3)
+    if c2 is not None and c3 is not None:
+        out["arm_leg_corr"] = round(0.5 * (c2 + c3), 3)
+    return out
+
+
+def posture(lg, steps, trace=None) -> dict:
+    """걸음 모양 점검(첫 걸음과 끝 걸음 사이): 좌우가 같은가, 발이 바닥에 평평한가, 몸통이 기울거나 뒤뚱거리는가, 얼굴 각속도는 어느 축인가.
+    - toe_out_deg: 디딘 동안 발끝 방향(몸통이 보는 쪽 기준, 바깥이 +)의 좌우 평균, toe_out_diff_deg: 좌우 차
+    - foot_tilt_deg: 디딘 동안 발의 옆 기울기 평균의 크기(좌우 가운데 큰 쪽) — 0이 아니면 발 모서리로 딛는다
+    - step_len_asym: 왼 걸음과 오른 걸음 길이의 차 ÷ 평균
+    - trunk_roll_mean_deg: 몸통 좌우 기울기의 평균(한쪽으로 기운 채 걷는가), 폭은 trunk_roll_amp_deg(measure)
+    - face_w_roll_dps·pitch·yaw: 얼굴(폰) 각속도 RMS를 몸통이 보는 쪽 기준 축마다"""
+    if len(steps) < 4:
+        return {}
+    k0, k1 = steps[0].k_ic, steps[-1].k_ic
+    if k1 - k0 < 20:
+        return {}
+    out = {}
+    t = lg.t - lg.meta.get("t0", lg.t[0])
+    mg = lg.mass * 9.81
+    if trace is not None and len(trace) > 10:
+        tr = np.asarray(trace)
+        byaw = np.interp(t, tr[:, 0], np.unwrap(tr[:, 3]))
+        out["trunk_roll_mean_deg"] = round(float(np.degrees(np.interp(t[k0:k1], tr[:, 0], tr[:, 4]).mean())), 3)
+    else:
+        byaw = np.unwrap(np.arctan2(np.gradient(lg.com[:, 1]), np.gradient(lg.com[:, 0]) + 1e-9))
+    toe, tilt = {}, {}
+    for sd, sg in (("l", 1.0), ("r", -1.0)):
+        R = lg.foot_R[sd][k0:k1]
+        st = lg.grf[sd][k0:k1, 2] > 0.5 * mg
+        if st.sum() < 5:
+            return out
+        yaw = np.arctan2(R[:, 1, 0], R[:, 0, 0]) - byaw[k0:k1]
+        yaw = (yaw + np.pi) % (2 * np.pi) - np.pi
+        toe[sd] = sg * float(np.degrees(yaw[st].mean()))
+        tilt[sd] = float(np.degrees(np.arcsin(np.clip(R[st, 2, 1], -1, 1)).mean()))
+    out["toe_out_deg"] = round(0.5 * (toe["l"] + toe["r"]), 2)
+    out["toe_out_diff_deg"] = round(abs(toe["l"] - toe["r"]), 2)
+    out["foot_tilt_deg"] = round(max(abs(tilt["l"]), abs(tilt["r"])), 2)
+    ln = {"l": [], "r": []}
+    for a_, b_ in zip(steps[:-1], steps[1:]):                 # 걸음 길이: 새로 닿은 발 − 그때 디디고 있던 발(걷는 방향)
+        d = lg.foot_pos[b_.side][b_.k_ic, :2] - lg.foot_pos[b_.other][b_.k_ic, :2]
+        h = byaw[b_.k_ic]
+        ln[b_.side].append(float(np.cos(h) * d[0] + np.sin(h) * d[1]))
+    if ln["l"] and ln["r"]:
+        ml, mr = float(np.mean(ln["l"])), float(np.mean(ln["r"]))
+        out["step_len_asym"] = round(abs(ml - mr) / max(0.5 * abs(ml + mr), 1e-6), 3)
+    if lg.head_w is not None and len(lg.head_w) == len(lg.t):
+        w = lg.head_w[k0:k1]
+        c, s_ = np.cos(byaw[k0:k1]), np.sin(byaw[k0:k1])
+        rms = lambda x: round(float(np.degrees(np.sqrt(np.mean((x - x.mean()) ** 2)))), 2)
+        out["face_w_roll_dps"], out["face_w_pitch_dps"], out["face_w_yaw_dps"] = rms(c * w[:, 0] + s_ * w[:, 1]), rms(-s_ * w[:, 0] + c * w[:, 1]), rms(w[:, 2])
     return out
 
 
@@ -226,11 +301,27 @@ def sweep_job(args) -> dict:
            "fell_at": None if ok else round(float(r.fell_at), 2)}
     row.update(measure(lg, r.trace) if ok else {"ok": False})
     row.update(_servo_stats(r.sim))
-    row["phone_n"] = lg.meta.get("phone", {}).get("worst_n")
+    row.update(_phone(lg))
     if "stop" in probe:
         row["stops"] = probe["stop"].summary()
         row["self_contact_ratio"] = probe["stop"].self_contact_ratio
+    if model == "judge":                                     # 같은 걸음을 서보 기어 백래시(이름값 0.25°)를 넣은 판정 모델에서 한 번 더 — 넘어지는지, 속도, 폰 하중
+        bl = float(walk.cfg()["servo_model"]["backlash"]["deg"])
+        r2 = Runner(RL / name, xml_path=xml, backlash_deg=bl)
+        ok2, lg2 = r2.run(vx, seconds=seconds, phone=True)
+        row["bl_fell"] = not ok2
+        if ok2:
+            m2 = measure(lg2, r2.trace)
+            if m2.get("ok"):
+                row.update({f"bl_{k}": m2[k] for k in ("speed", "midstance_knee_deg", "face_w_rms_dps", "cot") if m2.get(k) is not None})
+            row.update({f"bl_{k}": v for k, v in _phone(lg2).items()})
     return row
+
+
+def _phone(lg) -> dict:
+    """폰 하중: 순간 최대(SPEC 3배 규칙이 보는 값)와 5 ms 평균의 최대."""
+    ph = (lg.meta.get("phone") or {}) if lg is not None else {}
+    return {"phone_n": ph.get("worst_n"), "phone_avg_n": ph.get("avg_n")}
 
 
 def sweep(match=None, model="judge", jobs=10, trials=False, seconds=None, out=None):
@@ -292,7 +383,15 @@ def b0_job(args) -> dict:
         row.update(_servo_stats(probe["sim"]))
         row["stops"] = probe["stop"].summary()
         row["self_contact_ratio"] = probe["stop"].self_contact_ratio
-    row["phone_n"] = (lg.meta.get("phone", {}) if lg is not None else {}).get("worst_n")
+    row.update(_phone(lg))
+    bl = float(walk.cfg()["servo_model"]["backlash"]["deg"])  # 백래시를 넣어 한 번 더(RL 걸음과 같은 조건으로 견주기)
+    info2, lg2 = zmp.run(P, vx, gp, seconds=seconds, phone=True, servo_set=servo_set, backlash_deg=bl)
+    row["bl_fell"] = not info2.get("ok")
+    if lg2 is not None and info2.get("ok"):
+        m2 = measure(lg2)
+        if m2.get("ok"):
+            row.update({f"bl_{k}": m2[k] for k in ("speed", "midstance_knee_deg", "face_w_rms_dps", "cot") if m2.get(k) is not None})
+        row.update({f"bl_{k}": v for k, v in _phone(lg2).items()})
     return row
 
 
@@ -349,7 +448,7 @@ def robust_job(args) -> dict:
            "speeds": speeds, "wz": [round(w, 2) for w in wz], "push": {"t": round(t_push, 2), "ns": round(imp, 3), "deg": round(deg, 1)},
            "rand": {"friction": round(rand["friction"], 2), "volts": round(volts, 2), "latency_ms": round(rand["latency_s"] * 1000, 1), "backlash_deg": round(bl, 2),
                     "strength": round(rand["strength"][next(iter(rand["strength"]))], 3)},
-           "phone_n": lg.meta.get("phone", {}).get("worst_n"), "stops": probe["stop"].summary(), "self_contact_ratio": probe["stop"].self_contact_ratio}
+           **_phone(lg), "stops": probe["stop"].summary(), "self_contact_ratio": probe["stop"].self_contact_ratio}
     row.update(_servo_stats(r.sim))
     segs = []
     t_end = r.fell_at if not ok else nseg * seg
@@ -410,9 +509,34 @@ def robust_table(rows) -> dict:
                 s_["nm_max"] = max(s_["nm_max"], v["nm"])
                 s_["runs"] += 1
         e["stops"] = stops
-        ph = [r["phone_n"] for r in rr if r.get("phone_n") is not None and not r["fell"]]
-        e["phone_n_max"] = round(max(ph), 3) if ph else None
-        e["phone_n_p99"] = round(float(np.percentile(ph, 99)), 3) if ph else None
+        for key in ("phone_n", "phone_avg_n"):               # 넘어지지 않은 실행의 폰 하중(순간 최대, 5 ms 평균 최대) — 중앙·99%·최대
+            ph = [r[key] for r in rr if r.get(key) is not None and not r["fell"]]
+            for name, f in (("p50", lambda x: float(np.percentile(x, 50))), ("p99", lambda x: float(np.percentile(x, 99))), ("max", max)):
+                e[f"{key}_{name}"] = round(f(ph), 3) if ph else None
+        # 정지턱 하중은 넘어지지 않은 실행의 것만 따로(넘어지는 동안의 하중은 넘어짐 시험의 몫)
+        walk_stops = {}
+        for r in rr:
+            if r["fell"]:
+                continue
+            for k, v in (r.get("stops") or {}).items():
+                s_ = walk_stops.setdefault(k, {"nm_max": 0.0, "runs": 0})
+                s_["nm_max"] = max(s_["nm_max"], v["nm"])
+                s_["runs"] += 1
+        e["stops_walking"] = walk_stops
+        # 명령 속도마다: 그 구간에 들어간 수와 그 구간에서 넘어진 수(넘어짐이 못 내는 속도 탓인지 본다)
+        seg_s = float(walk.cfg()["w2"]["robust"]["segment_s"])
+        by = {}
+        for r in rr:
+            t_end = r["fell_at"] if r["fell"] else 1e9
+            for i, v in enumerate(r["speeds"]):
+                if i * seg_s < t_end:
+                    c = by.setdefault(f"{v:.2f}", [0, 0])
+                    c[1] += 1
+                    if r["fell"] and t_end < (i + 1) * seg_s:
+                        c[0] += 1
+        e["fell_by_speed"] = dict(sorted(by.items()))
+        dtp = [r["fell_at"] - r["push"]["t"] for r in fell]
+        e["fell_within_2s_of_push"] = sum(1 for x in dtp if 0.0 <= x < 2.0)
         out[g] = e
     return out
 
@@ -491,17 +615,25 @@ def b0_push(jobs=10, out=None):
 
 # ---------------------------------------------------------------- 방향 전환
 def turn_job(args) -> dict:
-    """제자리에서 ωz 명령으로 180° 도는 데 걸린 시간(넘어지면 None)."""
+    """ωz 명령으로 180° 도는 데 걸린 시간(넘어지면 None) — 제자리(vx 0)와 걸으면서(vx > 0). 돌기 속도는 처음 1.5초를 뺀 평균, 두 다리가 닿은 시간 비율도 적는다."""
     from sim.walk.policy import Runner
-    name, wz, seconds = args
+    name, vx, wz, seconds = args
     sp = spec_of(name)
     r = Runner(RL / name, xml_path=judge_xml(sp["foot"]))
-    ok, _lg = r.run(0.0, 0.0, wz, seconds=seconds, every=1000, ramp_s=0.3)
+    probe = {}
+
+    def on_start(sim, _r):
+        probe["stop"] = StopProbe(sim, chain=sim.on_step)
+        sim.on_step = probe["stop"]
+    ok, _lg = r.run(vx, 0.0, wz, seconds=seconds, every=1000, ramp_s=0.3, on_start=on_start)
     tr = np.asarray(r.trace)
     yaw = np.unwrap(tr[:, 3])
     hit = np.nonzero(np.abs(yaw - yaw[0]) >= math.pi)[0]
-    return {"run": name, "group": group(name), "wz": wz, "fell": not ok, "t_180": round(float(tr[hit[0], 0]), 2) if len(hit) else None,
-            "yaw_rate": round(float((yaw[-1] - yaw[0]) / tr[-1, 0]), 3), "drift_m": round(float(np.hypot(tr[-1, 1] - tr[0, 1], tr[-1, 2] - tr[0, 2])), 3)}
+    k = tr[:, 0] > 1.5
+    rate = float((yaw[k][-1] - yaw[k][0]) / (tr[k][-1, 0] - tr[k][0, 0])) if k.sum() > 5 else float((yaw[-1] - yaw[0]) / tr[-1, 0])
+    return {"run": name, "group": group(name), "vx": vx, "wz": wz, "fell": not ok, "t_180": round(float(tr[hit[0], 0]), 2) if len(hit) else None,
+            "yaw_rate": round(rate, 3), "drift_m": round(float(np.hypot(tr[-1, 1] - tr[0, 1], tr[-1, 2] - tr[0, 2])), 3),
+            "self_contact_ratio": probe["stop"].self_contact_ratio}
 
 
 def turn(match=None, jobs=10, trials=False, out=None):
@@ -509,7 +641,7 @@ def turn(match=None, jobs=10, trials=False, out=None):
     names = runs(match, trials)
     for f in sorted({spec_of(x)["foot"] for x in names}):
         judge_xml(f)
-    tasks = [(n, float(w), float(C["turn_seconds"])) for n in names for w in C["turn_wz"]]
+    tasks = [(n, float(v), float(w), float(C["turn_seconds"])) for n in names for v in C["turn_vx"] for w in C["turn_wz"]]
     with mp.get_context("spawn").Pool(jobs) as pool:
         rows = pool.map(turn_job, tasks, chunksize=1)
     out = Path(out) if out else REP / "walk_w2_turn.json"
@@ -556,7 +688,9 @@ def bumps(match=None, jobs=10, trials=False, seeds=(1, 2, 3), out=None):
 SUM_KEYS = ("speed", "step_length_L", "step_time", "step_width", "double_support_ratio", "sway", "bob", "midstance_knee_deg", "swing_knee_peak_deg",
             "heel_strike_ratio", "toe_off_ratio", "clearance_pass", "fall_ratio", "capture_err_x", "capture_err_y", "placement_r2_x", "placement_r2_y",
             "push_ratio", "speed_margin", "cot", "cot_act", "face_w_rms_dps", "face_a_max", "trunk_roll_amp_deg", "trunk_pitch_mean_deg", "phone_n",
-            "sat_ratio_max", "self_contact_ratio")
+            "phone_avg_n", "sat_ratio_max", "self_contact_ratio", "arm_amp_deg", "arm_amp_diff_deg", "arm_offset_deg", "arm_lr_corr", "arm_leg_corr",
+            "toe_out_deg", "toe_out_diff_deg", "foot_tilt_deg", "step_len_asym", "trunk_roll_mean_deg", "face_w_roll_dps", "face_w_pitch_dps", "face_w_yaw_dps")
+BL_KEYS = ("bl_speed", "bl_midstance_knee_deg", "bl_face_w_rms_dps", "bl_cot", "bl_phone_n", "bl_phone_avg_n")     # 백래시를 넣은 판(넘어지지 않은 씨앗만)
 
 
 def _agg(rows, keys=SUM_KEYS) -> dict:
@@ -567,6 +701,13 @@ def _agg(rows, keys=SUM_KEYS) -> dict:
         xs = [float(r[k]) for r in ok if isinstance(r.get(k), (int, float))]
         if xs:
             out[k] = [round(float(np.mean(xs)), 5), round(float(np.std(xs)), 5)]
+    if any("bl_fell" in r for r in rows):
+        out["bl_n"] = sum(1 for r in rows if "bl_fell" in r)
+        out["bl_fell"] = sum(1 for r in rows if r.get("bl_fell"))
+        for k in BL_KEYS:
+            xs = [float(r[k]) for r in rows if isinstance(r.get(k), (int, float)) and not r.get("bl_fell")]
+            if xs:
+                out[k] = [round(float(np.mean(xs)), 5), round(float(np.std(xs)), 5)]
     return out
 
 
@@ -616,10 +757,12 @@ def summary(tag: str = "", dst=None) -> dict:
     if tu:
         by = {}
         for r in tu:
-            by.setdefault((r["group"], r["wz"]), []).append(r)
-        out["turn"] = {f"{g}@{w}": {"fell": sum(1 for r in rs if r["fell"]), "n": len(rs),
-                                    "t_180": round(float(np.mean([r["t_180"] for r in rs if r["t_180"] is not None])), 2) if any(r["t_180"] is not None for r in rs) else None,
-                                    "yaw_rate": round(float(np.mean([abs(r["yaw_rate"]) for r in rs])), 3)} for (g, w), rs in sorted(by.items())}
+            by.setdefault((r["group"], r.get("vx", 0.0), r["wz"]), []).append(r)
+        out["turn"] = {f"{g}@{v:.2f}@{w}": {"fell": sum(1 for r in rs if r["fell"]), "n": len(rs), "n_180": sum(1 for r in rs if r["t_180"] is not None),
+                                            "t_180": round(float(np.mean([r["t_180"] for r in rs if r["t_180"] is not None])), 2) if any(r["t_180"] is not None for r in rs) else None,
+                                            "yaw_rate": round(float(np.mean([abs(r["yaw_rate"]) for r in rs])), 3),
+                                            "self_contact_ratio": round(float(np.mean([r.get("self_contact_ratio", 0.0) for r in rs])), 4)}
+                       for (g, v, w), rs in sorted(by.items())}
     dst = Path(dst) if dst else ROOT / "docs" / "reports" / "walk_w2" / "summary.json"
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -627,9 +770,92 @@ def summary(tag: str = "", dst=None) -> dict:
     return out
 
 
+def quality(rows, turns=None) -> dict:
+    """걸음 모양 점검: 실행마다 걸린 항목 {실행: [(속도, 항목, 값, 한도), ...]}. rows = 속도 스윕 줄, turns = 방향 전환 줄(있으면 걸으며 돌기 추종률도 본다)."""
+    Q = walk.cfg()["w2"]["quality"]
+    out = {}
+    for r in rows:
+        if r.get("model") != "judge" or not any(abs(r["vx"] - v) < 1e-6 for v in Q["speeds"]):
+            continue
+        bad = out.setdefault(r["run"], [])
+        if r.get("fell"):
+            bad.append((r["vx"], "넘어짐", None, None))
+            continue
+        for k, lim in Q.items():
+            if k in ("speeds", "yaw_track") or not isinstance(r.get(k), (int, float)):
+                continue
+            v = float(r[k])
+            over = v > lim if k == "arm_lr_corr" else abs(v) > lim
+            if over:
+                bad.append((r["vx"], k, round(v, 3), lim))
+    for t in turns or []:
+        if t.get("vx", 0.0) > 0 and t["run"] in out:
+            ratio = abs(t["yaw_rate"]) / t["wz"]
+            if t["fell"] or ratio < Q["yaw_track"]:
+                out[t["run"]].append((t["vx"], f"yaw_track@{t['wz']}", None if t["fell"] else round(ratio, 2), Q["yaw_track"]))
+    return out
+
+
+def quality_table(q: dict) -> str:
+    """점검 결과를 읽기 쉽게: 실행마다 걸린 항목(속도별 값)."""
+    lines = []
+    for run, bad in sorted(q.items()):
+        if not bad:
+            lines.append(f"{run}: 걸린 것 없음")
+            continue
+        by = {}
+        for vx, k, v, lim in bad:
+            by.setdefault(k, []).append(f"{vx:.2f}: {'–' if v is None else v}")
+        lines.append(f"{run}: " + " | ".join(f"{k} [{', '.join(vs)}]" for k, vs in by.items()))
+    return "\n".join(lines)
+
+
+def all_eval(jobs=10, n=1000):
+    """평가 한 벌: 스윕 → B0 → 무작위 n회 → 밀림(걷는 중·서서) → 돌기 → 요철 → 정리. 끝난 정책 전부(시험 실행 빼고). 한 시간 반쯤."""
+    t0 = time.time()
+    sweep(jobs=jobs)
+    b0(jobs=jobs)
+    if not (REP / "walk_w2_b0_push.json").exists():
+        b0_push(jobs=jobs)
+    robust(n, jobs=jobs)
+    push(jobs=jobs)
+    push(jobs=jobs, vx=0.0)
+    turn(jobs=jobs)
+    bumps(jobs=jobs)
+    out = summary()
+    print(f"[w2] 평가 한 벌 {time.time() - t0:.0f}s")
+    return out
+
+
+def hypotheses(S: dict | None = None) -> dict:
+    """요약(summary.json)에서 가설 판정에 쓰는 숫자만: H2 = 조건 × 발마다 속도에 따른 지지 중간 무릎·휘두르는 무릎·뒤꿈치 닿기,
+    B3·B4가 두 천장 사이 속도(0.20~0.30 m/s)에서 무릎 10° 이하·뒤꿈치 닿기 80% 이상인가, 한계 없는 B2에서도 그런가."""
+    S = S or json.loads((ROOT / "docs" / "reports" / "walk_w2" / "summary.json").read_text(encoding="utf-8"))
+    out = {"H2": {}}
+    for g, e in S["groups"].items():
+        if not re.fullmatch(r"B[2-5]_(flat|rocker)_R3", g):
+            continue
+        row = {}
+        for v in ("0.10", "0.20", "0.25", "0.30", "0.40"):
+            a = e["by_speed"].get(v)
+            if a and "midstance_knee_deg" in a:
+                row[v] = {"knee": a["midstance_knee_deg"], "swing": a.get("swing_knee_peak_deg"), "heel": a.get("heel_strike_ratio"), "speed": a.get("speed"),
+                          "fell": a["fell"], "n": a["n"]}
+        mid = [row[v] for v in ("0.20", "0.25", "0.30") if v in row and not row[v]["fell"]]
+        full = len(mid) == 3                                 # 세 속도에서 모든 씨앗이 걸었을 때만 판정한다
+        row["between"] = {"knee_le_10": full and all(r["knee"][0] <= 10.0 for r in mid), "heel_ge_0.8": full and all((r["heel"] or [0])[0] >= 0.8 for r in mid)}
+        lo, hi = row.get("0.10"), row.get("0.30")
+        if lo and hi:
+            row["trend"] = {"knee_0.10_to_0.30": round(hi["knee"][0] - lo["knee"][0], 2),
+                            "swing_0.10_to_0.30": round(hi["swing"][0] - lo["swing"][0], 2) if lo.get("swing") and hi.get("swing") else None}
+        row["top_speed"] = e.get("top_speed")
+        out["H2"][g] = row
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("models", "sweep", "robust", "push", "turn", "table", "b0", "b0push", "bumps", "summary"))
+    ap.add_argument("cmd", choices=("models", "sweep", "robust", "push", "turn", "table", "b0", "b0push", "bumps", "summary", "all", "hyp", "quality"))
     ap.add_argument("--match", default=None)
     ap.add_argument("--trials", action="store_true")
     ap.add_argument("--model", default="judge", choices=("judge", "train", "real"))
@@ -647,7 +873,8 @@ def main():
         print(sweep_table(sweep(a.match, a.model, a.jobs, a.trials, out=a.out)))
     elif a.cmd == "robust":
         t = robust_table(robust(a.n, a.match, a.jobs, a.trials, out=a.out))
-        print(json.dumps({g: {k: v for k, v in e.items() if k in ("n", "fell", "fell_ratio", "fell_by_push_ns", "phone_n_max")} for g, e in t.items()}, ensure_ascii=False, indent=1))
+        print(json.dumps({g: {k: v for k, v in e.items() if k in ("n", "fell", "fell_ratio", "fell_by_push_ns", "fell_by_speed", "fell_within_2s_of_push", "phone_n_p50",
+                                                                   "phone_n_p99", "phone_n_max", "phone_avg_n_p99", "phone_avg_n_max")} for g, e in t.items()}, ensure_ascii=False, indent=1))
     elif a.cmd == "push":                                    # --vx 0이면 서 있을 때의 밀림 회복(→ walk_w2_stand.json)
         push(a.match, a.jobs, a.trials, vx=a.vx, out=a.out)
     elif a.cmd == "turn":
@@ -657,6 +884,14 @@ def main():
         print(sweep_table(bumps(a.match, a.jobs, a.trials, out=a.out), keys=("speed", "step_length_L", "clearance_pass", "midstance_knee_deg")))
     elif a.cmd == "summary":
         summary(a.tag, a.out)
+    elif a.cmd == "all":
+        all_eval(a.jobs, a.n)
+    elif a.cmd == "quality":                                 # 스윕 결과 파일(--out, 없으면 본 결과)에서 걸음 모양 점검. 방향 전환 결과가 옆에 있으면 같이
+        p = Path(a.out) if a.out else REP / "walk_w2_sweep.json"
+        tp = p.with_name(p.name.replace("sweep", "turn"))
+        print(quality_table(quality(json.loads(p.read_text(encoding="utf-8"))["rows"], json.loads(tp.read_text(encoding="utf-8")) if tp.exists() and tp != p else None)))
+    elif a.cmd == "hyp":
+        print(json.dumps(hypotheses(json.loads(Path(a.out).read_text(encoding="utf-8")) if a.out else None), ensure_ascii=False, indent=1))
     elif a.cmd == "b0push":
         b0_push(a.jobs, out=a.out)
     elif a.cmd == "b0":

@@ -7,11 +7,15 @@
 - 발(flat): 발판(100 × 60 mm)을 길이 방향 3조각 상자로. 뒤꿈치 안쪽 홈(4.5 mm)은 뒤꿈치 조각을 둘로 나눠 그대로 둔다.
 - 발(rocker): 굴림 발바닥 후보 — 가운데 평평한 상자(발목 기준 x_heel ~ x_toe) + 뒤·앞에 반지름 r인 호를 얇은 상자 조각으로 이어 발판 끝까지.
   값은 params/walk.yaml rl.rocker(문서 '굴러 넘는 점 29 mm'·'반지름 0.3 L').
-- 다리 자기충돌: 허벅지·정강이 캡슐과 발 조각이 반대쪽 다리의 것과만 닿는다(contype·conaffinity 비트).
+- 다리 자기충돌: 판정 모델(설계 형상 전부)의 다리 형상 가운데 걷는 범위 자세에서 반대쪽 다리에 닿을 수 있는 것만 골라 그대로 옮긴다
+  (`python -m sim.walk.rl_model legcol` → sim/walk/rl/leg_col.json). 반대쪽 다리의 것과만 닿는다(contype·conaffinity 비트).
+  처음에는 허벅지·정강이 캡슐 + 발판 상자였는데, 고관절 롤 링크 뒤쪽·발목 서보를 빠뜨려 정책이 발끝을 벌리고 걸었고 판정 모델에서는 두 다리가
+  걸음의 44% 동안 닿았다(2026-11-15).
 - 바닥·조명은 넣지 않는다(학습 환경이 지형을 놓는다). 구동기도 넣지 않는다(학습 환경의 서보 법칙이 모터를 단다).
 """
 from __future__ import annotations
 
+import json
 import math
 import re
 
@@ -27,6 +31,10 @@ SIDES = ("l", "r")
 LEG_BITS = {"l": (2, 1 | 4), "r": (4, 1 | 2)}
 
 
+LEG_COL = ROOT / "sim" / "walk" / "rl" / "leg_col.json"      # 반대쪽 다리에 닿을 수 있는 형상 이름(생성 파일)
+LEG_PARTS = ("hip", "thigh", "shin", "ankle", "foot")
+GEOM_KIND = {int(mujoco.mjtGeom.mjGEOM_BOX): ("box", 3), int(mujoco.mjtGeom.mjGEOM_CYLINDER): ("cylinder", 2), int(mujoco.mjtGeom.mjGEOM_CAPSULE): ("capsule", 2),
+             int(mujoco.mjtGeom.mjGEOM_SPHERE): ("sphere", 1)}
 FEET = ("flat", "rocker", "toe")          # 발 종류: 평발(지금), 굴림 발(뒤꿈치·앞꿈치 호), 앞꿈치만 굴림
 VARIANTS = tuple(f"{k}{s}" for s in ("", "66") for k in FEET)   # 뒤에 66이 붙으면 발 간격 66 mm 후보(문서 '발 간격')
 
@@ -167,29 +175,127 @@ def foot_geoms(m, side: str, variant: str, shape: str = "ball") -> list:
     else:
         raise ValueError(variant)
     attr = {"contype": str(ct), "conaffinity": str(ca), "condim": "3", "friction": _f([C["friction"], 0.02, 0.002]), "priority": "1", "group": "3"}
-    if shape == "ball":                                           # 공은 바닥과만, 발판 상자가 반대쪽 발·다리와
+    if shape == "ball":                                           # 공은 바닥과만. 반대쪽 발·다리와는 leg_geoms의 형상(판정 모델에서 옮긴 것)이 닿는다
         attr.update({"contype": "0", "conaffinity": "1"})
-        geoms = [(n, k, {**a, **attr}) for n, k, a in out]
-        top = z + C["foot_col_h"]
-        geoms.append((f"{side}_foot_col", "box", {"pos": _f([(x0 + x1) / 2, yc, (z + top) / 2]), "size": _f([(x1 - x0) / 2, hy, (top - z) / 2]),
-                                                  "contype": str(ct), "conaffinity": str(ca & ~1), "condim": "3", "friction": _f([C["self_friction"], 0.02, 0.002]),
-                                                  "group": "3"}))
-        return geoms
     return [(n, k, {**a, **attr}) for n, k, a in out]
 
 
-def leg_geoms(m, body: str) -> list:
-    """다리 마디의 자기충돌 캡슐(몸 좌표): 허벅지·정강이."""
-    C = walk.cfg()["rl"]
-    P = walk.robot_params()
-    side, part = body[0], body[2:]
-    ln = {"thigh": P.leg.thigh, "shin": P.leg.shin}.get(part) if body[:2] in ("l_", "r_") else None
-    if ln is None:
+def leg_col() -> list:
+    """반대쪽 다리에 닿을 수 있는 형상의 이름(왼·오른 접두어 없이) — 생성 파일 sim/walk/rl/leg_col.json."""
+    return list(json.loads(LEG_COL.read_text(encoding="utf-8"))["geoms"]) if LEG_COL.exists() else []
+
+
+def judge_model(spacing: float | None = None):
+    """판정 모델(평발, 그 발 간격) — 다리끼리 닿는 형상을 여기서 옮긴다."""
+    from sim.walk import w2
+    return mujoco.MjModel.from_xml_path(w2.judge_xml("flat" + (f"{spacing:.0f}" if spacing else "")))
+
+
+def leg_geoms(mj, body: str) -> list:
+    """다리 자기충돌 형상(몸 좌표): 판정 모델 mj의 형상 가운데 leg_col()에 있는 것을 그대로(종류·자리·크기) 옮긴다. 반대쪽 다리의 것과만 닿는다."""
+    if body[:2] not in ("l_", "r_") or not any(k in body for k in LEG_PARTS):
         return []
+    C = walk.cfg()["rl"]
+    side = body[0]
     ct, ca = LEG_BITS[side]
-    return [(f"{body}_col", "capsule", {"fromto": _f([0, 0, -0.012, 0, 0, -ln / 1000.0 + 0.012]), "size": _f([C["leg_capsule_r"]]),
-                                        "contype": str(ct), "conaffinity": str(ca & ~1), "condim": "3", "friction": _f([C["self_friction"], 0.02, 0.002]),
-                                        "group": "3"})]
+    b = mj.body(body).id
+    out = []
+    for nm in leg_col():
+        g = mujoco.mj_name2id(mj, mujoco.mjtObj.mjOBJ_GEOM, f"{side}_{nm}")
+        if g < 0 or mj.geom_bodyid[g] != b:
+            continue
+        kind, n = GEOM_KIND[int(mj.geom_type[g])]
+        out.append((f"{side}_col_{nm}", kind, {"pos": _f(mj.geom_pos[g]), "quat": _f(mj.geom_quat[g]), "size": _f(mj.geom_size[g][:n]),
+                                               "contype": str(ct), "conaffinity": str(ca & ~1), "condim": "3", "friction": _f([C["self_friction"], 0.02, 0.002]),
+                                               "group": "3"}))
+    return out
+
+
+def leg_side(m) -> np.ndarray:
+    """geom마다 1 = 왼다리, 2 = 오른다리, 0 = 그 밖."""
+    out = np.zeros(m.ngeom, dtype=int)
+    for g in range(m.ngeom):
+        b = m.body(m.geom_bodyid[g]).name or "  "
+        if any(k in b for k in LEG_PARTS):
+            out[g] = {"l_": 1, "r_": 2}.get(b[:2], 0)
+    return out
+
+
+def leg_poses(m, n: int, seed: int) -> np.ndarray:
+    """걷는 범위의 무작위 다리 자세 n개(qpos 배열). 범위는 params/walk.yaml rl.leg_col.ranges_deg(왼다리 기준 — 오른다리는 롤·요 부호가 반대)."""
+    R = walk.cfg()["rl"]["leg_col"]["ranges_deg"]
+    rng = np.random.default_rng(seed)
+    Q = np.tile(m.qpos0, (n, 1))
+    Q[:, 2] = 0.5                                          # 바닥에서 띄운다(다리끼리만 본다)
+    for j, (lo, hi) in R.items():
+        a, b = np.radians(rng.uniform(lo, hi, (2, n)))
+        Q[:, m.jnt_qposadr[m.joint(f"l_{j}").id]] = a
+        Q[:, m.jnt_qposadr[m.joint(f"r_{j}").id]] = -b if j in ("hip_yaw", "hip_roll", "ankle_roll") else b
+    return Q
+
+
+def leg_overlaps(m, Q, legs_only: bool = True) -> list:
+    """자세마다 왼다리와 오른다리가 겹친 형상 쌍 [(깊이 m, 이름 a, 이름 b), ...](이름은 왼·오른 접두어 없이, '_col_' 표시도 뺀다)."""
+    m = m if not legs_only else _legs_only(m)
+    d = mujoco.MjData(m)
+    side = leg_side(m)
+    base = lambda g: re.sub(r"^[lr]_(col_)?", "", m.geom(g).name)
+    out = []
+    for q in Q:
+        d.qpos[:] = q
+        mujoco.mj_kinematics(m, d)
+        mujoco.mj_collision(m, d)
+        pp = []
+        for i in range(d.ncon):
+            c = d.contact[i]
+            if side[c.geom1] * side[c.geom2] == 2 and c.dist < 0:
+                pp.append((-float(c.dist), base(c.geom1), base(c.geom2)))
+        out.append(pp)
+    return out
+
+
+def _legs_only(m):
+    """다리 말고는 충돌을 끈 사본(자세 훑기를 빠르게)."""
+    import copy
+    m = copy.copy(m)
+    side = leg_side(m)
+    m.geom_contype[side == 0] = 0
+    m.geom_conaffinity[side == 0] = 0
+    return m
+
+
+def leg_col_select() -> dict:
+    """반대쪽 다리에 닿을 수 있는 형상 고르기 → sim/walk/rl/leg_col.json.
+    판정 모델(발 간격 둘)에서 걷는 범위의 무작위 자세를 훑어 두 다리가 겹치는 형상 쌍을 모으고, 가장 많은 자세를 덮는 쌍부터 차례로 넣는다(탐욕).
+    깊이 depth_mm 넘게 겹치는데 고른 형상끼리는 안 겹치는 자세가 miss_ratio 아래로 줄면 멈춘다. 학습용 모델은 고른 형상을 그대로 옮기므로
+    '학습용에서 닿으면 판정 모델에서도 닿는다'는 저절로 성립한다."""
+    C = walk.cfg()["rl"]["leg_col"]
+    depth = C["depth_mm"] / 1000.0
+    poses, stat = [], {}
+    for sp in sorted({split_variant(v)[1] for v in VARIANTS}, key=lambda x: x or 0.0):      # 지금 발 간격(None)과 후보(66 mm)
+        mj = judge_model(sp)
+        pp = [p for p in leg_overlaps(mj, leg_poses(mj, int(C["poses"]), int(C["seed"]))) if p]
+        stat["83" if sp is None else f"{sp:.0f}"] = len(pp)
+        poses += pp
+    S: set = set()
+    covered = lambda pp: any(a in S and b in S for _d, a, b in pp)
+    deep = [pp for pp in poses if max(x[0] for x in pp) > depth]
+    while True:
+        unc = [pp for pp in deep if not covered(pp)]
+        if len(unc) <= C["miss_ratio"] * len(deep):
+            break
+        gain: dict = {}
+        for pp in unc:
+            for key in {tuple(sorted({a, b})) for _d, a, b in pp}:
+                gain[key] = gain.get(key, 0) + 1
+        key = max(sorted(gain), key=lambda k: gain[k] / max(len(set(k) - S), 0.5))      # 새로 넣을 형상 하나에 덮는 자세가 많은 쌍부터(같으면 이름순)
+        S |= set(key)
+    unc = [pp for pp in deep if not covered(pp)]
+    out = {"geoms": sorted(S), "poses_per_spacing": int(C["poses"]), "seed": int(C["seed"]), "ranges_deg": {k: list(v) for k, v in C["ranges_deg"].items()},
+           "overlap_poses": stat, "deeper_than_mm": C["depth_mm"], "deep_overlap_poses": len(deep), "uncovered": len(unc),
+           "deepest_uncovered_mm": round(1000 * max((max(x[0] for x in pp) for pp in unc), default=0.0), 2)}
+    LEG_COL.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return out
 
 
 def bumps_hfield(seed: int) -> tuple:
@@ -216,6 +322,7 @@ def build(variant: str, cpu: bool = False, bumps: int | None = None) -> str:
     name_ = variant
     variant, spacing = split_variant(variant)
     m = mujoco.MjModel.from_xml_path(str(design_xml(spacing)))
+    mj = judge_model(spacing)                              # 다리끼리 닿는 형상의 원본
     kids = {b: [c for c in range(1, m.nbody) if m.body_parentid[c] == b] for b in range(m.nbody)}
     root = m.body("base_link").id
     phone = m.geom("phone__0")
@@ -261,7 +368,7 @@ def build(variant: str, cpu: bool = False, bumps: int | None = None) -> str:
             for sn, xs in (("toe", x1), ("heel", x0)):
                 lines.append(f'{pad}  <site name="{name[0]}_{sn}" pos="{_f([xs, (y0 + y1) / 2, z])}" size="0.003"/>')
             geoms += foot_geoms(m, name[0], variant)
-        geoms += leg_geoms(m, name)
+        geoms += leg_geoms(mj, name)
         for gname, kind, attr in geoms:
             a = " ".join(f'{k}="{v}"' for k, v in attr.items())
             lines.append(f'{pad}  <geom name="{gname}" type="{kind}" {a} mass="0" rgba="0.55 0.6 0.7 1"/>')
@@ -363,7 +470,11 @@ def _stand_sole_z(P, st) -> float:
 
 
 def main():
-    import json
+    import sys
+    if sys.argv[1:] == ["legcol"]:                         # 다리끼리 닿는 형상을 다시 고른다(설계 형상이 바뀌었을 때) — 그 뒤에 인자 없이 한 번 더 돌려 MJCF를 다시 만든다
+        out = leg_col_select()
+        print(LEG_COL.name, {k: v for k, v in out.items() if k != "ranges_deg"})
+        return
     for v in VARIANTS:
         p = SRC / f"robot_walk_{v}.xml"
         p.write_text(build(v), encoding="utf-8")

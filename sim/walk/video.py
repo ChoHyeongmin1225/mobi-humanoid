@@ -288,9 +288,9 @@ def _one(args):
         return {"error": f"{kind} {a}: {e!r}"[:300]}
 
 
-def standard(speeds=(0.10, 0.20, 0.30), jobs: int = 6, progress_for=("B3_flat_R3", "B5_rocker_R3"), force: bool = False) -> list:
-    """페이지에 올릴 기본 묶음: 지금 걸음(B0) 둘 + 끝난 본 실행의 묶음(조건 × 발 × 변형)마다 가장 낮은 씨앗의 정책을 speeds로 + 고른 묶음의 학습 진행 영상.
-    이미 같은 정책(저장본 이름)으로 찍은 영상은 건너뛴다(force면 다시)."""
+def standard(speeds=(0.10, 0.20, 0.30), jobs: int = 6, progress_for=("B3_flat_R3", "B5_rocker_R3"), force: bool = False, turn=(0.15, 1.2)) -> list:
+    """페이지에 올릴 기본 묶음: 지금 걸음(B0) 둘 + 끝난 본 실행의 묶음(조건 × 발 × 변형)마다 가장 낮은 씨앗의 정책을 speeds로 + 고른 묶음(progress_for)의
+    학습 진행 영상과 방향 전환 영상(turn = 걷는 속도, 돌기 명령). 이미 같은 정책(저장본 이름)으로 찍은 영상은 건너뛴다(force면 다시)."""
     import multiprocessing as mp
     from sim.walk import w2
     names = w2.runs()
@@ -314,6 +314,8 @@ def standard(speeds=(0.10, 0.20, 0.30), jobs: int = 6, progress_for=("B3_flat_R3
                 tasks.append(("clip", (str(RL / n), vx), {"ckpt": ck}))
         if g in progress_for and fresh(f"{n}_it2000_v020", None):
             tasks.append(("progress", (str(RL / n), 0.20), {}))
+        if g in progress_for and turn and fresh(f"{n}_v{int(round(turn[0] * 100)):03d}_w{int(round(abs(turn[1]) * 10)):02d}", ck):
+            tasks.append(("clip", (str(RL / n), turn[0]), {"ckpt": ck, "wz": turn[1]}))
     with mp.get_context("spawn").Pool(jobs) as pool:
         res = pool.map(_one, tasks, chunksize=1)
     out = []

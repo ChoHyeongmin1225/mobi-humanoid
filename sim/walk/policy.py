@@ -46,6 +46,10 @@ class Runner:
         self.sim = WalkSim(opt["variant"], P, rand, volts=volts, kinds=opt["kinds"], xml_path=xml,
                            servo_set=servo_set or sp.get("servo_set") or C["servo_model"]["default_set"], backlash_deg=backlash_deg)
         sim = self.sim
+        # 질량·회전자 관성을 모델을 읽은 뒤에 바꿨으므로(무작위화의 머리 질량, 서보 묶음의 회전자 관성) 거기서 나오는 상수를 다시 계산한다 — 학습 환경(mjlab)도
+        # 무작위화 뒤에 같은 일을 한다. 빼면 body_subtreemass가 예전 값이라 subtree_com(관측의 무게중심)이 세계 원점 쪽으로 질량 비만큼 줄어든다:
+        # 머리 질량 −20%면 약 3%, 2 m 걸으면 6 cm — 걸어갈수록 포획점 관측이 어긋나 정책이 넘어진다(2026-11-15 무작위 평가에서 찾음).
+        mujoco.mj_setConst(sim.m, sim.d)
         sim.policy_dt = 1.0 / sp["policy_hz"]
         sim.hold_target = True                              # 학습 환경처럼 목표를 다음 명령까지 그대로 둔다(한 주기 동안 잇지 않는다)
         k = float(sp.get("hip_roll_scale", 1.0) if hip_roll_scale is None else hip_roll_scale)

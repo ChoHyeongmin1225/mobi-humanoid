@@ -85,9 +85,11 @@ class Walk:
         # 팔 흔들기 보상이 쓰는 값: 어깨 피치·고관절 피치(왼·오른)와 그 가운데 자리(천천히 고른 값), 세로 각운동량의 고른 값
         self.arm = torch.tensor([names.index("l_shoulder_pitch"), names.index("r_shoulder_pitch")], device=dev)
         self.hip = torch.tensor([names.index("l_hip_pitch"), names.index("r_hip_pitch")], device=dev)
+        self.yaw = torch.tensor([names.index("l_hip_yaw"), names.index("r_hip_yaw")], device=dev)   # 발끝 방향(고관절 요)의 가운데 자리 — 팔자걸음을 막는 보상이 쓴다
         self.arm_tau = float(env.cfg.walk.get("arm_tau", 0.8))
         self.arm_mid = torch.zeros(n, 2, device=dev)
         self.hip_mid = torch.zeros(n, 2, device=dev)
+        self.yaw_mid = torch.zeros(n, 2, device=dev)
         self.lz_mid = torch.zeros(n, device=dev)
         self.ref = None                                                       # 조건 B1: ZMP 참조 동작 표(정책 관절 순서)
         if env.cfg.walk["cond"] == "B1":
@@ -167,6 +169,7 @@ class Walk:
         lz = env.scene["robot/root_angmom"].data[:, 2]
         self.arm_mid = torch.where(fresh[:, None], q[:, self.arm], self.arm_mid + ka * (q[:, self.arm] - self.arm_mid))
         self.hip_mid = torch.where(fresh[:, None], q[:, self.hip], self.hip_mid + ka * (q[:, self.hip] - self.hip_mid))
+        self.yaw_mid = torch.where(fresh[:, None], q[:, self.yaw], self.yaw_mid + ka * (q[:, self.yaw] - self.yaw_mid))
         self.lz_mid = torch.where(fresh, lz, self.lz_mid + ka * (lz - self.lz_mid))
         self._events(env, cmd, self.T, fresh)
         return self
@@ -318,6 +321,14 @@ def capture_point(env) -> torch.Tensor:
 
 def com_vel_b(env) -> torch.Tensor:
     return _yaw_frame(env, env.scene["robot/com_vel"].data[:, :2])
+
+
+def foot_force_b(env, sensor_name: str) -> torch.Tensor:
+    """발마다 바닥 반력(몸통이 보는 쪽 기준 x·y와 세계 z, 왼발·오른발) — sign × log(1 + 크기) 눈금, (벌, 6). 비평가만 본다.
+    센서의 힘은 세계 좌표라 그대로는 좌우 거울상을 만들 수 없다(대칭 증강 — symmetry.py)."""
+    f = env.scene[sensor_name].data.force.reshape(env.num_envs, -1, 3)[:, :2]
+    out = torch.cat([_yaw_frame(env, f[..., :2]), f[..., 2:3]], dim=-1).reshape(env.num_envs, 6)
+    return torch.sign(out) * torch.log1p(out.abs())
 
 
 def servo_scales(env) -> torch.Tensor:
@@ -527,6 +538,30 @@ def arm_center(env) -> torch.Tensor:
     w = walk(env)
     d0 = env.scene["robot"].data.default_joint_pos[:, w.arm]
     return ((w.arm_mid - d0) ** 2).sum(dim=1)
+
+
+def foot_yaw_center(env) -> torch.Tensor:
+    """두 발끝 방향(고관절 요)의 가운데 자리(천천히 고른 값)가 기본 자세(앞)에서 벗어난 제곱(rad²) — 발끝을 벌린 채(팔자) 걷지 않게.
+    걸음마다 요를 쓰는 것(돌기)은 가운데 자리가 그대로라 벌하지 않는다. 첫 본 묶음의 정책은 왼발 9°·오른발 22°를 벌린 채 걸었다."""
+    w = walk(env)
+    d0 = env.scene["robot"].data.default_joint_pos[:, w.yaw]
+    e = w.yaw_mid - d0
+    env.extras["log"]["Metrics/foot_yaw_deg"] = torch.rad2deg(e.abs().mean())
+    return (e ** 2).sum(dim=1)
+
+
+def foot_flat(env) -> torch.Tensor:
+    """디딘 발이 옆으로 기운 정도² — 발의 옆 축(y)이 수평에서 벗어난 sin²의 디딘 발 합. 앞뒤 기울기(뒤꿈치 닿기·앞꿈치 떠나기)는 보지 않는다.
+    몸통을 덜 흔들게 하자 정책이 발 안쪽 모서리로 디뎠다(옆 기울기 4~9°) — 발바닥이 평평하게 닿으려면 무게중심을 디딘 발 쪽으로 조금 옮겨야 한다."""
+    w = walk(env)
+    if not hasattr(w, "_foot_bid"):
+        a = env.scene["robot"]
+        w._foot_bid = torch.tensor([a.find_bodies((f"{sd}_foot",))[0][0] for sd in ("l", "r")], device=env.device)
+    q = env.scene["robot"].data.body_link_quat_w[:, w._foot_bid]              # (벌, 2, 4) w·x·y·z
+    tilt = 2.0 * (q[..., 2] * q[..., 3] + q[..., 0] * q[..., 1])              # 발 y축의 위 성분 = sin(옆 기울기)
+    c = w.contact.float()
+    env.extras["log"]["Metrics/foot_tilt_deg"] = torch.rad2deg(torch.asin(tilt.clamp(-1.0, 1.0)).abs() * c).sum() / c.sum().clamp(min=1.0)
+    return (tilt ** 2 * c).sum(dim=1)
 
 
 def arm_swing(env, k: float = 0.7) -> torch.Tensor:
