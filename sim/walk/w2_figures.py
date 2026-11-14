@@ -21,7 +21,7 @@ RL = ROOT / "out" / "rl"
 FIG = ROOT / "docs" / "reports" / "walk_w2"
 COND = {"B2": (C1, "B2 과제 + 효율·안전, 서보 속도 한계 없음"), "B3": (C2, "B3 = B2 + 정확한 속도-토크 한계"), "B4": (C3, "B4 = B3 + 포획 구조 + 옆 방향"),
         "B5": (C4, "B5 = B4 + 낙하 모양")}
-BASE = {"B0": ("#898781", "B0 지금 걸음(ZMP 열린 루프)"), "B1": ("#52514e", "B1 ZMP 참조 따라 하기")}
+BASE = {"B0": ("#898781", "B0 지금 걸음(ZMP 열린 루프, 평발)"), "B1": ("#52514e", "B1 ZMP 참조 따라 하기")}
 FOOT = {"flat": "평발 (지금 발)", "rocker": "굴림 발 (후보)"}
 
 
@@ -89,11 +89,11 @@ def _panel_pair(key, ylabel, title, name, scale=1.0, ref=None, ref_text=None, yl
         if b not in lb:
             h.append(a)
             lb.append(b)
-    fig.legend(h, lb, fontsize=8.5, frameon=False, loc="upper left", bbox_to_anchor=(0.045, 0.905), ncol=3)
+    fig.legend(h, lb, fontsize=8.5, frameon=False, loc="upper left", bbox_to_anchor=(0.045, 0.93), ncol=3)
     fig.suptitle(title, fontsize=12, color=INK, x=0.05, ha="left", y=0.985)
     if sub:
         fig.text(0.05, 0.02, sub, fontsize=8.5, color=SUB)
-    fig.tight_layout(rect=(0, 0.04 if sub else 0, 1, 0.82))
+    fig.tight_layout(rect=(0, 0.04 if sub else 0, 1, 0.86))
     FIG.mkdir(parents=True, exist_ok=True)
     fig.savefig(FIG / f"{name}.png", dpi=170, facecolor=SURF)
     plt.close(fig)
@@ -130,6 +130,160 @@ def speed(title="명령한 속도와 실제 속도"):
     fig.text(0.05, 0.02, "점 = 씨앗 평균(넘어지지 않은 실행만). 판정 모델, 무작위화 없음.", fontsize=8.5, color=SUB)
     fig.tight_layout(rect=(0, 0.04, 1, 0.82))
     fig.savefig(FIG / "speed.png", dpi=170, facecolor=SURF)
+    plt.close(fig)
+
+
+# ---------------------------------------------------------------- 사람과 견주기
+HUMAN = (  # 지표 키, 이름, 단위 배율, 사람 자료 키(W0 요약 — 같은 프루드 수), 문서 목표(아래·위, 없으면 None)
+    ("step_length_L", "걸음 길이 ÷ L", 1.0, "step_length_L", (0.4, 0.6)),
+    ("midstance_knee_deg", "지지 중간 무릎 (°)", 1.0, "midstance_knee_deg", (None, 10.0)),
+    ("heel_strike_ratio", "뒤꿈치로 닿은 걸음 비율", 1.0, "heel_strike_ratio", (0.9, None)),
+    ("toe_off_ratio", "앞꿈치로 떠난 걸음 비율", 1.0, "toe_off_ratio", (0.9, None)),
+    ("sway", "옆 흔들림 (mm)", 1000.0, "sway_L", (None, 9.0)),
+    ("fall_ratio", "낙하 비율", 1.0, "fall_ratio", None),
+    ("double_support_ratio", "양발 지지 비율", 1.0, "double_support_ratio", None),
+    ("clearance_pass", "발 여유 (mm)", 1000.0, "clearance_pass_L", (3.0, 6.0)),
+)
+
+
+def human(v="0.30", title=None):
+    """명령 0.30 m/s(프루드 수 0.053)에서 조건마다 사람다움 지표 — 사람 자료(젊은 어른 24명의 가운데 값과 사분위 범위)와 문서 목표와 함께."""
+    S = _summary()
+    W0 = json.loads((ROOT / "docs" / "reports" / "walk_w0" / "summary.json").read_text(encoding="utf-8"))
+    hu = W0["human"]["target"]["young"]
+    L = walk.cfg()["robot"]["leg_m"]
+    rows = [(c, f, g) for f in FOOT for c, g in _main_groups(S, f) if (c != "B0" or f == "flat") and v in S["groups"][g]["by_speed"]]
+    fig, axes = plt.subplots(2, 4, figsize=(11.4, 5.6), facecolor=SURF)
+    for ax, (key, name, sc, hk, target) in zip(axes.ravel(), HUMAN):
+        _ax(ax)
+        ax.grid(axis="y", visible=False)
+        ax.grid(axis="x", color=GRID, lw=0.8)
+        h = hu.get(hk)
+        if h:
+            k = L * 1000.0 if hk.endswith("_L") and sc == 1000.0 else 1.0     # ÷L로 적힌 사람 값을 로봇 크기 mm로
+            ax.axvspan(h["q25"] * k, h["q75"] * k, color=MUTE, alpha=0.18, lw=0)
+            ax.axvline(h["median"] * k, color=MUTE, lw=1.2)
+        if target:
+            for t in target:
+                if t is not None:
+                    ax.axvline(t, color=AXIS, lw=1.0, ls=(0, (2, 2)))
+        ys, labels = [], []
+        for i, (c, f, g) in enumerate(rows):
+            a = S["groups"][g]["by_speed"].get(v) or {}
+            y = len(rows) - 1 - i
+            ys.append(y)
+            labels.append(f"{c} {'평발' if f == 'flat' else '굴림 발'}")
+            if key not in a:
+                continue
+            col = (COND.get(c) or BASE[c])[0]
+            ax.errorbar(a[key][0] * sc, y, xerr=a[key][1] * sc, fmt="o", color=col, ms=6, mec=SURF, mew=1.2, elinewidth=1.4, capsize=0)
+        ax.set_yticks(ys)
+        ax.set_yticklabels(labels if ax in axes[:, 0] else [], fontsize=8.5, color=INK)
+        ax.set_ylim(-0.7, len(rows) - 0.3)
+        ax.set_title(name, fontsize=9.5, color=INK, loc="left")
+    fig.suptitle(title or f"명령 {float(v):.2f} m/s에서 사람과 견주기", fontsize=12, color=INK, x=0.03, ha="left", y=0.985)
+    fig.text(0.03, 0.02, "점 = 씨앗 평균, 가로 막대 = 씨앗 표준편차. 회색 띠와 선 = 사람(같은 프루드 수, 젊은 어른 24명의 사분위 범위와 가운데 값 — Fukuchi 2018). 점선 = 문서의 목표.",
+             fontsize=8.5, color=SUB)
+    fig.tight_layout(rect=(0, 0.045, 1, 0.94))
+    FIG.mkdir(parents=True, exist_ok=True)
+    fig.savefig(FIG / "human.png", dpi=170, facecolor=SURF)
+    plt.close(fig)
+
+
+# ---------------------------------------------------------------- 무작위 평가
+def robust(title="무작위 1,000회: 밀기 세기마다 넘어진 비율"):
+    S = _summary()
+    R = S.get("robust") or {}
+    fig, axes = plt.subplots(1, 2, figsize=(10.4, 4.1), sharey=True, facecolor=SURF)
+    for ax, foot in zip(axes, FOOT):
+        _ax(ax, xlabel="밀기 충격량 (N·s)", ylabel="넘어진 비율" if foot == "flat" else None)
+        for c, g in _main_groups(S, foot):
+            if g not in R:
+                continue
+            col, name = COND.get(c) or BASE[c]
+            bins = R[g]["fell_by_push_ns"]
+            xs = [0.5 * (float(k.split("~")[0]) + min(float(k.split("~")[1]), 1.2)) for k in bins]
+            ys = [a / b if b else np.nan for a, b in bins.values()]
+            ok = [i for i, (a, b) in enumerate(bins.values()) if b >= 10]
+            ax.plot([xs[i] for i in ok], [ys[i] for i in ok], color=col, lw=2, marker="o", ms=5.5, mec=SURF, mew=1.2, label=f"{name} (모두 {R[g]['fell']}/{R[g]['n']})",
+                    ls=(0, (4, 2)) if c in BASE else "-", solid_capstyle="round")
+        ax.set_title(FOOT[foot], fontsize=10, color=INK, loc="left")
+        ax.set_ylim(-0.02, 1.02)
+        ax.legend(fontsize=8, frameon=False, loc="upper left")
+    fig.suptitle(title, fontsize=12, color=INK, x=0.05, ha="left", y=0.985)
+    fig.text(0.05, 0.02, "판정 모델. 한 번 = 속도 단계 셋(6초씩) + 밀기 한 번(아무 방향) + 무작위화(마찰·질량·서보 세기·전압·지연·백래시).", fontsize=8.5, color=SUB)
+    fig.tight_layout(rect=(0, 0.045, 1, 0.93))
+    FIG.mkdir(parents=True, exist_ok=True)
+    fig.savefig(FIG / "robust.png", dpi=170, facecolor=SURF)
+    plt.close(fig)
+
+
+# ---------------------------------------------------------------- 가설 H5·H3
+def _variants(S, base: str, tags: dict) -> list:
+    """[(값, 묶음 이름)] — base(변형 없는 묶음)와 base_<태그>들을 값 순서로."""
+    out = [(v, base if t is None else f"{base}_{t}") for v, t in tags.items()]
+    return sorted((v, g) for v, g in out if g in S["groups"])
+
+
+def h5(base="B3_flat_R3", speeds=("0.15", "0.25"), title="H5: 고관절 롤 토크 한계를 낮추면 몸통이 더 기우나"):
+    """고관절 롤 한계 0.6·0.8·1.0배(조건 B3 — 옆 방향 보상 없음)에서 몸통 좌우 기울기 진폭과 옆 흔들림."""
+    S = _summary()
+    vs = _variants(S, base, {1.0: None, 0.8: "h5x08", 0.6: "h5x06"})
+    fig, axes = plt.subplots(1, 2, figsize=(8.6, 3.9), facecolor=SURF)
+    for ax, (key, name, sc) in zip(axes, (("trunk_roll_amp_deg", "몸통 좌우 기울기 진폭 (°)", 1.0), ("sway", "무게중심 옆 흔들림 (mm)", 1000.0))):
+        _ax(ax, xlabel="고관절 롤 토크 한계 (지금의 몇 배)", ylabel=name)
+        for col, v in zip((C1, C2, C3), speeds):
+            pts = [(x, S["groups"][g]["by_speed"].get(v, {}).get(key)) for x, g in vs]
+            pts = [(x, y) for x, y in pts if y]
+            if not pts:
+                continue
+            ax.errorbar([x for x, _ in pts], [y[0] * sc for _, y in pts], yerr=[y[1] * sc for _, y in pts], color=col, lw=2, marker="o", ms=5.5, mec=SURF, mew=1.2,
+                        elinewidth=1.2, label=f"명령 {float(v):.2f} m/s", solid_capstyle="round")
+        ax.set_xticks([x for x, _ in vs])
+        ax.set_ylim(bottom=0)
+    axes[0].legend(fontsize=8.5, frameon=False, loc="upper right")
+    fig.suptitle(title, fontsize=12, color=INK, x=0.05, ha="left", y=0.985)
+    fig.text(0.05, 0.02, "점 = 씨앗 평균, 세로 막대 = 씨앗 표준편차. 판정 모델, 무작위화 없음.", fontsize=8.5, color=SUB)
+    fig.tight_layout(rect=(0, 0.045, 1, 0.93))
+    FIG.mkdir(parents=True, exist_ok=True)
+    fig.savefig(FIG / "h5.png", dpi=170, facecolor=SURF)
+    plt.close(fig)
+
+
+def h3(base="B4_rocker_R3", speeds=("0.20", "0.30"), title="H3: 낙하 비율을 늘리면 이동 비용이 주나"):
+    """낙하 보상 가중치 −1·0·+1(조건 B4 굴림 발)에서 실제 낙하 비율과 이동 비용(CoT), 밀림 회복."""
+    S = _summary()
+    vs = _variants(S, base, {0.0: None, 1.0: "h3p1", -1.0: "h3m1"})
+    fig, axes = plt.subplots(1, 2, figsize=(8.6, 3.9), facecolor=SURF)
+    _ax(axes[0], xlabel="낙하 비율(포획점이 지지 영역 앞에 있는 시간)", ylabel="이동 비용 CoT (전기 에너지 ÷ m·g·거리)")
+    for col, v in zip((C1, C2, C3), speeds):
+        pts = []
+        for w, g in vs:
+            a = S["groups"][g]["by_speed"].get(v, {})
+            if "fall_ratio" in a and "cot" in a:
+                pts.append((a["fall_ratio"][0], a["cot"][0], a["fall_ratio"][1], a["cot"][1], w))
+        if not pts:
+            continue
+        pts.sort()
+        axes[0].errorbar([p[0] for p in pts], [p[1] for p in pts], xerr=[p[2] for p in pts], yerr=[p[3] for p in pts], color=col, lw=2, marker="o", ms=5.5, mec=SURF,
+                         mew=1.2, elinewidth=1.2, label=f"명령 {float(v):.2f} m/s", solid_capstyle="round")
+        for p in pts:
+            axes[0].annotate(f"{p[4]:+.0f}" if p[4] else "0", (p[0], p[1]), xytext=(5, 6), textcoords="offset points", fontsize=8.5, color=INK)
+    axes[0].legend(fontsize=8.5, frameon=False, loc="upper right")
+    _ax(axes[1], xlabel="낙하 보상 가중치", ylabel="버티는 가장 큰 충격량 (N·s, 가장 불리한 때)")
+    P = S.get("push") or {}
+    for col, d, name in ((C1, "front", "앞으로 밀림"), (C2, "back", "뒤로 밀림"), (C3, "left", "옆으로 밀림")):
+        pts = [(w, P[g][d][0]) for w, g in vs if g in P and d in P[g]]
+        if pts:
+            axes[1].plot([p[0] for p in pts], [p[1] for p in pts], color=col, lw=2, marker="o", ms=5.5, mec=SURF, mew=1.2, label=name, solid_capstyle="round")
+    axes[1].set_xticks([w for w, _ in vs])
+    axes[1].set_ylim(bottom=0)
+    axes[1].legend(fontsize=8.5, frameon=False, loc="lower right")
+    fig.suptitle(title, fontsize=12, color=INK, x=0.05, ha="left", y=0.985)
+    fig.text(0.05, 0.02, "점 옆 숫자 = 낙하 보상 가중치. 점 = 씨앗 평균, 막대 = 씨앗 표준편차. 판정 모델.", fontsize=8.5, color=SUB)
+    fig.tight_layout(rect=(0, 0.045, 1, 0.93))
+    FIG.mkdir(parents=True, exist_ok=True)
+    fig.savefig(FIG / "h3.png", dpi=170, facecolor=SURF)
     plt.close(fig)
 
 
@@ -194,7 +348,7 @@ if __name__ == "__main__":
     import argparse
     from pathlib import Path
     ap = argparse.ArgumentParser()
-    ap.add_argument("which", nargs="*", default=["knee", "swing_knee", "speed", "learning"])
+    ap.add_argument("which", nargs="*", default=["knee", "swing_knee", "speed", "human", "robust", "h5", "h3", "learning"])
     ap.add_argument("--summary", default=None)
     ap.add_argument("--out", default=None)
     ap.add_argument("--match", default=None)
