@@ -120,7 +120,7 @@
       <geom name="battery__0" type="box" size="0.0098 0.0331 0.0294" pos="0.02675 0 0.0642" mass="0.17" rgba="0.92 0.55 0.15 1" contype="0" conaffinity="0" group="1"/>
       <geom name="power_hub__0" type="box" size="0.0008 0.03302 0.01143" pos="0.00845 0 0.08323" mass="0.014" rgba="0.15 0.5 0.3 1" contype="0" conaffinity="0" group="1"/>
       <geom name="keepout_hub_ports__0" type="box" size="0.00805 0.01778 0.00635" pos="-0.0004 0.01397 0.08577" mass="0" rgba="0.82 0.83 0.86 1" contype="0" conaffinity="0" group="1"/>
-      <geom name="xiao__0" type="box" size="0.00175 0.0105 0.00875" pos="-0.0026 -0.01905 0.08323" mass="0" rgba="0.15 0.5 0.3 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="xiao__0" type="box" size="0.00223 0.011241 0.00889" pos="-0.00562 -0.0182225 0.08323" mass="0" rgba="0.15 0.5 0.3 1" contype="0" conaffinity="0" group="1"/>
       <geom name="switch_module__0" type="box" size="0.00198 0.0127 0.01016" pos="-0.03481 -0.0073 0.12056" mass="0.0027" rgba="0.15 0.5 0.3 1" contype="0" conaffinity="0" group="1"/>
       <geom name="keepout_switch_wires__0" type="box" size="0.006 0.0127 0.01016" pos="-0.02683 -0.0073 0.12056" mass="0" rgba="0.82 0.83 0.86 1" contype="0" conaffinity="0" group="1"/>
       <geom name="charger__0" type="box" size="0.02 0.0185 0.004" pos="-0.0184 0.03 0.1145" mass="0.009" rgba="0.15 0.5 0.3 1" contype="0" conaffinity="0" group="1"/>

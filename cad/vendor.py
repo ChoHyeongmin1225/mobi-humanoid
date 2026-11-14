@@ -82,6 +82,22 @@ FILES = {
         "sha256": "1fdbbb882216cc011a3cd038fc56abe5525135bec9c77a5e5ff5066c85e7b484",
         "what": "OpenCR 1.0 REV H 부품 포함 STEP(ROBOTIS-GIT/OpenCR-Hardware, 커밋 4c56093c5a, 2020-05-20)",
     },
+    "vendor/seeed/seeed-studio-xiao-esp32s3-3d_model.zip": {
+        "page": "https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/",
+        "direct": "https://files.seeedstudio.com/wiki/SeeedStudio-XIAO-ESP32S3/res/seeed-studio-xiao-esp32s3-3d_model.zip",
+        "sha256": "0d552ed2cc7359ea132601f4f7fe2c9d816e2dfe4f58f6463e83f84a901d3650",
+        "what": "Seeed XIAO ESP32S3 공식 3D 모델 묶음(zip 안 'XIAO-ESP32S3 v2.step', 2023-05-27) — params torso_parts.xiao를 잰 파일"
+                "(2026-11-14 받음, python -m cad.bought measure가 다시 견준다)",
+    },
+}
+# 로그인해야 받을 수 있어 fetch가 받지 못하는 파일(사용자가 받아 준 것). 있으면 sha256을 확인하고, 없어도 check는 실패로 치지 않는다 — 잰 값은 params에 있다
+MANUAL = {
+    "vendor/grabcad/ip2369-charging-module-1/3D_PCB1_2025-12-28.step": {
+        "page": "https://grabcad.com/library/ip2369-charging-module-1",
+        "sha256": "e3a6c9fc5e5c92f0bd9357d8f5e5aa1a4b6b9672e1b4a51ca91272fc9dee8cd5",
+        "what": "IP2369 충전 모듈 모델(GrabCAD 이용자가 EasyEDA Pro로 그려 내보낸 STEP, 2025-12-28) — 묶음 ip2369-charging-module-1.snapshot.3.zip 안의 파일. "
+                "params torso_parts.charger.model을 잰 파일(2026-11-14 사용자가 받아 줌). 제조사 자료가 아니다",
+    },
 }
 USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64)"            # 프로젝트 이름을 바깥 요청에 넣지 않는다
 
@@ -101,6 +117,14 @@ def check() -> bool:
         if not p.exists():
             print(f"없음  {rel}")
             ok = False
+            continue
+        good = sha256(p) == meta["sha256"]
+        ok &= good
+        print(f"{'맞음' if good else '다름'}  {rel}")
+    for rel, meta in MANUAL.items():
+        p = ROOT / rel
+        if not p.exists():
+            print(f"없음(손으로 받기)  {rel} ← {meta['page']}")
             continue
         good = sha256(p) == meta["sha256"]
         ok &= good
