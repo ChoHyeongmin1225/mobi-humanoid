@@ -122,16 +122,86 @@ def table_md(T: dict) -> str:
     return "\n".join(out)
 
 
+def g1(summary=None) -> dict:
+    """문서의 관문 G1 기준(가상에서 0.30 m/s · 지지 중간 무릎 10° 이하 · 옆 흔들림 9 mm 이하 · 판정 모델 넘어짐 0 — 값은 params targets)을 조합마다 읽는다.
+    '0.30 m/s'는 두 가지로 적는다: 명령이 0.30 m/s일 때(cmd), 그리고 실제 속도(씨앗 평균)가 0.30 m/s 이상이 되는 가장 작은 명령에서(act — 없으면 None).
+    '넘어짐 0'도 둘이다: 무작위화 없는 속도 스윕의 모든 속도(기어 백래시를 넣은 판은 따로 적는다), 그리고 무작위 1,000회(밀기·무작위화. 기어 모형을 넣지 않은 실행의 수를 따로).
+    통과(pass) = 속도·무릎·옆 흔들림(act에서) + 스윕 넘어짐 0. 무작위까지 넘어짐 0이면 pass_robust도 참이다."""
+    import re
+    S = json.loads((ROOT / "docs" / "reports" / "walk_w2" / "summary.json").read_text(encoding="utf-8")) if summary is None else summary
+    C = walk.cfg()
+    T = C["targets"]
+    v_goal, knee_max, sway_max = float(T["speed"]), float(T["midstance_knee_deg_max"]), float(T["sway_L_max"]) * float(C["robot"]["leg_m"])
+    out = {}
+    for g, e in S["groups"].items():
+        m = re.fullmatch(COMBO, g)
+        if not m:
+            continue
+        bs = e["by_speed"]
+
+        def at(v):
+            a = bs.get(v) or {}
+            if not a.get("speed"):
+                return None
+            return {"cmd": float(v), "speed": a["speed"][0], "knee": a["midstance_knee_deg"][0], "knee_sd": a["midstance_knee_deg"][1], "sway": a["sway"][0] if a.get("sway") else None,
+                    "fell": a.get("fell", 0), "n": a.get("n")}
+        need = next((v for v in sorted(bs, key=float) if bs[v].get("speed") and not bs[v].get("fell") and bs[v]["speed"][0] >= v_goal), None)
+        act = at(need) if need else None
+        rb = (S.get("robust") or {}).get(g) or {}
+        row = {"foot": m.group(1), "spacing_mm": int(m.group(2) or "83"), "option": m.group(3), "seeds": len(e.get("runs", [])), "cmd": at(f"{v_goal:.2f}"), "act": act,
+               "sweep_fell": sum(a.get("fell", 0) for a in bs.values()), "sweep_n": sum(a.get("n", 0) for a in bs.values()),
+               "sweep_bl_fell": sum(a.get("bl_fell", 0) or 0 for a in bs.values()),
+               "robust_n": rb.get("n"), "robust_fell": rb.get("fell"),
+               "robust_n_nogear": rb["n"] - rb.get("n_backlash", 0) if rb.get("n") is not None else None,
+               "robust_fell_nogear": rb["fell"] - rb.get("fell_backlash", 0) if rb.get("fell") is not None else None}
+        ok = {"speed": act is not None, "knee": bool(act and act["knee"] <= knee_max), "sway": bool(act and act["sway"] is not None and act["sway"] <= sway_max),
+              "fell_sweep": row["sweep_fell"] == 0}
+        row["ok"] = ok
+        row["pass"] = all(ok.values())
+        row["pass_robust"] = bool(row["pass"] and rb.get("fell") == 0)
+        out[g] = row
+    return {"goal": {"speed": v_goal, "knee_deg_max": knee_max, "sway_mm_max": round(1000 * sway_max, 1)}, "combos": out}
+
+
+def g1_md(G: dict) -> str:
+    """관문 G1 기준 표(md)."""
+    from sim.walk.report_page import FOOT_KO
+    from sim.walk.w2_report import md_table
+    f = lambda x, d=2: "–" if x is None else f"{x:.{d}f}"
+    cell = lambda a: "–" if a is None else f"{f(a['speed'], 3)} · {f(a['knee'], 1)} ± {f(a['knee_sd'], 1)} · {f(None if a['sway'] is None else 1000 * a['sway'], 1)}"
+    yes = lambda b: "예" if b else "아니오"
+    head = ["서보 구성", "발", "발 간격 (mm)", "씨앗", "명령 0.30 m/s일 때: 실제 속도 (m/s) · 지지 중간 무릎 (°) · 옆 흔들림 (mm)", "실제 0.30 m/s를 내는 가장 작은 명령 (m/s)",
+            "그 명령에서: 실제 속도 · 무릎 · 옆 흔들림", "속도 스윕 넘어짐 (백래시 0.25° 판)", "무작위 1,000회 넘어짐 (백래시 없는 실행만)", "G1 기준(속도·무릎·옆 흔들림·스윕 넘어짐 0)", "무작위까지 넘어짐 0"]
+    rows = []
+    for g, r in sorted(G["combos"].items(), key=lambda kv: (kv[1]["option"], kv[1]["spacing_mm"], kv[1]["foot"])):
+        rb = "–" if r["robust_fell"] is None else f"{r['robust_fell']}/{r['robust_n']} ({r['robust_fell_nogear']}/{r['robust_n_nogear']})"
+        miss = [n for k, n in (("speed", "속도"), ("knee", "무릎"), ("sway", "옆 흔들림"), ("fell_sweep", "넘어짐")) if not r["ok"][k] and (r["act"] or k in ("speed", "fell_sweep"))]   # 속도를 못 내면 무릎·옆 흔들림은 읽을 자리가 없다
+        rows.append([r["option"], FOOT_KO.get(r["foot"], r["foot"]), r["spacing_mm"], r["seeds"], cell(r["cmd"]), f(r["act"]["cmd"]) if r["act"] else "없음(0.45까지)", cell(r["act"]),
+                     f"{r['sweep_fell']}/{r['sweep_n']} ({r['sweep_bl_fell']})", rb, "통과" if r["pass"] else "미달 — " + "·".join(miss), "–" if r["robust_fell"] is None else yes(r["pass_robust"])])
+    q = G["goal"]
+    return (f"기준: 실제 속도 {q['speed']:.2f} m/s 이상 · 지지 중간 무릎 {q['knee_deg_max']:.0f}° 이하 · 옆 흔들림 9 mm 이하(다리 길이의 0.05배 = {q['sway_mm_max']:.1f} mm로 본다) · 넘어짐 0. "
+            "값은 씨앗 평균(무릎은 ± 씨앗 표준편차).\n\n"
+            + md_table(head, rows))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=("squat", "table"))
     ap.add_argument("--speed", default="0.30")
+    ap.add_argument("--summary", default=None)               # 평가 요약 파일(없으면 docs/reports/walk_w2/summary.json) — W3 평가를 따로 합친 요약을 줄 때
     a = ap.parse_args()
     if a.cmd == "squat":
         squat()
     else:
-        T = table(v=a.speed)
-        (REP / "walk_w3_tables.md").write_text(table_md(T), encoding="utf-8")
+        S = json.loads(open(a.summary, encoding="utf-8").read()) if a.summary else None
+        T = table(S, v=a.speed)
+        G = g1(S)
+        if S is not None:                                        # 요약을 따로 준 때에도 W3 요약을 남긴다
+            dst = ROOT / "docs" / "reports" / "walk_w3" / "summary.json"
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_text(json.dumps({**T, "g1": G}, ensure_ascii=False, indent=1), encoding="utf-8")
+            print(f"[w3] 조합 {len(T['combos'])}개 → {dst}")
+        (REP / "walk_w3_tables.md").write_text("## 관문 G1 기준으로\n\n" + g1_md(G) + "\n\n## 조합 표\n\n" + table_md(T) + "\n", encoding="utf-8")
         print(f"[w3] 표 → {REP / 'walk_w3_tables.md'}")
 
 
