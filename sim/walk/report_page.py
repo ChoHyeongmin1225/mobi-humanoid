@@ -186,14 +186,15 @@ def _wide_html(S: dict | None) -> str:
     n = next(iter((S.get("robust") or {}).values()), {}).get("n")
     blocks = [
         (f"무작위 실행 — 조건마다 {n}회" if n else "무작위 실행", "한 번에 18초: 6초마다 명령 속도를 바꾸고(0.10~0.45 m/s 가운데 하나, 다섯 구간에 한 번꼴로 돌기), 걷는 중 한 번 아무 쪽에서 민다(0~1.0 N·s). "
-         "마찰·머리 질량·무게중심·서보 세기·전압·지연을 실행마다 다르게 뽑는다. 절반의 실행에는 서보 기어의 틈(백래시)도 넣는다.", R.robust(S) + "\n\n" + R.robust_speed(S)),
+         "마찰·머리 질량·무게중심·서보 세기·전압·지연을 실행마다 다르게 뽑는다. 절반의 실행에는 서보 기어의 틈(백래시)도 넣는다.", R.robust(S) + "\n\n**명령 속도 구간마다 넘어진 수 / 그 구간에 들어간 수**\n\n" + R.robust_speed(S)),
         ("밀림 회복 — 걷는 중(0.10 m/s)", "걷는 중 몸통을 0.1초 동안 밀어 넘어지지 않는 가장 큰 충격량. 걸음의 여덟 때에 밀어 가장 불리한 때(최소)와 가운데 값을 적는다. 찾는 상한은 1.6 N·s.", R.push(S, "push")),
         ("밀림 회복 — 서 있을 때", "명령 속도 0으로 서 있다가 밀렸을 때.", R.push(S, "stand")),
-        ("방향 전환", "제자리와 0.15 m/s로 걸으며 돌기. 문서의 목표는 180°를 3초 안에.", R.turn(S)),
+        ("방향 전환", "제자리와 0.15 m/s로 걸으며 돌기. 문서의 목표는 180°를 3초 안에. 시간 뒤의 괄호(1/2)는 평가 시간 안에 180°를 다 돈 씨앗 수다.", R.turn(S)),
         ("요철 바닥 ±3 mm", "50 mm 격자마다 높이가 다른 바닥에서 14초씩, 바닥 세 가지로.", R.bumps(S)),
         ("걷다가 정지턱에 닿은 것", R.STOP_NOTE, "**무작위 실행(넘어지지 않은 것)**\n\n" + R.robust_stops(S) + "\n\n**무작위화 없는 속도 스윕**\n\n" + R.stops(S)),
         ("폰이 앞으로 떨어지려는 힘", "사양서 규칙: 자석의 최소 떼는 힘 10 N이 걷기·고개 동작 시뮬 최대의 3배 이상(한도 3.33 N). 칸 = 순간 최대 / 5 ms 평균 최대. 무작위 실행의 값은 밀려 비틀거릴 때의 "
-         "여유를 보는 참고 값이다.", "**속도마다(무작위화 없음)**\n\n" + R.phone(S, limit=R._phone_limit()) + "\n\n**무작위 실행(넘어지지 않은 것)**\n\n" + R.robust_loads(S)),
+         "여유를 보는 참고 값이다. 백래시 판의 값은 기어 모형(25 Hz로 울리는 스프링)이 부풀린 것이라 판단에는 쓰지 않는다.", "**속도마다(무작위화 없음) — 학습한 걸음**\n\n" + R.phone(S) + "\n\n**속도마다(무작위화 없음) — 지금 걸음(B0)**\n\n" + R.phone(S, b0=True)
+         + "\n\n**무작위 실행(넘어지지 않은 것)**\n\n" + R.robust_loads(S)),
     ]
     out = []
     for title, note, md in blocks:
@@ -388,7 +389,7 @@ table.data th, table.data td { padding: .38rem .7rem; text-align: right; white-s
 table.data thead th { font-weight: 500; color: var(--sub); border-bottom: 1px solid var(--line); background: var(--surface); position: sticky; top: 0 }
 table.data td { font-family: var(--mono) }
 table.data th.grp { text-align: left; font-weight: 500; vertical-align: top; white-space: normal; min-width: 11rem } table.data th.grp small { display: block; color: var(--mute); font-weight: 400 }
-table.data.wide tbody tr > * { border-top: 1px solid var(--line-soft) } table.data.wide th.grp { min-width: 9rem; white-space: nowrap } table.data.wide thead th { white-space: normal; min-width: 4.5rem; vertical-align: bottom }
+table.data.wide tbody tr > * { border-top: 1px solid var(--line-soft) } table.data.wide th.grp { min-width: 9rem; white-space: nowrap } table.data.wide thead th:first-child { text-align: left } table.data.wide thead th { white-space: normal; min-width: 4.5rem; vertical-align: bottom }
 p.sub { font-weight: 600; font-size: .9rem; margin-top: 1rem }
 table.data tr.first > * { border-top: 1px solid var(--line) } table.data td.bad { color: var(--bad); font-weight: 500 }
 .stage { display: flex; flex-direction: column; gap: .7rem }
