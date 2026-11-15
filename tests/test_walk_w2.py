@@ -263,6 +263,19 @@ def test_bumpy_floor_is_long_enough_for_the_fastest_walk():
     assert abs(rl_model.BUMPS_START) < rl_model.BUMPS_HALF - rl_model.BUMPS_EDGE
 
 
+def test_tiny_backlash_runs_count_as_gear_model_runs():
+    """무작위 평가 표: 틈이 아주 작게 뽑힌 실행(0.0045° → 예전 기록은 0.00)도 기어 모형을 넣은 실행으로 센다 — 백래시 없는 쪽의 폰 하중에 섞이지 않는다."""
+    from sim.walk import w2
+    seg = [{"vx": 0.2, "wz": 0.0, "pushed": False, "done": True}]
+    row = lambda bl, gear, ph: {"run": "B5_rocker_R3_s1", "group": "B5_rocker_R3", "seed": 1, "fell": False, "fell_at": None, "speeds": [0.2], "wz": [0.0],
+                                "push": {"t": 3.0, "ns": 0.1, "deg": 0.0}, "rand": {"backlash_deg": bl, **({} if gear is None else {"gear_model": gear})},
+                                "phone_n": ph, "phone_avg_n": ph, "stops": {}, "segments": seg}
+    T = w2.robust_table([row(0.0, False, 1.0), row(0.0045, True, 4.0), row(0.3, True, 5.0)])["B5_rocker_R3"]
+    assert T["n_backlash"] == 2 and T["phone_avg_n_max"] == 1.0 and T["bl_phone_avg_n_max"] == 5.0
+    T = w2.robust_table([row(0.0, None, 1.0), row(0.3, None, 5.0)])["B5_rocker_R3"]                    # 예전 결과 파일(gear_model 없음)
+    assert T["n_backlash"] == 1 and T["phone_avg_n_max"] == 1.0
+
+
 def test_h2_numbers_come_from_the_summary():
     """가설 표: 변형·시험 묶음은 빼고, 두 천장 사이(0.20~0.30)의 무릎 10°·뒤꿈치 80% 판정과 0.10 → 0.30 변화가 요약의 숫자 그대로다."""
     from sim.walk import w2
