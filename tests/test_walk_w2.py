@@ -378,6 +378,19 @@ def test_quality_check_flags_awkward_gaits():
     assert sorted(k for _v, k, _x, _l in q["B"]) == ["arm_lr_corr", "step_len_asym", "trunk_roll_mean_deg"]
     assert q["C"] == [(0.2, "넘어짐", None, None)]
     assert "걸린 것 없음" not in w2.quality_table(q) and "B: " in w2.quality_table(q)
+    # 팔: 다리와 박자가 어긋났거나(크게 흔들 때만 따진다) 너무 크게 흔들면 걸린다
+    arms = [{**good, "run": "D", "arm_amp_deg": 15.0, "arm_leg_corr": -0.2}, {**good, "run": "E", "arm_amp_deg": 4.0, "arm_leg_corr": -0.2},
+            {**good, "run": "F", "arm_amp_deg": 33.0, "arm_leg_corr": -0.9}, {**good, "run": "G", "arm_amp_deg": 20.0, "arm_leg_corr": -0.9}]
+    qa = w2.quality(arms)
+    assert [k for _v, k, _x, _l in qa["D"]] == ["arm_leg_corr"] and qa["E"] == [] and [k for _v, k, _x, _l in qa["F"]] == ["arm_amp_deg"] and qa["G"] == []
+
+
+def test_push_recovery_distance_is_judged_against_the_policys_own_walk():
+    """밀림 시험의 '걷기를 이어 갔는가'는 그 정책이 밀리지 않고 간 거리의 moved_min(0.8) 넘게 갔는가로 본다 — 명령 거리(속도 × 시간)가 아니다.
+    0.10 m/s 명령을 0.076 m/s로 따르는 정책이 밀지 않아도 '못 버팀(0.0 N·s)'으로 나왔었다."""
+    from sim.walk import w2
+    assert w2.kept_walking(0.60, 0.72) and not w2.kept_walking(0.55, 0.72)            # 밀리지 않고 0.72 m를 가는 정책: 0.58 m 넘게 가면 버틴 것
+    assert w2.kept_walking(0.0, 0.0)                                                    # 서 있기: 거리를 따지지 않는다
 
 
 def test_mirror_rules_match_a_mirrored_robot(tmp_path):

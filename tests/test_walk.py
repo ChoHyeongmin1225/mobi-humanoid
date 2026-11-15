@@ -98,6 +98,22 @@ def test_debounce_ignores_bounce():
     assert M.runs(out) == [(2, 9)]
 
 
+def test_touch_and_go_after_heel_strike_is_one_step():
+    """착지 직후 발이 잠깐(40 ms) 떴다 다시 닿는 것은 한 걸음이다 — 두 걸음으로 세면 걸음 시간이 반이 되고 지지 중간 무릎을 엉뚱한 때(착지 직후)에 잰다.
+    학습한 굴림 발 정책의 느린 걸음에서 '닿음 80 ms 이하 → 뜸 50 ms 이하 → 디딤'이 나왔다. 진짜 휘두르기는 144 ms 이상이었다(2026-11-15, 결정 103번)."""
+    base, lg = synth(), synth()
+    T, dt = 0.08 / 0.3, 0.002
+    for i in range(30):
+        k0 = int(round((i * T + 0.030) / dt))                             # 닿고 30 ms 뒤부터 40 ms 동안 반력이 0
+        lg.grf["l" if i % 2 == 0 else "r"][k0:k0 + 20, 2] = 0.0
+    a, b = M.analyze(base), M.analyze(lg)
+    assert b["n_steps"] == a["n_steps"]
+    assert b["step_time"] == pytest.approx(a["step_time"], abs=1e-6)
+    assert b["midstance_knee_deg"] == pytest.approx(a["midstance_knee_deg"], abs=0.01)
+    two = M.analyze(lg, {"min_gap_s": 0.02})                              # 앞의 기준(20 ms)이면 한 걸음이 둘이 된다
+    assert two["n_steps"] > 1.5 * a["n_steps"]
+
+
 def test_recorder_matches_mujoco():
     """기록기의 무게중심·발 반력이 MuJoCo 값과 같다(서 있을 때 두 발 반력 합 = 몸무게, 무게중심 속도 ≈ 0)."""
     from cad.params import load

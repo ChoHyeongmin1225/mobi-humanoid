@@ -282,7 +282,7 @@ def variants(S: dict, base: str, tags: dict, keys, speeds) -> str:
 
 
 ARM_KEYS = (("arm_amp_deg", "팔 진폭 (°, 좌우 평균)", 1.0, 1), ("arm_amp_diff_deg", "좌우 진폭 차 (°)", 1.0, 1), ("arm_offset_deg", "가운데 자리 치우침 (°, 큰 쪽)", 1.0, 1),
-            ("arm_lr_corr", "두 팔 상관 (−1 = 서로 반대)", 1.0, 2), ("arm_leg_corr", "같은 쪽 다리와 상관 (−1 = 반대로)", 1.0, 2))
+            ("arm_lr_corr", "두 팔 상관 (−1 = 서로 반대)", 1.0, 2), ("arm_leg_corr", "같은 쪽 다리와 상관 (−1 = 반대로)", 1.0, 2), ("arm_lag_ratio", "팔이 다리보다 늦음 (활보의 %)", 100.0, 0))
 
 
 def arms(S: dict, speeds=("0.10", "0.20", "0.30"), pattern: str = MAIN) -> str:
