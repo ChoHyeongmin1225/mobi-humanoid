@@ -139,7 +139,7 @@ def debounce(mask: np.ndarray, n_gap: int, n_run: int) -> np.ndarray:
     return out
 
 
-def find_steps(log: GaitLog, on: float = 0.05, off: float = 0.02, min_gap_s: float = 0.02, min_run_s: float = 0.02) -> tuple:
+def find_steps(log: GaitLog, on: float = 0.05, off: float = 0.02, min_gap_s: float = 0.08, min_run_s: float = 0.02) -> tuple:
     """(걸음 목록, 접지 마스크). 기록 처음부터 닿아 있던 구간은 걸음으로 세지 않는다. min_gap_s보다 짧은 뜸과 min_run_s보다 짧은
     닿음은 걸음으로 치지 않는다."""
     mg = log.mass * GRAV
@@ -191,7 +191,7 @@ def _r2(X: np.ndarray, y: np.ndarray, min_sd: float) -> float | None:
 def analyze(log: GaitLog, cfg: dict | None = None) -> dict:
     """기록 하나의 지표 모음. cfg(없으면 기본): contact_on·contact_off(× mg), skip_first·skip_last(걸음 수), edge_window_s(닿는·떠나는
     순간 압력 중심을 볼 시간), third(뒤·앞 1/3 경계), push_frac·push_min(밀기 시작 판정 — push_min은 m·g·√(gL)에 대한 비), r2_min_sd(m)."""
-    c = {"contact_on": 0.05, "contact_off": 0.02, "min_gap_s": 0.02, "min_run_s": 0.02, "skip_first": 4, "skip_last": 2,
+    c = {"contact_on": 0.05, "contact_off": 0.02, "min_gap_s": 0.08, "min_run_s": 0.02, "skip_first": 4, "skip_last": 2,
          "edge_window_s": 0.010, "third": 1.0 / 3.0, "push_frac": 0.1, "push_min": 0.01, "r2_min_sd": 0.0005}
     c.update(cfg or {})
     L, mg, dt = log.leg, log.mass * GRAV, log.dt

@@ -216,6 +216,7 @@ def _wide_html(S: dict | None) -> str:
 QUALITY_KO = {"self_contact_ratio": "두 다리가 닿는 시간(비율)", "toe_out_deg": "발끝 벌어짐 °", "toe_out_diff_deg": "발끝 방향 좌우 차 °", "foot_tilt_deg": "디딘 발 옆 기울기 °",
               "step_len_asym": "걸음 길이 좌우 차(비율)", "trunk_roll_mean_deg": "몸통이 옆으로 기운 각 °", "trunk_roll_amp_deg": "몸통 좌우 흔들림 폭 °",
               "trunk_pitch_mean_deg": "몸통이 앞(+)뒤(−)로 기운 각 °", "arm_amp_diff_deg": "두 팔 진폭 차 °", "arm_offset_deg": "팔 가운데 자리 치우침 °", "arm_lr_corr": "두 팔 상관",
+              "arm_leg_corr": "팔과 같은 쪽 다리의 상관(−1 = 반대로)", "arm_amp_deg": "팔 진폭 °(한쪽)",
               "face_w_rms_dps": "얼굴 각속도 °/s", "phone_n": "폰 순간 하중 N", "넘어짐": "넘어짐"}
 
 

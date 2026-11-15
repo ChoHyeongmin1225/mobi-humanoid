@@ -223,9 +223,22 @@ def measure(lg, trace=None) -> dict:
     return out
 
 
+def _lag_s(a, b, dt: float, max_s: float):
+    """a가 b보다 늦은 시간(s, + = a가 늦다): 교차상관이 가장 큰 지연(±max_s 안). 어느 쪽이든 움직임이 없으면 None."""
+    a, b = a - a.mean(), b - b.mean()
+    if a.std() < 1e-3 or b.std() < 1e-3 or max_s <= 0:
+        return None
+    n = len(a)
+    cc = np.correlate(a, b, mode="full")
+    lags = np.arange(-n + 1, n) * dt
+    m = np.abs(lags) <= max_s
+    return float(lags[m][int(np.argmax(cc[m]))])
+
+
 def arm_swing(lg, steps) -> dict:
     """팔 흔들기(어깨 피치): 좌우 진폭(°, 97.5 − 2.5 백분위의 절반)과 가운데 자리(°, 기본 자세 0 기준), 두 팔의 상관(사람 = −1 쪽),
-    같은 쪽 다리(고관절 피치)와의 상관(사람은 반대로 흔든다 = −1 쪽). 첫 걸음과 끝 걸음 사이 구간."""
+    같은 쪽 다리(고관절 피치)와의 상관(사람은 반대로 흔든다 = −1 쪽), 팔이 같은 쪽 다리의 반대 움직임보다 늦는 정도(arm_lag_ratio —
+    활보 시간에 대한 비, 0 = 정반대로 흔든다. 포획 구조 보상을 넣은 정책은 느린 걸음에서 팔이 활보의 15~27% 늦었다 — 101번). 첫 걸음과 끝 걸음 사이 구간."""
     J = list(lg.joints)
     need = ("l_shoulder_pitch", "r_shoulder_pitch", "l_hip_pitch", "r_hip_pitch")
     if len(steps) < 4 or any(j not in J for j in need):
@@ -243,6 +256,12 @@ def arm_swing(lg, steps) -> dict:
         out["arm_lr_corr"] = round(c1, 3)
     if c2 is not None and c3 is not None:
         out["arm_leg_corr"] = round(0.5 * (c2 + c3), 3)
+    t = np.asarray(lg.t)
+    T = 2.0 * float(t[k1] - t[k0]) / (len(steps) - 1)                         # 활보 시간 = 걸음 시간 × 2
+    dt = float(np.median(np.diff(t[k0:k1])))
+    lags = [_lag_s(a, -b, dt, 0.5 * T) for a, b in ((ls, lh), (rs, rh))]
+    if T > 0 and all(x is not None for x in lags):
+        out["arm_lag_ratio"] = round(0.5 * sum(lags) / T, 3)
     return out
 
 
@@ -575,10 +594,25 @@ def robust_table(rows) -> dict:
 
 
 # ---------------------------------------------------------------- 밀림 회복
+def push_ref(args) -> float:
+    """밀지 않고 같은 시간 걸었을 때 간 거리(m) — 밀림 시험의 '걷기를 이어 갔는가'를 재는 기준 거리. 넘어지면 0."""
+    from sim.walk.policy import Runner
+    name, vx, seconds = args
+    r = Runner(RL / name, xml_path=judge_xml(spec_of(name)["foot"]))
+    ok, _lg = r.run(vx, seconds=seconds, every=1000)
+    return float(np.hypot(r.sim.d.qpos[0], r.sim.d.qpos[1])) if ok else 0.0
+
+
+def kept_walking(moved_m: float, ref_m: float) -> bool:
+    """민 뒤에도 걷기를 이어 갔는가: 그 정책이 밀리지 않고 간 거리(ref_m)의 push.moved_min 넘게 갔는가. ref_m = 0(서 있기)이면 따지지 않는다.
+    기준을 명령 거리(속도 × 시간)로 두면 낮은 명령을 느리게 따르는 정책은 밀지 않아도 '못 버팀'이 된다(평발 B2 씨앗 3: 0.10 m/s 명령에 0.076 m/s — 102번)."""
+    return bool(moved_m >= walk.cfg()["push"]["moved_min"] * ref_m)
+
+
 def push_trial(args) -> bool:
     from sim.walk.policy import Runner
     from sim.walk.push import Pusher
-    name, vx, seconds, t_push, impulse, deg = args
+    name, vx, seconds, ref_m, t_push, impulse, deg = args
     C = walk.cfg()
     sp = spec_of(name)
     r = Runner(RL / name, xml_path=judge_xml(sp["foot"]))
@@ -587,7 +621,7 @@ def push_trial(args) -> bool:
         sim.on_step = Pusher(sim, sim.d.time + t_push, impulse, deg, C["push"]["push_s"], chain=sim.on_step)
     ok, _lg = r.run(vx, seconds=seconds, on_start=on_start, every=1000)
     moved = float(np.hypot(r.sim.d.qpos[0], r.sim.d.qpos[1]))
-    return bool(ok and moved >= C["push"]["moved_min"] * vx * (seconds - 1.0))
+    return bool(ok and kept_walking(moved, ref_m))
 
 
 def push(match=None, jobs=10, trials=False, vx=None, out=None):
@@ -599,14 +633,20 @@ def push(match=None, jobs=10, trials=False, vx=None, out=None):
     names = runs(match, trials)
     for f in sorted({spec_of(x)["foot"] for x in names}):
         judge_xml(f)
+    sec = float(C["push"]["seconds"])
+    if vx > 0:                                               # 기준 거리: 정책마다 밀지 않고 같은 시간 걸은 거리
+        with mp.get_context("spawn").Pool(jobs) as pool:
+            refs = dict(zip(names, pool.map(push_ref, [(x, vx, sec) for x in names])))
+    else:
+        refs = {x: 0.0 for x in names}                       # 서 있을 때는 거리를 따지지 않는다
     res = {}
     for nme in names:
         sp = spec_of(nme)
         T = step_time(vx, sp["leg_m"], sp["human"])
         nph = C["push"]["phases"] if vx > 0 else 2           # 서 있을 때는 걸음 위상이 없다 — 두 때만
         tp = [C["push"]["after_s"] + 2 * T * i / nph for i in range(nph)]
-        res[nme] = {"group": group(nme), "vx": vx, **P0.search(push_trial, (nme, vx, C["push"]["seconds"]), tp, jobs=jobs)}
-        print(f"[w2] 밀림 {nme}: " + ", ".join(f"{d} {res[nme][d]['min']:.2f}" for d in P0.DIRS if d in res[nme]), flush=True)
+        res[nme] = {"group": group(nme), "vx": vx, "ref_m": round(refs[nme], 3), **P0.search(push_trial, (nme, vx, sec, refs[nme]), tp, jobs=jobs)}
+        print(f"[w2] 밀림 {nme}: 기준 거리 {refs[nme]:.2f} m, " + ", ".join(f"{d} {res[nme][d]['min']:.2f}" for d in P0.DIRS if d in res[nme]), flush=True)
     out = Path(out) if out else REP / ("walk_w2_push.json" if vx > 0 else "walk_w2_stand.json")
     out.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     return res
@@ -751,7 +791,7 @@ def stop_ratio(design: dict, key: str, nm: float):
 SUM_KEYS = ("speed", "step_length_L", "step_time", "step_width", "double_support_ratio", "sway", "bob", "midstance_knee_deg", "swing_knee_peak_deg",
             "heel_strike_ratio", "toe_off_ratio", "clearance_pass", "fall_ratio", "capture_err_x", "capture_err_y", "placement_r2_x", "placement_r2_y",
             "push_ratio", "speed_margin", "cot", "cot_act", "face_w_rms_dps", "face_a_max", "trunk_roll_amp_deg", "trunk_pitch_mean_deg", "phone_n",
-            "phone_avg_n", "sat_ratio_max", "self_contact_ratio", "arm_amp_deg", "arm_amp_diff_deg", "arm_offset_deg", "arm_lr_corr", "arm_leg_corr",
+            "phone_avg_n", "sat_ratio_max", "self_contact_ratio", "arm_amp_deg", "arm_amp_diff_deg", "arm_offset_deg", "arm_lr_corr", "arm_leg_corr", "arm_lag_ratio",
             "toe_out_deg", "toe_out_diff_deg", "foot_tilt_deg", "step_len_asym", "trunk_roll_mean_deg", "face_w_roll_dps", "face_w_pitch_dps", "face_w_yaw_dps")
 BL_KEYS = ("bl_speed", "bl_midstance_knee_deg", "bl_face_w_rms_dps", "bl_cot", "bl_phone_n", "bl_phone_avg_n")     # 백래시를 넣은 판(넘어지지 않은 씨앗만)
 
@@ -860,10 +900,12 @@ def quality(rows, turns=None) -> dict:
             bad.append((r["vx"], "넘어짐", None, None))
             continue
         for k, lim in Q.items():
-            if k in ("speeds", "yaw_track") or not isinstance(r.get(k), (int, float)):
+            if k in ("speeds", "yaw_track", "arm_amp_min_deg") or not isinstance(r.get(k), (int, float)):
                 continue
             v = float(r[k])
-            over = v > lim if k == "arm_lr_corr" else abs(v) > lim
+            if k == "arm_leg_corr" and float(r.get("arm_amp_deg") or 0.0) < Q.get("arm_amp_min_deg", 0.0):
+                continue                                    # 거의 움직이지 않는 팔은 다리와 박자가 맞는지 따지지 않는다
+            over = v > lim if k in ("arm_lr_corr", "arm_leg_corr") else abs(v) > lim
             if over:
                 bad.append((r["vx"], k, round(v, 3), lim))
     for t in turns or []:
