@@ -34,7 +34,8 @@ def step_time(v: float, leg: float, human: dict) -> float:
 class Runner:
     """정책 + WalkSim. 서보 묶음·전압·모델 파일(학습용 또는 판정 모델)을 바꿔 가며 같은 정책을 잰다."""
 
-    def __init__(self, run, servo_set=None, volts=None, xml_path=None, rand=None, backlash_deg=0.0, option=None, hip_roll_scale=None, speed_limit=None):
+    def __init__(self, run, servo_set=None, volts=None, xml_path=None, rand=None, backlash_deg=0.0, option=None, hip_roll_scale=None, speed_limit=None,
+                 target_margin=None):
         self.pol = Policy(run)
         sp = self.spec = self.pol.spec
         P = walk.robot_params()
@@ -73,6 +74,14 @@ class Runner:
         self.n_act = int(dict((o[0], o[1]) for o in sp["obs"])["action"])               # 행동 칸 수(관절 + 걸음 주기 1 — 첫 시험 학습은 관절만)
         self.dmax = float(sp["rate_limit"]) / sp["policy_hz"] if sp.get("rate_limit") else None
         self.default = np.array([sp["default_pose"][j] for j in sim.joints])
+        # 관절 목표 여유(평가용 — 실물에서 목표 범위를 좁혀 정지턱 접촉을 피하는 대책을 가늠한다): {"hip_pitch": (아래쪽 여유°, 위쪽 여유°)}.
+        # 이름 끝이 맞는 관절의 명령 범위를 그만큼 좁힌다. 없으면 명령 범위 그대로(학습 때와 같다)
+        self.t_lo, self.t_hi = np.array(sim.lo, float).copy(), np.array(sim.hi, float).copy()
+        for tail, (m_lo, m_hi) in (target_margin or {}).items():
+            for i, j in enumerate(sim.joints):
+                if j.endswith(tail):
+                    self.t_lo[i] += math.radians(m_lo)
+                    self.t_hi[i] -= math.radians(m_hi)
         self.root = m.body("base_link").id
         self.imu = m.site("imu").id
         self.sole = {s: m.site(f"{s}_foot__sole").id for s in ("l", "r")}
@@ -116,7 +125,7 @@ class Runner:
         base = self.default[self.aj] if self.ref is None else self.ref_pose(cmd)
         want = base + sp["action_scale"] * act[:nj]
         if self.dmax is not None:
-            want = np.clip(np.clip(want, self.goal - self.dmax, self.goal + self.dmax), sim.lo[self.aj], sim.hi[self.aj])   # 변화율 제한 → 명령 범위
+            want = np.clip(np.clip(want, self.goal - self.dmax, self.goal + self.dmax), self.t_lo[self.aj], self.t_hi[self.aj])   # 변화율 제한 → 명령 범위(target_margin만큼 좁힌 것)
         self.goal = want
         tgt = self.default.copy()
         tgt[self.aj] = want
