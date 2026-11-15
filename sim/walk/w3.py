@@ -74,7 +74,7 @@ def table(summary=None, v: str = "0.30") -> dict:
             continue
         foot, sp, opt = m.group(1), m.group(2) or "83", m.group(3)
         a = e["by_speed"].get(v) or {}
-        row = {"foot": foot, "spacing_mm": int(sp), "option": opt, "seeds": len(e.get("runs", [])), "top_speed": e.get("top_speed"), "fell": a.get("fell"), "n": a.get("n")}
+        row = {"foot": foot, "spacing_mm": int(sp), "option": opt, "seeds": len(e.get("runs", [])), "top_speed": e.get("top_speed"), "top_actual": e.get("top_actual"), "fell": a.get("fell"), "n": a.get("n")}
         row.update({k: a[k][0] for k, _n, _s, _d in KEYS if k in a})
         rb = (S.get("robust") or {}).get(g)
         if rb:
@@ -90,7 +90,7 @@ def table(summary=None, v: str = "0.30") -> dict:
         for lv in sorted({r[fac] for r in rows.values()}, key=str):
             rr = [r for r in rows.values() if r[fac] == lv]
             mean = lambda k: round(sum(r[k] for r in rr if r.get(k) is not None) / max(sum(1 for r in rr if r.get(k) is not None), 1), 4) if any(r.get(k) is not None for r in rr) else None
-            eff[f"{fac}={lv}"] = {"n": len(rr), **{k: mean(k) for k in ("top_speed", "speed", "cot", "face_w_rms_dps", "phone_n", "midstance_knee_deg", "robust_fell_ratio", "push_min_ns")}}
+            eff[f"{fac}={lv}"] = {"n": len(rr), **{k: mean(k) for k in ("top_actual", "top_speed", "speed", "cot", "face_w_rms_dps", "phone_n", "midstance_knee_deg", "robust_fell_ratio", "push_min_ns")}}
     out = {"speed": v, "combos": rows, "main_effects": eff, "squat": json.loads((REP / "walk_w3_squat.json").read_text(encoding="utf-8")) if (REP / "walk_w3_squat.json").exists() else None}
     if summary is None:
         dst = ROOT / "docs" / "reports" / "walk_w3" / "summary.json"
@@ -105,10 +105,10 @@ def table_md(T: dict) -> str:
     from sim.walk.report_page import FOOT_KO
     from sim.walk.w2_report import md_table
     f = lambda x, d=2: "–" if x is None else f"{x:.{d}f}"
-    head = ["서보 구성", "발", "발 간격 (mm)", "씨앗", "가장 빠른 걸음 (m/s)"] + [n for _k, n, _s, _d in KEYS] + ["무작위 넘어짐 (%)", "밀림 회복 최소 (N·s)", "서보 값 차 (USD)", "서보 질량 차 (g)"]
+    head = ["서보 구성", "발", "발 간격 (mm)", "씨앗", "넘어지지 않고 낸 가장 빠른 속도 (m/s)", "명령의 90%를 따라간 가장 큰 명령 (m/s)"] + [n for _k, n, _s, _d in KEYS] + ["무작위 넘어짐 (%)", "밀림 회복 최소 (N·s)", "서보 값 차 (USD)", "서보 질량 차 (g)"]
     rows = []
     for g, r in sorted(T["combos"].items(), key=lambda kv: (kv[1]["option"], kv[1]["spacing_mm"], kv[1]["foot"])):
-        rows.append([r["option"], FOOT_KO.get(r["foot"], r["foot"]), r["spacing_mm"], r["seeds"], f(r.get("top_speed"))]
+        rows.append([r["option"], FOOT_KO.get(r["foot"], r["foot"]), r["spacing_mm"], r["seeds"], f(r.get("top_actual")), f(r.get("top_speed"))]
                     + [f(r[k] * sc, dg) if r.get(k) is not None else "–" for k, _n, sc, dg in KEYS]
                     + [f(100 * r["robust_fell_ratio"], 1) if r.get("robust_fell_ratio") is not None else "–", f(r.get("push_min_ns")), f(r["price_diff_usd"], 0), f(r["mass_diff_g"], 0)])
     out = [f"### 조합마다(명령 {T['speed']} m/s)", "", md_table(head, rows), "", "### 요인마다 평균(주 효과)", ""]
@@ -116,9 +116,9 @@ def table_md(T: dict) -> str:
     er = []
     for k, e in T["main_effects"].items():
         fac, lv = k.split("=")
-        er.append([names[fac], FOOT_KO.get(lv, lv), e["n"], f(e["top_speed"]), f(e["speed"], 3), f(e["cot"]), f(e["face_w_rms_dps"], 1), f(e["phone_n"]), f(e["midstance_knee_deg"], 1),
+        er.append([names[fac], FOOT_KO.get(lv, lv), e["n"], f(e.get("top_actual")), f(e["top_speed"]), f(e["speed"], 3), f(e["cot"]), f(e["face_w_rms_dps"], 1), f(e["phone_n"]), f(e["midstance_knee_deg"], 1),
                    f(100 * e["robust_fell_ratio"], 1) if e.get("robust_fell_ratio") is not None else "–", f(e["push_min_ns"])])
-    out.append(md_table(["요인", "수준", "조합 수", "가장 빠른 걸음 (m/s)", "실제 속도 (m/s)", "이동 비용", "얼굴 각속도 (°/s)", "폰 하중 (N)", "지지 중간 무릎 (°)", "무작위 넘어짐 (%)", "밀림 회복 최소 (N·s)"], er))
+    out.append(md_table(["요인", "수준", "조합 수", "넘어지지 않고 낸 가장 빠른 속도 (m/s)", "명령의 90%를 따라간 가장 큰 명령 (m/s)", "실제 속도 (m/s)", "이동 비용", "얼굴 각속도 (°/s)", "폰 하중 (N)", "지지 중간 무릎 (°)", "무작위 넘어짐 (%)", "밀림 회복 최소 (N·s)"], er))
     return "\n".join(out)
 
 

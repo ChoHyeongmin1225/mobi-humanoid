@@ -167,6 +167,51 @@ def _table_html(S: dict | None) -> str:
     return f'<div class="scroll"><table class="data"><thead>{head}</thead><tbody>{"".join(body)}</tbody></table></div>'
 
 
+def _md_table_html(md: str) -> str:
+    """w2_report가 낸 md 표(또는 '결과 없음' 한 줄) → HTML. 첫 칸은 왼쪽, 나머지는 숫자 칸."""
+    lines = [l for l in md.splitlines() if l.startswith("|")]
+    if len(lines) < 3:
+        return f'<p class="empty">{esc(md.strip())}</p>'
+    cells = lambda l: [c.strip() for c in l.strip().strip("|").split("|")]
+    head = "".join(f"<th>{esc(c)}</th>" for c in cells(lines[0]))
+    body = "".join("<tr>" + "".join((f'<th class="grp">{esc(c)}</th>' if i == 0 else f"<td>{esc(c)}</td>") for i, c in enumerate(cells(l))) + "</tr>" for l in lines[2:])
+    return f'<div class="scroll"><table class="data wide"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
+
+
+def _wide_html(S: dict | None) -> str:
+    """넓힌 평가(무작위 실행·밀림 회복·방향 전환·요철 바닥·정지턱·폰 하중) — 보고서 표(sim.walk.w2_report)를 그대로 옮긴다. 아직 없는 평가는 한 줄 글."""
+    if not S or not S.get("groups"):
+        return '<p class="empty">넓힌 평가는 정책이 모이는 대로 올린다.</p>'
+    from sim.walk import w2_report as R
+    n = next(iter((S.get("robust") or {}).values()), {}).get("n")
+    blocks = [
+        (f"무작위 실행 — 조건마다 {n}회" if n else "무작위 실행", "한 번에 18초: 6초마다 명령 속도를 바꾸고(0.10~0.45 m/s 가운데 하나, 다섯 구간에 한 번꼴로 돌기), 걷는 중 한 번 아무 쪽에서 민다(0~1.0 N·s). "
+         "마찰·머리 질량·무게중심·서보 세기·전압·지연을 실행마다 다르게 뽑는다. 절반의 실행에는 서보 기어의 틈(백래시)도 넣는다.", R.robust(S) + "\n\n" + R.robust_speed(S)),
+        ("밀림 회복 — 걷는 중(0.10 m/s)", "걷는 중 몸통을 0.1초 동안 밀어 넘어지지 않는 가장 큰 충격량. 걸음의 여덟 때에 밀어 가장 불리한 때(최소)와 가운데 값을 적는다. 찾는 상한은 1.6 N·s.", R.push(S, "push")),
+        ("밀림 회복 — 서 있을 때", "명령 속도 0으로 서 있다가 밀렸을 때.", R.push(S, "stand")),
+        ("방향 전환", "제자리와 0.15 m/s로 걸으며 돌기. 문서의 목표는 180°를 3초 안에.", R.turn(S)),
+        ("요철 바닥 ±3 mm", "50 mm 격자마다 높이가 다른 바닥에서 14초씩, 바닥 세 가지로.", R.bumps(S)),
+        ("걷다가 정지턱에 닿은 것", R.STOP_NOTE, "**무작위 실행(넘어지지 않은 것)**\n\n" + R.robust_stops(S) + "\n\n**무작위화 없는 속도 스윕**\n\n" + R.stops(S)),
+        ("폰이 앞으로 떨어지려는 힘", "사양서 규칙: 자석의 최소 떼는 힘 10 N이 걷기·고개 동작 시뮬 최대의 3배 이상(한도 3.33 N). 칸 = 순간 최대 / 5 ms 평균 최대. 무작위 실행의 값은 밀려 비틀거릴 때의 "
+         "여유를 보는 참고 값이다.", "**속도마다(무작위화 없음)**\n\n" + R.phone(S, limit=R._phone_limit()) + "\n\n**무작위 실행(넘어지지 않은 것)**\n\n" + R.robust_loads(S)),
+    ]
+    out = []
+    for title, note, md in blocks:
+        parts = []
+        for chunk in md.split("\n\n"):
+            c = chunk.strip()
+            if not c:
+                continue
+            if c.startswith("**") and c.endswith("**"):
+                parts.append(f'<p class="sub">{esc(c.strip("*"))}</p>')
+            elif c.startswith("|"):
+                parts.append(_md_table_html(c))
+            else:
+                parts.append(f'<p class="empty">{esc(c)}</p>')
+        out.append(f'<details><summary>{esc(title)}</summary><p class="note read">{esc(note)}</p>{"".join(parts)}</details>')
+    return "".join(out)
+
+
 QUALITY_KO = {"self_contact_ratio": "두 다리가 닿는 시간(비율)", "toe_out_deg": "발끝 벌어짐 °", "toe_out_diff_deg": "발끝 방향 좌우 차 °", "foot_tilt_deg": "디딘 발 옆 기울기 °",
               "step_len_asym": "걸음 길이 좌우 차(비율)", "trunk_roll_mean_deg": "몸통이 옆으로 기운 각 °", "trunk_roll_amp_deg": "몸통 좌우 흔들림 폭 °",
               "trunk_pitch_mean_deg": "몸통이 앞(+)뒤(−)로 기운 각 °", "arm_amp_diff_deg": "두 팔 진폭 차 °", "arm_offset_deg": "팔 가운데 자리 치우침 °", "arm_lr_corr": "두 팔 상관",
@@ -237,7 +282,7 @@ def build(summary: Path | None = None, figs: Path | None = None, headline: list 
     design = re.sub(r"<!--.*?-->", "", DESIGN.read_text(encoding="utf-8"), flags=re.S).strip() if DESIGN.exists() else ""
     for key, val in (("@@DESIGN@@", design), ("@@STAMP@@", stamp), ("@@STATUS@@", esc(status)), ("@@GOAL@@", esc(D["goal"])), ("@@HEADLINE@@", hl or ""),
                      ("@@NOTE@@", f'<p class="note lead">{esc(note)}</p>' if note else ""),
-                     ("@@VIDEOS@@", _videos_html(clips)), ("@@FIGS@@", _figs_html(Path(figs) if figs else None)), ("@@TABLE@@", _table_html(S) + _quality_html(sweep)),
+                     ("@@VIDEOS@@", _videos_html(clips)), ("@@FIGS@@", _figs_html(Path(figs) if figs else None)), ("@@TABLE@@", _table_html(S) + _quality_html(sweep)), ("@@WIDE@@", _wide_html(S)),
                      ("@@HISTORY@@", _history_html(D)), ("@@CONDS@@", conds), ("@@TERMS@@", terms), ("@@NEXT@@", nxt)):
         page = page.replace(key, val)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -343,6 +388,8 @@ table.data th, table.data td { padding: .38rem .7rem; text-align: right; white-s
 table.data thead th { font-weight: 500; color: var(--sub); border-bottom: 1px solid var(--line); background: var(--surface); position: sticky; top: 0 }
 table.data td { font-family: var(--mono) }
 table.data th.grp { text-align: left; font-weight: 500; vertical-align: top; white-space: normal; min-width: 11rem } table.data th.grp small { display: block; color: var(--mute); font-weight: 400 }
+table.data.wide tbody tr > * { border-top: 1px solid var(--line-soft) } table.data.wide th.grp { min-width: 9rem; white-space: nowrap } table.data.wide thead th { white-space: normal; min-width: 4.5rem; vertical-align: bottom }
+p.sub { font-weight: 600; font-size: .9rem; margin-top: 1rem }
 table.data tr.first > * { border-top: 1px solid var(--line) } table.data td.bad { color: var(--bad); font-weight: 500 }
 .stage { display: flex; flex-direction: column; gap: .7rem }
 .stage > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .7rem }
@@ -362,7 +409,7 @@ video:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline
     <h1>보행 개발 보고</h1>
     <div class="meta"><span class="tag running">@@STATUS@@</span><span>기준 @@STAMP@@</span><span>가상(시뮬레이션)에서만 — 실물 시험 전</span></div>
     <p class="lead read">@@GOAL@@</p>
-    <nav class="toc" aria-label="이 페이지의 칸"><a href="#idea">어떤 생각으로 만드나</a><a href="#now">지금까지</a><a href="#video">걷는 모습</a><a href="#figures">결과 그림</a><a href="#table">속도마다 지표</a><a href="#history">개발 내역</a><a href="#next">남은 일</a></nav>
+    <nav class="toc" aria-label="이 페이지의 칸"><a href="#idea">어떤 생각으로 만드나</a><a href="#now">지금까지</a><a href="#video">걷는 모습</a><a href="#figures">결과 그림</a><a href="#table">속도마다 지표</a><a href="#wide">넓힌 평가</a><a href="#history">개발 내역</a><a href="#next">남은 일</a></nav>
   </header>
 
   <section class="block" id="idea">
@@ -391,6 +438,12 @@ video:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline
     <h2>속도마다 지표</h2>
     <p class="note read">판정 모델에서 무작위화 없이 14초씩 걸은 값의 씨앗 평균이다. L은 다리 길이 173 mm. 이동 비용 = 전기 에너지 ÷ (몸무게 × 거리).</p>
     @@TABLE@@
+  </section>
+
+  <section class="block" id="wide">
+    <h2>넓힌 평가</h2>
+    <p class="note read">밀기·무작위화·요철·돌기까지 넣은 평가다. 줄을 누르면 표가 열린다. 값은 씨앗 정책을 모은 것이고, 학습이 끝난 정책까지만 들어 있다.</p>
+    @@WIDE@@
   </section>
 
   <section class="block" id="history">
