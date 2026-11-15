@@ -471,7 +471,7 @@ def robust_job(args) -> dict:
     ok, lg = r.run(seconds=nseg * seg, phone=True, on_start=on_start, cmd_fn=cmd, ramp_s=1.0)
     row = {"run": name, "group": group(name), "seed": seed, "fell": not ok, "fell_at": None if ok else round(float(r.fell_at), 2),
            "speeds": speeds, "wz": [round(w, 2) for w in wz], "push": {"t": round(t_push, 2), "ns": round(imp, 3), "deg": round(deg, 1)},
-           "rand": {"friction": round(rand["friction"], 2), "volts": round(volts, 2), "latency_ms": round(rand["latency_s"] * 1000, 1), "backlash_deg": round(bl, 2),
+           "rand": {"friction": round(rand["friction"], 2), "volts": round(volts, 2), "latency_ms": round(rand["latency_s"] * 1000, 1), "backlash_deg": round(bl, 4), "gear_model": bool(bl > 0.0),
                     "strength": round(rand["strength"][next(iter(rand["strength"]))], 3)},
            **_phone(lg), "stops": probe["stop"].summary(), "self_contact_ratio": probe["stop"].self_contact_ratio}
     row.update(_servo_stats(r.sim))
@@ -535,7 +535,9 @@ def robust_table(rows) -> dict:
                 s_["avg10_nm_max"] = max(s_["avg10_nm_max"], v.get("avg10_nm", 0.0))
                 s_["runs"] += 1
         e["stops"] = stops
-        nobl = lambda r: not r["rand"].get("backlash_deg")
+        # 기어 모형(백래시)을 넣은 실행인가: 틈이 0.005°보다 작게 뽑힌 실행을 0.00으로 반올림해 '백래시 없음'으로 세던 것을 고침(1,000개 중 7개 — 그 실행이
+        # 백래시 없는 쪽의 폰 하중 최대를 부풀렸다). 예전 결과 파일에는 gear_model이 없다 → 반올림된 값으로(틀릴 수 있다)
+        nobl = lambda r: not r["rand"].get("gear_model", bool(r["rand"].get("backlash_deg")))
         e["n_backlash"] = sum(1 for r in rr if not nobl(r))
         e["fell_backlash"] = sum(1 for r in fell if not nobl(r))
         for key in ("phone_n", "phone_avg_n"):               # 넘어지지 않은 실행의 폰 하중(순간 최대, 5 ms 평균 최대) — 중앙·99%·최대. 백래시 없는 실행 / 있는 실행 따로
