@@ -364,6 +364,33 @@ def test_w3_table_groups_combinations_and_costs():
     assert {line.count("|") for line in md.splitlines() if line.startswith(("| 요인", "| 발 간격 |", "| 발 |"))} == {13}   # 주 효과 표도
 
 
+def test_w3_g1_reading_uses_the_smallest_command_that_reaches_the_goal_speed():
+    """관문 G1 읽기: '0.30 m/s'는 명령이 아니라 실제 속도로도 본다 — 실제 속도가 0.30 m/s 이상이 되는 가장 작은 명령에서 무릎·옆 흔들림을 읽고,
+    넘어짐은 속도 스윕과 무작위 실행을 따로 센다. 0.45 m/s 명령까지 0.30 m/s를 못 내면 미달(속도)."""
+    from sim.walk import w3
+    a = lambda sp, knee, sway=0.004, fell=0: {"n": 2, "fell": fell, "n_ok": 2 - fell, "bl_fell": 0, "speed": [sp, 0.0], "midstance_knee_deg": [knee, 0.5], "sway": [sway, 0.0]}
+    g = lambda rows: {"runs": ["a", "b"], "by_speed": rows}
+    S = {"groups": {"B5_rocker_R3": g({"0.30": a(0.28, 2.0), "0.35": a(0.33, 2.5), "0.40": a(0.37, 3.0)}),          # 0.35 m/s 명령에서 0.33 m/s
+                    "B5_flat_W1": g({"0.30": a(0.25, 2.0), "0.35": a(0.27, 2.0), "0.40": a(0.29, 2.0)}),             # 끝까지 0.30 m/s를 못 낸다
+                    "B5_toe66_W2": g({"0.30": a(0.31, 12.0), "0.35": a(0.35, 3.0)}),                                  # 0.30 m/s 명령에서 이미 내지만 무릎 12°
+                    "B5_flat66_R3": g({"0.30": a(0.31, 3.0, sway=0.010), "0.40": a(0.36, 3.0, fell=1)}),             # 옆 흔들림 10 mm, 다른 속도에서 넘어짐
+                    "B3_flat_R3": g({"0.30": a(0.31, 3.0)})},
+         "robust": {"B5_rocker_R3": {"n": 1000, "fell": 0, "n_backlash": 489, "fell_backlash": 0}, "B5_toe66_W2": {"n": 1000, "fell": 3, "n_backlash": 489, "fell_backlash": 2}}}
+    G = w3.g1(S)
+    assert sorted(G["combos"]) == ["B5_flat66_R3", "B5_flat_W1", "B5_rocker_R3", "B5_toe66_W2"]
+    r = G["combos"]["B5_rocker_R3"]
+    assert r["cmd"]["speed"] == 0.28 and r["act"]["cmd"] == 0.35 and r["pass"] and r["pass_robust"]
+    r = G["combos"]["B5_flat_W1"]
+    assert r["act"] is None and not r["pass"] and r["ok"] == {"speed": False, "knee": False, "sway": False, "fell_sweep": True}
+    r = G["combos"]["B5_toe66_W2"]
+    assert r["act"]["cmd"] == 0.30 and not r["ok"]["knee"] and not r["pass"] and (r["robust_fell_nogear"], r["robust_n_nogear"]) == (1, 511)
+    r = G["combos"]["B5_flat66_R3"]
+    assert not r["ok"]["sway"] and not r["ok"]["fell_sweep"] and r["sweep_fell"] == 1
+    md = w3.g1_md(G)
+    assert {line.count("|") for line in md.splitlines() if line.startswith("|")} == {12}
+    assert "| 미달 — 속도 |" in md and "미달 — 무릎 |" in md and "미달 — 옆 흔들림·넘어짐 |" in md and "없음(0.45까지)" in md and "0/1000 (0/511)" in md
+
+
 def test_quality_check_flags_awkward_gaits():
     """걸음 모양 점검: 숫자(속도·무릎)가 좋아도 절뚝이거나 기운 걸음은 걸린다 — 한도는 params/walk.yaml w2.quality."""
     from sim.walk import w2
