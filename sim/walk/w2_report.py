@@ -143,14 +143,31 @@ STOP_NOTE = ("정지턱 하중은 사양서 8장의 잣대(10 ms 평균)로 본�
 STOP_HEAD = ["10 ms 평균 최대 (N·m)", "응력 비(허용 1.0)", "서보 토크 (N·m)", "3.7 넘어짐에서 받은 10 ms 평균 최대 (N·m)", "1 ms 꼭대기 (N·m, 참고)"]
 
 
+STOP_KO = {("hip_pitch", "lo"): "고관절 피치 · 다리를 앞으로 드는 쪽", ("hip_pitch", "hi"): "고관절 피치 · 다리를 뒤로 뻗는 쪽", ("knee", "lo"): "무릎 · 펴는 쪽", ("knee", "hi"): "무릎 · 굽히는 쪽",
+           ("ankle_pitch", "lo"): "발목 피치 · 발끝을 올리는 쪽", ("ankle_pitch", "hi"): "발목 피치 · 발끝을 내리는 쪽"}
+
+
+def stop_label(key: str) -> str:
+    """정지턱 이름을 쉬운 말로: 'l_knee:lo' → '왼 무릎 · 펴는 쪽'. 방향은 params/robot.yaml joint_ranges의 주석 그대로다
+    (고관절 피치 = 앞으로 −90·뒤로 +25, 무릎 0~103, 발목 피치 = 발끝 올림 −43·내림 +40, 고관절 롤 = 오른쪽은 바깥 −45·안 +20이고 왼쪽은 부호가 반대)."""
+    joint, end = key.split(":")
+    side = {"l_": "왼", "r_": "오른"}.get(joint[:2], "")
+    name = joint[2:] if side else joint
+    if name == "hip_roll":
+        txt = "고관절 롤 · " + ("바깥으로 벌리는 쪽" if (end == "lo") == (side == "오른") else "안으로 모으는 쪽")
+    else:
+        txt = STOP_KO.get((name, end)) or f"{name} · 범위 {'아래' if end == 'lo' else '위'} 끝"
+    return f"{side} {txt}".strip()
+
+
 def robust_stops(S: dict, pattern: str = MAIN) -> str:
     """무작위 평가에서 넘어지지 않은 실행이 정지턱에 닿은 것: 정지턱마다 닿은 실행 수와 하중(10 ms 평균 — 사양서 8장의 정지턱 설계 하중 잣대)."""
     R = S.get("robust") or {}
     rows = []
     for g in [x for x in groups(S, pattern) if x in R]:
         for k, z in sorted((R[g].get("stops_walking") or {}).items(), key=lambda kv: -kv[1].get("avg10_nm_max", kv[1]["nm_max"])):
-            rows.append([_group_label(g, S["groups"][g]), k, f"{z['runs']}/{R[g]['n'] - R[g]['fell']}"] + _stop_cells(S, k, z))
-    return md_table(["조건", "정지턱(관절:방향)", "닿은 실행 / 넘어지지 않은 실행"] + STOP_HEAD, rows) if rows else "넘어지지 않은 실행에서 정지턱에 닿은 조건이 없다."
+            rows.append([_group_label(g, S["groups"][g]), stop_label(k), f"{z['runs']}/{R[g]['n'] - R[g]['fell']}"] + _stop_cells(S, k, z))
+    return md_table(["조건", "정지턱", "닿은 실행 / 넘어지지 않은 실행"] + STOP_HEAD, rows) if rows else "넘어지지 않은 실행에서 정지턱에 닿은 조건이 없다."
 
 
 def phone(S: dict, pattern: str = MAIN, limit: float | None = None, b0: bool = False) -> str:
@@ -216,8 +233,8 @@ def stops(S: dict, pattern: str = MAIN) -> str:
     for g in [x for x in sorted(S["groups"]) if x.startswith("B0_")] + groups(S, pattern):
         e = S["groups"][g]
         for k, z in sorted((e.get("stops") or {}).items()):
-            rows.append([_group_label(g, e), k, ", ".join(f"{v:.2f}" for v in z["speeds"]), z["runs"], z["events"], f"{1000 * z['impulse_nms_max']:.1f}"] + _stop_cells(S, k, z))
-    return md_table(["조건", "정지턱(관절:방향)", "닿은 명령 속도 (m/s)", "닿은 실행 수", "닿은 횟수", "한 번의 충격량 (mN·m·s, 가장 큰 것)"] + STOP_HEAD, rows) if rows else "걷는 동안 정지턱에 닿은 조건이 없다."
+            rows.append([_group_label(g, e), stop_label(k), ", ".join(f"{v:.2f}" for v in z["speeds"]), z["runs"], z["events"], f"{1000 * z['impulse_nms_max']:.1f}"] + _stop_cells(S, k, z))
+    return md_table(["조건", "정지턱", "닿은 명령 속도 (m/s)", "닿은 실행 수", "닿은 횟수", "한 번의 충격량 (mN·m·s, 가장 큰 것)"] + STOP_HEAD, rows) if rows else "걷는 동안 정지턱에 닿은 조건이 없다."
 
 
 def turn(S: dict, pattern: str = MAIN) -> str:
