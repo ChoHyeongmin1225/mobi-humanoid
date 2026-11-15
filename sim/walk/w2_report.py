@@ -89,7 +89,7 @@ def robust(S: dict, pattern: str = MAIN) -> str:
     gs = [g for g in groups(S, pattern) if g in R]
     if not gs:
         return "(무작위 평가 결과 없음)"
-    bins = list(R[gs[0]]["fell_by_push_ns"])
+    bins = [b for b in R[gs[0]]["fell_by_push_ns"] if any(R[g]["fell_by_push_ns"].get(b, [0, 0])[1] for g in gs)]      # 들어간 실행이 없는 구간(1.0 N·s 위)은 뺀다
     head = ["조건", "횟수", "넘어짐 (%)", "그중 밀기 뒤 2초 안", "기어 백래시를 넣은 실행의 넘어짐"] + [f"밀기 {b} N·s" for b in bins]
     rows = []
     for g in gs:
@@ -153,15 +153,17 @@ def robust_stops(S: dict, pattern: str = MAIN) -> str:
     return md_table(["조건", "정지턱(관절:방향)", "닿은 실행 / 넘어지지 않은 실행"] + STOP_HEAD, rows) if rows else "넘어지지 않은 실행에서 정지턱에 닿은 조건이 없다."
 
 
-def phone(S: dict, pattern: str = MAIN, limit: float | None = None) -> str:
-    """폰 앞 방향 하중을 속도마다: 순간 최대 / 5 ms 평균 최대, 백래시 없음과 이름값 백래시. 한도 = 자석 최소 떼는 힘 ÷ 3(SPEC 5장)."""
-    speeds = [f"{v:.2f}" for v in S["speeds"]]
+def phone(S: dict, pattern: str = MAIN, limit: float | None = None, b0: bool = False) -> str:
+    """폰 앞 방향 하중을 속도마다: 순간 최대 / 5 ms 평균 최대, 백래시 없음과 이름값 백래시. 한도 = 자석 최소 떼는 힘 ÷ 3(SPEC 5장).
+    b0=True면 지금 걸음(B0) 묶음만 — 속도 눈금이 달라 표를 따로 낸다."""
+    gs = [x for x in sorted(S["groups"]) if x.startswith("B0_")] if b0 else groups(S, pattern)
+    speeds = sorted({v for g in gs for v in S["groups"][g]["by_speed"]}) if b0 else [f"{v:.2f}" for v in S["speeds"]]
     rows = []
-    for g in [x for x in sorted(S["groups"]) if x.startswith("B0_")] + groups(S, pattern):
+    for g in gs:
         e = S["groups"][g]
-        for name, k1, k2 in (("백래시 없음", "phone_n", "phone_avg_n"), ("백래시 0.25°(기어 모형 — 부풀려진 값)", "bl_phone_n", "bl_phone_avg_n")):
+        for name, k1, k2 in (("백래시 없음", "phone_n", "phone_avg_n"), ("백래시 0.25°(기어 모형)", "bl_phone_n", "bl_phone_avg_n")):
             cells = []
-            for v in (speeds if e["cond"] != "B0" else sorted(e["by_speed"])):
+            for v in speeds:
                 a = e["by_speed"].get(v)
                 if not a or k1 not in a:
                     cells.append("넘어짐" if a and (a.get("bl_fell") if k1.startswith("bl_") else a.get("fell")) else "–")
@@ -171,13 +173,10 @@ def phone(S: dict, pattern: str = MAIN, limit: float | None = None) -> str:
                     t += f" (넘어짐 {a['bl_fell']}/{a['bl_n']})"
                 elif not k1.startswith("bl_") and a.get("fell"):
                     t += f" (넘어짐 {a['fell']}/{a['n']})"
-                cells.append((f"{float(v):.2f}: " if e["cond"] == "B0" else "") + t)
+                cells.append(t)
             if all(c in ("–", "") for c in cells):
                 continue
-            if e["cond"] == "B0":                            # B0는 속도 눈금이 달라 한 칸에 모은다
-                rows.append([_group_label(g, e), name, " · ".join(cells)] + [""] * (len(speeds) - 1))
-            else:
-                rows.append([_group_label(g, e), name] + cells)
+            rows.append([_group_label(g, e), name] + cells)
     head = ["조건", "서보 기어", *speeds]
     note = "" if limit is None else (f"\n\n한도(자석 최소 떼는 힘 ÷ 3) = {limit:.2f} N. 칸 = 순간 최대 / 5 ms 평균 최대 (N), 씨앗 평균. "
                                      "백래시 판의 값은 기어 모형(감쇠가 거의 없는 스프링, 25 Hz로 울림)이 부풀린 것이라 판단에는 백래시 없는 판을 쓴다(95번).")
@@ -342,6 +341,7 @@ def build(S: dict) -> str:
               "## 팔 흔들기", "", arms(S), "",
               "## H2 판정에 쓰는 숫자", "", h2(S), "",
               "## 폰 앞 방향 하중 — 속도마다", "", phone(S, limit=_phone_limit()), "",
+              "### 지금 걸음(B0)", "", phone(S, b0=True), "",
               "## 무작위 1,000회", "", robust(S), "",
               "### 명령 속도 구간마다 넘어진 수 / 들어간 수", "", robust_speed(S), "",
               "### 넘어지지 않은 실행의 폰 하중", "", robust_loads(S), "",
