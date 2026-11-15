@@ -340,6 +340,7 @@ def test_report_tables_are_valid_markdown():
     ph = R.phone(S, limit=10 / 3)
     assert "2.0 / 0.8" in ph and "4.5 / 1.9 (넘어짐 1/2)" in ph and "3.33 N" in ph
     assert "0.90 / 1.10" in R.push(S)
+    assert "| 앞으로 밀림 (N·s, 최소 / 중앙) | 뒤로 밀림" in R.push(S)          # 머리글은 미는 방향이다(front = 앞으로 밀린다) — '앞에서 밀림'이라고 적으면 반대 뜻이 된다
 
 
 def test_w3_table_groups_combinations_and_costs():

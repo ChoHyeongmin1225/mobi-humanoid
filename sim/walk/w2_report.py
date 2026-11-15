@@ -19,7 +19,7 @@ SUMMARY = ROOT / "docs" / "reports" / "walk_w2" / "summary.json"
 OUT = ROOT / "out" / "reports" / "walk_w2_tables.md"
 ORDER = {"B0": 0, "B1": 1, "B2": 2, "B3": 3, "B4": 4, "B5": 5}
 MAIN = r"B[1-5]_(flat|rocker)_R3(@real)?"          # 본 묶음(변형 꼬리 없음)
-DIRS = (("front", "앞"), ("back", "뒤"), ("left", "왼쪽"), ("right", "오른쪽"))
+DIRS = (("front", "앞으로"), ("back", "뒤로"), ("left", "왼쪽으로"), ("right", "오른쪽으로"))   # 미는 방향(sim.walk.push DIRS: front = 로봇이 앞으로 밀린다)
 GLANCE = (("speed", "실제 속도 (m/s)", 1.0, 2), ("midstance_knee_deg", "지지 중간 무릎 (°)", 1.0, 1), ("swing_knee_peak_deg", "휘두르는 무릎 (°)", 1.0, 0),
           ("heel_strike_ratio", "뒤꿈치 먼저 (%)", 100.0, 0), ("toe_off_ratio", "앞꿈치 나중 (%)", 100.0, 0), ("step_length_L", "걸음 길이 ÷ L", 1.0, 2),
           ("step_time", "걸음 시간 (s)", 1.0, 2), ("fall_ratio", "낙하 비율", 1.0, 2), ("cot", "이동 비용", 1.0, 1), ("face_w_rms_dps", "얼굴 각속도 (°/s)", 1.0, 0),
@@ -206,7 +206,7 @@ def push(S: dict, key: str = "push", pattern: str = MAIN) -> str:
         e = P[g]
         label = _group_label(g, S["groups"][g]) if g in S["groups"] else g
         rows.append([label, f"{e['vx']:.2f}", e["n"]] + [f"{e[d][0]:.2f} / {e[d][1]:.2f}" if d in e else "–" for d, _n in DIRS])
-    return md_table(["조건", "걷는 속도 (m/s)", "씨앗"] + [f"{n}에서 밀림 (N·s, 최소 / 중앙)" for _d, n in DIRS], rows)
+    return md_table(["조건", "걷는 속도 (m/s)", "씨앗"] + [f"{n} 밀림 (N·s, 최소 / 중앙)" for _d, n in DIRS], rows)
 
 
 def stops(S: dict, pattern: str = MAIN) -> str:
