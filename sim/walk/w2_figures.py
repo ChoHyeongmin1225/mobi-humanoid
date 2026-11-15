@@ -78,7 +78,7 @@ def _panel_pair(key, ylabel, title, name, scale=1.0, ref=None, ref_text=None, yl
         if ref is not None:
             ax.axhline(ref, color=AXIS, lw=1.0)
             if ref_text and foot == "flat":
-                ax.text(0.455, ref, ref_text, fontsize=8.5, color=SUB, va="bottom", ha="right")
+                ax.text(0.034, ref, ref_text, fontsize=8.5, color=SUB, va="bottom", ha="left")   # 선이 시작하는 0.10 m/s 왼쪽의 빈 곳에(오른쪽 끝은 B2 선과 겹친다)
         ax.set_title(FOOT[foot], fontsize=10, color=INK, loc="left")
         ax.set_xlim(0.03, 0.47)
         if ylim:
@@ -100,7 +100,7 @@ def _panel_pair(key, ylabel, title, name, scale=1.0, ref=None, ref_text=None, yl
 
 
 def knee(title="지지 중간 무릎: 조건과 속도에 따라"):
-    _panel_pair("midstance_knee_deg", "한발 지지 가운데의 무릎 굽힘 (°)", title, "knee", ref=10.0, ref_text="문서 목표 10° 이하",
+    _panel_pair("midstance_knee_deg", "한발 지지 가운데의 무릎 굽힘 (°)", title, "knee", ref=10.0, ref_text="목표 10°",
                 sub="점 = 씨앗 평균(넘어지지 않은 실행), 띠 = 씨앗 표준편차. 판정 모델, 무작위화 없음.")
 
 
@@ -315,6 +315,7 @@ def read_log(path) -> dict:
 def learning(pattern=r"(B\d)_(flat|rocker)_R3_s(\d+)\.log", title="학습 곡선: 속도 추종 보상(가장 높으면 3.0)"):
     fig, axes = plt.subplots(1, 2, figsize=(10.4, 4.1), sharey=True, facecolor=SURF)
     C = walk.cfg()["rl"]["command"]["stages"]
+    broken = []
     for ax, foot in zip(axes, FOOT):
         _ax(ax, xlabel="정책 갱신 횟수", ylabel="속도 추종 보상 (초당)" if foot == "flat" else None)
         by = {}
@@ -323,12 +324,18 @@ def learning(pattern=r"(B\d)_(flat|rocker)_R3_s(\d+)\.log", title="학습 곡선
             if not m or m.group(2) != foot:
                 continue
             d = read_log(p)
-            if len(d["it"]) > 20:
-                by.setdefault(m.group(1), []).append(d)
+            if len(d["it"]) <= 20:
+                continue
+            if d["it"][0] != 0 or (np.diff(d["it"]) != 1).any():     # 번호가 끊긴 기록(겹쳐 시작해 앞부분이 덮어써진 실행 — 결정 104번)은 그리지 않는다
+                broken.append(f"{m.group(1)} {FOOT[foot].split(' (')[0]} 씨앗 {m.group(3)}")
+                continue
+            by.setdefault(m.group(1), []).append(d)
         for c in ("B1", "B2", "B3", "B4", "B5"):
             if c not in by:
                 continue
             col, name = COND.get(c) or BASE[c]
+            longest = max(len(d["it"]) for d in by[c])
+            by[c] = [d for d in by[c] if len(d["it"]) >= 0.99 * longest]   # 아직 도는 실행은 끝난 실행이 있으면 뺀다(가장 짧은 것에 맞춰 선이 잘리지 않게)
             n = min(len(d["it"]) for d in by[c])
             y = np.array([d["track"][:n] for d in by[c]])
             k = max(1, n // 200)
@@ -345,7 +352,8 @@ def learning(pattern=r"(B\d)_(flat|rocker)_R3_s(\d+)\.log", title="학습 곡선
     h, lb = axes[0].get_legend_handles_labels()
     fig.legend(h, lb, fontsize=8.5, frameon=False, loc="upper left", bbox_to_anchor=(0.045, 0.9), ncol=3)
     fig.suptitle(title, fontsize=12, color=INK, x=0.05, ha="left", y=0.985)
-    fig.text(0.05, 0.02, "선 = 씨앗 평균, 띠 = 씨앗 최소~최대. 세로 선에서 명령 속도 범위가 넓어진다(교육 과정).", fontsize=8.5, color=SUB)
+    fig.text(0.05, 0.02, "선 = 씨앗 평균, 띠 = 씨앗 최소~최대. 세로 선에서 명령 속도 범위가 넓어진다(교육 과정)."
+             + (f" 기록이 끊긴 실행은 뺐다({', '.join(broken)})." if broken else ""), fontsize=8.5, color=SUB)
     fig.tight_layout(rect=(0, 0.04, 1, 0.82))
     FIG.mkdir(parents=True, exist_ok=True)
     fig.savefig(FIG / "learning.png", dpi=170, facecolor=SURF)
