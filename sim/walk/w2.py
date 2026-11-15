@@ -299,6 +299,22 @@ def posture(lg, steps, trace=None) -> dict:
     out["toe_out_deg"] = round(0.5 * (toe["l"] + toe["r"]), 2)
     out["toe_out_diff_deg"] = round(abs(toe["l"] - toe["r"]), 2)
     out["foot_tilt_deg"] = round(max(abs(tilt["l"]), abs(tilt["r"])), 2)
+    # 디딘 동안 발바닥의 앞뒤 기울기(+ = 발끝이 들림): 평평한(w2.foot_flat_deg 안) 시간의 비율, 닿는 순간·떠나는 순간의 각.
+    # 평발에서 낙하 모양 보상(뒤꿈치 먼저)이 '뒤꿈치 모서리로 딛고 서 있는 걸음'을 만드는지 본다 — 평발 B4·B5는 디딘 시간의 27~55%만 평평했다(B2·B3는 69~77%)
+    flat_deg = float(walk.cfg()["w2"]["foot_flat_deg"])
+    fl, p_ic, p_to = [], [], []
+    for st_ in steps:
+        ka, kb = st_.k_ic, min(st_.k_to, len(lg.t) - 1)
+        if kb - ka < 5:
+            continue
+        pit = np.degrees(np.arcsin(np.clip(lg.foot_R[st_.side][ka:kb, 2, 0], -1.0, 1.0)))
+        fl.append(float((np.abs(pit) < flat_deg).mean()))
+        p_ic.append(float(pit[0]))
+        p_to.append(float(pit[-1]))
+    if fl:
+        out["foot_flat_ratio"] = round(float(np.mean(fl)), 3)
+        out["foot_pitch_ic_deg"] = round(float(np.median(p_ic)), 2)
+        out["foot_pitch_to_deg"] = round(float(np.median(p_to)), 2)
     ln = {"l": [], "r": []}
     for a_, b_ in zip(steps[:-1], steps[1:]):                 # 걸음 길이: 새로 닿은 발 − 그때 디디고 있던 발(걷는 방향)
         d = lg.foot_pos[b_.side][b_.k_ic, :2] - lg.foot_pos[b_.other][b_.k_ic, :2]
@@ -792,7 +808,8 @@ SUM_KEYS = ("speed", "step_length_L", "step_time", "step_width", "double_support
             "heel_strike_ratio", "toe_off_ratio", "clearance_pass", "fall_ratio", "capture_err_x", "capture_err_y", "placement_r2_x", "placement_r2_y",
             "push_ratio", "speed_margin", "cot", "cot_act", "face_w_rms_dps", "face_a_max", "trunk_roll_amp_deg", "trunk_pitch_mean_deg", "phone_n",
             "phone_avg_n", "sat_ratio_max", "self_contact_ratio", "arm_amp_deg", "arm_amp_diff_deg", "arm_offset_deg", "arm_lr_corr", "arm_leg_corr", "arm_lag_ratio",
-            "toe_out_deg", "toe_out_diff_deg", "foot_tilt_deg", "step_len_asym", "trunk_roll_mean_deg", "face_w_roll_dps", "face_w_pitch_dps", "face_w_yaw_dps")
+            "toe_out_deg", "toe_out_diff_deg", "foot_tilt_deg", "step_len_asym", "trunk_roll_mean_deg", "face_w_roll_dps", "face_w_pitch_dps", "face_w_yaw_dps",
+            "foot_flat_ratio", "foot_pitch_ic_deg", "foot_pitch_to_deg")
 BL_KEYS = ("bl_speed", "bl_midstance_knee_deg", "bl_face_w_rms_dps", "bl_cot", "bl_phone_n", "bl_phone_avg_n")     # 백래시를 넣은 판(넘어지지 않은 씨앗만)
 
 

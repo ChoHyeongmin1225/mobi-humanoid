@@ -298,7 +298,8 @@ def arms(S: dict, speeds=("0.10", "0.20", "0.30"), pattern: str = MAIN) -> str:
 
 
 SHAPE_KEYS = (("self_contact_ratio", "두 다리 닿음 (%)", 100.0, 1), ("toe_out_deg", "발끝 벌어짐 (°)", 1.0, 1), ("toe_out_diff_deg", "발끝 좌우 차 (°)", 1.0, 1),
-              ("foot_tilt_deg", "디딘 발 옆 기울기 (°)", 1.0, 1), ("step_len_asym", "걸음 길이 좌우 차 (%)", 100.0, 0), ("trunk_roll_mean_deg", "몸통 옆으로 기운 각 (°)", 1.0, 1), ("trunk_pitch_mean_deg", "몸통 앞(+)뒤(−)로 기운 각 (°)", 1.0, 1),
+              ("foot_tilt_deg", "디딘 발 옆 기울기 (°)", 1.0, 1), ("foot_flat_ratio", "발바닥이 평평한 시간 (%)", 100.0, 0), ("foot_pitch_ic_deg", "닿는 순간 발끝 든 각 (°)", 1.0, 0),
+              ("foot_pitch_to_deg", "떠나는 순간 발 기울기 (°, − = 뒤꿈치 들림)", 1.0, 0), ("step_len_asym", "걸음 길이 좌우 차 (%)", 100.0, 0), ("trunk_roll_mean_deg", "몸통 옆으로 기운 각 (°)", 1.0, 1), ("trunk_pitch_mean_deg", "몸통 앞(+)뒤(−)로 기운 각 (°)", 1.0, 1),
               ("trunk_roll_amp_deg", "몸통 좌우 흔들림 폭 (±°)", 1.0, 1), ("face_w_roll_dps", "얼굴 각속도 롤 (°/s)", 1.0, 0), ("face_w_pitch_dps", "피치 (°/s)", 1.0, 0),
               ("face_w_yaw_dps", "요 (°/s)", 1.0, 0))
 
