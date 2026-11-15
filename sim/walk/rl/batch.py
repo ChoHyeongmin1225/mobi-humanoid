@@ -3,7 +3,7 @@
     .venv-rl/bin/python -m sim.walk.rl.batch main --seeds 1 2 3 4 5 [--iters 2000]
 
 묶음(JOBS): main = 조건 B2~B5 × 발(flat·rocker), b1 = ToddlerBot식, h5 = 고관절 롤 한계 0.6·0.8배(B3 평발), h3 = 낙하 보상 ±(B4 굴림 발),
-face = 얼굴 각속도 벌점을 키운 B5 굴림 발·B3 평발, w3 = 공동 설계(서보 구성 × 발 × 발 간격, 조건 B5).
+face = 얼굴 각속도 벌점을 키운 B5 굴림 발·B3 평발, armc = 팔을 다리에 묶는 보상으로 배운 B5 굴림 발, w3 = 공동 설계(서보 구성 × 발 × 발 간격, 조건 B5).
 씨앗이 바깥 고리다(씨앗 1을 모든 조건에 먼저). 실행마다 끝나면 정책을 내보낸다(export). 공용 PC라 실행을 시작하기 전에 다른 사용자의
 GPU 계산 프로세스를 본다 — 있으면 기다린다(최대 wait_min분, 그 뒤에는 적고 진행).
 """
@@ -34,6 +34,8 @@ JOBS = {
     "face": [("B5", "rocker", {"tag": "facew1", "walk_set": "rl.reward.phone_w=1.0"}), ("B3", "flat", {"tag": "facew1", "walk_set": "rl.reward.phone_w=1.0"})],
     "face_r": [("B5", "rocker", {"tag": "facew1", "walk_set": "rl.reward.phone_w=1.0"})],     # face의 굴림 발 쪽만(먼저 돌려 보려고)
     "face_f": [("B3", "flat", {"tag": "facew1", "walk_set": "rl.reward.phone_w=1.0"})],       # face의 평발 쪽만
+    # 팔을 같은 쪽 다리에 묶는 보상(arm_mode couple)으로 배운 B5 굴림 발 — 기본(세로 각운동량 줄이기)은 B4·B5에서 팔이 다리보다 활보의 8~27% 늦었다(101번)
+    "armc": [("B5", "rocker", {"tag": "armc", "walk_set": "rl.reward.arm_mode=couple"})],
     # W3 공동 설계(문서 H4): 서보 3조합(R3 지금 · W1 고관절 피치 W150 · W2 + 무릎 W150) × 발 3종 × 발 간격 2 — 본 묶음에 있는 둘(R3 평발·굴림 발)은 뺀다
     "w3": [("B5", f"{k}{sp}", {"option": o}) for o in ("R3", "W1", "W2") for sp in ("", "66") for k in ("flat", "rocker", "toe")
            if not (o == "R3" and sp == "" and k in ("flat", "rocker"))],
@@ -72,6 +74,7 @@ def main():
     ap.add_argument("--option", default="R3")
     ap.add_argument("--wait-min", type=int, default=120)
     ap.add_argument("--dry", action="store_true")
+    ap.add_argument("--share", action="store_true")          # 여러 줄기가 같은 묶음을 나눠 돌린다: 실행마다 <이름>.claim을 먼저 만든 줄기만 그 실행을 돌린다
     a = ap.parse_args()
     jobs = [(c, f, kw, s) for s in a.seeds for name in a.sets for c, f, kw in JOBS[name]]
     log = OUT / "batch.log"
@@ -93,6 +96,13 @@ def main():
         if a.dry:
             say(f"[{k + 1}/{len(jobs)}] {name}: (시험) 돌릴 것")
             continue
+        claim = OUT / f"{name}.claim"
+        if a.share:
+            try:
+                os.close(os.open(claim, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            except FileExistsError:
+                say(f"[{k + 1}/{len(jobs)}] {name}: 다른 줄기가 돌리는 중")
+                continue
         t_wait = time.time()
         while True:
             oth = others_on_gpu()
@@ -112,13 +122,17 @@ def main():
         env.pop("WALK_SET", None)                            # 본 실행은 파일 값 그대로 — 변형만 값 바꾸기를 건다
         if kw.get("walk_set"):
             env["WALK_SET"] = kw["walk_set"]
-        with open(OUT / f"{name}.log", "w", encoding="utf-8") as f:
-            rc = subprocess.run(cmd, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, env=env).returncode
-        if rc != 0 or not (d / f"model_{a.iters - 1}.pt").exists():
-            say(f"[{k + 1}/{len(jobs)}] {name}: 실패(코드 {rc}) — {OUT / (name + '.log')}")
-            continue
-        rc2 = subprocess.run([sys.executable, "-m", "sim.walk.rl.export", str(d)], cwd=ROOT, capture_output=True, text=True)
-        say(f"[{k + 1}/{len(jobs)}] {name}: 끝 {time.time() - t0:.0f}s" + ("" if rc2.returncode == 0 else f" — 내보내기 실패: {rc2.stderr[-300:]}"))
+        try:
+            with open(OUT / f"{name}.log", "w", encoding="utf-8") as f:
+                rc = subprocess.run(cmd, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, env=env).returncode
+            if rc != 0 or not (d / f"model_{a.iters - 1}.pt").exists():
+                say(f"[{k + 1}/{len(jobs)}] {name}: 실패(코드 {rc}) — {OUT / (name + '.log')}")
+                continue
+            rc2 = subprocess.run([sys.executable, "-m", "sim.walk.rl.export", str(d)], cwd=ROOT, capture_output=True, text=True)
+            say(f"[{k + 1}/{len(jobs)}] {name}: 끝 {time.time() - t0:.0f}s" + ("" if rc2.returncode == 0 else f" — 내보내기 실패: {rc2.stderr[-300:]}"))
+        finally:
+            if a.share:
+                claim.unlink(missing_ok=True)                # 끝났거나 실패했으면 표시를 지운다(실패한 실행은 다음 줄기가 다시 돌릴 수 있다)
     say("묶음 끝")
 
 
