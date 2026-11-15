@@ -162,7 +162,7 @@ def runs(match: str | None = None, trials: bool = False) -> list:
         n = p.parent.name
         if not trials and re.search(r"_(try\d*\w*|smoke|arm0|leg0|sym0)$", n):   # 옮겨 둔 묶음: arm0 = 팔 보상 전, leg0 = 다리끼리 닿는 형상을 고치기 전, sym0 = 좌우 대칭 학습 전
             continue
-        if match and match not in n:
+        if match and not (re.search(match[3:], n) if match.startswith("re:") else match in n):      # match = 들어 있는 글자, 또는 're:' + 정규식
             continue
         out.append(n)
     return out
@@ -888,21 +888,55 @@ def quality_table(q: dict) -> str:
     return "\n".join(lines)
 
 
-def all_eval(jobs=10, n=1000):
-    """평가 한 벌: 스윕 → B0 → 무작위 n회 → 밀림(걷는 중·서서) → 돌기 → 요철 → 정리. 끝난 정책 전부(시험 실행 빼고). 한 시간 반쯤."""
+MAIN_RUNS = r"re:^B[2-5]_(flat|rocker)_R3_s\d+$"           # 본 묶음(여덟 조건 × 씨앗). 나머지(B1·H5·H3·얼굴 벌점 변형)는 VAR_RUNS
+VAR_RUNS = r"re:^(B1_|.*_s\d+_.+$)"
+PARTS = ("sweep", "robust", "push", "stand", "turn", "bumps")
+
+
+def all_eval(jobs=10, n=1000, match=None, tag=""):
+    """평가 한 벌: 스윕 → B0 → 무작위 n회 → 밀림(걷는 중·서서) → 돌기 → 요철 → 정리. 끝난 정책 전부(시험 실행 빼고). 한 시간 반쯤.
+    match·tag: 일부 정책만 평가해 꼬리표를 붙인 파일(walk_w2_<평가><tag>.json)에 쓴다 — 본 묶음(MAIN_RUNS)을 먼저, 변형 묶음(VAR_RUNS)을 나중에
+    평가하고 merge로 합친다(평가 코드를 그 사이에 바꾸지 않는다). 꼬리표가 있으면 요약은 out/reports/walk_w2_summary<tag>.json."""
+    f = (lambda k: REP / f"walk_w2_{k}{tag}.json") if tag else (lambda k: None)
     t0 = time.time()
-    sweep(jobs=jobs)
-    b0(jobs=jobs)
+    sweep(match, jobs=jobs, out=f("sweep"))
+    if not tag or not (REP / "walk_w2_b0.json").exists():
+        b0(jobs=jobs)
     if not (REP / "walk_w2_b0_push.json").exists():
         b0_push(jobs=jobs)
-    robust(n, jobs=jobs)
-    push(jobs=jobs)
-    push(jobs=jobs, vx=0.0)
-    turn(jobs=jobs)
-    bumps(jobs=jobs)
-    out = summary()
+    robust(n, match, jobs=jobs, out=f("robust"))
+    push(match, jobs=jobs, out=f("push"))
+    push(match, jobs=jobs, vx=0.0, out=f("stand"))
+    turn(match, jobs=jobs, out=f("turn"))
+    bumps(match, jobs=jobs, out=f("bumps"))
+    out = summary(tag, REP / f"walk_w2_summary{tag}.json" if tag else None)
     print(f"[w2] 평가 한 벌 {time.time() - t0:.0f}s")
     return out
+
+
+def merge(tags, out_tag: str = "") -> dict:
+    """꼬리표가 붙은 평가 파일들(walk_w2_<평가><tag>.json)을 한 벌(walk_w2_<평가><out_tag>.json)로 합친다. 정책이 겹치면 멈춘다."""
+    done = {}
+    for k in PARTS:
+        parts = [json.loads((REP / f"walk_w2_{k}{t}.json").read_text(encoding="utf-8")) for t in tags if (REP / f"walk_w2_{k}{t}.json").exists()]
+        if not parts:
+            continue
+        names = [set(x) if k in ("push", "stand") else {r["run"] for r in (x if k == "turn" else x["rows"])} for x in parts]
+        for a in range(len(names)):
+            for b in range(a + 1, len(names)):
+                assert not (names[a] & names[b]), f"{k}: 두 벌에 같은 정책 {sorted(names[a] & names[b])[:3]}"
+        if k in ("push", "stand"):
+            out = {n: v for x in parts for n, v in x.items()}
+        elif k == "turn":
+            out = [r for x in parts for r in x]
+        else:
+            out = {**parts[0], "rows": [r for x in parts for r in x["rows"]]}
+            if k == "robust":
+                assert len({x.get("n") for x in parts}) == 1, "무작위 평가 횟수가 다른 벌은 합치지 않는다"
+        (REP / f"walk_w2_{k}{out_tag}.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+        done[k] = sum(len(x) for x in names)
+    print(f"[w2] 합침 {list(tags)} → '{out_tag}': " + ", ".join(f"{k} {v}" for k, v in done.items()))
+    return done
 
 
 def hypotheses(S: dict | None = None) -> dict:
@@ -934,7 +968,8 @@ def hypotheses(S: dict | None = None) -> dict:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("models", "sweep", "robust", "push", "turn", "table", "b0", "b0push", "bumps", "summary", "all", "hyp", "quality"))
+    ap.add_argument("cmd", choices=("models", "sweep", "robust", "push", "turn", "table", "b0", "b0push", "bumps", "summary", "all", "merge", "hyp", "quality"))
+    ap.add_argument("--tags", nargs="+", default=None)        # merge: 합칠 꼬리표들(예: _main _var)
     ap.add_argument("--match", default=None)
     ap.add_argument("--trials", action="store_true")
     ap.add_argument("--model", default="judge", choices=("judge", "train", "real"))
@@ -963,8 +998,11 @@ def main():
         print(sweep_table(bumps(a.match, a.jobs, a.trials, out=a.out), keys=("speed", "step_length_L", "clearance_pass", "midstance_knee_deg")))
     elif a.cmd == "summary":
         summary(a.tag, a.out)
-    elif a.cmd == "all":
-        all_eval(a.jobs, a.n)
+    elif a.cmd == "all":                                     # --match "re:정규식"(또는 main·var) --tag _main 이면 그 정책들만 꼬리표 파일로
+        all_eval(a.jobs, a.n, {"main": MAIN_RUNS, "var": VAR_RUNS}.get(a.match, a.match), a.tag)
+    elif a.cmd == "merge":                                   # --tags _main _var [--tag 결과 꼬리표] → 한 벌로 합치고 요약
+        merge(a.tags, a.tag)
+        summary(a.tag, a.out)
     elif a.cmd == "quality":                                 # 스윕 결과 파일(--out, 없으면 본 결과)에서 걸음 모양 점검. 방향 전환 결과가 옆에 있으면 같이
         p = Path(a.out) if a.out else REP / "walk_w2_sweep.json"
         tp = p.with_name(p.name.replace("sweep", "turn"))

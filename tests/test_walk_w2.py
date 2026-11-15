@@ -276,6 +276,30 @@ def test_tiny_backlash_runs_count_as_gear_model_runs():
     assert T["n_backlash"] == 1 and T["phone_avg_n_max"] == 1.0
 
 
+def test_evaluation_can_run_in_two_parts_and_merge(tmp_path, monkeypatch):
+    """평가를 본 묶음과 변형 묶음으로 나눠 돌리고 합친다: 이름 고르기(정규식)가 두 벌을 겹치지 않게 가르고, 합친 파일은 줄을 모두 담으며, 겹치면 멈춘다."""
+    import json
+    import re
+    from sim.walk import w2
+    names = ["B2_flat_R3_s1", "B5_rocker_R3_s12", "B5_rocker_R3_s1_facew1", "B3_flat_R3_s2_h5x06", "B4_rocker_R3_s3_h3m1", "B1_flat_R3_s4"]
+    main = [n for n in names if re.search(w2.MAIN_RUNS[3:], n)]
+    var = [n for n in names if re.search(w2.VAR_RUNS[3:], n)]
+    assert main == names[:2] and var == names[2:]
+    monkeypatch.setattr(w2, "REP", tmp_path)
+    put = lambda k, t, x: (tmp_path / f"walk_w2_{k}{t}.json").write_text(json.dumps(x), encoding="utf-8")
+    put("sweep", "_main", {"rows": [{"run": "B2_flat_R3_s1", "vx": 0.2}]}); put("sweep", "_var", {"rows": [{"run": "B1_flat_R3_s4", "vx": 0.2}]})
+    put("robust", "_main", {"rows": [{"run": "B2_flat_R3_s1"}], "n": 5}); put("robust", "_var", {"rows": [{"run": "B1_flat_R3_s4"}], "n": 5})
+    put("push", "_main", {"B2_flat_R3_s1": {"vx": 0.1}}); put("push", "_var", {"B1_flat_R3_s4": {"vx": 0.1}})
+    put("turn", "_main", [{"run": "B2_flat_R3_s1"}]); put("turn", "_var", [{"run": "B1_flat_R3_s4"}])
+    done = w2.merge(["_main", "_var"])
+    assert done == {"sweep": 2, "robust": 2, "push": 2, "turn": 2}
+    assert len(json.loads((tmp_path / "walk_w2_sweep.json").read_text())["rows"]) == 2 and json.loads((tmp_path / "walk_w2_robust.json").read_text())["n"] == 5
+    assert sorted(json.loads((tmp_path / "walk_w2_push.json").read_text())) == ["B1_flat_R3_s4", "B2_flat_R3_s1"]
+    put("turn", "_var", [{"run": "B2_flat_R3_s1"}])
+    with pytest.raises(AssertionError):
+        w2.merge(["_main", "_var"])
+
+
 def test_h2_numbers_come_from_the_summary():
     """가설 표: 변형·시험 묶음은 빼고, 두 천장 사이(0.20~0.30)의 무릎 10°·뒤꿈치 80% 판정과 0.10 → 0.30 변화가 요약의 숫자 그대로다."""
     from sim.walk import w2
