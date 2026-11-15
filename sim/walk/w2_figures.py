@@ -191,9 +191,13 @@ def human(v="0.30", title=None):
 
 
 # ---------------------------------------------------------------- 무작위 평가
-def robust(title="무작위 1,000회: 밀기 세기마다 넘어진 비율"):
+def robust(title=None):
+    from matplotlib.ticker import PercentFormatter
     S = _summary()
     R = S.get("robust") or {}
+    ns = sorted({e["n"] for e in R.values()})
+    title = title or f"무작위 {ns[0]:,}회: 밀기 세기마다 넘어진 비율" if ns else "무작위 실행: 밀기 세기마다 넘어진 비율"
+    top = 0.0
     fig, axes = plt.subplots(1, 2, figsize=(10.4, 4.1), sharey=True, facecolor=SURF)
     for ax, foot in zip(axes, FOOT):
         _ax(ax, xlabel="밀기 충격량 (N·s)", ylabel="넘어진 비율" if foot == "flat" else None)
@@ -205,11 +209,15 @@ def robust(title="무작위 1,000회: 밀기 세기마다 넘어진 비율"):
             xs = [0.5 * (float(k.split("~")[0]) + min(float(k.split("~")[1]), 1.2)) for k in bins]
             ys = [a / b if b else np.nan for a, b in bins.values()]
             ok = [i for i, (a, b) in enumerate(bins.values()) if b >= 10]
+            top = max([top] + [ys[i] for i in ok])
             ax.plot([xs[i] for i in ok], [ys[i] for i in ok], color=col, lw=2, marker="o", ms=5.5, mec=SURF, mew=1.2, label=f"{name} (모두 {R[g]['fell']}/{R[g]['n']})",
                     ls=(0, (4, 2)) if c in BASE else "-", solid_capstyle="round")
         ax.set_title(FOOT[foot], fontsize=10, color=INK, loc="left")
-        ax.set_ylim(-0.02, 1.02)
         ax.legend(fontsize=8, frameon=False, loc="upper left")
+    ymax = max(0.10, 1.6 * top)                              # 넘어짐이 적으면 0~10%로 넓혀 본다(0~100%로 두면 선이 바닥에 붙는다). 범례 자리만큼 위를 비운다
+    for ax in axes:
+        ax.set_ylim(-0.02 * ymax, ymax)
+        ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
     fig.suptitle(title, fontsize=12, color=INK, x=0.05, ha="left", y=0.985)
     fig.text(0.05, 0.02, "판정 모델. 한 번 = 속도 단계 셋(6초씩) + 밀기 한 번(아무 방향) + 무작위화(마찰·질량·서보 세기·전압·지연·백래시).", fontsize=8.5, color=SUB)
     fig.tight_layout(rect=(0, 0.045, 1, 0.93))
