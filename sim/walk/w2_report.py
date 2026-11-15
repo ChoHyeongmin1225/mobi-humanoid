@@ -61,15 +61,17 @@ def md_table(head: list, rows: list) -> str:
 
 
 def glance(S: dict, v: str = "0.20", pattern: str = MAIN, b0_v: str = "0.10") -> str:
-    """조건 × 발 한눈에: 명령 v에서의 지표 + 가장 빠른 걸음. B0(지금 걸음)은 v에서 못 걸으니 b0_v에서."""
-    head = ["조건", "명령 (m/s)", "가장 빠른 걸음 (m/s)"] + [n for _k, n, _s, _d in GLANCE]
+    """조건 × 발 한눈에: 명령 v에서의 지표 + 가장 빠른 걸음(넘어지지 않고 낸 가장 빠른 실제 속도 / 명령의 90% 넘게 따라간 가장 큰 명령).
+    B0(지금 걸음)은 v에서 못 걸으니 b0_v에서."""
+    head = ["조건", "명령 (m/s)", "넘어지지 않고 낸 가장 빠른 속도 (m/s)", "명령의 90%를 따라간 가장 큰 명령 (m/s)"] + [n for _k, n, _s, _d in GLANCE]
     rows = []
     for g in [x for x in sorted(S["groups"]) if x.startswith("B0_")] + groups(S, pattern):
         e = S["groups"][g]
         vv = b0_v if e["cond"] == "B0" else v
         a = e["by_speed"].get(vv)
         top = "–" if e.get("top_speed") is None else f"{e['top_speed']:.2f}"
-        rows.append([_group_label(g, e), vv, top] + [cell(a, k, sc, dg, sd=False) if a and k in a else ("넘어짐" if a and a.get("fell") == a.get("n") else "–")
+        act = "–" if e.get("top_actual") is None else f"{e['top_actual']:.2f}"
+        rows.append([_group_label(g, e), vv, act, top] + [cell(a, k, sc, dg, sd=False) if a and k in a else ("넘어짐" if a and a.get("fell") == a.get("n") else "–")
                                                     for k, _n, sc, dg in GLANCE])
     return md_table(head, rows)
 
@@ -119,13 +121,36 @@ def robust_loads(S: dict, pattern: str = MAIN) -> str:
     rows = []
     for g in gs:
         e = R[g]
-        st = e.get("stops_walking") or {}
-        top = sorted(st.items(), key=lambda kv: -kv[1]["nm_max"])[:2]
-        rows.append([_group_label(g, S["groups"][g]), f(e, "phone_n_p50"), f(e, "phone_n_p99"), f(e, "phone_n_max"), f(e, "phone_avg_n_p99"),
-                     f(e, "bl_phone_n_p50"), f(e, "bl_phone_n_p99"), f(e, "bl_phone_avg_n_p99"),
-                     ", ".join(f"{k} {v['nm_max']:.2f} ({v['runs']}번)" for k, v in top) if top else "닿지 않음"])
-    return md_table(["조건", "폰 순간 최대 — 중앙 (N, 백래시 없는 실행)", "99% (N)", "최대 (N)", "5 ms 평균 99% (N)", "기어 모형을 넣은 실행 — 순간 중앙 (N)", "순간 99% (N)", "5 ms 평균 99% (N)",
-                     "정지턱 최대 토크 (N·m, 닿은 실행 수)"], rows)
+        rows.append([_group_label(g, S["groups"][g]), f(e, "phone_n_p50"), f(e, "phone_n_p99"), f(e, "phone_n_max"), f(e, "phone_avg_n_p99"), f(e, "phone_avg_n_max"),
+                     f(e, "bl_phone_n_p50"), f(e, "bl_phone_n_p99"), f(e, "bl_phone_avg_n_p99")])
+    return md_table(["조건", "폰 순간 최대 — 중앙 (N, 백래시 없는 실행)", "99% (N)", "최대 (N)", "5 ms 평균 99% (N)", "5 ms 평균 최대 (N)", "기어 모형을 넣은 실행 — 순간 중앙 (N)",
+                     "순간 99% (N)", "5 ms 평균 99% (N)"], rows)
+
+
+def _stop_cells(S: dict, key: str, z: dict) -> list:
+    """정지턱 한 줄의 하중 칸: 10 ms 평균 최대(사양서 잣대), 응력 비(= 10 ms 평균 × 서보 토크에서의 비 ÷ 서보 토크), 3.7 넘어짐 최대, 1 ms 꼭대기."""
+    from sim.walk.w2 import stop_ratio
+    D = S.get("stop_design") or {}
+    a10 = z.get("avg10_nm_max")
+    ratio = None if a10 is None else stop_ratio(D, key, a10)
+    d = D.get(key) or {}
+    return ["–" if a10 is None else f"{a10:.2f}", "–" if ratio is None else f"{ratio:.2f}", "–" if d.get("servo_nm") is None else f"{d['servo_nm']:.2f}",
+            "–" if d.get("falls_max_nm") is None else f"{d['falls_max_nm']:.2f}", f"{z['nm_max']:.1f}"]
+
+
+STOP_NOTE = ("정지턱 하중은 사양서 8장의 잣대(10 ms 평균)로 본다. 응력 비 = 10 ms 평균 × (서보 토크에서의 응력 비) ÷ 서보 토크 — 단계 3.7 판정 표의 값(하중에 비례). "
+             "사양서의 허용은 무너짐·흔한 넘어짐 1.0, 가장 나쁜 넘어짐 1.5이고 걷는 중에 닿는 경우의 기준은 없다 — 되풀이되는 하중이라 1.0을 넘으면 문제로 본다.")
+STOP_HEAD = ["10 ms 평균 최대 (N·m)", "응력 비(허용 1.0)", "서보 토크 (N·m)", "3.7 넘어짐에서 받은 10 ms 평균 최대 (N·m)", "1 ms 꼭대기 (N·m, 참고)"]
+
+
+def robust_stops(S: dict, pattern: str = MAIN) -> str:
+    """무작위 평가에서 넘어지지 않은 실행이 정지턱에 닿은 것: 정지턱마다 닿은 실행 수와 하중(10 ms 평균 — 사양서 8장의 정지턱 설계 하중 잣대)."""
+    R = S.get("robust") or {}
+    rows = []
+    for g in [x for x in groups(S, pattern) if x in R]:
+        for k, z in sorted((R[g].get("stops_walking") or {}).items(), key=lambda kv: -kv[1].get("avg10_nm_max", kv[1]["nm_max"])):
+            rows.append([_group_label(g, S["groups"][g]), k, f"{z['runs']}/{R[g]['n'] - R[g]['fell']}"] + _stop_cells(S, k, z))
+    return md_table(["조건", "정지턱(관절:방향)", "닿은 실행 / 넘어지지 않은 실행"] + STOP_HEAD, rows) if rows else "넘어지지 않은 실행에서 정지턱에 닿은 조건이 없다."
 
 
 def phone(S: dict, pattern: str = MAIN, limit: float | None = None) -> str:
@@ -192,8 +217,8 @@ def stops(S: dict, pattern: str = MAIN) -> str:
     for g in [x for x in sorted(S["groups"]) if x.startswith("B0_")] + groups(S, pattern):
         e = S["groups"][g]
         for k, z in sorted((e.get("stops") or {}).items()):
-            rows.append([_group_label(g, e), k, ", ".join(f"{v:.2f}" for v in z["speeds"]), z["runs"], z["events"], f"{1000 * z['impulse_nms_max']:.1f}", f"{z['nm_max']:.1f}"])
-    return md_table(["조건", "정지턱(관절:방향)", "닿은 명령 속도 (m/s)", "닿은 실행 수", "닿은 횟수", "한 번의 충격량 (mN·m·s, 가장 큰 것)", "최대 토크 (N·m)"], rows) if rows else "걷는 동안 정지턱에 닿은 조건이 없다."
+            rows.append([_group_label(g, e), k, ", ".join(f"{v:.2f}" for v in z["speeds"]), z["runs"], z["events"], f"{1000 * z['impulse_nms_max']:.1f}"] + _stop_cells(S, k, z))
+    return md_table(["조건", "정지턱(관절:방향)", "닿은 명령 속도 (m/s)", "닿은 실행 수", "닿은 횟수", "한 번의 충격량 (mN·m·s, 가장 큰 것)"] + STOP_HEAD, rows) if rows else "걷는 동안 정지턱에 닿은 조건이 없다."
 
 
 def turn(S: dict, pattern: str = MAIN) -> str:
@@ -217,8 +242,10 @@ def bumps(S: dict, pattern: str = MAIN) -> str:
     if not gs:
         return "(요철 바닥 결과 없음)"
     speeds = sorted({v for g in gs for v in B[g]})
-    rows = [[_group_label(g, S["groups"][g])] + [f"{B[g][v]['fell']}/{B[g][v]['n']}" + (f" · {B[g][v]['speed'][0]:.2f}" if "speed" in B[g][v] else "") if v in B[g] else "–"
-                                                 for v in speeds] for g in gs]
+    def one(a):
+        off = f" · 바닥 밖으로 {a['off_track']}" if a.get("off_track") else ""       # 평가가 잘못된 실행(넘어짐으로 세지 않는다)
+        return f"{a['fell']}/{a['n']}" + (f" · {a['speed'][0]:.2f}" if "speed" in a else "") + off
+    rows = [[_group_label(g, S["groups"][g])] + [one(B[g][v]) if v in B[g] else "–" for v in speeds] for g in gs]
     return md_table(["조건 ＼ 명령 (m/s) — 넘어짐/횟수 · 실제 속도"] + speeds, rows)
 
 
@@ -235,9 +262,9 @@ def h2(S: dict) -> str:
         hl = lambda v: "–" if v not in r or not r[v].get("heel") else f"{100 * r[v]['heel'][0]:.0f}"
         rows.append([_group_label(g, S["groups"][g]), k("0.10", "knee"), k("0.20", "knee"), k("0.30", "knee"), k("0.40", "knee"), k("0.10", "swing"), k("0.30", "swing"),
                      hl("0.20"), hl("0.30"), "예" if r["between"]["knee_le_10"] else "아니오", "예" if r["between"]["heel_ge_0.8"] else "아니오",
-                     "–" if r.get("top_speed") is None else f"{r['top_speed']:.2f}"])
+                     "–" if r.get("top_actual") is None else f"{r['top_actual']:.2f}", "–" if r.get("top_speed") is None else f"{r['top_speed']:.2f}"])
     head = ["조건", "무릎 0.10", "무릎 0.20", "무릎 0.30", "무릎 0.40", "휘두름 0.10", "휘두름 0.30", "뒤꿈치 0.20 (%)", "뒤꿈치 0.30 (%)", "0.20~0.30 무릎 ≤ 10°",
-            "0.20~0.30 뒤꿈치 ≥ 80%", "가장 빠른 걸음"]
+            "0.20~0.30 뒤꿈치 ≥ 80%", "가장 빠른 실제 속도", "90%를 따라간 가장 큰 명령"]
     return md_table(head, rows) if rows else "(본 묶음 결과 없음)"
 
 
@@ -317,11 +344,15 @@ def build(S: dict) -> str:
               "## 폰 앞 방향 하중 — 속도마다", "", phone(S, limit=_phone_limit()), "",
               "## 무작위 1,000회", "", robust(S), "",
               "### 명령 속도 구간마다 넘어진 수 / 들어간 수", "", robust_speed(S), "",
-              "### 넘어지지 않은 실행의 폰 하중과 정지턱 하중", "", robust_loads(S), "",
+              "### 넘어지지 않은 실행의 폰 하중", "", robust_loads(S), "",
+              "한도 3.33 N은 사양서가 '걷기·고개 동작' 시뮬 최대에 두는 값이다(위 '폰 앞 방향 하중 — 속도마다' 표). 이 표는 밀기·무작위화를 넣은 실행이라 그 규칙의 대상은 아니고 여유를 보는 참고 값이다.", "",
+              "### 넘어지지 않은 실행이 정지턱에 닿은 것", "", robust_stops(S), "",
+              STOP_NOTE, "",
               "### 무작위 평가 구간의 지지 중간 무릎 (°, 괄호 = 구간 수)", "", robust_by_speed(S), "",
               "## 밀림 회복 — 걷는 중", "", push(S, "push"), "",
               "## 밀림 회복 — 서 있을 때", "", push(S, "stand"), "",
               "## 걷는 동안 정지턱에 닿은 것(속도 스윕)", "", stops(S), "",
+              STOP_NOTE, "",
               "## 방향 전환", "", turn(S), "",
               "## 요철 바닥 ±3 mm", "", bumps(S), "",
               "## H5 — 고관절 롤 토크 한계(B3 평발)", "",

@@ -298,12 +298,17 @@ def leg_col_select() -> dict:
     return out
 
 
+BUMPS_HALF = 4.0              # 요철 바닥 높이장의 반 변(m). 평가는 뒤쪽 끝 가까이(BUMPS_START)에서 출발해 앞으로 걷는다
+BUMPS_START = -(BUMPS_HALF - 0.5)
+BUMPS_EDGE = 0.3              # 가장자리에서 이만큼 안쪽을 넘으면 '바닥 밖으로 나감'(넘어짐으로 세지 않는다)
+
+
 def bumps_hfield(seed: int) -> tuple:
     """요철 바닥(학습 환경과 같은 꼴 — params/walk.yaml rl.terrain·randomize.floor_mm): (자산 줄, 바닥 줄). 격자점마다 0~2×floor_mm 높이를 0.5 mm 눈금으로
     고르게 뽑고 가운데 높이가 z = 0이 되게 놓는다."""
     C = walk.cfg()
     cell, amp = float(C["rl"]["terrain"]["cell"]), float(C["randomize"]["floor_mm"]) / 1000.0
-    half = 4.0
+    half = BUMPS_HALF
     n = int(round(2 * half / cell)) + 1
     rng = np.random.default_rng(seed)
     h = rng.integers(0, int(round(2 * amp / 0.0005)) + 1, size=(n, n)) * 0.0005 / (2 * amp)

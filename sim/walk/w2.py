@@ -13,6 +13,7 @@
 """
 from __future__ import annotations
 
+import collections
 import argparse
 import json
 import math
@@ -97,6 +98,9 @@ class StopProbe:
         self.max, self.steps, self.n = {}, {}, 0
         self.imp, self.events, self._on = {}, {}, set()      # 충격량(N·m·s), 닿기 시작한 횟수, 지난 단계에 닿아 있던 정지턱
         self.dt = float(m.opt.timestep)
+        # 10 ms 평균 최대: 사양서의 정지턱 설계 하중 잣대(safety.stop_load.metric = avg_10ms — 1 ms 꼭대기는 쓰지 않는다). 닿은 적 있는 정지턱만 창을 둔다
+        self.n10 = max(1, int(round(0.010 / self.dt)))
+        self.win, self.wsum, self.avg10 = {}, {}, {}
         side = lambda b: (m.body(b).name or " ")[:2]
         self.leg = np.array([{"l_": 1, "r_": 2}.get(side(m.geom_bodyid[g]), 0) if any(k in m.body(m.geom_bodyid[g]).name for k in ("hip", "thigh", "shin", "ankle", "foot"))
                              else 0 for g in range(m.ngeom)])
@@ -128,13 +132,22 @@ class StopProbe:
             if k not in self._on:
                 self.events[k] = self.events.get(k, 0) + 1
         self._on = set(now)
+        for k in now:
+            if k not in self.win:
+                self.win[k], self.wsum[k] = collections.deque([0.0] * self.n10, maxlen=self.n10), 0.0
+        for k, w in self.win.items():
+            f = now.get(k, 0.0)
+            self.wsum[k] += f - w[0]
+            w.append(f)
+            if self.wsum[k] / self.n10 > self.avg10.get(k, 0.0):
+                self.avg10[k] = self.wsum[k] / self.n10
         if self.chain is not None:
             self.chain(sim)
 
     def summary(self) -> dict:
         # nm = 가장 큰 토크. 구속 정지턱(스프링이 아닌 것)은 부딪는 한 단계(1 ms)에 멈추므로 nm이 부딪는 속도에 비례해 크게 나온다 — 부딪는 세기는 충격량으로 본다
-        return {f"{j}:{s}": {"nm": round(v, 4), "time_ratio": round(self.steps.get((j, s), 0) / max(self.n, 1), 4), "events": self.events.get((j, s), 0),
-                             "impulse_nms": round(self.imp.get((j, s), 0.0), 5)} for (j, s), v in sorted(self.max.items())}
+        return {f"{j}:{s}": {"nm": round(v, 4), "avg10_nm": round(self.avg10.get((j, s), 0.0), 4), "time_ratio": round(self.steps.get((j, s), 0) / max(self.n, 1), 4),
+                             "events": self.events.get((j, s), 0), "impulse_nms": round(self.imp.get((j, s), 0.0), 5)} for (j, s), v in sorted(self.max.items())}
 
     @property
     def self_contact_ratio(self) -> float:
@@ -517,8 +530,9 @@ def robust_table(rows) -> dict:
         stops = {}
         for r in rr:
             for k, v in (r.get("stops") or {}).items():
-                s_ = stops.setdefault(k, {"nm_max": 0.0, "runs": 0})
+                s_ = stops.setdefault(k, {"nm_max": 0.0, "avg10_nm_max": 0.0, "runs": 0})
                 s_["nm_max"] = max(s_["nm_max"], v["nm"])
+                s_["avg10_nm_max"] = max(s_["avg10_nm_max"], v.get("avg10_nm", 0.0))
                 s_["runs"] += 1
         e["stops"] = stops
         nobl = lambda r: not r["rand"].get("backlash_deg")
@@ -535,8 +549,9 @@ def robust_table(rows) -> dict:
             if r["fell"]:
                 continue
             for k, v in (r.get("stops") or {}).items():
-                s_ = walk_stops.setdefault(k, {"nm_max": 0.0, "runs": 0})
+                s_ = walk_stops.setdefault(k, {"nm_max": 0.0, "avg10_nm_max": 0.0, "runs": 0})
                 s_["nm_max"] = max(s_["nm_max"], v["nm"])
+                s_["avg10_nm_max"] = max(s_["avg10_nm_max"], v.get("avg10_nm", 0.0))
                 s_["runs"] += 1
         e["stops_walking"] = walk_stops
         # 명령 속도마다: 그 구간에 들어간 수와 그 구간에서 넘어진 수(넘어짐이 못 내는 속도 탓인지 본다)
@@ -676,11 +691,14 @@ def bumps_job(args) -> dict:
     r = Runner(RL / name, xml_path=rl_model.bumps_xml(sp["foot"], seed))
 
     def on_start(sim, _r):
+        sim.d.qpos[0] = rl_model.BUMPS_START                 # 높이장의 뒤쪽 끝 가까이에서 출발(앞으로 7 m 남짓 — 가운데서 출발하면 0.35 m/s부터 바닥 끝을 걸어 나간다)
         sim.d.qpos[2] += 0.004                               # 요철 위에서 놓는다(학습 환경처럼)
     ok, lg = r.run(vx, seconds=seconds, on_start=on_start)
-    row = {"run": name, "group": group(name), "cond": sp["cond"], "foot": sp["foot"], "vx": vx, "seed": seed, "fell": not ok,
-           "fell_at": None if ok else round(float(r.fell_at), 2)}
-    row.update(measure(lg, r.trace) if ok else {"ok": False})
+    lim = rl_model.BUMPS_HALF - rl_model.BUMPS_EDGE
+    off = any(abs(t[1]) > lim or abs(t[2]) > lim for t in r.trace)       # 바닥 밖으로 나간 실행은 넘어짐이 아니다(평가가 잘못된 것 — 표에 따로 센다)
+    row = {"run": name, "group": group(name), "cond": sp["cond"], "foot": sp["foot"], "vx": vx, "seed": seed, "fell": (not ok) and not off,
+           "off_track": bool(off), "fell_at": None if ok else round(float(r.fell_at), 2)}
+    row.update(measure(lg, r.trace) if ok and not off else {"ok": False})
     return row
 
 
@@ -698,6 +716,33 @@ def bumps(match=None, jobs=10, trials=False, seeds=(1, 2, 3), out=None):
     out.write_text(json.dumps({"rows": rows}, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"[w2] 요철 바닥 {len(rows)}번 → {out}")
     return rows
+
+
+def stop_design() -> dict:
+    """정지턱마다 단계 3.7 판정 표의 값(out/reports/stage37.json의 loads14 — python -m sim.stage3.stage37 이 만든다): 서보 토크, 그 토크에서의 응력 비,
+    무너짐·넘어짐에서 받은 10 ms 평균. 응력 비는 하중에 비례한다(3.7과 같은 셈) → 걷는 중 10 ms 평균 × ratio_at_servo ÷ servo_nm.
+    표에는 왼쪽 정지턱만 있다(오른쪽은 같은 값). 파일이 없으면 {}."""
+    p = REP / "stage37.json"
+    if not p.exists():
+        return {}
+    L = (json.loads(p.read_text(encoding="utf-8")).get("loads14") or {}).get("stops") or {}
+    out = {}
+    for k, v in L.items():
+        j = v.get("judge") or {}
+        e = {"servo_nm": v.get("servo_nm"), "ratio_at_servo": v.get("ratio_at_servo"), "collapse_max_nm": j.get("collapse_max_nm"),
+             "falls_p95_nm": j.get("falls_p95_nm"), "falls_max_nm": j.get("falls_max_nm")}
+        out[k] = e
+        if k.startswith("l_"):
+            out["r_" + k[2:]] = e
+    return out
+
+
+def stop_ratio(design: dict, key: str, nm: float):
+    """정지턱 key가 10 ms 평균 nm을 받을 때의 응력 비(허용 응력 대비). 표에 없으면 None."""
+    d = (design or {}).get(key)
+    if not d or not d.get("servo_nm") or d.get("ratio_at_servo") is None:
+        return None
+    return round(float(nm) * float(d["ratio_at_servo"]) / float(d["servo_nm"]), 3)
 
 
 # ---------------------------------------------------------------- 정리
@@ -740,7 +785,8 @@ def summary(tag: str = "", dst=None) -> dict:
         out["bumps"] = {}
         for g in sorted({r["group"] for r in bu["rows"]}):
             rr = [r for r in bu["rows"] if r["group"] == g]
-            out["bumps"][g] = {f"{v:.2f}": _agg([r for r in rr if r["vx"] == v], keys=("speed", "clearance_pass", "step_length_L", "midstance_knee_deg"))
+            out["bumps"][g] = {f"{v:.2f}": {**_agg([r for r in rr if r["vx"] == v], keys=("speed", "clearance_pass", "step_length_L", "midstance_knee_deg")),
+                                            "off_track": sum(1 for r in rr if r["vx"] == v and r.get("off_track"))}
                                for v in sorted({r["vx"] for r in rr})}
     rows = (sw or {}).get("rows", []) + (b0r or {}).get("rows", [])
     for g in sorted({r["group"] for r in rows}):
@@ -751,12 +797,16 @@ def summary(tag: str = "", dst=None) -> dict:
         # 가장 빠른 걸음: 모든 씨앗이 넘어지지 않고 속도가 명령의 90% 넘는 가장 큰 명령
         good = [float(v) for v, a in e["by_speed"].items() if a["fell"] == 0 and a["n_ok"] == a["n"] and a.get("speed") and a["speed"][0] >= 0.9 * float(v)]
         e["top_speed"] = max(good) if good else None
+        # 넘어지지 않고 낸 가장 빠른 실제 속도(명령을 다 따라가지 못해도 — 평발 B5는 0.45 m/s 명령에 0.38 m/s로 걷는다)
+        act = [a["speed"][0] for a in e["by_speed"].values() if a["fell"] == 0 and a["n_ok"] == a["n"] and a.get("speed")]
+        e["top_actual"] = round(max(act), 3) if act else None
         st, sd = {}, {}
         for r in rr:
             for k, x in (r.get("stops") or {}).items():
                 st[k] = max(st.get(k, 0.0), x["nm"])
-                z = sd.setdefault(k, {"nm_max": 0.0, "runs": 0, "events": 0, "impulse_nms_max": 0.0, "speeds": []})
+                z = sd.setdefault(k, {"nm_max": 0.0, "avg10_nm_max": 0.0, "runs": 0, "events": 0, "impulse_nms_max": 0.0, "speeds": []})
                 z["nm_max"] = max(z["nm_max"], x["nm"])
+                z["avg10_nm_max"] = max(z["avg10_nm_max"], float(x.get("avg10_nm", 0.0)))
                 z["runs"] += 1
                 z["events"] += int(x.get("events", 0))
                 z["impulse_nms_max"] = max(z["impulse_nms_max"], float(x.get("impulse_nms", 0.0)) / max(int(x.get("events", 1)), 1))
@@ -766,6 +816,9 @@ def summary(tag: str = "", dst=None) -> dict:
         out["groups"][g] = e
     if rb:
         out["robust"] = robust_table(rb["rows"])
+    sd_all = stop_design()                                   # 걷는 중에 닿은 정지턱만 요약에 같이 적는다(보고서가 out/ 없이도 응력 비를 낸다)
+    touched = {k for e in out["groups"].values() for k in (e.get("stops") or {})} | {k for e in (out.get("robust") or {}).values() for k in (e.get("stops") or {})}
+    out["stop_design"] = {k: sd_all[k] for k in sorted(touched) if k in sd_all}
     bp = load("walk_w2_b0_push.json")
     if pu and bp:
         pu = {**pu, **bp}
@@ -872,6 +925,7 @@ def hypotheses(S: dict | None = None) -> dict:
             row["trend"] = {"knee_0.10_to_0.30": round(hi["knee"][0] - lo["knee"][0], 2),
                             "swing_0.10_to_0.30": round(hi["swing"][0] - lo["swing"][0], 2) if lo.get("swing") and hi.get("swing") else None}
         row["top_speed"] = e.get("top_speed")
+        row["top_actual"] = e.get("top_actual")
         out["H2"][g] = row
     return out
 
