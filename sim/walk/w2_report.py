@@ -319,6 +319,9 @@ H5_KEYS = (("trunk_roll_amp_deg", "몸통 좌우 기울기 진폭 (°)", 1.0, 2)
            ("cot", "이동 비용", 1.0, 2))
 H3_KEYS = (("fall_ratio", "낙하 비율", 1.0, 3), ("cot", "이동 비용", 1.0, 2), ("cot_act", "이동 비용(서보 일만)", 1.0, 2), ("speed", "실제 속도 (m/s)", 1.0, 3),
            ("midstance_knee_deg", "지지 중간 무릎 (°)", 1.0, 1), ("capture_err_x", "포획 오차 앞뒤 (m)", 1.0, 3))
+ARMC_KEYS = (("arm_amp_deg", "팔 진폭 (°, 한쪽)", 1.0, 1), ("arm_lag_ratio", "팔이 다리보다 늦음 (활보의 %)", 100.0, 0), ("arm_leg_corr", "같은 쪽 다리와 상관 (−1 = 반대로)", 1.0, 2),
+             ("arm_lr_corr", "두 팔 상관", 1.0, 2), ("speed", "실제 속도 (m/s)", 1.0, 3), ("midstance_knee_deg", "지지 중간 무릎 (°)", 1.0, 1), ("cot", "이동 비용", 1.0, 2),
+             ("face_w_rms_dps", "얼굴 각속도 RMS (°/s)", 1.0, 1), ("face_w_yaw_dps", "그 가운데 좌우로 도는 쪽 (°/s)", 1.0, 1))
 FACE_KEYS = (("face_w_rms_dps", "얼굴 각속도 RMS (°/s)", 1.0, 1), ("trunk_roll_amp_deg", "몸통 좌우 흔들림 폭 (±°)", 1.0, 1), ("trunk_pitch_mean_deg", "몸통 앞(+)뒤(−) 기운 각 (°)", 1.0, 1),
              ("speed", "실제 속도 (m/s)", 1.0, 3), ("midstance_knee_deg", "지지 중간 무릎 (°)", 1.0, 1), ("swing_knee_peak_deg", "휘두르는 무릎 (°)", 1.0, 0),
              ("step_time", "걸음 시간 (s)", 1.0, 2), ("foot_tilt_deg", "디딘 발 옆 기울기 (°)", 1.0, 1), ("cot", "이동 비용", 1.0, 2))
@@ -363,6 +366,8 @@ def build(S: dict) -> str:
               variants(S, "B5_rocker_R3", {"기본(0.2)": None, "키움(1.0)": "facew1"}, FACE_KEYS, [v for v in ("0.10", "0.20", "0.30") if v in sp]), "",
               "## 얼굴 각속도 벌점(B3 평발)", "",
               variants(S, "B3_flat_R3", {"기본(0.2)": None, "키움(1.0)": "facew1"}, FACE_KEYS, [v for v in ("0.10", "0.20", "0.30") if v in sp]), "",
+              "## 팔을 다리에 묶는 보상(B5 굴림 발)", "",
+              variants(S, "B5_rocker_R3", {"기본(세로 각운동량 줄이기)": None, "팔을 같은 쪽 다리에 묶음": "armc"}, ARMC_KEYS, [v for v in ("0.10", "0.20", "0.30", "0.40") if v in sp]), "",
               "## B1 — ZMP 참조 따라 하기(평발)", "", by_speed(S, "speed", 1.0, 3, pattern=r"B1_flat_R3"), ""]
     return "\n".join(parts)
 
