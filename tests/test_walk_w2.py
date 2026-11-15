@@ -385,6 +385,33 @@ def test_quality_check_flags_awkward_gaits():
     assert [k for _v, k, _x, _l in qa["D"]] == ["arm_leg_corr"] and qa["E"] == [] and [k for _v, k, _x, _l in qa["F"]] == ["arm_amp_deg"] and qa["G"] == []
 
 
+def test_foot_flat_ratio_sees_heel_edge_walking():
+    """디딘 동안 발바닥이 평평한 시간의 비율: 닿을 때 발끝을 20° 들고 디딘 시간의 60% 동안 내려놓는 걸음은 0.4쯤, 평평하게 딛는 걸음은 1.0.
+    평발에서 뒤꿈치 닿기 보상이 '뒤꿈치 모서리로 서 있는 걸음'을 만드는 것을 보려는 값이다."""
+    import sys
+    from pathlib import Path as _P
+    sys.path.insert(0, str(_P(__file__).parent))
+    from test_walk import synth
+    from sim.walk import metrics as M, w2
+    c = walk.cfg()["metrics"]
+
+    def measure(lg):
+        steps, _mask = M.find_steps(lg, c["contact_on"], c["contact_off"], c["min_gap_s"], c["min_run_s"])
+        return w2.posture(lg, steps[c["skip_first"]:len(steps) - c["skip_last"]])
+    flat = measure(synth())
+    assert flat["foot_flat_ratio"] == pytest.approx(1.0) and abs(flat["foot_pitch_ic_deg"]) < 0.01
+    lg = synth()
+    steps, _mask = M.find_steps(lg, c["contact_on"], c["contact_off"], c["min_gap_s"], c["min_run_s"])
+    for st in steps:                                                      # 닿는 순간 20° → 디딘 시간의 60%에 0°
+        n = min(st.k_to, len(lg.t)) - st.k_ic
+        ang = np.radians(20.0) * np.clip(1.0 - np.arange(n) / (0.6 * n), 0.0, 1.0)
+        R = lg.foot_R[st.side][st.k_ic:st.k_ic + n]
+        R[:, 0, 0], R[:, 2, 0], R[:, 0, 2], R[:, 2, 2] = np.cos(ang), np.sin(ang), -np.sin(ang), np.cos(ang)
+    heel = measure(lg)
+    assert heel["foot_flat_ratio"] == pytest.approx(0.46, abs=0.04)       # 2° 아래로 내려온 뒤(54%부터)만 평평
+    assert heel["foot_pitch_ic_deg"] == pytest.approx(20.0, abs=0.5) and abs(heel["foot_pitch_to_deg"]) < 0.01
+
+
 def test_push_recovery_distance_is_judged_against_the_policys_own_walk():
     """밀림 시험의 '걷기를 이어 갔는가'는 그 정책이 밀리지 않고 간 거리의 moved_min(0.8) 넘게 갔는가로 본다 — 명령 거리(속도 × 시간)가 아니다.
     0.10 m/s 명령을 0.076 m/s로 따르는 정책이 밀지 않아도 '못 버팀(0.0 N·s)'으로 나왔었다."""
