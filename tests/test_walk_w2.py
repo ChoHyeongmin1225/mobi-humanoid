@@ -329,11 +329,15 @@ def test_report_tables_are_valid_markdown():
     assert "| 1.00 | 1.40 | 2.10 | 0.70 | 0.90 | 4.80 | 10.60 | 6.70 |" in R.robust_loads(S)    # 폰 하중은 백래시 없는 실행과 기어 모형 실행을 따로
     # 정지턱: 10 ms 평균(사양서 잣대)과 응력 비(= 0.2 × 0.124 ÷ 2.0), 넘어지는 동안의 하중(9.0·5.5)은 걷는 표에 넣지 않는다
     S["stop_design"] = {"l_knee:hi": {"servo_nm": 2.0, "ratio_at_servo": 0.124, "falls_max_nm": 4.122}, "l_hip_pitch:hi": {"servo_nm": 1.59, "ratio_at_servo": 0.098, "falls_max_nm": 15.761}}
-    assert "| B5 · 굴림 발 | l_knee:hi | 4/980 | 0.20 | 0.01 | 2.00 | 4.12 | 0.3 |" in R.robust_stops(S) and "9.0" not in R.robust_stops(S) and "5.5" not in R.robust_stops(S)
+    assert "| B5 · 굴림 발 | 왼 무릎 · 굽히는 쪽 | 4/980 | 0.20 | 0.01 | 2.00 | 4.12 | 0.3 |" in R.robust_stops(S) and "9.0" not in R.robust_stops(S) and "5.5" not in R.robust_stops(S)
     assert "20/380" in R.robust_speed(S)
     assert R.stops(S) == "걷는 동안 정지턱에 닿은 조건이 없다."
     S["groups"]["B3_flat_R3"]["stops"] = {"l_hip_pitch:hi": {"nm_max": 40.1, "avg10_nm_max": 8.1, "runs": 2, "events": 3, "impulse_nms_max": 0.0401, "speeds": [0.4, 0.45]}}
-    assert "| B3 · 평발 | l_hip_pitch:hi | 0.40, 0.45 | 2 | 3 | 40.1 | 8.10 | 0.50 | 1.59 | 15.76 | 40.1 |" in R.stops(S)
+    assert "| B3 · 평발 | 왼 고관절 피치 · 다리를 뒤로 뻗는 쪽 | 0.40, 0.45 | 2 | 3 | 40.1 | 8.10 | 0.50 | 1.59 | 15.76 | 40.1 |" in R.stops(S)
+    assert R.stop_label("r_knee:lo") == "오른 무릎 · 펴는 쪽" and R.stop_label("l_ankle_pitch:lo") == "왼 발목 피치 · 발끝을 올리는 쪽"      # 방향은 params joint_ranges의 주석
+    assert R.stop_label("r_hip_roll:lo") == "오른 고관절 롤 · 바깥으로 벌리는 쪽" and R.stop_label("l_hip_roll:lo") == "왼 고관절 롤 · 안으로 모으는 쪽"
+    P = walk.robot_params()
+    assert P.joint_ranges["r_hip_pitch"][1] > 0 > P.joint_ranges["r_ankle_pitch"][0] and P.joint_ranges["r_hip_roll"][0] < -P.joint_ranges["r_hip_roll"][1] and P.joint_ranges["l_hip_roll"][1] > -P.joint_ranges["l_hip_roll"][0]
     from sim.walk import w2
     assert w2.stop_ratio(S["stop_design"], "l_hip_pitch:hi", 16.22) == pytest.approx(1.0, abs=0.002) and w2.stop_ratio(S["stop_design"], "neck_pan:hi", 1.0) is None
     S["groups"]["B5_rocker_R3"]["by_speed"]["0.20"].update(phone_n=[2.0, 0.1], phone_avg_n=[0.8, 0.0], bl_n=2, bl_fell=1, bl_phone_n=[4.5, 0.0], bl_phone_avg_n=[1.9, 0.0])
