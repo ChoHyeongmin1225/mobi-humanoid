@@ -43,9 +43,9 @@ def squat(options=OPTIONS) -> dict:
 
 
 COMBO = r"B5_(flat|rocker|toe)(66)?_(R3|W1|W2)"            # W3 조합의 묶음 이름(변형 꼬리 없음)
-KEYS = (("speed", "실제 속도 (m/s)", 1.0, 3), ("midstance_knee_deg", "지지 중간 무릎 (°)", 1.0, 1), ("heel_strike_ratio", "뒤꿈치 먼저 (%)", 100.0, 0),
-        ("cot", "이동 비용", 1.0, 2), ("face_w_rms_dps", "얼굴 각속도 (°/s)", 1.0, 1), ("phone_n", "폰 하중 (N)", 1.0, 2), ("sat_ratio_max", "포화 시간 (%, 가장 큰 관절)", 100.0, 0),
-        ("self_contact_ratio", "다리끼리 닿음 (%)", 100.0, 1))
+KEYS = (("speed", "실제 속도 (m/s)", 1.0, 3), ("midstance_knee_deg", "지지 중간 무릎 (°)", 1.0, 1), ("sway", "옆 흔들림 (mm)", 1000.0, 1), ("heel_strike_ratio", "뒤꿈치 먼저 (%)", 100.0, 0),
+        ("foot_flat_ratio", "발바닥이 평평한 시간 (%)", 100.0, 0), ("cot", "이동 비용", 1.0, 2), ("face_w_rms_dps", "얼굴 각속도 (°/s)", 1.0, 1), ("phone_n", "폰 하중 (N)", 1.0, 2),
+        ("sat_ratio_max", "포화 시간 (%, 가장 큰 관절)", 100.0, 0), ("self_contact_ratio", "다리끼리 닿음 (%)", 100.0, 1))   # 옆 흔들림·무릎·속도는 문서의 G1 기준(0.30 m/s·10°·9 mm)
 
 
 def servo_cost(option: str) -> dict:
