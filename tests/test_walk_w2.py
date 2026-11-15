@@ -359,8 +359,8 @@ def test_w3_table_groups_combinations_and_costs():
     assert T["combos"]["B5_rocker_R3"]["push_min_ns"] == 0.4 and T["combos"]["B5_rocker_R3"]["robust_fell_ratio"] == 0.012
     assert T["main_effects"]["foot=rocker"]["n"] == 2 and T["main_effects"]["option=R3"]["cot"] == pytest.approx(2.95)
     md = w3.table_md(T)
-    assert {line.count("|") for line in md.splitlines() if line.startswith("| W1")} == {19}
-    assert {line.count("|") for line in md.splitlines() if line.startswith("| 서보 구성 | 발 |")} == {19}    # 머리줄과 칸 수가 같다(가장 빠른 걸음 두 칸)
+    assert {line.count("|") for line in md.splitlines() if line.startswith("| W1")} == {21}
+    assert {line.count("|") for line in md.splitlines() if line.startswith("| 서보 구성 | 발 |")} == {21}    # 머리줄과 칸 수가 같다(가장 빠른 걸음 두 칸, 옆 흔들림·발바닥 평평한 시간)
     assert {line.count("|") for line in md.splitlines() if line.startswith(("| 요인", "| 발 간격 |", "| 발 |"))} == {13}   # 주 효과 표도
 
 
