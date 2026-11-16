@@ -36,6 +36,11 @@ FIGS = (   # 파일 이름, 제목, 풀이
     ("h3.png", "가설 H3 — 낙하와 이동 비용", "낙하(포획점이 지지 영역 앞으로 나감)를 늘리면 이동 비용이 주는가."),
     ("learning.png", "학습 곡선", "정책을 고칠수록 속도 추종 보상이 오른다. 세로 선에서 명령 속도 범위가 넓어진다."),
 )
+FIGS_W3 = (   # W3 그림(docs/reports/walk_w3) — 파일 이름, 제목, 풀이. 페이지에는 img/w3_<이름>으로 싣는다
+    ("combos.png", "W3 — 하드웨어 조합마다", "서보 구성(가로) × 발(칸) × 발 간격(색). 옅은 점이 정책(씨앗) 하나, 진한 점이 조합 평균이다. 위는 넘어지지 않고 낸 가장 빠른 속도, 아래는 실제 0.30 m/s로 걸을 때의 이동 비용."),
+    ("effects.png", "W3 — 요인의 효과", "서보·발·발 간격을 바꿨을 때의 차와 95% 구간. 구간이 0을 지나면(빈 점) 씨앗만 바꿔도 나오는 차다."),
+    ("cost_speed.png", "W3 — 실제 속도와 이동 비용", "요인의 수준마다 명령 여덟 단계의 평균을 이은 것. 세로 선이 관문 G1의 0.30 m/s다."),
+)
 KIND_KO = {"done": "한 일", "problem": "막힌 것 → 고친 것", "result": "결과", "run": "긴 실행"}
 TABLE_KEYS = (("speed", "실제 속도 m/s", 1.0, 3), ("step_length_L", "걸음 길이 ÷ L", 1.0, 2), ("midstance_knee_deg", "지지 중간 무릎 °", 1.0, 1),
               ("swing_knee_peak_deg", "휘두르는 무릎 °", 1.0, 0), ("heel_strike_ratio", "뒤꿈치 닿기", 1.0, 2), ("sway", "옆 흔들림 mm", 1000.0, 1),
@@ -142,6 +147,13 @@ def _figs_html(figdir: Path | None) -> str:
             continue
         shutil.copyfile(src, OUT / "img" / name)
         parts.append(f'<figure class="fig"><div class="paper"><img src="img/{name}" alt="{esc(title)}" loading="lazy"></div>'
+                     f'<figcaption><b>{esc(title)}</b> {esc(note)}</figcaption></figure>')
+    for name, title, note in FIGS_W3:
+        src = ROOT / "docs" / "reports" / "walk_w3" / name
+        if not src.exists():
+            continue
+        shutil.copyfile(src, OUT / "img" / f"w3_{name}")
+        parts.append(f'<figure class="fig"><div class="paper"><img src="img/w3_{name}" alt="{esc(title)}" loading="lazy"></div>'
                      f'<figcaption><b>{esc(title)}</b> {esc(note)}</figcaption></figure>')
     return "\n".join(parts) or '<p class="empty">그림은 평가가 끝나는 대로 올린다.</p>'
 
