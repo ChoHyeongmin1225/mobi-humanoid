@@ -15,7 +15,7 @@ servos:                           # 보행 연구가 견주는 서보(시뮬 비
   # armature = XL430 회전자(0.0027 ÷ 258.5²) × 159.59². 값은 문서의 $137.89(W240과 같은 값).
   XC430W150: {v_ref: 12.0, stall: 1.6, no_load_rpm: 106, stall_a: 1.4, idle_a: 0.046, mass: 65.0, armature: 0.00103, gear: 159.59, price: 137.89, cont_ref_v: 11.1}
 
-options:                          # 서보 구성(robot.yaml stage3.options와 같은 꼴). variant = MJCF 질량 경우(W150·W240은 같은 65 g, 고관절 피치 XL430 → W150의 +7.8 g씩은 W3에서 반영)
+options:                          # 서보 구성(robot.yaml stage3.options와 같은 꼴). variant = MJCF 질량 경우(W150·W240은 같은 65 g. 고관절 피치 XL430 → W150의 +7.8 g씩은 모델에 넣지 않았다 — 로봇의 0.6%, W3 보고서에 적음)
   W1: {label: "R3 + 고관절 피치 XC430-W150", variant: xmc, default: XL430, servos: {hip_roll: XM430, knee: XC430, hip_pitch: XC430W150}}
   W2: {label: "R3 + 고관절 피치·무릎 XC430-W150", variant: xmc, default: XL430, servos: {hip_roll: XM430, knee: XC430W150, hip_pitch: XC430W150}}
   W3: {label: "R3 + 고관절 피치·무릎·발목 피치 XC430-W150", variant: xmc, default: XL430, servos: {hip_roll: XM430, knee: XC430W150, hip_pitch: XC430W150, ankle_pitch: XC430W150}}   # W0 속도 예산에서 발목 피치가 다음 병목으로 나와 더한 비교(문서 후보에는 없다)

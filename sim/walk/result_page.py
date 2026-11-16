@@ -1,9 +1,10 @@
-"""보행 결과 보고서 페이지(Artifact) — 조건 B0~B5와 변형을 '무엇 · 설계 · 결과 · 영상'으로, 진행한 순서대로 정리한 읽기용 페이지.
+"""보행 결과 보고서 페이지(Artifact) — 조건 B0~B5·변형·W3(하드웨어 조합)를 '무엇 · 설계 · 결과 · 영상'으로, 진행한 순서대로 정리한 읽기용 페이지.
 
     python -m sim.walk.result_page          # → out/walk_result/index.html (+ vid/, files.json, preview.html)
 
 원본(글·모양·동작)은 web/walk_result/index.html이다. 숫자는 여기서 W2 요약(docs/reports/walk_w2/summary.json)과 속도 스윕 결과
 (out/reports/walk_w2_sweep.json — 씨앗마다의 값)에서 뽑아 원본의 {{이름}} 자리에 끼운다 — 숫자를 손으로 옮겨 치지 않는다.
+W3 단계와 관문 G1 표는 docs/reports/walk_w3/summary.json(python -m sim.walk.w3 table)과 effects.json(python -m sim.walk.w3_report)에서 온다.
 영상은 '보행 개발 보고' 페이지가 찍어 둔 것(out/walk_report/vid, python -m sim.walk.video)에서 고른 것만 복사한다.
 사용자 요청(2026-11-16): '보행 개발 보고는 보기 힘들다 — B0는 무엇이고, 어떻게 설계했고, 결과는 무엇이고, 영상으로는 이렇게 확인한다'를 순서대로.
 """
@@ -23,6 +24,8 @@ OUT = ROOT / "out" / "walk_result"
 SUMMARY = ROOT / "docs" / "reports" / "walk_w2" / "summary.json"
 SWEEP = ROOT / "out" / "reports" / "walk_w2_sweep.json"
 VID = ROOT / "out" / "walk_report" / "vid"
+W3_SUMMARY = ROOT / "docs" / "reports" / "walk_w3" / "summary.json"      # 조합 표 + 관문 G1 기준(조합 평균)
+W3_EFFECTS = ROOT / "docs" / "reports" / "walk_w3" / "effects.json"      # 정책 하나하나의 값 + 요인 효과(씨앗 차이와 견준 것)
 
 # 짧은 이름 → 요약의 묶음 이름. 글의 {{b5r.knee030}} 같은 자리가 이 이름을 쓴다
 ALIAS = {"b0s": "B0_flat_spec", "b0": "B0_flat_sysid", "b1": "B1_flat_R3",
@@ -40,10 +43,24 @@ METRICS = (("speed", "실제 속도", "m/s", 1.0, 2, "명령한 속도에 가까
 STRAIGHT_DEG = 10.0                    # '편 무릎'의 문턱(문서의 H2 조건)
 H2_SPEEDS = (0.20, 0.25, 0.30)         # H2를 읽는 명령 속도
 DIRS = ("front", "back", "left", "right")
+# W3: 조합 그림과 요인 표에 쓰는 값 — (effects.json의 열쇠, 이름, 단위, 소수 자리, 풀이). 속도에 따라 바뀌는 값은 실제 0.30 m/s 자리에서 읽은 것
+W3_METRICS = (("top", "가장 빠른 속도", "m/s", 3, "넘어지지 않고 낸 가장 빠른 실제 속도. 클수록 좋다"), ("cot", "이동 비용", "", 2, "실제 0.30 m/s에서. 작을수록 적은 에너지로 간다"),
+              ("knee", "지지 중간 무릎", "°", 1, "실제 0.30 m/s에서. 10° 아래가 편 무릎"), ("face_a", "얼굴 가속도", "m/s²", 2, "실제 0.30 m/s에서 머리(폰)가 받는 가속도의 RMS. 작을수록 덜 흔들린다"),
+              ("fell_pct", "무작위 넘어짐", "%", 1, "밀고 흔든 실행 가운데 넘어진 비율"), ("push_min", "밀림 회복", "N·s", 2, "걷는 중 가장 약한 방향에서 버티는 충격량. 클수록 잘 버틴다"),
+              ("rms_hip_pitch", "고관절 피치 부하", "", 2, "실제 0.30 m/s에서 고관절 피치 서보의 토크 RMS ÷ 연속 한도. 1 아래여야 오래 걸어도 달아오르지 않는다(한도는 스톨의 20%로 둔 가정)"),
+              ("rms_ankle_pitch", "발목 피치 부하", "", 2, "실제 0.30 m/s에서 발목 피치 서보의 토크 RMS ÷ 연속 한도. 1 아래여야 오래 걸어도 달아오르지 않는다(한도는 가정)"))
+W3_OPTIONS, W3_FEET, W3_SPACINGS = ("R3", "W1", "W2"), ("flat", "rocker", "toe"), (83, 66)
+W3_OPT_KO = {"R3": "R3 지금 서보", "W1": "W1 고관절 피치를 빠른 서보로", "W2": "W2 무릎까지 빠른 서보로"}
+W3_FOOT_KO = {"flat": "평발", "rocker": "굴림 발", "toe": "앞꿈치 굴림"}
+W3_CONTRAST = {("option", "W1"): "W1", ("option", "W2"): "W2", ("foot", "rocker"): "rocker", ("foot", "toe"): "toe", ("spacing", 66): "s66"}     # 차의 짧은 이름({{w3.top.d.W1}})
 
 
 def _f(x, d=2):
     return "–" if x is None else f"{x:.{d}f}"
+
+
+def _signed(x, d=2):
+    return "–" if x is None else f"{x:+.{d}f}".replace("-", "−")
 
 
 def collect() -> tuple[dict, dict]:
@@ -127,7 +144,101 @@ def collect() -> tuple[dict, dict]:
     V["n_robust"] = f"{sum(r['n'] for r in R.values()):,}"
     V["b5r.cot_vs_b5f"] = f"{100 * (G['B5_flat_R3']['by_speed']['0.30']['cot'][0] / G['B5_rocker_R3']['by_speed']['0.30']['cot'][0] - 1):.0f}"
     V["b4r.cot_vs_b4f"] = f"{100 * (G['B4_flat_R3']['by_speed']['0.30']['cot'][0] / G['B4_rocker_R3']['by_speed']['0.30']['cot'][0] - 1):.0f}"
+    collect_w3(D, V)
     return D, V
+
+
+def _w3() -> tuple[dict, dict]:
+    return json.loads(W3_SUMMARY.read_text(encoding="utf-8")), json.loads(W3_EFFECTS.read_text(encoding="utf-8"))
+
+
+def collect_w3(D: dict, V: dict) -> None:
+    """W3(하드웨어 조합): 그림 자료 D["w3"](조합마다 씨앗 하나하나의 값)와 글 자리 값 V["w3.…"](요인의 수준 평균, 기준 수준과의 차와 95% 반폭, G1 통과 수)."""
+    S3, E = _w3()
+    P, EF = E["policies"], E["effects"]
+    combos = []
+    for f in W3_FEET:
+        for s in W3_SPACINGS:
+            for o in W3_OPTIONS:
+                ps = sorted((p for p in P.values() if (p["option"], p["foot"], p["spacing"]) == (o, f, s)), key=lambda p: p["seed"])
+                combos.append({"o": o, "f": f, "s": s, "seeds": [{"seed": p["seed"], **{k: round(p[k], 4) for k, *_ in W3_METRICS if p.get(k) is not None}} for p in ps]})
+    D["w3"] = {"metrics": [{"key": k, "name": n, "unit": u, "digits": d, "hint": h} for k, n, u, d, h in W3_METRICS], "combos": combos,
+               "names": {"o": W3_OPT_KO, "f": W3_FOOT_KO}}
+    V["w3.n_policies"] = str(len(P))
+    V["w3.n_new"] = str(sum(1 for c in combos if len(c["seeds"]) <= 2 for _ in c["seeds"]))
+    V["w3.n_combos"] = str(sum(1 for c in combos if c["seeds"]))
+    for key, e in EF.items():
+        if not e:
+            continue
+        d = next((dg for k, _n, _u, dg, _h in W3_METRICS if k == key), 2)
+        V[f"w3.{key}.seed_sd"] = _f(e.get("seed_sd"), d)
+        for fac, lv in e["levels"].items():
+            for name, x in lv.items():
+                V[f"w3.{key}.{name}"] = _f((x or {}).get("mean"), d)
+        for c in e["contrasts"]:
+            cid = W3_CONTRAST.get((c["factor"], c["level"]))
+            if cid:
+                V[f"w3.{key}.d.{cid}"] = _signed(c["diff"], d)
+                V[f"w3.{key}.h.{cid}"] = _f(c["half"], d)
+    G = S3["g1"]["combos"]
+    V["w3.g1_pass"] = f"{sum(1 for r in G.values() if r['pass'])}/{len(G)}"
+    V["w3.g1_robust"] = f"{sum(1 for r in G.values() if r['pass_robust'])}/{len(G)}"
+    V["w3.robust_n"] = f"{sum(r['robust_n'] or 0 for r in G.values()):,}"
+    V["w3.robust_fell"] = str(sum(r["robust_fell"] or 0 for r in G.values()))
+    V["w3.robust_fell_nogear"] = str(sum(r["robust_fell_nogear"] or 0 for r in G.values()))
+    cost = {o: next((r for r in S3["combos"].values() if r["option"] == o), {}) for o in W3_OPTIONS}
+    V["w3.cost_usd"] = _f(cost["W1"].get("price_diff_usd"), 0)
+    V["w3.goal_sway"] = _f(S3["g1"]["goal"]["sway_mm_max"], 1)
+
+
+def _w3_cell(e: dict | None, fac: str, lv, digits: int) -> str:
+    """요인 표의 한 칸: 수준 평균 + (기준 수준이 아니면) 기준과의 차. 차가 95% 반폭보다 크면 굵게."""
+    if not e:
+        return "<td>–</td>"
+    x = (e["levels"][fac].get(str(lv)) or {}).get("mean")
+    c = next((c for c in e["contrasts"] if c["factor"] == fac and str(c["level"]) == str(lv)), None)
+    small = "" if c is None else f'<small class="d{" sig" if c["beyond_seed"] else ""}">{_signed(c["diff"], digits)}</small>'
+    return f"<td>{_f(x, digits)}{small}</td>"
+
+
+def w3_levels_table() -> str:
+    """요인의 수준마다 평균(조합 평균을 같은 무게로) + 기준 수준과의 차."""
+    _S3, E = _w3()
+    EF = E["effects"]
+    hd = '<th scope="col"></th>' + "".join(f'<th scope="col">{html.escape(n)}<small>{html.escape(u) if u else "÷ 연속 한도" if k.startswith("rms_") else "&nbsp;"}</small></th>' for k, n, u, _d, _h in W3_METRICS)
+    body = []
+    rows = (("option", "서보 구성", W3_OPTIONS, {"R3": ("R3", "지금 서보 · 기준"), "W1": ("W1", "고관절 피치를 빠른 서보로"), "W2": ("W2", "무릎까지 빠른 서보로")}),
+            ("foot", "발", W3_FEET, {"flat": ("평발", "지금 발 · 기준"), "rocker": ("굴림 발", "뒤꿈치·앞꿈치 둥글림"), "toe": ("앞꿈치 굴림", "앞꿈치만 둥글림")}),
+            ("spacing", "발 간격", W3_SPACINGS, {83: ("83 mm", "지금 · 기준"), 66: ("66 mm", "발판을 안쪽으로")}))
+    for fac, title, lvs, names in rows:
+        body.append(f'<tr class="grp"><th scope="colgroup" colspan="{len(W3_METRICS) + 1}">{title}</th></tr>')
+        for lv in lvs:
+            body.append(f'<tr><th scope="row">{html.escape(names[lv][0])}<small>{html.escape(names[lv][1])}</small></th>' + "".join(_w3_cell(EF.get(k), fac, lv, d) for k, _n, _u, d, _h in W3_METRICS) + "</tr>")
+    return f'<div class="scroll"><table class="res eff"><thead><tr>{hd}</tr></thead><tbody>{"".join(body)}</tbody></table></div>'
+
+
+def w3_g1_table() -> str:
+    """관문 G1 기준을 조합마다: 실제 0.30 m/s를 내는 가장 작은 명령에서의 무릎·옆 흔들림, 넘어짐(속도 스윕 / 무작위 1,000회), 통과 여부."""
+    S3, _E = _w3()
+    G = S3["g1"]["combos"]
+    head = (("", ""), ("씨앗", ""), ("0.30 m/s를 내는 명령", "m/s"), ("지지 중간 무릎", "그 명령에서, °"), ("옆 흔들림", "그 명령에서, mm"), ("넘어짐", "속도 스윕"), ("넘어짐", "밀고 흔든 1,000회"), ("속도·무릎·옆 흔들림", "+ 스윕 넘어짐 0"))
+    body = []
+    for o in W3_OPTIONS:
+        for s in W3_SPACINGS:
+            for f in W3_FEET:
+                r = next((x for x in G.values() if (x["option"], x["foot"], x["spacing_mm"]) == (o, f, s)), None)
+                if r is None:
+                    continue
+                a = r["act"]
+                miss = [n for k, n in (("speed", "속도"), ("knee", "무릎"), ("sway", "옆 흔들림"), ("fell_sweep", "넘어짐")) if not r["ok"][k] and (a or k in ("speed", "fell_sweep"))]
+                verdict = '<span class="tag done">통과</span>' if r["pass"] else f'<span class="tag bad">미달</span> {html.escape("·".join(miss))}'
+                cells = [str(r["seeds"]), "없음" if not a else _f(a["cmd"], 2), "–" if not a else _f(a["knee"], 1).replace("-", "−"), "–" if not a or a["sway"] is None else _f(1000 * a["sway"], 1),
+                         f"{r['sweep_fell']}/{r['sweep_n']}", "–" if r["robust_fell"] is None else f"{r['robust_fell']}/{r['robust_n']}"]
+                if r["robust_fell"] == 0:                              # 밀고 흔든 1,000회에서도 한 번도 넘어지지 않은 조합은 표시한다
+                    cells[-1] = f'<span class="tag done">{cells[-1]}</span>'
+                body.append(f'<tr><th scope="row">{o} · {W3_FOOT_KO[f]} · {s} mm</th>' + "".join(f"<td>{c}</td>" for c in cells) + f'<td class="v">{verdict}</td></tr>')
+    hd = "".join(f'<th scope="col">{html.escape(h)}{f"<small>{html.escape(u)}</small>" if u else ""}</th>' for h, u in head)
+    return f'<div class="scroll"><table class="res g1"><thead><tr>{hd}</tr></thead><tbody>{"".join(body)}</tbody></table></div>'
 
 
 # ---------------------------------------------------------------- 결과 표(단계마다 같은 칸)
@@ -163,7 +274,8 @@ def clip(name: str, caption: str | None = None) -> str:
     """찍어 둔 영상 하나의 <figure>. 영상 파일과 포스터는 build가 out/walk_result/vid로 복사한다."""
     d = json.loads((VID / f"{name}.json").read_text(encoding="utf-8"))
     cap = caption or f"명령 {d['vx']:.2f} m/s"
-    foot = {"flat": "평발", "rocker": "굴림 발"}.get(d.get("foot"), "")
+    mf = re.fullmatch(r"(flat|rocker|toe)(\d+)?", str(d.get("foot") or ""))
+    foot = "" if not mf else W3_FOOT_KO[mf.group(1)] + (f" · {mf.group(2)} mm" if mf.group(2) else "")
     real = "" if d.get("wz") else f'<span class="num">실제 {d["speed"]:.2f} m/s</span>'
     return (f'<figure class="clip" data-clip="{html.escape(name)}"><video controls preload="none" playsinline muted loop poster="vid/{html.escape(d["poster"])}" src="vid/{html.escape(d["file"])}"></video>'
             f'<figcaption><span class="dot c-{str(d.get("cond", "base")).lower()}"></span><b>{html.escape(cap)}</b><span class="foot">{foot}</span>{real}</figcaption></figure>')
@@ -178,7 +290,8 @@ def build() -> Path:
         used.append(m.group(1))
         return clip(m.group(1), m.group(2))
     page = re.sub(r"\{\{clip:([A-Za-z0-9_]+)(?:\|([^}]*))?\}\}", put_clip, page)
-    page = re.sub(r"\{\{table:([a-z0-9]+)\}\}", lambda m: result_table(V, TABLES[m.group(1)]), page)
+    custom = {"w3levels": w3_levels_table, "w3g1": w3_g1_table}
+    page = re.sub(r"\{\{table:([a-z0-9]+)\}\}", lambda m: custom[m.group(1)]() if m.group(1) in custom else result_table(V, TABLES[m.group(1)]), page)
     page = page.replace("{{DATA}}", json.dumps(D, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
     missing = sorted({k for k in re.findall(r"\{\{([^{}]+)\}\}", page) if k not in V})
     assert not missing, f"원본이 모르는 값을 쓴다: {missing}"

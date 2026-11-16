@@ -145,7 +145,11 @@ STOP_HEAD = ["10 ms 평균 최대 (N·m)", "응력 비(허용 1.0)", "서보 토
 
 
 STOP_KO = {("hip_pitch", "lo"): "고관절 피치 · 다리를 앞으로 드는 쪽", ("hip_pitch", "hi"): "고관절 피치 · 다리를 뒤로 뻗는 쪽", ("knee", "lo"): "무릎 · 펴는 쪽", ("knee", "hi"): "무릎 · 굽히는 쪽",
-           ("ankle_pitch", "lo"): "발목 피치 · 발끝을 올리는 쪽", ("ankle_pitch", "hi"): "발목 피치 · 발끝을 내리는 쪽"}
+           ("ankle_pitch", "lo"): "발목 피치 · 발끝을 올리는 쪽", ("ankle_pitch", "hi"): "발목 피치 · 발끝을 내리는 쪽",
+           ("shoulder_pitch", "lo"): "어깨 피치 · 팔을 앞으로 드는 쪽", ("shoulder_pitch", "hi"): "어깨 피치 · 팔을 뒤로 젖히는 쪽"}
+
+
+JOINT_KO = {"ankle_roll": "발목 롤", "hip_yaw": "고관절 요", "shoulder_roll": "어깨 롤", "elbow": "팔꿈치", "neck_pan": "목 팬", "neck_tilt": "목 틸트"}      # 방향 이름이 없는 관절(범위 끝으로만 적는다)
 
 
 def stop_label(key: str) -> str:
@@ -157,7 +161,7 @@ def stop_label(key: str) -> str:
     if name == "hip_roll":
         txt = "고관절 롤 · " + ("바깥으로 벌리는 쪽" if (end == "lo") == (side == "오른") else "안으로 모으는 쪽")
     else:
-        txt = STOP_KO.get((name, end)) or f"{name} · 범위 {'아래' if end == 'lo' else '위'} 끝"
+        txt = STOP_KO.get((name, end)) or f"{JOINT_KO.get(name, name)} · 범위 {'아래' if end == 'lo' else '위'} 끝"
     return f"{side} {txt}".strip()
 
 

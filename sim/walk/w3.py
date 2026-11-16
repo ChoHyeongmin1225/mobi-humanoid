@@ -87,7 +87,7 @@ def table(summary=None, v: str = "0.30") -> dict:
         rows[g] = row
     eff = {}
     for fac in ("option", "foot", "spacing_mm"):
-        for lv in sorted({r[fac] for r in rows.values()}, key=str):
+        for lv in sorted({r[fac] for r in rows.values()}, key=lambda x: -x if isinstance(x, int) else str(x)):      # 발 간격은 지금 값(83 mm) 먼저
             rr = [r for r in rows.values() if r[fac] == lv]
             mean = lambda k: round(sum(r[k] for r in rr if r.get(k) is not None) / max(sum(1 for r in rr if r.get(k) is not None), 1), 4) if any(r.get(k) is not None for r in rr) else None
             eff[f"{fac}={lv}"] = {"n": len(rr), **{k: mean(k) for k in ("top_actual", "top_speed", "speed", "cot", "face_w_rms_dps", "phone_n", "midstance_knee_deg", "robust_fell_ratio", "push_min_ns")}}
@@ -107,11 +107,11 @@ def table_md(T: dict) -> str:
     f = lambda x, d=2: "–" if x is None else f"{x:.{d}f}"
     head = ["서보 구성", "발", "발 간격 (mm)", "씨앗", "넘어지지 않고 낸 가장 빠른 속도 (m/s)", "명령의 90%를 따라간 가장 큰 명령 (m/s)"] + [n for _k, n, _s, _d in KEYS] + ["무작위 넘어짐 (%)", "밀림 회복 최소 (N·s)", "서보 값 차 (USD)", "서보 질량 차 (g)"]
     rows = []
-    for g, r in sorted(T["combos"].items(), key=lambda kv: (kv[1]["option"], kv[1]["spacing_mm"], kv[1]["foot"])):
+    for g, r in sorted(T["combos"].items(), key=lambda kv: (kv[1]["option"], -kv[1]["spacing_mm"], kv[1]["foot"])):
         rows.append([r["option"], FOOT_KO.get(r["foot"], r["foot"]), r["spacing_mm"], r["seeds"], f(r.get("top_actual")), f(r.get("top_speed"))]
                     + [f(r[k] * sc, dg) if r.get(k) is not None else "–" for k, _n, sc, dg in KEYS]
                     + [f(100 * r["robust_fell_ratio"], 1) if r.get("robust_fell_ratio") is not None else "–", f(r.get("push_min_ns")), f(r["price_diff_usd"], 0), f(r["mass_diff_g"], 0)])
-    out = [f"### 조합마다(명령 {T['speed']} m/s)", "", md_table(head, rows), "", "### 요인마다 평균(주 효과)", ""]
+    out = [f"### 조합마다(명령 {T['speed']} m/s)", "", md_table(head, rows), "", f"### 요인마다 평균(명령 {T['speed']} m/s일 때)", ""]
     names = {"option": "서보 구성", "foot": "발", "spacing_mm": "발 간격"}
     er = []
     for k, e in T["main_effects"].items():
@@ -173,7 +173,7 @@ def g1_md(G: dict) -> str:
     head = ["서보 구성", "발", "발 간격 (mm)", "씨앗", "명령 0.30 m/s일 때: 실제 속도 (m/s) · 지지 중간 무릎 (°) · 옆 흔들림 (mm)", "실제 0.30 m/s를 내는 가장 작은 명령 (m/s)",
             "그 명령에서: 실제 속도 · 무릎 · 옆 흔들림", "속도 스윕 넘어짐 (백래시 0.25° 판)", "무작위 1,000회 넘어짐 (백래시 없는 실행만)", "G1 기준(속도·무릎·옆 흔들림·스윕 넘어짐 0)", "무작위까지 넘어짐 0"]
     rows = []
-    for g, r in sorted(G["combos"].items(), key=lambda kv: (kv[1]["option"], kv[1]["spacing_mm"], kv[1]["foot"])):
+    for g, r in sorted(G["combos"].items(), key=lambda kv: (kv[1]["option"], -kv[1]["spacing_mm"], kv[1]["foot"])):
         rb = "–" if r["robust_fell"] is None else f"{r['robust_fell']}/{r['robust_n']} ({r['robust_fell_nogear']}/{r['robust_n_nogear']})"
         miss = [n for k, n in (("speed", "속도"), ("knee", "무릎"), ("sway", "옆 흔들림"), ("fell_sweep", "넘어짐")) if not r["ok"][k] and (r["act"] or k in ("speed", "fell_sweep"))]   # 속도를 못 내면 무릎·옆 흔들림은 읽을 자리가 없다
         rows.append([r["option"], FOOT_KO.get(r["foot"], r["foot"]), r["spacing_mm"], r["seeds"], cell(r["cmd"]), f(r["act"]["cmd"]) if r["act"] else "없음(0.45까지)", cell(r["act"]),
