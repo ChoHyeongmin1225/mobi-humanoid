@@ -525,3 +525,18 @@ def test_cpu_sim_matches_training_env(tmp_path, foot, cond):
             assert np.abs(o - obs_t[0]).max() < 1e-4
         r.step(cmd)
         assert np.abs(r.sim.d.qpos[r.sim.qadr] - q_t[k]).max() < 0.03, k
+
+
+def test_result_page_fills_every_placeholder(tmp_path, monkeypatch):
+    """보행 결과 보고서 페이지: 원본(web/walk_result)의 {{자리}}가 모두 요약에서 채워지고, 단계 결과 표는 줄마다 칸 수가 같다(평가 결과가 있을 때만)."""
+    from sim.walk import result_page as R
+    if not (R.SWEEP.exists() and R.SUMMARY.exists() and R.VID.exists()):
+        pytest.skip("평가 결과(out/reports/walk_w2_sweep.json)나 영상이 없다")
+    D, V = R.collect()
+    assert V["b2.straight"].endswith("/10") and V["b5r.top"] != "–" and set(D["seeds"]) == {"b2f", "b2r", "b3f", "b3r", "b4f", "b4r", "b5f", "b5r"}
+    tb = R.result_table(V, R.TABLES["b3"])
+    assert tb.count("<tr>") == 3 and len({row.count("<td>") for row in tb.split("<tr>")[2:]}) == 1
+    monkeypatch.setattr(R, "OUT", tmp_path)
+    page = R.build().read_text(encoding="utf-8")
+    assert "{{" not in page and page.count("<video") >= 20 and "<title>보행 결과 보고서</title>" in page
+    assert all((tmp_path / f).exists() for f in __import__("json").loads((tmp_path / "files.json").read_text(encoding="utf-8")))
