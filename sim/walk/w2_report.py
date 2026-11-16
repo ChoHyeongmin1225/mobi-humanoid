@@ -19,6 +19,7 @@ SUMMARY = ROOT / "docs" / "reports" / "walk_w2" / "summary.json"
 OUT = ROOT / "out" / "reports" / "walk_w2_tables.md"
 ORDER = {"B0": 0, "B1": 1, "B2": 2, "B3": 3, "B4": 4, "B5": 5}
 MAIN = r"B[1-5]_(flat|rocker)_R3(@real)?"          # 본 묶음(변형 꼬리 없음)
+VAR = r"(B3_flat_R3|B4_rocker_R3|B5_rocker_R3)(_\w+)?"   # 변형을 건 세 바탕 묶음과 그 변형들(h5x06·h5x08·h3p1·h3m1·facew1·armc)
 DIRS = (("front", "앞으로"), ("back", "뒤로"), ("left", "왼쪽으로"), ("right", "오른쪽으로"))   # 미는 방향(sim.walk.push DIRS: front = 로봇이 앞으로 밀린다)
 GLANCE = (("speed", "실제 속도 (m/s)", 1.0, 2), ("midstance_knee_deg", "지지 중간 무릎 (°)", 1.0, 1), ("swing_knee_peak_deg", "휘두르는 무릎 (°)", 1.0, 0),
           ("heel_strike_ratio", "뒤꿈치 먼저 (%)", 100.0, 0), ("toe_off_ratio", "앞꿈치 나중 (%)", 100.0, 0), ("step_length_L", "걸음 길이 ÷ L", 1.0, 2),
@@ -212,10 +213,10 @@ def robust_by_speed(S: dict, key: str = "midstance_knee_deg", scale: float = 1.0
     return md_table(["조건 ＼ 명령 (m/s)"] + speeds, rows)
 
 
-def push(S: dict, key: str = "push", pattern: str = MAIN) -> str:
+def push(S: dict, key: str = "push", pattern: str = MAIN, b0: bool = True) -> str:
     """밀림 회복: 방향마다 버티는 가장 큰 충격량 — 가장 불리한 때(걸음 위상 가운데 최솟값)와 중앙값, 씨앗 평균."""
     P = S.get(key) or {}
-    gs = [g for g in sorted(P) if g.startswith("B0")] + [g for g in groups(S, pattern) if g in P]
+    gs = ([g for g in sorted(P) if g.startswith("B0")] if b0 else []) + [g for g in groups(S, pattern) if g in P]
     if not gs:
         return "(밀림 결과 없음)"
     rows = []
@@ -386,7 +387,15 @@ def build(S: dict) -> str:
               variants(S, "B3_flat_R3", {"기본(0.2)": None, "키움(1.0)": "facew1"}, FACE_KEYS, [v for v in ("0.10", "0.20", "0.30") if v in sp]), "",
               "## 팔을 다리에 묶는 보상(B5 굴림 발)", "",
               variants(S, "B5_rocker_R3", {"기본(세로 각운동량 줄이기)": None, "팔을 같은 쪽 다리에 묶음": "armc"}, ARMC_KEYS, [v for v in ("0.10", "0.20", "0.30", "0.40") if v in sp]), "",
-              "## B1 — ZMP 참조 따라 하기(평발)", "", by_speed(S, "speed", 1.0, 3, pattern=r"B1_flat_R3"), ""]
+              "## B1 — ZMP 참조 따라 하기(평발)", "", by_speed(S, "speed", 1.0, 3, pattern=r"B1_flat_R3"), "",
+              "## 변형 — 무작위 1,000회·밀림 회복·방향 전환(바탕 묶음과 나란히)", "",
+              "바탕 묶음은 씨앗 5개, 변형은 씨앗 2~3개다. 무작위 평가는 묶음마다 1,000회(묶음이 달라도 같은 밀기·무작위화 순서)를 그 묶음의 씨앗들에 돌려 가며 건다.", "",
+              "### 변형 — 무작위 1,000회", "", robust(S, VAR), "",
+              "### 변형 — 넘어지지 않은 실행의 폰 하중", "", robust_loads(S, VAR), "",
+              "### 변형 — 넘어지지 않은 실행이 정지턱에 닿은 것", "", robust_stops(S, VAR), "",
+              "### 변형 — 밀림 회복(걷는 중)", "", push(S, "push", VAR, b0=False), "",
+              "### 변형 — 밀림 회복(서 있을 때)", "", push(S, "stand", VAR, b0=False), "",
+              "### 변형 — 방향 전환", "", turn(S, VAR), ""]
     return "\n".join(parts)
 
 

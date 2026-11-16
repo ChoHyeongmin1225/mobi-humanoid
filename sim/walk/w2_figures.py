@@ -258,37 +258,36 @@ def h5(base="B3_flat_R3", speeds=("0.15", "0.25"), title="H5: 고관절 롤 토�
     plt.close(fig)
 
 
-def h3(base="B4_rocker_R3", speeds=("0.20", "0.30"), title="H3: 낙하 비율을 늘리면 이동 비용이 주나"):
-    """낙하 보상 가중치 −1·0·+1(조건 B4 굴림 발)에서 실제 낙하 비율과 이동 비용(CoT), 밀림 회복."""
+def h3(base="B4_rocker_R3", speeds=("0.30", "0.40"), title="H3: 낙하 보상을 키우면 낙하 비율 · 이동 비용 · 밀림 회복이 어떻게 바뀌나"):
+    """낙하 보상 가중치 −1·0·+1(조건 B4 굴림 발)에서 실제 낙하 비율, 이동 비용(CoT), 밀림 회복 — 칸 셋, 가로축은 모두 가중치.
+    (낙하 비율을 가로축에 두면 0.30 m/s 아래에서는 세 변형이 모두 0 근처라 점이 겹친다 — 낙하 비율이 갈리는 것은 0.40 m/s부터다.)"""
     S = _summary()
     vs = _variants(S, base, {0.0: None, 1.0: "h3p1", -1.0: "h3m1"})
-    fig, axes = plt.subplots(1, 2, figsize=(8.6, 3.9), facecolor=SURF)
-    _ax(axes[0], xlabel="낙하 비율(포획점이 지지 영역 앞에 있는 시간)", ylabel="이동 비용 CoT (전기 에너지 ÷ m·g·거리)")
-    for col, v in zip((C1, C2, C3), speeds):
-        pts = []
-        for w, g in vs:
-            a = S["groups"][g]["by_speed"].get(v, {})
-            if "fall_ratio" in a and "cot" in a:
-                pts.append((a["fall_ratio"][0], a["cot"][0], a["fall_ratio"][1], a["cot"][1], w))
-        if not pts:
-            continue
-        pts.sort()
-        axes[0].errorbar([p[0] for p in pts], [p[1] for p in pts], xerr=[p[2] for p in pts], yerr=[p[3] for p in pts], color=col, lw=2, marker="o", ms=5.5, mec=SURF,
-                         mew=1.2, elinewidth=1.2, label=f"명령 {float(v):.2f} m/s", solid_capstyle="round")
-        for p in pts:
-            axes[0].annotate(f"{p[4]:+.0f}" if p[4] else "0", (p[0], p[1]), xytext=(5, 6), textcoords="offset points", fontsize=8.5, color=INK)
-    axes[0].legend(fontsize=8.5, frameon=False, loc="upper right")
-    _ax(axes[1], xlabel="낙하 보상 가중치", ylabel="버티는 가장 큰 충격량 (N·s, 가장 불리한 때)")
+    ticks = [w for w, _ in vs]
+    fig, axes = plt.subplots(1, 3, figsize=(11.6, 3.9), facecolor=SURF)
+    for ax, (key, name) in zip(axes[:2], (("fall_ratio", "낙하 비율 (포획점이 지지 영역 앞에 있는 시간)"), ("cot", "이동 비용 (전기 에너지 ÷ m·g·거리)"))):
+        _ax(ax, xlabel="낙하 보상 가중치", ylabel=name)
+        for col, v in zip((C1, C2, C3), speeds):
+            pts = [(w, S["groups"][g]["by_speed"].get(v, {}).get(key)) for w, g in vs]
+            pts = [(w, y) for w, y in pts if y]
+            if pts:
+                ax.errorbar([w for w, _ in pts], [y[0] for _, y in pts], yerr=[y[1] for _, y in pts], color=col, lw=2, marker="o", ms=5.5, mec=SURF, mew=1.2,
+                            elinewidth=1.2, label=f"명령 {float(v):.2f} m/s", solid_capstyle="round")
+    axes[0].legend(fontsize=8.5, frameon=False, loc="upper left")
+    _ax(axes[2], xlabel="낙하 보상 가중치", ylabel="걷는 중 버티는 충격량 (N·s, 가장 불리한 때)")
     P = S.get("push") or {}
-    for col, d, name in ((C1, "front", "앞으로 밀림"), (C2, "back", "뒤로 밀림"), (C3, "left", "옆으로 밀림")):
-        pts = [(w, P[g][d][0]) for w, g in vs if g in P and d in P[g]]
+    for mk, ds, name in (("o", ("front",), "앞으로 밀림"), ("s", ("back",), "뒤로 밀림"), ("^", ("left", "right"), "옆으로 밀림")):      # 색은 속도에만 쓴다 — 방향은 표식과 줄 끝 이름으로
+        pts = [(w, float(np.mean([P[g][d][0] for d in ds]))) for w, g in vs if g in P and all(d in P[g] for d in ds)]
         if pts:
-            axes[1].plot([p[0] for p in pts], [p[1] for p in pts], color=col, lw=2, marker="o", ms=5.5, mec=SURF, mew=1.2, label=name, solid_capstyle="round")
-    axes[1].set_xticks([w for w, _ in vs])
-    axes[1].set_ylim(bottom=0)
-    axes[1].legend(fontsize=8.5, frameon=False, loc="lower right")
-    fig.suptitle(title, fontsize=12, color=INK, x=0.05, ha="left", y=0.985)
-    fig.text(0.05, 0.02, "점 옆 숫자 = 낙하 보상 가중치. 점 = 씨앗 평균, 막대 = 씨앗 표준편차. 판정 모델.", fontsize=8.5, color=SUB)
+            axes[2].plot([q[0] for q in pts], [q[1] for q in pts], color=MUTE, lw=2, marker=mk, ms=6, mec=SURF, mew=1.2, solid_capstyle="round")
+            axes[2].annotate(name, pts[-1], xytext=(9, 0), textcoords="offset points", fontsize=8.5, color=INK, va="center")
+    axes[2].set_ylim(bottom=0)
+    for ax in axes:
+        ax.set_xticks(ticks)
+        ax.set_xticklabels(["0 (기본)" if not w else f"{w:+.0f}".replace("-", "−") for w in ticks])
+        ax.set_xlim(min(ticks) - 0.25, max(ticks) + (1.05 if ax is axes[2] else 0.25))
+    fig.suptitle(title, fontsize=12, color=INK, x=0.04, ha="left", y=0.985)
+    fig.text(0.04, 0.02, "점 = 씨앗 평균(기본 5개, ±1은 3개씩), 세로 막대 = 씨앗 표준편차. 판정 모델, 무작위화 없음. 밀림 회복은 씨앗 평균.", fontsize=8.5, color=SUB)
     fig.tight_layout(rect=(0, 0.045, 1, 0.93))
     FIG.mkdir(parents=True, exist_ok=True)
     fig.savefig(FIG / "h3.png", dpi=170, facecolor=SURF)
