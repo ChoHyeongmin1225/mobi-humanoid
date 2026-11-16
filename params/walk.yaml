@@ -2,7 +2,7 @@
 # 근거 문서: 사용자 문서 '넘어지듯 걷는 소형 휴머노이드 — 보행 연구·RL 설계서 v0.1'(2026-11-14, 읽은 판 rev 36)
 #   claude.ai 페이지 주소 생략
 # 값 옆에 '문서' = 그 문서의 표·본문 값, 'W0' = W0에서 재거나 정한 값(보고서 docs/reports/walk_w0.md).
-version: "0.1"
+version: "0.2"                    # 0.2 = W2·W3(rl·randomize·w2·quality 절을 더한 뒤의 평가 — 2026-11-16), 0.1 = W0·W1
 
 robot:
   option: R3                      # 1호기 서보 구성(고관절 롤 XM430-W350, 무릎 XC430-W240, 나머지 XL430) — params/robot.yaml stage3.options

@@ -345,6 +345,12 @@ def test_report_tables_are_valid_markdown():
     assert "2.0 / 0.8" in ph and "4.5 / 1.9 (넘어짐 1/2)" in ph and "3.33 N" in ph
     assert "0.90 / 1.10" in R.push(S)
     assert "| 앞으로 밀림 (N·s, 최소 / 중앙) | 뒤로 밀림" in R.push(S)          # 머리글은 미는 방향이다(front = 앞으로 밀린다) — '앞에서 밀림'이라고 적으면 반대 뜻이 된다
+    # 변형 절: 변형을 건 바탕 묶음과 그 변형만 나란히, 지금 걸음(B0) 줄은 넣지 않는다
+    S["push"]["B0_flat_spec"] = {"front": [0.5, 0.6], "back": [0.5, 0.6], "left": [0.5, 0.7], "right": [0.5, 0.7], "vx": 0.1, "n": 1}
+    S["push"]["B3_flat_R3_h5x06"] = {"front": [1.5, 1.6], "back": [0.9, 1.0], "left": [1.1, 1.2], "right": [1.1, 1.2], "vx": 0.1, "n": 2}
+    pv = R.push(S, "push", R.VAR, b0=False)
+    assert "고관절 롤 한계 0.6배" in pv and "B0" not in pv and "B0" in R.push(S)
+    assert "### 변형 — 밀림 회복(걷는 중)" in R.build(S) and "### 변형 — 무작위 1,000회" in R.build(S)
 
 
 def test_w3_table_groups_combinations_and_costs():
