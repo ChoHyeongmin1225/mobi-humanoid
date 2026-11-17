@@ -41,6 +41,10 @@ JOBS = {
            if not (o == "R3" and sp == "" and k in ("flat", "rocker"))],
     # 관문 G1 뒤(2026-11-17, 사용자 결정: 굴림 발·R3·83 mm): 실제 발판에 맞춘 굴림 발바닥 후보(params rl.soles — 뒤꿈치 호 반지름 36·27 mm)로 조건 B5를 다시 배운다
     "sole": [("B5", "solea", {}), ("B5", "soleb", {})],
+    # 사용자 결정 5-2 가(2026-11-17: 중심 주장 = 포획 구조 보상 + 발바닥 굴림)의 뒷받침 — B4가 B3에 더한 두 보상 묶음을 하나씩만 켠다(가중치 0 = 그 항을 끈다).
+    # capt = 포획 구조만(발 자리 · 궤도 에너지), lat = 옆 방향만(옆 흔들림 · 걸음 폭 · 고관절 롤 토크). B3(둘 다 끔)·B4(둘 다 켬)의 굴림 발 실행과 견준다
+    "b4split": [("B4", "rocker", {"tag": "capt", "walk_set": "rl.reward.sway=0.0,rl.reward.step_width=0.0,rl.reward.hip_roll_torque=0.0"}),
+                ("B4", "rocker", {"tag": "lat", "walk_set": "rl.reward.capture_placement=0.0,rl.reward.orbital_energy=0.0"})],
 }
 
 

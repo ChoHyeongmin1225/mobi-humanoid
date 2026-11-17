@@ -199,6 +199,16 @@ def sole_x(P) -> tuple:
     return x0, x0 + (float(hn.depth) if hn else 0.0), x0 + fx
 
 
+def support_x(P) -> tuple:
+    """발바닥이 평평하게 디디는 구간의 x(발목 축 기준 mm): (뒤 끝, 앞 끝) — 서 있는 자세의 무게중심·작용점이 이 안에 있어야 발이 구르지 않는다.
+    평발 = 발판 뒤 끝 ~ 앞 끝(발 길이 그대로 — 뒤꿈치 홈은 sole_notch로 따로 뺀다). 굴림 발판(v0.18) = 가운데 평평한 구간(flat)."""
+    R = rocker(P)
+    if R is not None:
+        return float(R.flat[0]), float(R.flat[1])
+    x0, _xm, x1 = sole_x(P)
+    return x0, x1
+
+
 def sole_height(P, x: float, printed: bool = False) -> float:
     """굴림 발바닥의 옆모습: 발목 축 기준 x(mm)에서 발바닥 면의 높이(mm, 평평한 면 위).
     printed=False: 바닥에 닿는 면(고무 패드 아랫면, 패드가 없는 곳은 맨 출력물) / True: 출력물 아랫면(평발 발판 아랫면 = 패드 붙는 면 위).
@@ -217,6 +227,59 @@ def sole_height(P, x: float, printed: bool = False) -> float:
     if x > xb:
         return float(R.toe_r) - math.sqrt(max(float(R.toe_r) ** 2 - (x - xb) ** 2, 0.0))
     return 0.0
+
+
+def sole_pieces(P, R=None, seg_deg: float | None = None) -> list:
+    """굴림 발바닥이 바닥에 닿는 면을 곧은 조각으로 나눈 것(왼발, 발 좌표 mm) — 설계 모델(sim.stage3.model)과 걷기 모델(sim.walk.rl_model)의 발 접촉 상자.
+    [{"part": mid|heel|toe|tip|strip, "k": 호 조각 번호(1부터, 호가 아니면 0), "a": (x, 높이), "b": (x, 높이), "y": (y0, y1)}] — a·b는 조각 아랫면(접촉면)의
+    뒤 끝·앞 끝이고 높이는 평평한 접촉면 위다. y는 발목 롤 축 기준(바깥 +). 오른발은 y 부호를 바꾼다.
+    - mid: 평평한 가운데(flat). heel·toe: 호를 seg_deg마다 현으로(끝 조각은 호의 끝에서 자르고, tail_deg 못 되는 끝 조각은 앞 조각에 붙인다 — 조각의 두 끝은 호 위).
+    - tip: 앞꿈치 호의 끝(toe_end) ~ 발판 끝의 맨 출력물(높이 tip_h). strip: 뒤꿈치 홈 밖 바깥 띠의 맨 출력물(높이 strip_h).
+    - 안쪽 앞뒤 모서리는 둥글다(foot.inner_corner_r) — 그 자리의 조각은 안쪽 끝을 조각 먼 끝의 들임만큼 들인다.
+    R: 굴림 값(없으면 params foot_parts.rocker). 다른 후보를 견줄 때는 같은 열쇠(flat·heel_r·toe_r·toe_end·tip_h·strip_h·seg_deg·tail_deg)의 사전을 준다."""
+    R = rocker(P) if R is None else R
+    xa, xb = (float(v) for v in R["flat"])
+    x0, xm, x1 = sole_x(P)
+    fy = float(P.foot.size[1])
+    y0, y1 = float(P.foot.offset_out) - fy / 2, float(P.foot.offset_out) + fy / 2
+    rc = float(P.foot.inner_corner_r)
+    dphi = math.radians(float(R["seg_deg"] if seg_deg is None else seg_deg))
+    tail = math.radians(float(R["tail_deg"]))
+
+    def inset(x):                                                        # 그 x에서 안쪽 가장자리가 들어간 거리(둥근 모서리 — 뒤 모서리는 홈의 앞 끝에서 시작)
+        dx = max((xm + rc) - x, x - (x1 - rc), 0.0)
+        return rc - math.sqrt(max(rc * rc - dx * dx, 0.0)) if dx < rc else rc
+    out = [{"part": "mid", "k": 0, "a": (xa, 0.0), "b": (xb, 0.0), "y": (y0 + max(inset(xa), inset(xb)), y1)}]
+    for part, xp, sg, r, end in (("heel", xa, -1.0, float(R["heel_r"]), xm), ("toe", xb, 1.0, float(R["toe_r"]), float(R["toe_end"]))):
+        if abs(end - xp) >= r:
+            raise ValueError(f"굴림 발바닥 {part}: 호의 끝({end:g})이 반지름({r:g}) 밖이다")
+        phi_max = math.asin(abs(end - xp) / r)
+        n = max(1, int(math.ceil(phi_max / dphi)))
+        edges = [min(k * dphi, phi_max) for k in range(n + 1)]
+        if n > 1 and edges[-1] - edges[-2] < tail:                       # 끝에 남는 짧은 조각(딱 떨어질 때의 길이 0 조각도)은 앞 조각에 붙인다
+            edges, n = edges[:-2] + [edges[-1]], n - 1
+        pt = lambda a_: (xp + sg * r * math.sin(a_), r * (1.0 - math.cos(a_)))
+        for k in range(n):
+            near, far = pt(edges[k]), pt(edges[k + 1])
+            lo, hi = (far, near) if sg < 0 else (near, far)
+            out.append({"part": part, "k": k + 1, "a": lo, "b": hi, "y": (y0 + inset(far[0]), y1)})
+    te = float(R["toe_end"])
+    if R.get("tip_h") is not None and te < x1:
+        out.append({"part": "tip", "k": 0, "a": (te, float(R["tip_h"])), "b": (x1, float(R["tip_h"])), "y": (y0 + inset(0.5 * (te + x1)), y1)})
+    hn = P.foot_parts.get("heel_notch")
+    if R.get("strip_h") is not None and xm > x0:
+        out.append({"part": "strip", "k": 0, "a": (x0, float(R["strip_h"])), "b": (xm, float(R["strip_h"])), "y": (float(hn.y_out), y1)})
+    return out
+
+
+def piece_box(pc: dict, t: float) -> tuple:
+    """sole_pieces의 조각 하나 → 두께 t인 얇은 상자(조각 아랫면이 상자 아랫면): (가운데 (x, y, 높이), 반 크기 (길이, 폭, 두께), y축 회전각 rad).
+    회전각은 MuJoCo quat (cos a/2, 0, sin a/2, 0)의 a — 앞이 들린 조각(앞꿈치)은 음수, 뒤가 들린 조각(뒤꿈치)은 양수."""
+    (ax, az), (bx, bz) = pc["a"], pc["b"]
+    ln = math.hypot(bx - ax, bz - az)
+    dx, dz = (bx - ax) / ln, (bz - az) / ln
+    cx, cz = 0.5 * (ax + bx) - dz * t / 2, 0.5 * (az + bz) + dx * t / 2      # 접촉면에서 발 안쪽으로 두께의 절반
+    return (cx, 0.5 * (pc["y"][0] + pc["y"][1]), cz), (ln / 2, 0.5 * (pc["y"][1] - pc["y"][0]), t / 2), -math.atan2(dz, dx)
 
 
 def _sole_cutter(P, y0: float, y1: float, z_pad: float, contact: bool = False, e: float = 1.0):
@@ -242,7 +305,8 @@ def _sole_cutter(P, y0: float, y1: float, z_pad: float, contact: bool = False, e
 def foot(P, F, M, outer_r=None) -> Part:
     """발판(6 + 고무 2) + 롤 혼(뒤)·아이들러(앞) 판. 발은 발목 축에서 바깥으로 foot.offset_out, 앞으로 foot.offset_fwd.
     params foot_parts.rocker가 있으면 굴림 발판(v0.18): 발판 아랫면을 옆모습(sole_height)대로 깎고, 앞 끝 얇아진 판 위에 가운데 덧살을 붙여 앞 받침판에 잇는다.
-    붙이는 상자(충돌 형상·설계 외곽)는 평평한 발판 그대로 둔다(굽은 아랫면은 그 안쪽이다) — 바닥과 닿는 모양은 걷기 모델이 sole_height에서 따로 만든다."""
+    붙이는 상자(충돌 형상·설계 외곽)는 평평한 발판 그대로 둔다(굽은 아랫면은 그 안쪽이다) — 바닥과 닿는 모양은 같은 옆모습에서 sole_pieces가 만든다
+    (설계 모델 sim.stage3.model · 걷기 모델 sim.walk.rl_model)."""
     fr = P.frame
     pl, dr = fr.plate, fr.disc_r
     hy, za, sole = F["hy"], F["ankle"], F["sole"]
@@ -271,6 +335,12 @@ def foot(P, F, M, outer_r=None) -> Part:
                     note="발판을 베드에. 안쪽 앞뒤 모서리 둥글림은 solid에서")
     rib = R.rib                                                           # 앞 끝(toe_end ~ 발판 끝)은 판이 min_plate로 얇아진다 — 가운데 덧살로 앞 받침판까지 잇는다
     add.append(Prim.box((float(rib.x0), hy - float(rib.w) / 2, z_top), (x_i, hy + float(rib.w) / 2, z_top + float(rib.h))))
+    tw = R.get("toe_wall")                                                # 앞 턱: 앞 받침판의 발치를 옆으로 넓힌 낮은 벽(앞 끝면의 곧은 구간) — 얇은 앞 끝 판이 받침판의 옆 힘(롤 축 반력)에 꺾이지 않게
+    if tw:
+        orad = P.foot_parts.outer_corner_r if outer_r is None else outer_r
+        for ya, yb in ((cy - fy / 2 + P.foot.inner_corner_r, hy - w), (hy + w, cy + fy / 2 - orad)):
+            if yb > ya:
+                add.append(Prim.box((x_i, ya, z_top), (x_i + pl, yb, z_top + float(tw.h))))
 
     def solid_fn(add=tuple(add), cut=tuple(cut)):
         from cad.parts.prim import union

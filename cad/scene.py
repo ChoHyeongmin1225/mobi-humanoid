@@ -26,7 +26,7 @@ def shifted(p: Part, dz: float) -> Part:
     from build123d import Pos
     src = p
     return Part(p.name, p.link, [Prim(pr.kind, (pr.center[0], pr.center[1], pr.center[2] + dz), pr.size, pr.axis) for pr in p.add],
-                p.cut, p.kind, p.printed, p.print_up, p.collide, p.mass, lambda: Pos(0, 0, dz) * src.solid, p.note)
+                p.cut, p.kind, p.printed, p.print_up, p.collide, p.mass, lambda: Pos(0, 0, dz) * src.solid, p.note, support_under=p.support_under)
 
 
 def scene_parts(P, A, parts, which: str = "case") -> list:

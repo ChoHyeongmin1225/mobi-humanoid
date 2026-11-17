@@ -108,4 +108,4 @@ def with_stops(P, part: Part) -> Part:
         def solid_fn(fn=fn, extra=tuple(extra)):
             return union([fn(), *(p.solid() for p in extra)])
     return Part(part.name, part.link, list(part.add) + extra, part.cut, part.kind, part.printed, part.print_up,
-                part.collide, part.mass, solid_fn, part.note)
+                part.collide, part.mass, solid_fn, part.note, support_under=part.support_under)

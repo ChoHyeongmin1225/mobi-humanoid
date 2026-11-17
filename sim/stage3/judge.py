@@ -263,6 +263,26 @@ def pad_geoms(P, txt: str) -> str:
         anchor = f'<site name="{side}_foot__sole"'
         k = txt.index(anchor)
         txt = txt[:k] + "\n".join(lines) + "\n" + txt[k:]
+        txt = plate_off_floor(P, txt, side, parts[f"{side}_foot"])
+    return txt
+
+
+def plate_off_floor(P, txt: str, side: str, foot) -> str:
+    """굴림 발판(v0.18, params foot_parts.rocker): 발판의 붙이는 상자는 평평한 외곽 그대로라 굽은 아랫면보다 아래로 나온다(뒤꿈치 끝 0.6~1.6 mm, 앞 끝 4 mm).
+    그 상자들(발판 두께 안의 기본 형상)은 바닥과 닿지 않게 하고 부품끼리만 닿게 둔다 — 바닥과는 접촉 조각('_foot__sole…', cad.parts.leg.sole_pieces)이 닿는다.
+    받침판·원판·덧살처럼 발판 위로 올라온 형상은 그대로(넘어져 누웠을 때 바닥에 닿는다). 평발이면 아무것도 바꾸지 않는다."""
+    from cad.parts.leg import rocker
+    from sim.scripts import collapse34 as c34
+    if rocker(P) is None:
+        return txt
+    z_top = min(pr.bounds()[0][2] for pr in foot.add) + float(P.skeleton.foot_plate)
+    n_all = 0
+    for i, pr in enumerate(foot.add):
+        if pr.bounds()[1][2] > z_top + float(P.stage2_checks.bed_tol):
+            continue
+        txt, n = re.subn(rf'(<geom name="{side}_foot__{i}" [^>]*?contype="{c34.PRIM}" )conaffinity="{c34.PRIM | c34.FLOOR}"', rf'\1conaffinity="{c34.PRIM}"', txt, count=1)
+        n_all += n
+    assert n_all > 0, f"{side}_foot: 발판 높이의 기본 형상을 찾지 못함"
     return txt
 
 
