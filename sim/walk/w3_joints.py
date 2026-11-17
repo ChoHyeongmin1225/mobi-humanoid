@@ -18,7 +18,7 @@ from pathlib import Path
 from cad import ROOT
 
 REP = ROOT / "out" / "reports"
-NAME = r"B5_(flat|rocker|toe)(66)?_(R3|W1|W2)_s(\d+)"
+NAME = r"B5_(flat|rocker|toe|sole[a-z])(66)?_(R3|W1|W2)_s(\d+)"          # sole[a-z] = 실제 발판에 맞춘 굴림 발바닥 후보(params rl.soles)
 LEG = ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle_pitch", "ankle_roll")
 
 

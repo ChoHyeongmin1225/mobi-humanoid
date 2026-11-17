@@ -238,10 +238,11 @@ def stage2_model(P):
     from sim.scripts import gen_mjcf2
     xml = gen_mjcf2.build_xml(P)
     off = P.leg.axis_offsets.ankle_roll_sole
-    half = np.array(P.foot.size, float) / 2 / 1000
-    sole = {s: (np.array([off[0], off[1] * (1 if s == "l" else -1), off[2]], float) / 1000, half) for s in SIDES}
-    from cad.parts.leg import sole_notch
-    n = sole_notch(P)
+    from cad.parts.leg import rocker, sole_notch, support_x
+    sx0, sx1 = support_x(P)                                  # 평평하게 디디는 구간(평발 = 발 길이 → 아래 값이 발판 가운데·발 크기 그대로, 굴림 발판 = 가운데 평평한 구간)
+    half = np.array([sx1 - sx0, P.foot.size[1]], float) / 2 / 1000
+    sole = {s: (np.array([(sx0 + sx1) / 2, off[1] * (1 if s == "l" else -1), off[2]], float) / 1000, half) for s in SIDES}
+    n = None if rocker(P) is not None else sole_notch(P)    # 굴림 발판의 평평한 구간은 뒤꿈치 홈보다 앞이다
     notch = None if n is None else {"l": (n[0] / 1000, n[1] / 1000, n[2] / 1000, n[3] / 1000),
                                     "r": (n[0] / 1000, n[1] / 1000, -n[3] / 1000, -n[2] / 1000)}
     return Model(xml, sole, notch)

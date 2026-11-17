@@ -26,7 +26,7 @@ import numpy as np
 from cad import ROOT
 from cad.assemblies import robot as rb
 from cad.params import load
-from cad.parts.leg import sole_boxes
+from cad.parts.leg import piece_box, rocker, sole_boxes, sole_pieces
 
 MM = 0.001
 G = 0.001
@@ -35,13 +35,19 @@ URDF = ROOT / "sim" / "urdf"
 XM_JOINTS = ("hip_roll", "knee")
 
 
+SOLE_PIECE = {"mid": "sole", "strip": "sole_heel", "heel": "sole_h", "toe": "sole_t", "tip": "sole_tip"}   # 굴림 발판(v0.18) 접촉 조각의 이름 — 호 조각은 뒤에 a·b·c…
+
+
 def sole_ids(m, side) -> list:
-    """발바닥 접촉 상자 geom 번호: 앞 큰 판 '{side}_foot__sole' + 뒤꿈치 홈 바깥 띠 '__sole_heel'(있으면, v0.14)."""
+    """발바닥 접촉 상자 geom 번호: 앞 큰 판 '{side}_foot__sole' + 뒤꿈치 홈 바깥 띠 '__sole_heel'(있으면, v0.14).
+    굴림 발판(v0.18)이면 평평한 가운데 '__sole' + 바깥 띠 '__sole_heel' + 호 조각 '__sole_ha…'·'__sole_ta…' + 앞 끝 '__sole_tip'."""
     out = []
     for nm in ("sole", "sole_heel"):
         g = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, f"{side}_foot__{nm}")
         if g >= 0:
             out.append(int(g))
+    pre = f"{side}_foot__sole_"
+    out += [g for g in range(m.ngeom) if g not in out and (mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, g) or "").startswith(pre)]
     return out
 
 
@@ -197,10 +203,16 @@ def to_xml(P, A, masses, fasteners, variant, name) -> str:
                        f'contype="0" conaffinity="0" group="2"/>')
         if L.name.endswith("_foot"):
             sy = 1 if L.name.startswith("l_") else -1
-            for nm, (x0, x1, y0, y1) in sole_boxes(P):            # v0.14: 뒤꿈치 홈을 넣은 발 지지 다각형(앞 큰 판 + 뒤 바깥 띠, SPEC v1.14 8장 발)
+            for nm, (x0, x1, y0, y1) in ([] if rocker(P) is not None else sole_boxes(P)):   # v0.14: 뒤꿈치 홈을 넣은 발 지지 다각형(앞 큰 판 + 뒤 바깥 띠, SPEC v1.14 8장 발)
                 c = ((x0 + x1) / 2 * MM, sy * (y0 + y1) / 2 * MM, (off[2] + P.foot.sole_pad / 2) * MM)
                 out.append(f'{ind}  <geom name="{L.name}__{nm}" type="box" size="{_f([(x1 - x0) / 2 * MM, (y1 - y0) / 2 * MM, P.foot.sole_pad / 2 * MM])}" '
                            f'pos="{_f(c)}" mass="0" contype="1" conaffinity="1" condim="4" friction="1 0.02 0.002" rgba="0.2 0.2 0.2 1"/>')
+            for pc in (sole_pieces(P) if rocker(P) is not None else []):                      # v0.18 굴림 발판: 접촉면(평평한 가운데 + 두 호 + 앞 끝·바깥 띠)을 얇은 상자 조각으로
+                (cx, cy, cz), half, ang = piece_box(pc, float(P.foot.sole_pad))
+                nm = SOLE_PIECE[pc["part"]] + ("abcdefgh"[pc["k"] - 1] if pc["k"] else "")
+                q = f' quat="{_f([math.cos(ang / 2), 0, math.sin(ang / 2), 0])}"' if ang else ""   # y축 회전 — 좌우 대칭(y 부호만 바뀜)에서도 같은 각
+                out.append(f'{ind}  <geom name="{L.name}__{nm}" type="box" size="{_f([h * MM for h in half])}" pos="{_f((cx * MM, sy * cy * MM, (off[2] + cz) * MM))}"{q} '
+                           f'mass="0" contype="1" conaffinity="1" condim="4" friction="1 0.02 0.002" rgba="0.2 0.2 0.2 1"/>')
             out.append(f'{ind}  <site name="{L.name}__sole" pos="{_f((off[0] * MM, sy * off[1] * MM, off[2] * MM))}"/>')
         for c in children.get(L.name, []):
             out += body(c, depth + 1)

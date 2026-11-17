@@ -40,16 +40,22 @@ KEEP = ("speed", "froude", "step_time", "cadence_per_min", "step_length", "step_
 
 
 # ---------------------------------------------------------------- 판정 모델
+def base_name(spacing: float | None = None) -> str:
+    """설계 그대로의 판정 모델을 가리키는 발 이름: 평발 설계면 'flat', 굴림 발판 설계(params foot_parts.rocker)면 'plate'. 발판을 옮긴 판은 뒤에 간격(예: 'flat66')."""
+    from sim.walk import rl_model
+    return rl_model.own_kind() + (f"{spacing:.0f}" if spacing else "")
+
+
 def judge_xml(foot: str = "flat", rebuild: bool = False) -> str:
-    """판정 모델 경로(out/sim). foot = 발 종류(flat·rocker·toe) + 발 간격('66'이면 발판을 옮긴 판) — sim/walk/rl_model.py와 같은 이름.
-    평발 = 5-1 설계 그대로. 굴림 발·앞꿈치 굴림 = 그 모델에서 발바닥 접촉 상자만 굴림 조각(상자)으로 바꾼 것 — 발판 출력물은 바닥과 닿지 않게 한다
-    (굴림 발은 발판을 새로 만드는 후보라 지금 발판 모양이 호 아래로 나온다)."""
+    """판정 모델 경로(out/sim). foot = 발 종류(flat·rocker·toe·rl.soles의 후보·plate) + 발 간격('66'이면 발판을 옮긴 판) — sim/walk/rl_model.py와 같은 이름.
+    설계 그대로의 발(평발 설계면 flat, 굴림 발판 설계면 plate) = 5-1 판정 모델 그대로. 그 밖 = 그 모델에서 발바닥 접촉 상자만 그 종류의 조각(상자)으로
+    바꾼 것 — 발판 출력물은 바닥과 닿지 않게 한다(후보의 접촉면이 지금 발판 모양과 달라, 발판 상자가 그 아래로 나오기도 한다)."""
     from sim.walk import rl_model
     P = walk.robot_params()
     kind, spacing = rl_model.split_variant(foot)
     src = rl_model.design_xml(spacing)
-    tag = "flat" + (f"{spacing:.0f}" if spacing else "")
-    flat = ROOT / "out" / "sim" / f"walk_judge_{tag}.xml"
+    own = rl_model.own_kind()
+    flat = ROOT / "out" / "sim" / f"walk_judge_{base_name(spacing)}.xml"       # 설계 그대로
     if rebuild or not flat.exists() or flat.stat().st_mtime < max(src.stat().st_mtime, (ROOT / "params" / "robot.yaml").stat().st_mtime):
         from sim.stage3 import judge
         txt = judge.build_xml(P, src)
@@ -59,7 +65,7 @@ def judge_xml(foot: str = "flat", rebuild: bool = False) -> str:
         tmp = flat.with_suffix(f".{__import__('os').getpid()}.tmp")
         tmp.write_text(txt, encoding="utf-8")
         tmp.replace(flat)
-    if kind == "flat":
+    if kind == own:
         return str(flat)
     txt = flat.read_text(encoding="utf-8")
     m = mujoco.MjModel.from_xml_path(str(src))
@@ -68,9 +74,8 @@ def judge_xml(foot: str = "flat", rebuild: bool = False) -> str:
         for name, gk, a in rl_model.foot_geoms(m, s, kind, shape="box"):
             attr = " ".join(f'{k}="{a[k]}"' for k in ("pos", "quat", "size") if k in a)
             lines.append(f'<geom name="{name}" type="{gk}" {attr} mass="0" contype="4" conaffinity="1" condim="4" friction="1 0.02 0.002" rgba="0.2 0.2 0.2 1"/>')
-        for nm in ("sole", "sole_heel"):
-            txt, n = re.subn(rf'[ \t]*<geom name="{s}_foot__{nm}" [^>]*?/>\n', "", txt, count=1)
-            assert n == 1, f"{s}_foot__{nm}"
+        txt, n = re.subn(rf'[ \t]*<geom name="{s}_foot__sole[a-z_]*" [^>]*?/>\n', "", txt)      # 설계의 발바닥 접촉 상자(평발: 앞 큰 판 + 바깥 띠, 굴림 발판: 조각들)
+        assert n >= 1, f"{s}_foot__sole"
         txt, n = re.subn(rf'(<geom name="{s}_foot__\d+" [^>]*?)conaffinity="3"', r'\1conaffinity="2"', txt)
         assert n > 0
         anchor = f'<geom name="{s}_foot_pad__0"'

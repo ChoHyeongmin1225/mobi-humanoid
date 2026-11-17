@@ -752,14 +752,16 @@ def deepest_squat(P, R):
     foot, thigh, ankle = (m.body(n).id for n in ("l_foot", "l_thigh", "l_ankle_link"))
     sole_z = min((m.geom_pos[g][2] - m.geom_size[g][2 if m.geom_type[g] == mujoco.mjtGeom.mjGEOM_BOX else 1])
                  for g in range(m.ngeom) if m.geom_bodyid[g] == foot and m.geom_contype[g]) * MM_
-    half = float(P.foot.size[0]) / 2
+    from cad.parts.leg import support_x
+    sx0, sx1 = support_x(P)                                  # 평평하게 디디는 구간(평발 = 발 길이, 굴림 발판 = 가운데 평평한 구간)
+    half = (sx1 - sx0) / 2
     lim = half - float(cb.squat_com_margin_mm)
     best = {"mjcf": None, "monitor": None, "kinematic": None}
     for (x, y, ang, _), pose, (con, hit, out, _) in zip(cells, sym, res):
         X, Q = ob.body_poses(m, d, pose)
         mujoco.mj_comPos(m, d)
         h = X[thigh][2] - (X[foot][2] + sole_z)
-        com_x = d.subtree_com[1][0] * MM_ - (X[ankle][0] + float(P.foot.offset_fwd))
+        com_x = d.subtree_com[1][0] * MM_ - (X[ankle][0] + (sx0 + sx1) / 2)
         row = {"hip_pitch": x, "knee": y, "ankle_pitch": ang["l_ankle_pitch"], "height": round(float(h), 1),
                "com_x_from_foot_center": round(float(com_x), 1), "pose": pose}
         balanced = abs(com_x) <= lim

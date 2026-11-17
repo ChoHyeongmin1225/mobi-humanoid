@@ -443,7 +443,9 @@ def sit(log=print):
     m = mujoco.MjModel.from_xml_path(str(ROOT / "sim" / "mjcf" / f"robot_stage3_{g31.resolve(P, 'R3')['variant']}.xml"))
     d = mujoco.MjData(m)
     rg = P.joint_ranges
-    half = float(P.foot.size[0]) / 2
+    from cad.parts.leg import support_x
+    sx0, sx1 = support_x(P)                                  # 평평하게 디디는 구간(평발 = 발 길이, 굴림 발판 = 가운데 평평한 구간)
+    half = (sx1 - sx0) / 2
     lim = half - float(P.collision_build.squat_com_margin_mm)
     foot, ankle, base = (m.body(n).id for n in ("l_foot", "l_ankle_link", "base_link"))
     sole = m.geom("l_foot__sole").id
@@ -462,7 +464,7 @@ def sit(log=print):
             R = d.geom_xmat[sole].reshape(3, 3)
             sole_z = float(d.geom_xpos[sole][2] - np.abs(R[2]) @ m.geom_size[sole])
             h = (float(d.xpos[base][2]) - sole_z) * 1000
-            com_x = (float(d.subtree_com[base][0]) - float(d.xpos[ankle][0])) * 1000 - float(P.foot.offset_fwd)
+            com_x = (float(d.subtree_com[base][0]) - float(d.xpos[ankle][0])) * 1000 - (sx0 + sx1) / 2
             if abs(com_x) > lim:
                 continue
             if mon.check(pose):
