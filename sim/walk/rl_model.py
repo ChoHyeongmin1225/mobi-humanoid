@@ -36,7 +36,9 @@ LEG_PARTS = ("hip", "thigh", "shin", "ankle", "foot")
 GEOM_KIND = {int(mujoco.mjtGeom.mjGEOM_BOX): ("box", 3), int(mujoco.mjtGeom.mjGEOM_CYLINDER): ("cylinder", 2), int(mujoco.mjtGeom.mjGEOM_CAPSULE): ("capsule", 2),
              int(mujoco.mjtGeom.mjGEOM_SPHERE): ("sphere", 1)}
 FEET = ("flat", "rocker", "toe")          # 발 종류: 평발(지금), 굴림 발(뒤꿈치·앞꿈치 호), 앞꿈치만 굴림
-VARIANTS = tuple(f"{k}{s}" for s in ("", "66") for k in FEET)   # 뒤에 66이 붙으면 발 간격 66 mm 후보(문서 '발 간격')
+# 실제 발판에 맞춘 굴림 발바닥(params/walk.yaml rl.soles — 관문 G1 뒤 발판 CAD, 2026-11-17): 발판 윤곽(뒤꿈치 홈·안쪽 둥근 모서리·앞 받침판)을 따르는 모양. 발 간격은 83 mm뿐
+SOLES = tuple((walk.cfg()["rl"].get("soles") or {}))
+VARIANTS = tuple(f"{k}{s}" for s in ("", "66") for k in FEET) + SOLES   # 뒤에 66이 붙으면 발 간격 66 mm 후보(문서 '발 간격')
 
 
 def _f(v) -> str:
@@ -45,6 +47,8 @@ def _f(v) -> str:
 
 def split_variant(variant: str) -> tuple:
     """'rocker66' → ('rocker', 66.0), 'flat' → ('flat', None)."""
+    if variant in SOLES:
+        return variant, None
     mo = re.fullmatch(r"(flat|rocker|toe)(\d+)?", variant)
     if not mo:
         raise ValueError(variant)
@@ -154,24 +158,104 @@ def foot_geoms(m, side: str, variant: str, shape: str = "ball") -> list:
                 for k, (name, x) in enumerate(zip(("heel1", "heel2", "mid1", "mid2"), xs)):
                     first = [x if sy0 <= y <= sy1 else xm + rb for y in cols] if k == 0 else None
                     ball_row(name, x, z + rb, first)
+        # 상자 조각의 끝: 발판 끝에서 자른다(box_overrun 거짓 — 기본). 참이면 조각을 seg_deg 단위로 올림해 마지막 조각이 발판 끝을 넘는다 —
+        # W2·W3 평가(2026-11-17 전)가 그랬다: 뒤꿈치 호 20.3°가 30°까지 가서 발판 끝(−38 mm)보다 8 mm 뒤(−46 mm)까지 접촉 형상이 있었다(오류. 학습용 공 줄은 발판 끝에서 멈춘다)
+        overrun = bool(r.get("box_overrun", False))
         for name, xp, sg, end in arcs:
             phi_max = math.asin(min(abs(end - xp) / R, 0.95))
             n = max(1, int(math.ceil(phi_max / dphi - 1e-9))) if shape == "box" else max(1, int(round(phi_max / dphi)))
+            edges = [min(k * dphi, phi_max) if not overrun else k * dphi for k in range(n + 1)]
+            if shape == "box" and not overrun and n > 1 and edges[-1] - edges[-2] < math.radians(2.0):     # 끝에 남는 2° 못 되는 조각은 앞 조각에 붙인다
+                edges = edges[:-2] + [edges[-1]]
+                n -= 1
             for k in range(n):
                 arc = lambda a_: np.array([xp + sg * R * math.sin(a_), 0.0, z + R * (1 - math.cos(a_))])   # 호 위의 점
                 if shape == "box":
-                    phi = (k + 0.5) * dphi
-                    pt = 0.5 * (arc(k * dphi) + arc((k + 1) * dphi))                                   # 현의 가운데(조각 두 끝이 호 위 — 평평한 면보다 내려오지 않는다)
+                    a0, a1 = edges[k], edges[k + 1]
+                    phi = 0.5 * (a0 + a1)
+                    pt = 0.5 * (arc(a0) + arc(a1))                                                     # 현의 가운데(조각 두 끝이 호 위 — 평평한 면보다 내려오지 않는다)
                     nrm = np.array([sg * math.sin(phi), 0.0, -math.cos(phi)])                          # 바깥(아래) 법선
                     ctr = pt - nrm * t / 2
                     ang = -sg * phi                                                                     # y축 회전: 앞꿈치 조각은 앞이 들리고 뒤꿈치 조각은 뒤가 들린다
                     out.append((f"{side}_foot_{name}{k + 1}", "box", {"pos": _f([ctr[0], yc, ctr[2]]), "quat": _f([math.cos(ang / 2), 0, math.sin(ang / 2), 0]),
-                                                                      "size": _f([R * math.sin(dphi / 2), hy, t / 2])}))
+                                                                      "size": _f([R * math.sin((a1 - a0) / 2), hy, t / 2])}))
                 else:
                     phi = phi_max * (k + 1) / n                                                         # 호 위 약 10°마다 한 줄, 마지막 줄은 발판 끝
                     nrm = np.array([sg * math.sin(phi), 0.0, -math.cos(phi)])
                     ctr = arc(phi) - nrm * rb                                                           # 공의 아랫면이 호에 닿게
                     ball_row(f"{name}{k + 1}", ctr[0], ctr[2])
+    elif variant in SOLES:
+        # 실제 발판에 맞춘 굴림 발바닥(rl.soles): 접촉면이 발판 윤곽을 따른다.
+        # - 뒤꿈치: 접촉 호(반지름 heel_r)는 뒤꿈치 홈의 앞 끝(안쪽 발판의 뒤 끝)에서 폭 전체에 고르게 끝난다. 홈 밖 바깥 띠는 높이 strip_h의 맨 출력물이라 평소에는 닿지 않는다.
+        # - 앞꿈치: 접촉 호(반지름 toe_r)는 toe_end까지(발판 살이 남는 자리). 그 앞 발판 끝까지는 높이 tip_h의 맨 출력물 끝(앞 받침판 아래 — 깎을 수 없다).
+        # - 안쪽 앞뒤 모서리는 둥글다(params foot.inner_corner_r) — 그 자리의 조각은 안쪽 끝을 들인다.
+        S = C["soles"][variant]
+        Pm = walk.robot_params()
+        main, strip = m.geom(f"{side}_foot__sole"), m.geom(f"{side}_foot__sole_heel")
+        xm = float(m.geom_pos[main.id][0] - m.geom_size[main.id][0])                  # 뒤꿈치 홈의 앞 끝
+        sy0 = float(m.geom_pos[strip.id][1] - m.geom_size[strip.id][1])
+        sy1 = float(m.geom_pos[strip.id][1] + m.geom_size[strip.id][1])
+        inner_lo = 0.5 * (sy0 + sy1) > yc                                              # 바깥 띠가 y가 큰 쪽이면 안쪽 가장자리는 y0
+        rc, wid = float(Pm.foot.inner_corner_r) / 1000.0, y1 - y0
+        dphi = math.radians(C["rocker"]["seg_deg"])
+
+        def u_min(x):                                                                   # 그 x에서 안쪽 가장자리가 들어간 거리(둥근 모서리)
+            dx = max((xm + rc) - x, x - (x1 - rc), 0.0)
+            return rc - math.sqrt(max(rc * rc - dx * dx, 0.0)) if dx < rc else rc
+        yof = (lambda u: y0 + u) if inner_lo else (lambda u: y1 - u)                    # 안쪽 가장자리에서 u만큼 들어간 자리의 y
+
+        def obox(name, ctr, half_len, u_lo, ang, u_hi=None):                            # 기울인 얇은 상자: 가운데(x, z), 길이 반, 안쪽 들임, y축 회전각
+            ya, yb = sorted((yof(u_lo), yof(wid if u_hi is None else u_hi)))
+            a = {"pos": _f([ctr[0], (ya + yb) / 2, ctr[1]]), "size": _f([half_len, (yb - ya) / 2, t / 2])}
+            if ang:
+                a["quat"] = _f([math.cos(ang / 2), 0, math.sin(ang / 2), 0])
+            out.append((f"{side}_foot_{name}", "box", a))
+
+        def balls(name, x, zc, u_lo=None, u_hi=None):                                   # 공 한 줄(안쪽·가운데·바깥) — 안쪽 공은 둥근 모서리 안으로
+            lo = (u_min(x) if u_lo is None else u_lo) + rb
+            hi = (wid if u_hi is None else u_hi) - rb
+            for c_, u in enumerate((lo, 0.5 * (lo + hi), hi)):
+                out.append((f"{side}_foot_{name}{'abc'[c_]}", "sphere", {"pos": _f([x, yof(u), zc]), "size": _f([rb])}))
+        xa, xb = float(S["x_heel"]), float(S["x_toe"])
+        if shape == "box":
+            obox("mid", ((xa + xb) / 2, z + t / 2), (xb - xa) / 2, max(u_min(xa), u_min(xb)), 0.0)
+        else:
+            for k, x in enumerate((xa, (xa + xb) / 2, xb)):
+                balls(f"mid{k + 1}", x, z + rb)
+        for name, xp, sg, R, end in (("heel", xa, -1.0, float(S["heel_r"]), xm), ("toe", xb, 1.0, float(S["toe_r"]), float(S["toe_end"]))):
+            phi_max = math.asin(min(abs(end - xp) / R, 0.95))
+            arc = lambda a_, xp=xp, sg=sg, R=R: np.array([xp + sg * R * math.sin(a_), z + R * (1 - math.cos(a_))])
+            if shape == "box":
+                n = max(1, int(math.ceil(phi_max / dphi - 1e-9)))
+                edges = [min(k * dphi, phi_max) for k in range(n + 1)]
+                if n > 1 and edges[-1] - edges[-2] < math.radians(3.0):                 # 끝에 남는 3° 못 되는 조각은 앞 조각에 붙인다
+                    edges, n = edges[:-2] + [edges[-1]], n - 1
+                for k in range(n):
+                    a0, a1 = edges[k], edges[k + 1]
+                    phi = 0.5 * (a0 + a1)
+                    pt = 0.5 * (arc(a0) + arc(a1))
+                    nrm = np.array([sg * math.sin(phi), -math.cos(phi)])
+                    obox(f"{name}{k + 1}", pt - nrm * t / 2, R * math.sin((a1 - a0) / 2), u_min(float(arc(a1)[0])), -sg * phi)
+            else:
+                n = max(1, int(round(phi_max / dphi)))
+                for k in range(n):
+                    phi = phi_max * (k + 1) / n
+                    nrm = np.array([sg * math.sin(phi), -math.cos(phi)])
+                    ctr = arc(phi) - nrm * rb
+                    balls(f"{name}{k + 1}", float(ctr[0]), float(ctr[1]))
+        tip_h, strip_h = S.get("tip_h"), S.get("strip_h")
+        if tip_h is not None and float(S["toe_end"]) < x1 - 1e-6:                       # 앞 끝의 맨 출력물(이름은 toe로 시작 — 앞꿈치 접촉 묶음에 든다)
+            xe = float(S["toe_end"])
+            if shape == "box":
+                obox("toetip", ((xe + x1) / 2, z + float(tip_h) + t / 2), (x1 - xe) / 2, u_min(0.5 * (xe + x1)), 0.0)
+            else:
+                balls("toetip", x1 - rb, z + float(tip_h) + rb)
+        if strip_h is not None and xm > x0 + 1e-6:                                      # 뒤꿈치 홈 밖 바깥 띠의 맨 출력물(이름은 heel로 시작)
+            u0, u1 = sorted((abs(sy0 - (y0 if inner_lo else y1)), abs(sy1 - (y0 if inner_lo else y1))))
+            if shape == "box":
+                obox("heelstrip", ((x0 + xm) / 2, z + float(strip_h) + t / 2), (xm - x0) / 2, u0, 0.0, u_hi=u1)
+            else:
+                balls("heelstrip", x0 + rb, z + float(strip_h) + rb, u_lo=u0, u_hi=u1)
     else:
         raise ValueError(variant)
     attr = {"contype": str(ct), "conaffinity": str(ca), "condim": "3", "friction": _f([C["friction"], 0.02, 0.002]), "priority": "1", "group": "3"}

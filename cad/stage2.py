@@ -187,8 +187,9 @@ def print_checks(P, parts, full: bool, t0):
         fits = dims[1] <= max(bed[0], bed[1]) and dims[0] <= min(bed[0], bed[1]) and bb.size.Z <= bed[2]
         ov = ck.overhangs(s, P.print.overhang_deg, pc.small_hole_r, pc.bed_tol)
         ov_area = sum(a for a, w, z in ov)
-        bridges = [o for o in ov if o[1] <= P.print.max_bridge]
-        big = [o for o in ov if o[1] > P.print.max_bridge]
+        low = float(getattr(p, "support_under", 0.0) or 0.0)                 # 이 높이 아래에서 시작하는 오버행은 서포트(굴림 발판의 굽은 아랫면)
+        big = [o for o in ov if o[1] > P.print.max_bridge or (low and o[2] <= low)]
+        bridges = [o for o in ov if o not in big]
         row = {"name": p.name, "up": p.print_up, "size": (bb.size.X, bb.size.Y, bb.size.Z), "fits": fits,
                "overhang_mm2": ov_area, "bridge_mm2": sum(o[0] for o in bridges), "support_mm2": sum(o[0] for o in big),
                "support_w": max((o[1] for o in big), default=0.0), "kind": p.kind, "note": p.note}

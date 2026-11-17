@@ -167,6 +167,8 @@ class Part:
     mass: float | None = None     # 출력하지 않는 부품의 질량(g)
     solid_fn: object = None       # 정밀 형상 함수(없으면 add − cut)
     note: str = ""
+    support_under: float = 0.0    # 출력 방향에서 베드 위 이 높이(mm) 아래에서 시작하는 오버행 면은 폭과 상관없이 서포트로 센다 — 베드에서 비스듬히 떠오르는 면은
+                                  #   한쪽만 붙어 있어 다리 놓기가 안 된다(굴림 발판의 굽은 아랫면). 0이면 폭(다리 놓기 한도)으로만 가른다
 
     @cached_property
     def solid(self):
@@ -182,7 +184,7 @@ class Part:
         src = self
         return Part(name=name, link=link, add=[p.mirror_y() for p in self.add], cut=[p.mirror_y() for p in self.cut],
                     kind=self.kind, printed=self.printed, print_up=_mirror_dir(self.print_up), collide=self.collide,
-                    mass=self.mass, solid_fn=lambda: mirror(src.solid, about=Plane.XZ), note=self.note)
+                    mass=self.mass, solid_fn=lambda: mirror(src.solid, about=Plane.XZ), note=self.note, support_under=self.support_under)
 
 
 def _mirror_dir(d: str) -> str:

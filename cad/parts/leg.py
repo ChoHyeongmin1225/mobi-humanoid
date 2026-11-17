@@ -186,8 +186,63 @@ def _holes_on(P, sv, face):
     return face_holes(P, sv, face)
 
 
+def rocker(P):
+    """굴림 발바닥 값(params foot_parts.rocker — v0.18, 관문 G1의 사용자 결정 '굴림 발'). 없으면 None: 평발(v0.17까지의 모양 그대로)."""
+    return P.foot_parts.get("rocker") or None
+
+
+def sole_x(P) -> tuple:
+    """발판의 x(발목 축 기준 mm): (뒤 끝, 뒤꿈치 홈의 앞 끝 = 안쪽 발판의 뒤 끝, 앞 끝)."""
+    fx = P.foot.size[0]
+    x0 = P.foot.offset_fwd - fx / 2
+    hn = P.foot_parts.get("heel_notch")
+    return x0, x0 + (float(hn.depth) if hn else 0.0), x0 + fx
+
+
+def sole_height(P, x: float, printed: bool = False) -> float:
+    """굴림 발바닥의 옆모습: 발목 축 기준 x(mm)에서 발바닥 면의 높이(mm, 평평한 면 위).
+    printed=False: 바닥에 닿는 면(고무 패드 아랫면, 패드가 없는 곳은 맨 출력물) / True: 출력물 아랫면(평발 발판 아랫면 = 패드 붙는 면 위).
+    - 가운데 flat 구간은 평평(0). 뒤꿈치 호(반지름 heel_r)는 뒤꿈치 홈의 앞 끝에서 폭 전체에 고르게 끝난다 — 홈 밖 바깥 띠는 맨 출력물로 strip_h에 띄운다.
+    - 앞꿈치 호(반지름 toe_r)는 toe_end까지. 그 앞 발판 끝까지는 맨 출력물로 tip_h(앞 받침판 아래라 호대로 깎을 수 없다)."""
+    R = rocker(P)
+    xa, xb = (float(v) for v in R.flat)
+    _x0, xm, _x1 = sole_x(P)
+    pad = float(P.foot.sole_pad)
+    if x < xm:                                                           # 홈의 앞 끝(xm) 자체는 뒤꿈치 호의 끝이다
+        return float(R.strip_h) - (pad if printed else 0.0)
+    if x > float(R.toe_end):                                             # toe_end 자체는 앞꿈치 호의 끝이다
+        return float(R.tip_h) - (pad if printed else 0.0)
+    if x < xa:
+        return float(R.heel_r) - math.sqrt(max(float(R.heel_r) ** 2 - (x - xa) ** 2, 0.0))
+    if x > xb:
+        return float(R.toe_r) - math.sqrt(max(float(R.toe_r) ** 2 - (x - xb) ** 2, 0.0))
+    return 0.0
+
+
+def _sole_cutter(P, y0: float, y1: float, z_pad: float, contact: bool = False, e: float = 1.0):
+    """발판 아래를 깎는 덩어리: 옆모습(평평한 구간 + 두 호 + 앞 끝·바깥 띠의 턱) 아래쪽을 폭 방향(y0~y1)으로 민 것. contact=True면 접촉면(패드 아랫면) 기준."""
+    from build123d import Line, Plane, Pos, ThreePointArc, extrude, make_face
+    R = rocker(P)
+    xa, xb = (float(v) for v in R.flat)
+    x0, xm, x1 = sole_x(P)
+    te = float(R.toe_end)
+    zb = z_pad - (float(P.foot.sole_pad) if contact else 0.0)
+    h = lambda x: zb + sole_height(P, x, printed=not contact)
+    mid = lambda xp, r, x: (0.5 * (xp + x), zb + r - math.sqrt(r * r - (0.5 * (x - xp)) ** 2))      # 호 가운데쯤의 점(세 점 호)
+    back = [(x0 - e, zb - e), (x0 - e, h(x0)), (xm, h(x0)), (xm, h(xm))]          # 아래 → 뒤꿈치 바깥 띠 → 뒤꿈치 호의 끝
+    front = [(te, h(te)), (te, h(x1)), (x1 + e, h(x1)), (x1 + e, zb - e)]          # 앞꿈치 호의 끝 → 앞 끝의 턱 → 아래
+    lines = list(zip(back, back[1:])) + [((xa, zb), (xb, zb))] + list(zip(front, front[1:])) + [(front[-1], back[0])]
+    edges = [Line(a, b) for a, b in lines if not math.isclose(math.dist(a, b), 0.0, abs_tol=P.stage2_checks.bed_tol)]
+    edges.append(ThreePointArc(back[-1], mid(xa, float(R.heel_r), xm), (xa, zb)))  # 뒤꿈치 호
+    edges.append(ThreePointArc((xb, zb), mid(xb, float(R.toe_r), te), front[0]))   # 앞꿈치 호
+    face = make_face([Plane.XZ * ed for ed in edges])
+    return Pos(0, y0 - e, 0) * extrude(face, amount=(y1 - y0 + 2 * e))          # build123d 0.13: Plane.XZ에 그린 면은 +y로 밀린다
+
+
 def foot(P, F, M, outer_r=None) -> Part:
-    """발판(6 + 고무 2) + 롤 혼(뒤)·아이들러(앞) 판. 발은 발목 축에서 바깥으로 foot.offset_out, 앞으로 foot.offset_fwd."""
+    """발판(6 + 고무 2) + 롤 혼(뒤)·아이들러(앞) 판. 발은 발목 축에서 바깥으로 foot.offset_out, 앞으로 foot.offset_fwd.
+    params foot_parts.rocker가 있으면 굴림 발판(v0.18): 발판 아랫면을 옆모습(sole_height)대로 깎고, 앞 끝 얇아진 판 위에 가운데 덧살을 붙여 앞 받침판에 잇는다.
+    붙이는 상자(충돌 형상·설계 외곽)는 평평한 발판 그대로 둔다(굽은 아랫면은 그 안쪽이다) — 바닥과 닿는 모양은 걷기 모델이 sole_height에서 따로 만든다."""
     fr = P.frame
     pl, dr = fr.plate, fr.disc_r
     hy, za, sole = F["hy"], F["ankle"], F["sole"]
@@ -210,8 +265,22 @@ def foot(P, F, M, outer_r=None) -> Part:
     pk = P.foot_parts.roll_servo_pocket
     add = carve(add, Prim.box((pk.x[0], hy + pk.y[0], z_top - pk.depth), (pk.x[1], hy + pk.y[1], z_top + P.print.fit_clearance)))
     add = _heel_notch(P, add, cx - fx / 2, cy - fy / 2, P.foot.inner_corner_r, 0.0, hy, z_pad, z_top)
-    return Part("l_foot", "l_foot", add, cut, kind="foot", print_up="+z",
-                note="발판을 베드에. 안쪽 앞뒤 모서리 둥글림은 solid에서")
+    R = rocker(P)
+    if R is None:
+        return Part("l_foot", "l_foot", add, cut, kind="foot", print_up="+z",
+                    note="발판을 베드에. 안쪽 앞뒤 모서리 둥글림은 solid에서")
+    rib = R.rib                                                           # 앞 끝(toe_end ~ 발판 끝)은 판이 min_plate로 얇아진다 — 가운데 덧살로 앞 받침판까지 잇는다
+    add.append(Prim.box((float(rib.x0), hy - float(rib.w) / 2, z_top), (x_i, hy + float(rib.w) / 2, z_top + float(rib.h))))
+
+    def solid_fn(add=tuple(add), cut=tuple(cut)):
+        from cad.parts.prim import union
+        s = union(p.solid() for p in add)
+        for c in cut:
+            s = s - c.solid()
+        return s - _sole_cutter(P, cy - fy / 2, cy + fy / 2, z_pad)
+    low = max(float(R.tip_h), float(R.strip_h)) - float(P.foot.sole_pad) + 0.5
+    return Part("l_foot", "l_foot", add, cut, kind="foot", print_up="+z", solid_fn=solid_fn, support_under=low,
+                note="발판의 평평한 가운데를 베드에. 굽은 아랫면(뒤꿈치·앞꿈치 호, 앞 끝, 뒤꿈치 바깥 띠)은 서포트 — 고무 패드를 붙이는 면이고 서보와 맞닿지 않는다(SPEC 9장)")
 
 
 def _heel_notch(P, add, x0, y0, r, inset, hy, z0, z1) -> list:
@@ -283,6 +352,34 @@ def foot_pad(P, F, M, outer_r=None) -> Part:
     add = _heel_notch(P, add, cx - fx / 2 + d, cy - fy / 2 + d, max(P.foot.inner_corner_r - d, d), d, hy, sole, sole + P.foot.sole_pad)
     w = float(P.foot_parts.get("pad_ring_w", 0) or 0)
     solid_fn = None
+    R = rocker(P)
+    if R is not None:
+        # 굴림 발판(v0.18): 패드는 굽은 아랫면을 따라 붙인다 — 뒤꿈치 호의 끝(뒤꿈치 홈의 앞 끝)부터 앞꿈치 호의 끝(toe_end)까지. 앞 끝과 뒤꿈치 바깥 띠에는 붙이지 않는다.
+        # 뒤 끝은 들이지 않는다(뒤꿈치 호의 끝이 가장 많이 디디는 자리다). 옆과 앞은 pad_inset만큼 들이고, pad_ring_w가 있으면 둘레 띠만(가운데를 비운다).
+        # 붙이는 상자(자기 충돌 형상)는 평평한 띠 그대로 둔다 — 굽은 패드는 발판 상자 안쪽이다.
+        _x0, xm, _x1 = sole_x(P)
+        te = float(R.toe_end)
+        z_pad = sole + P.foot.sole_pad
+        z_top = z_pad + P.skeleton.foot_plate
+        hn = P.foot_parts.get("heel_notch")
+        dep = float(hn.depth) if hn else 0.0
+
+        def solid_fn(add=tuple(add)):
+            from cad.parts.prim import union
+            e = P.print.fit_clearance
+            tall = lambda p: Prim.box((p.bounds()[0][0], p.bounds()[0][1], sole - e), (p.bounds()[1][0], p.bounds()[1][1], z_top)) if p.kind == "box" \
+                else Prim.cyl(p.center, p.size[0], "z", sole - e, z_top)
+            foot_print = union(tall(p).solid() for p in add)                        # 패드 윤곽(옆·앞 들임, 뒤꿈치 홈)을 발판 두께만큼 세운 기둥
+            foot_print = foot_print + Prim.box((xm, cy - fy / 2 + d + P.foot.inner_corner_r, sole - e), (xm + d + 1.0, hy + (float(hn.y_out) if hn else cy + fy / 2 - d - hy), z_top)).solid() \
+                if hn else foot_print                                                # 뒤 끝은 들이지 않는다(홈 구간)
+            if w > 0:
+                foot_print = foot_print - Prim.box((xm + w, cy - fy / 2 + d + w, sole - 2 * e), (te - w, cy + fy / 2 - d - w, z_top + e)).solid()
+            band = (_sole_cutter(P, cy - fy / 2, cy + fy / 2, z_pad, e=float(P.foot.sole_pad) + 1.0)
+                    - _sole_cutter(P, cy - fy / 2, cy + fy / 2, z_pad, contact=True))      # 출력물 아랫면과 접촉면 사이(두께 = 패드)
+            keep = Prim.box((xm, cy - fy / 2 - 1.0, sole - 1.0), (te, cy + fy / 2 + 1.0, z_top + 1.0)).solid()
+            return (band & foot_print) & keep
+        return Part("l_foot_pad", "l_foot", add, kind="pad", printed=False, mass=0.0, solid_fn=solid_fn,
+                    note="고무 패드(사서 붙임) — 굽은 발바닥을 따라 뒤꿈치 호 끝 ~ 앞꿈치 호 끝" + (f", 둘레 띠 폭 {w:g}" if w > 0 else ""))
     if w > 0:
         # v0.16: 둘레 띠만 붙인다(질량 계산·그림용 고체에서 가운데를 뺀다 — 발바닥 접촉 상자·지지 다각형은 그대로)
         hn = P.foot_parts.get("heel_notch")
