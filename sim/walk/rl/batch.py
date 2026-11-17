@@ -39,6 +39,8 @@ JOBS = {
     # W3 공동 설계(문서 H4): 서보 3조합(R3 지금 · W1 고관절 피치 W150 · W2 + 무릎 W150) × 발 3종 × 발 간격 2 — 본 묶음에 있는 둘(R3 평발·굴림 발)은 뺀다
     "w3": [("B5", f"{k}{sp}", {"option": o}) for o in ("R3", "W1", "W2") for sp in ("", "66") for k in ("flat", "rocker", "toe")
            if not (o == "R3" and sp == "" and k in ("flat", "rocker"))],
+    # 관문 G1 뒤(2026-11-17, 사용자 결정: 굴림 발·R3·83 mm): 실제 발판에 맞춘 굴림 발바닥 후보(params rl.soles — 뒤꿈치 호 반지름 36·27 mm)로 조건 B5를 다시 배운다
+    "sole": [("B5", "solea", {}), ("B5", "soleb", {})],
 }
 
 
