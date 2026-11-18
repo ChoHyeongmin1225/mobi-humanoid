@@ -47,6 +47,9 @@ JOBS = {
                 ("B4", "rocker", {"tag": "lat", "walk_set": "rl.reward.capture_placement=0.0,rl.reward.orbital_energy=0.0"})],
     # 마지막 정책(4단계 보행 — 사용자 결정 5-1 가, 2026-11-17): 설계 발판(발 종류 plate = params/robot.yaml foot_parts.rocker)에서 조건 B5.
     # final_turn = 돌기 추종을 키운 조건(5-3 나: 180° 목표 4초), final_heat = 서보 발열 벌점(5-1 가에 붙인 권고 — 가중치 둘). 무릎 목표 여유는 넣지 않는다(5-5 나)
+    # 5-2 실험의 둘째(사용자 결정 5-2 가): 설계 발판에서 한 가지씩만 바꾼 발바닥(params/walk.yaml rl.soles soled~soleh) — 앞꿈치 호 반지름 40·80, 뒤꿈치 호 반지름 20,
+    # 발 앞쪽 10 mm 짧게·길게. 설계 발판 그대로(final)·뒤꿈치 호 36(sole의 solea)·평발(W3)과 견준다
+    "solevar": [("B5", "soled", {}), ("B5", "solee", {}), ("B5", "solef", {}), ("B5", "soleg", {}), ("B5", "soleh", {})],
     "final": [("B5", "plate", {})],
     "final_turn": [("B5", "plate", {"tag": "turn", "walk_set": "rl.reward.track_yaw=2.0,rl.reward.yaw_std=0.25"})],
     "final_heat": [("B5", "plate", {"tag": "heat2", "walk_set": "rl.reward.servo_heat=-2.0"}), ("B5", "plate", {"tag": "heat5", "walk_set": "rl.reward.servo_heat=-5.0"})],
