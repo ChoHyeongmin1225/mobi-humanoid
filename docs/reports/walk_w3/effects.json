@@ -280,54 +280,54 @@
    "foot": "rocker",
    "spacing": 83,
    "seed": 1,
-   "top": 0.42456,
-   "v045": 0.42456,
-   "cmd_for": 0.3192427862525271,
+   "top": 0.40206,
+   "v045": 0.40206,
+   "cmd_for": 0.3320752688172043,
    "sweep_fell": 0,
    "sweep_bl_fell": 0,
    "sweep_n": 8,
-   "cot": 2.8451707645653372,
-   "power": 22.158599959566256,
-   "knee": 1.8006088145561476,
-   "sway": 3.5898750229737177,
-   "face_w": 22.231029220731486,
-   "face_a": 2.9277420400661645,
-   "face_a_max": 14.154277154934755,
-   "phone": 1.3121545671751516,
-   "sat": 33.281891196471236,
+   "cot": 2.8462778,
+   "power": 22.195886451612903,
+   "knee": 1.7404148580645162,
+   "sway": 3.704907526881721,
+   "face_w": 22.048568225806452,
+   "face_a": 3.0181716709677415,
+   "face_a_max": 15.30145507096774,
+   "phone": 1.3142075268817204,
+   "sat": 35.73730967741935,
    "selfc": 0.0,
    "robust_n": 200,
-   "robust_fell": 0,
+   "robust_fell": 1,
    "robust_n_gear": 97,
    "robust_fell_gear": 0,
-   "robust_ok": 200,
-   "robust_stop_any": 2,
-   "robust_stop_knee": 2,
-   "fell_pct": 0.0,
-   "stop_any_pct": 1.0,
-   "stop_knee_pct": 1.0,
-   "phone_p99": 2.41706,
-   "push_min": 0.675,
+   "robust_ok": 199,
+   "robust_stop_any": 1,
+   "robust_stop_knee": 1,
+   "fell_pct": 0.5,
+   "stop_any_pct": 0.5025125628140703,
+   "stop_knee_pct": 0.5025125628140703,
+   "phone_p99": 2.7153999999999994,
+   "push_min": 0.575,
    "push_front": 1.6,
-   "push_back": 0.675,
-   "push_side": 0.9875,
+   "push_back": 0.575,
+   "push_side": 1.0,
    "stand_min": 0.7,
-   "t180": 3.8,
-   "rms_hip_pitch": 1.6129338235294117,
-   "sat_hip_pitch": 28.34411764705882,
-   "rms_knee": 1.1876768382352942,
-   "sat_knee": 5.228933823529411,
-   "rms_ankle_pitch": 1.089999632352941,
-   "sat_ankle_pitch": 0.05615808823529412,
-   "rms_hip_roll": 0.7843983455882353,
+   "t180": 3.74,
+   "rms_hip_pitch": 1.6402969892473118,
+   "sat_hip_pitch": 30.070688172043013,
+   "rms_knee": 1.2017178494623655,
+   "sat_knee": 5.013806451612902,
+   "rms_ankle_pitch": 1.0327664516129031,
+   "sat_ankle_pitch": 0.05359139784946237,
+   "rms_hip_roll": 0.7817649462365591,
    "sat_hip_roll": 0.0,
-   "rms_ankle_roll": 0.34502738970588237,
+   "rms_ankle_roll": 0.35774430107526883,
    "sat_ankle_roll": 0.0,
-   "rms_hip_yaw": 0.5156338235294118,
-   "sat_hip_yaw": 0.09615808823529412,
-   "sat045_hip_pitch": 48.209999999999994,
-   "top_ext": 0.5476,
-   "v060": 0.5476,
+   "rms_hip_yaw": 0.476374623655914,
+   "sat_hip_yaw": 0.08359139784946236,
+   "sat045_hip_pitch": 46.839999999999996,
+   "top_ext": 0.5299,
+   "v060": 0.5299,
    "ext_fell": []
   },
   "B5_rocker_R3_s2": {
@@ -335,54 +335,54 @@
    "foot": "rocker",
    "spacing": 83,
    "seed": 2,
-   "top": 0.41311,
-   "v045": 0.41311,
-   "cmd_for": 0.3303921568627451,
+   "top": 0.39948,
+   "v045": 0.39948,
+   "cmd_for": 0.34430091185410333,
    "sweep_fell": 0,
    "sweep_bl_fell": 0,
    "sweep_n": 8,
-   "cot": 2.9693047058823527,
-   "power": 23.08630411764706,
-   "knee": 2.41762431372549,
-   "sway": 3.141372549019608,
-   "face_w": 20.648570588235295,
-   "face_a": 3.015631568627451,
-   "face_a_max": 15.226753725490196,
-   "phone": 1.6002745098039215,
-   "sat": 36.03745098039216,
+   "cot": 2.9039969452887537,
+   "power": 22.659052781155015,
+   "knee": 2.351495972644377,
+   "sway": 3.0406686930091187,
+   "face_w": 20.451117386018236,
+   "face_a": 3.0329205015197567,
+   "face_a_max": 16.265456778115503,
+   "phone": 1.39019452887538,
+   "sat": 34.809878419452886,
    "selfc": 0.0,
    "robust_n": 200,
    "robust_fell": 0,
    "robust_n_gear": 108,
    "robust_fell_gear": 0,
    "robust_ok": 200,
-   "robust_stop_any": 10,
-   "robust_stop_knee": 10,
+   "robust_stop_any": 8,
+   "robust_stop_knee": 8,
    "fell_pct": 0.0,
-   "stop_any_pct": 5.0,
-   "stop_knee_pct": 5.0,
-   "phone_p99": 3.0295100000000015,
-   "push_min": 0.775,
+   "stop_any_pct": 4.0,
+   "stop_knee_pct": 4.0,
+   "phone_p99": 3.311,
+   "push_min": 0.675,
    "push_front": 1.6,
-   "push_back": 0.775,
+   "push_back": 0.675,
    "push_side": 0.975,
    "stand_min": 0.75,
-   "t180": 3.56,
-   "rms_hip_pitch": 1.7918664150943397,
-   "sat_hip_pitch": 35.91792452830189,
-   "rms_knee": 1.1744735849056605,
-   "sat_knee": 3.3816981132075474,
-   "rms_ankle_pitch": 1.2582969811320754,
-   "sat_ankle_pitch": 0.21784905660377357,
-   "rms_hip_roll": 0.7986950943396226,
+   "t180": 3.54,
+   "rms_hip_pitch": 1.7510391634980988,
+   "sat_hip_pitch": 34.609771863117864,
+   "rms_knee": 1.1783615969581749,
+   "sat_knee": 4.238098859315589,
+   "rms_ankle_pitch": 1.1602163498098859,
+   "sat_ankle_pitch": 0.22999999999999998,
+   "rms_hip_roll": 0.8046980988593156,
    "sat_hip_roll": 0.0,
-   "rms_ankle_roll": 0.36208301886792454,
+   "rms_ankle_roll": 0.3900239543726236,
    "sat_ankle_roll": 0.0,
-   "rms_hip_yaw": 0.5050939622641509,
+   "rms_hip_yaw": 0.4637406844106464,
    "sat_hip_yaw": 0.03,
-   "sat045_hip_pitch": 46.19,
-   "top_ext": 0.532,
-   "v060": 0.532,
+   "sat045_hip_pitch": 44.92,
+   "top_ext": 0.5151,
+   "v060": 0.5151,
    "ext_fell": []
   },
   "B5_rocker_R3_s3": {
@@ -390,54 +390,54 @@
    "foot": "rocker",
    "spacing": 83,
    "seed": 3,
-   "top": 0.43549,
-   "v045": 0.43549,
-   "cmd_for": 0.2943998352892732,
+   "top": 0.42453,
+   "v045": 0.42453,
+   "cmd_for": 0.3034643435980551,
    "sweep_fell": 0,
    "sweep_bl_fell": 0,
    "sweep_n": 8,
-   "cot": 2.942360387070208,
-   "power": 22.985020240889437,
-   "knee": 2.541343108914968,
-   "sway": 3.5543998352892734,
-   "face_w": 23.881540086473134,
-   "face_a": 3.03413063001853,
-   "face_a_max": 14.50449289273214,
-   "phone": 2.305687667284332,
-   "sat": 26.977350216182828,
+   "cot": 2.9466612236628853,
+   "power": 23.042238431928688,
+   "knee": 2.452505429497569,
+   "sway": 3.58307131280389,
+   "face_w": 23.297100109400322,
+   "face_a": 2.9857254051863853,
+   "face_a_max": 15.140019153160454,
+   "phone": 2.287745542949757,
+   "sat": 27.598699351701782,
    "selfc": 0.0,
    "robust_n": 200,
-   "robust_fell": 0,
+   "robust_fell": 1,
    "robust_n_gear": 106,
    "robust_fell_gear": 0,
-   "robust_ok": 200,
-   "robust_stop_any": 4,
-   "robust_stop_knee": 4,
-   "fell_pct": 0.0,
-   "stop_any_pct": 2.0,
-   "stop_knee_pct": 2.0,
-   "phone_p99": 3.60942,
-   "push_min": 0.875,
+   "robust_ok": 199,
+   "robust_stop_any": 5,
+   "robust_stop_knee": 5,
+   "fell_pct": 0.5,
+   "stop_any_pct": 2.512562814070352,
+   "stop_knee_pct": 2.512562814070352,
+   "phone_p99": 2.999239999999999,
+   "push_min": 0.7,
    "push_front": 1.6,
-   "push_back": 0.875,
+   "push_back": 0.7,
    "push_side": 0.975,
    "stand_min": 0.975,
-   "t180": 3.7,
-   "rms_hip_pitch": 1.746342268041237,
-   "sat_hip_pitch": 26.68263917525773,
-   "rms_knee": 1.228379381443299,
-   "sat_knee": 4.068845360824742,
-   "rms_ankle_pitch": 1.3110680412371134,
-   "sat_ankle_pitch": 0.29556701030927834,
-   "rms_hip_roll": 0.8068659793814433,
+   "t180": 3.66,
+   "rms_hip_pitch": 1.7624137931034483,
+   "sat_hip_pitch": 27.288620689655172,
+   "rms_knee": 1.2477689655172415,
+   "sat_knee": 4.026206896551724,
+   "rms_ankle_pitch": 1.2572206896551723,
+   "sat_ankle_pitch": 0.26655172413793105,
+   "rms_hip_roll": 0.8077793103448276,
    "sat_hip_roll": 0.0,
-   "rms_ankle_roll": 0.37275319587628863,
+   "rms_ankle_roll": 0.35975172413793105,
    "sat_ankle_roll": 0.0,
-   "rms_hip_yaw": 0.4595863917525774,
+   "rms_hip_yaw": 0.43865862068965517,
    "sat_hip_yaw": 0.0,
-   "sat045_hip_pitch": 47.17,
-   "top_ext": 0.5221,
-   "v060": 0.5221,
+   "sat045_hip_pitch": 47.14,
+   "top_ext": 0.4997,
+   "v060": 0.4997,
    "ext_fell": []
   },
   "B5_rocker_R3_s4": {
@@ -445,54 +445,54 @@
    "foot": "rocker",
    "spacing": 83,
    "seed": 4,
-   "top": 0.42544,
-   "v045": 0.42544,
-   "cmd_for": 0.3186063072227874,
+   "top": 0.41123,
+   "v045": 0.41123,
+   "cmd_for": 0.32307454695222404,
    "sweep_fell": 0,
    "sweep_bl_fell": 0,
    "sweep_n": 8,
-   "cot": 3.0049767446592064,
-   "power": 23.410680189216684,
-   "knee": 2.116837654120041,
-   "sway": 3.0962787385554424,
-   "face_w": 21.304402349949136,
-   "face_a": 2.972043904374364,
-   "face_a_max": 14.215787112919633,
-   "phone": 1.8223965412004068,
-   "sat": 35.94741200406917,
+   "cot": 2.9954115753706754,
+   "power": 23.3278132145799,
+   "knee": 1.9993152965403627,
+   "sway": 3.2446149093904446,
+   "face_w": 20.645198657331136,
+   "face_a": 2.97500261738056,
+   "face_a_max": 14.211721731878088,
+   "phone": 1.8106155271828666,
+   "sat": 36.374324546952224,
    "selfc": 0.0,
    "robust_n": 200,
-   "robust_fell": 0,
+   "robust_fell": 2,
    "robust_n_gear": 90,
    "robust_fell_gear": 0,
-   "robust_ok": 200,
+   "robust_ok": 198,
    "robust_stop_any": 0,
    "robust_stop_knee": 0,
-   "fell_pct": 0.0,
+   "fell_pct": 1.0,
    "stop_any_pct": 0.0,
    "stop_knee_pct": 0.0,
-   "phone_p99": 3.2531199999999996,
-   "push_min": 0.85,
+   "phone_p99": 3.248509999999999,
+   "push_min": 0.75,
    "push_front": 1.6,
-   "push_back": 0.85,
+   "push_back": 0.75,
    "push_side": 1.0375,
    "stand_min": 0.75,
-   "t180": 3.58,
-   "rms_hip_pitch": 1.771635975609756,
-   "sat_hip_pitch": 35.68445121951219,
-   "rms_knee": 1.1485323170731707,
-   "sat_knee": 4.64719512195122,
-   "rms_ankle_pitch": 1.3032890243902437,
-   "sat_ankle_pitch": 0.07371951219512195,
-   "rms_hip_roll": 0.8195140243902439,
+   "t180": 3.62,
+   "rms_hip_pitch": 1.7643261855670103,
+   "sat_hip_pitch": 36.10121649484536,
+   "rms_knee": 1.1427534020618557,
+   "sat_knee": 4.6446185567010305,
+   "rms_ankle_pitch": 1.2728707216494846,
+   "sat_ankle_pitch": 0.07923711340206184,
+   "rms_hip_roll": 0.8148534020618557,
    "sat_hip_roll": 0.0,
-   "rms_ankle_roll": 0.6732493902439024,
+   "rms_ankle_roll": 0.6744290721649484,
    "sat_ankle_roll": 0.0,
-   "rms_hip_yaw": 0.556714024390244,
-   "sat_hip_yaw": 0.21884146341463415,
-   "sat045_hip_pitch": 52.290000000000006,
-   "top_ext": 0.5502,
-   "v060": 0.5502,
+   "rms_hip_yaw": 0.5492552577319588,
+   "sat_hip_yaw": 0.2161443298969072,
+   "sat045_hip_pitch": 51.44,
+   "top_ext": 0.5259,
+   "v060": 0.5259,
    "ext_fell": []
   },
   "B5_rocker_R3_s5": {
@@ -500,54 +500,54 @@
    "foot": "rocker",
    "spacing": 83,
    "seed": 5,
-   "top": 0.4307,
-   "v045": 0.4307,
-   "cmd_for": 0.3048780487804878,
+   "top": 0.41382,
+   "v045": 0.41382,
+   "cmd_for": 0.32303061224489793,
    "sweep_fell": 0,
    "sweep_bl_fell": 0,
    "sweep_n": 8,
-   "cot": 2.998620487804878,
-   "power": 23.444432682926827,
-   "knee": 1.710080487804878,
-   "sway": 3.5246341463414637,
-   "face_w": 25.936533658536586,
-   "face_a": 3.018652682926829,
-   "face_a_max": 15.157121951219512,
-   "phone": 2.29409756097561,
-   "sat": 30.639756097560976,
+   "cot": 3.013327424489796,
+   "power": 23.487548814285713,
+   "knee": 1.5041076714285715,
+   "sway": 3.6326040816326532,
+   "face_w": 25.394953532653062,
+   "face_a": 3.1416152714285714,
+   "face_a_max": 16.488572518367345,
+   "phone": 2.2452308163265307,
+   "sat": 33.286614285714286,
    "selfc": 0.0,
    "robust_n": 200,
-   "robust_fell": 0,
+   "robust_fell": 1,
    "robust_n_gear": 88,
-   "robust_fell_gear": 0,
-   "robust_ok": 200,
-   "robust_stop_any": 16,
-   "robust_stop_knee": 16,
-   "fell_pct": 0.0,
-   "stop_any_pct": 8.0,
-   "stop_knee_pct": 8.0,
-   "phone_p99": 2.87127,
-   "push_min": 0.825,
+   "robust_fell_gear": 1,
+   "robust_ok": 199,
+   "robust_stop_any": 18,
+   "robust_stop_knee": 18,
+   "fell_pct": 0.5,
+   "stop_any_pct": 9.045226130653266,
+   "stop_knee_pct": 9.045226130653266,
+   "phone_p99": 2.8548999999999998,
+   "push_min": 0.75,
    "push_front": 1.6,
-   "push_back": 0.825,
-   "push_side": 0.9875,
-   "stand_min": 1.35,
-   "t180": 3.32,
-   "rms_hip_pitch": 1.768880487804878,
-   "sat_hip_pitch": 30.53658536585366,
-   "rms_knee": 1.2215707317073172,
-   "sat_knee": 4.31609756097561,
-   "rms_ankle_pitch": 1.1972585365853659,
-   "sat_ankle_pitch": 0.21097560975609755,
-   "rms_hip_roll": 0.7744024390243903,
+   "push_back": 0.75,
+   "push_side": 1.0,
+   "stand_min": 1.3,
+   "t180": 3.26,
+   "rms_hip_pitch": 1.7968889795918368,
+   "sat_hip_pitch": 33.176489795918364,
+   "rms_knee": 1.24684,
+   "sat_knee": 4.153183673469387,
+   "rms_ankle_pitch": 1.1146979591836736,
+   "sat_ankle_pitch": 0.21,
+   "rms_hip_roll": 0.7761138775510203,
    "sat_hip_roll": 0.0,
-   "rms_ankle_roll": 0.3538048780487805,
+   "rms_ankle_roll": 0.3498048979591837,
    "sat_ankle_roll": 0.0,
-   "rms_hip_yaw": 0.5858926829268293,
+   "rms_hip_yaw": 0.5559032653061224,
    "sat_hip_yaw": 0.05,
-   "sat045_hip_pitch": 52.62,
-   "top_ext": 0.5716,
-   "v060": 0.5716,
+   "sat045_hip_pitch": 52.080000000000005,
+   "top_ext": 0.5475,
+   "v060": 0.5475,
    "ext_fell": []
   },
   "B5_toe_R3_s1": {
@@ -772,116 +772,6 @@
    "v060": 0.392,
    "ext_fell": []
   },
-  "B5_rocker66_R3_s1": {
-   "option": "R3",
-   "foot": "rocker",
-   "spacing": 66,
-   "seed": 1,
-   "top": 0.4259,
-   "v045": 0.4259,
-   "cmd_for": 0.30874999999999997,
-   "sweep_fell": 0,
-   "sweep_bl_fell": 0,
-   "sweep_n": 8,
-   "cot": 3.132228,
-   "power": 24.466150000000003,
-   "knee": -0.0662785,
-   "sway": 3.0782499999999997,
-   "face_w": 22.0215535,
-   "face_a": 3.0334275,
-   "face_a_max": 14.859160750000001,
-   "phone": 1.8123500000000001,
-   "sat": 37.5395,
-   "selfc": 0.0,
-   "robust_n": 500,
-   "robust_fell": 0,
-   "robust_n_gear": 251,
-   "robust_fell_gear": 0,
-   "robust_ok": 500,
-   "robust_stop_any": 2,
-   "robust_stop_knee": 2,
-   "fell_pct": 0.0,
-   "stop_any_pct": 0.4,
-   "stop_knee_pct": 0.4,
-   "phone_p99": 2.8618400000000017,
-   "push_min": 0.875,
-   "push_front": 1.55,
-   "push_back": 0.875,
-   "push_side": 0.9875,
-   "stand_min": 1.0,
-   "t180": 3.86,
-   "rms_hip_pitch": 1.8873854347826087,
-   "sat_hip_pitch": 36.684,
-   "rms_knee": 1.2449010869565218,
-   "sat_knee": 13.726521739130435,
-   "rms_ankle_pitch": 1.1323032608695651,
-   "sat_ankle_pitch": 0.12,
-   "rms_hip_roll": 0.8107073913043478,
-   "sat_hip_roll": 0.0,
-   "rms_ankle_roll": 0.7248454347826087,
-   "sat_ankle_roll": 0.0,
-   "rms_hip_yaw": 0.6700428260869565,
-   "sat_hip_yaw": 0.08352173913043479,
-   "sat045_hip_pitch": 57.43000000000001,
-   "top_ext": 0.4956,
-   "v060": 0.4956,
-   "ext_fell": []
-  },
-  "B5_rocker66_R3_s2": {
-   "option": "R3",
-   "foot": "rocker",
-   "spacing": 66,
-   "seed": 2,
-   "top": 0.41984,
-   "v045": 0.41984,
-   "cmd_for": 0.3192818346409173,
-   "sweep_fell": 0,
-   "sweep_bl_fell": 0,
-   "sweep_n": 8,
-   "cot": 2.9594768980084494,
-   "power": 23.05527872057936,
-   "knee": 2.2656808026554014,
-   "sway": 3.5270488835244422,
-   "face_w": 21.097507211828606,
-   "face_a": 3.1842695171997586,
-   "face_a_max": 16.35864722389861,
-   "phone": 2.4960959565479786,
-   "sat": 35.00368135184067,
-   "selfc": 0.0,
-   "robust_n": 500,
-   "robust_fell": 3,
-   "robust_n_gear": 238,
-   "robust_fell_gear": 0,
-   "robust_ok": 497,
-   "robust_stop_any": 5,
-   "robust_stop_knee": 3,
-   "fell_pct": 0.6,
-   "stop_any_pct": 1.0060362173038229,
-   "stop_knee_pct": 0.6036217303822937,
-   "phone_p99": 3.6013799999999985,
-   "push_min": 0.925,
-   "push_front": 1.55,
-   "push_back": 1.0,
-   "push_side": 0.925,
-   "stand_min": 0.925,
-   "t180": 3.6,
-   "rms_hip_pitch": 1.6445418511066399,
-   "sat_hip_pitch": 19.040663983903418,
-   "rms_knee": 1.1743191146881287,
-   "sat_knee": 2.6538631790744467,
-   "rms_ankle_pitch": 1.2184611670020122,
-   "sat_ankle_pitch": 1.1122937625754528,
-   "rms_hip_roll": 0.7688806841046277,
-   "sat_hip_roll": 0.0,
-   "rms_ankle_roll": 0.5142855130784708,
-   "sat_ankle_roll": 0.0,
-   "rms_hip_yaw": 0.656797786720322,
-   "sat_hip_yaw": 0.016136820925553325,
-   "sat045_hip_pitch": 35.72,
-   "top_ext": 0.5371,
-   "v060": 0.5371,
-   "ext_fell": []
-  },
   "B5_toe66_R3_s1": {
    "option": "R3",
    "foot": "toe",
@@ -1100,116 +990,6 @@
    "sat045_hip_pitch": 18.89,
    "top_ext": 0.3861,
    "v060": 0.3861,
-   "ext_fell": []
-  },
-  "B5_rocker_W1_s1": {
-   "option": "W1",
-   "foot": "rocker",
-   "spacing": 83,
-   "seed": 1,
-   "top": 0.4173,
-   "v045": 0.4173,
-   "cmd_for": 0.309229762164521,
-   "sweep_fell": 0,
-   "sweep_bl_fell": 0,
-   "sweep_n": 8,
-   "cot": 2.907086925594589,
-   "power": 22.708691734671614,
-   "knee": 1.9275543094043206,
-   "sway": 2.871234998909012,
-   "face_w": 24.38034022256164,
-   "face_a": 3.124708799912721,
-   "face_a_max": 14.648660652411085,
-   "phone": 1.31053654811259,
-   "sat": 31.555249836351727,
-   "selfc": 0.0,
-   "robust_n": 500,
-   "robust_fell": 1,
-   "robust_n_gear": 251,
-   "robust_fell_gear": 0,
-   "robust_ok": 499,
-   "robust_stop_any": 32,
-   "robust_stop_knee": 32,
-   "fell_pct": 0.2,
-   "stop_any_pct": 6.412825651302605,
-   "stop_knee_pct": 6.412825651302605,
-   "phone_p99": 2.6635,
-   "push_min": 0.925,
-   "push_front": 1.6,
-   "push_back": 1.075,
-   "push_side": 1.0,
-   "stand_min": 1.025,
-   "t180": 3.1,
-   "rms_hip_pitch": 1.306937037037037,
-   "sat_hip_pitch": 9.157407407407408,
-   "rms_knee": 1.4428666666666667,
-   "sat_knee": 15.110000000000001,
-   "rms_ankle_pitch": 1.3480518518518518,
-   "sat_ankle_pitch": 9.621481481481482,
-   "rms_hip_roll": 0.7033703703703704,
-   "sat_hip_roll": 0.0,
-   "rms_ankle_roll": 0.35237407407407406,
-   "sat_ankle_roll": 0.0,
-   "rms_hip_yaw": 0.47216296296296295,
-   "sat_hip_yaw": 0.0,
-   "sat045_hip_pitch": 17.76,
-   "top_ext": 0.5121,
-   "v060": 0.5121,
-   "ext_fell": []
-  },
-  "B5_rocker_W1_s2": {
-   "option": "W1",
-   "foot": "rocker",
-   "spacing": 83,
-   "seed": 2,
-   "top": 0.45204,
-   "v045": 0.45204,
-   "cmd_for": 0.3024921024921025,
-   "sweep_fell": 0,
-   "sweep_bl_fell": 0,
-   "sweep_n": 8,
-   "cot": 2.9499253983853984,
-   "power": 23.065932541242542,
-   "knee": 2.231036998946999,
-   "sway": 3.5445805545805547,
-   "face_w": 27.70026975780976,
-   "face_a": 2.9731259775359775,
-   "face_a_max": 13.247221053001054,
-   "phone": 1.7888529308529308,
-   "sat": 44.02159354159354,
-   "selfc": 0.0,
-   "robust_n": 500,
-   "robust_fell": 0,
-   "robust_n_gear": 238,
-   "robust_fell_gear": 0,
-   "robust_ok": 500,
-   "robust_stop_any": 44,
-   "robust_stop_knee": 44,
-   "fell_pct": 0.0,
-   "stop_any_pct": 8.8,
-   "stop_knee_pct": 8.8,
-   "phone_p99": 3.6071899999999997,
-   "push_min": 0.65,
-   "push_front": 1.6,
-   "push_back": 0.65,
-   "push_side": 1.05,
-   "stand_min": 1.15,
-   "t180": 3.28,
-   "rms_hip_pitch": 1.1969764499121265,
-   "sat_hip_pitch": 6.947803163444638,
-   "rms_knee": 1.553611950790861,
-   "sat_knee": 19.640527240773288,
-   "rms_ankle_pitch": 1.3769574692442883,
-   "sat_ankle_pitch": 8.676221441124781,
-   "rms_hip_roll": 0.6945917398945518,
-   "sat_hip_roll": 0.0,
-   "rms_ankle_roll": 0.3300112478031635,
-   "sat_ankle_roll": 0.0,
-   "rms_hip_yaw": 0.6142488576449913,
-   "sat_hip_yaw": 0.1029525483304042,
-   "sat045_hip_pitch": 14.37,
-   "top_ext": 0.5575,
-   "v060": 0.5575,
    "ext_fell": []
   },
   "B5_toe_W1_s1": {
@@ -1432,116 +1212,6 @@
    "v060": 0.3516,
    "ext_fell": []
   },
-  "B5_rocker66_W1_s1": {
-   "option": "W1",
-   "foot": "rocker",
-   "spacing": 66,
-   "seed": 1,
-   "top": 0.44655,
-   "v045": 0.44655,
-   "cmd_for": 0.30050230221850144,
-   "sweep_fell": 0,
-   "sweep_bl_fell": 0,
-   "sweep_n": 8,
-   "cot": 2.9355006069485143,
-   "power": 22.973297915445794,
-   "knee": 2.064723712850565,
-   "sway": 3.177488488907493,
-   "face_w": 24.47947457513604,
-   "face_a": 3.1868612515696944,
-   "face_a_max": 12.99608190874843,
-   "phone": 1.3556785265801592,
-   "sat": 46.85674340728338,
-   "selfc": 0.0,
-   "robust_n": 500,
-   "robust_fell": 1,
-   "robust_n_gear": 251,
-   "robust_fell_gear": 1,
-   "robust_ok": 499,
-   "robust_stop_any": 25,
-   "robust_stop_knee": 25,
-   "fell_pct": 0.2,
-   "stop_any_pct": 5.01002004008016,
-   "stop_knee_pct": 5.01002004008016,
-   "phone_p99": 2.886560000000001,
-   "push_min": 0.75,
-   "push_front": 1.6,
-   "push_back": 0.75,
-   "push_side": 0.975,
-   "stand_min": 0.725,
-   "t180": 3.48,
-   "rms_hip_pitch": 1.1244410041841004,
-   "sat_hip_pitch": 6.40274058577406,
-   "rms_knee": 1.4714598326359833,
-   "sat_knee": 16.345690376569035,
-   "rms_ankle_pitch": 1.3459242677824268,
-   "sat_ankle_pitch": 10.680334728033472,
-   "rms_hip_roll": 0.7229121338912133,
-   "sat_hip_roll": 0.0,
-   "rms_ankle_roll": 0.4619004184100418,
-   "sat_ankle_roll": 0.0,
-   "rms_hip_yaw": 0.6995797071129707,
-   "sat_hip_yaw": 0.059895397489539745,
-   "sat045_hip_pitch": 16.6,
-   "top_ext": 0.5531,
-   "v060": 0.5531,
-   "ext_fell": []
-  },
-  "B5_rocker66_W1_s2": {
-   "option": "W1",
-   "foot": "rocker",
-   "spacing": 66,
-   "seed": 2,
-   "top": 0.42888,
-   "v045": 0.42888,
-   "cmd_for": 0.30413125590179413,
-   "sweep_fell": 0,
-   "sweep_bl_fell": 0,
-   "sweep_n": 8,
-   "cot": 2.9636351983002833,
-   "power": 23.17527798394712,
-   "knee": 1.2169485174693107,
-   "sway": 3.1076062322946174,
-   "face_w": 20.57220306421152,
-   "face_a": 3.259519206798867,
-   "face_a_max": 14.383537181303115,
-   "phone": 1.6764117091595845,
-   "sat": 30.7682955618508,
-   "selfc": 0.0,
-   "robust_n": 500,
-   "robust_fell": 2,
-   "robust_n_gear": 238,
-   "robust_fell_gear": 1,
-   "robust_ok": 498,
-   "robust_stop_any": 4,
-   "robust_stop_knee": 4,
-   "fell_pct": 0.4,
-   "stop_any_pct": 0.8032128514056225,
-   "stop_knee_pct": 0.8032128514056225,
-   "phone_p99": 2.9599999999999986,
-   "push_min": 0.875,
-   "push_front": 1.6,
-   "push_back": 0.875,
-   "push_side": 0.975,
-   "stand_min": 0.9,
-   "t180": 3.26,
-   "rms_hip_pitch": 1.3793370283018869,
-   "sat_hip_pitch": 10.844410377358491,
-   "rms_knee": 1.2422271226415094,
-   "sat_knee": 21.43066037735849,
-   "rms_ankle_pitch": 1.2102174528301888,
-   "sat_ankle_pitch": 0.9273349056603774,
-   "rms_hip_roll": 0.7634245283018868,
-   "sat_hip_roll": 0.0,
-   "rms_ankle_roll": 0.634414858490566,
-   "sat_ankle_roll": 0.02917452830188679,
-   "rms_hip_yaw": 0.9077686320754716,
-   "sat_hip_yaw": 0.6984433962264152,
-   "sat045_hip_pitch": 23.64,
-   "top_ext": 0.5435,
-   "v060": 0.5435,
-   "ext_fell": []
-  },
   "B5_toe66_W1_s1": {
    "option": "W1",
    "foot": "toe",
@@ -1760,116 +1430,6 @@
    "sat045_hip_pitch": 18.509999999999998,
    "top_ext": 0.4189,
    "v060": 0.4189,
-   "ext_fell": []
-  },
-  "B5_rocker_W2_s1": {
-   "option": "W2",
-   "foot": "rocker",
-   "spacing": 83,
-   "seed": 1,
-   "top": 0.42439,
-   "v045": 0.42439,
-   "cmd_for": 0.3145295498186473,
-   "sweep_fell": 0,
-   "sweep_bl_fell": 0,
-   "sweep_n": 8,
-   "cot": 2.799771764454875,
-   "power": 21.844199485811817,
-   "knee": 3.133333654789844,
-   "sway": 3.1751290804352466,
-   "face_w": 19.89461118412631,
-   "face_a": 2.9938768914017495,
-   "face_a_max": 13.054572984851717,
-   "phone": 1.5826477490932365,
-   "sat": 21.62049711969276,
-   "selfc": 0.008717729891188375,
-   "robust_n": 500,
-   "robust_fell": 0,
-   "robust_n_gear": 251,
-   "robust_fell_gear": 0,
-   "robust_ok": 500,
-   "robust_stop_any": 51,
-   "robust_stop_knee": 51,
-   "fell_pct": 0.0,
-   "stop_any_pct": 10.2,
-   "stop_knee_pct": 10.2,
-   "phone_p99": 3.3023600000000015,
-   "push_min": 0.875,
-   "push_front": 1.6,
-   "push_back": 0.875,
-   "push_side": 1.0375,
-   "stand_min": 1.025,
-   "t180": 3.56,
-   "rms_hip_pitch": 1.2191709401709403,
-   "sat_hip_pitch": 8.21991452991453,
-   "rms_knee": 1.2167333333333334,
-   "sat_knee": 2.065982905982906,
-   "rms_ankle_pitch": 1.209540170940171,
-   "sat_ankle_pitch": 0.1329059829059829,
-   "rms_hip_roll": 0.8097512820512821,
-   "sat_hip_roll": 0.0,
-   "rms_ankle_roll": 0.4392692307692308,
-   "sat_ankle_roll": 0.0,
-   "rms_hip_yaw": 0.6965752136752137,
-   "sat_hip_yaw": 0.027094017094017094,
-   "sat045_hip_pitch": 18.54,
-   "top_ext": 0.5405,
-   "v060": 0.5405,
-   "ext_fell": []
-  },
-  "B5_rocker_W2_s2": {
-   "option": "W2",
-   "foot": "rocker",
-   "spacing": 83,
-   "seed": 2,
-   "top": 0.46502,
-   "v045": 0.46502,
-   "cmd_for": 0.29575052053757334,
-   "sweep_fell": 0,
-   "sweep_bl_fell": 0,
-   "sweep_n": 8,
-   "cot": 2.9458953851978045,
-   "power": 23.010793717584708,
-   "knee": 4.0346653038046565,
-   "sway": 3.0463467726670457,
-   "face_w": 27.929902966117737,
-   "face_a": 2.954663378762067,
-   "face_a_max": 11.884069263675942,
-   "phone": 1.5192549687677455,
-   "sat": 29.273202725724023,
-   "selfc": 0.0,
-   "robust_n": 500,
-   "robust_fell": 1,
-   "robust_n_gear": 238,
-   "robust_fell_gear": 0,
-   "robust_ok": 499,
-   "robust_stop_any": 104,
-   "robust_stop_knee": 104,
-   "fell_pct": 0.2,
-   "stop_any_pct": 20.841683366733466,
-   "stop_knee_pct": 20.841683366733466,
-   "phone_p99": 3.3909999999999965,
-   "push_min": 0.975,
-   "push_front": 1.6,
-   "push_back": 0.975,
-   "push_side": 1.025,
-   "stand_min": 1.525,
-   "t180": 3.4,
-   "rms_hip_pitch": 1.1461857954545454,
-   "sat_hip_pitch": 3.365284090909091,
-   "rms_knee": 1.5213494318181817,
-   "sat_knee": 9.88840909090909,
-   "rms_ankle_pitch": 1.4445363636363637,
-   "sat_ankle_pitch": 9.897784090909092,
-   "rms_hip_roll": 0.7507210227272727,
-   "sat_hip_roll": 0.0,
-   "rms_ankle_roll": 0.4134744318181818,
-   "sat_ankle_roll": 0.0,
-   "rms_hip_yaw": 0.6634897727272727,
-   "sat_hip_yaw": 0.02914772727272727,
-   "sat045_hip_pitch": 13.96,
-   "top_ext": 0.5913,
-   "v060": 0.5913,
    "ext_fell": []
   },
   "B5_toe_W2_s1": {
@@ -2092,116 +1652,6 @@
    "v060": 0.4027,
    "ext_fell": []
   },
-  "B5_rocker66_W2_s1": {
-   "option": "W2",
-   "foot": "rocker",
-   "spacing": 66,
-   "seed": 1,
-   "top": 0.42641,
-   "v045": 0.42641,
-   "cmd_for": 0.30978625314333613,
-   "sweep_fell": 0,
-   "sweep_bl_fell": 0,
-   "sweep_n": 8,
-   "cot": 3.0641121416596815,
-   "power": 23.920653105616097,
-   "knee": 3.6060665046102263,
-   "sway": 2.9882564962279967,
-   "face_w": 20.27830216680637,
-   "face_a": 3.125829128248114,
-   "face_a_max": 12.113910230511317,
-   "phone": 1.7501194467728416,
-   "sat": 26.450708298407378,
-   "selfc": 0.0,
-   "robust_n": 500,
-   "robust_fell": 2,
-   "robust_n_gear": 251,
-   "robust_fell_gear": 1,
-   "robust_ok": 498,
-   "robust_stop_any": 24,
-   "robust_stop_knee": 24,
-   "fell_pct": 0.4,
-   "stop_any_pct": 4.819277108433735,
-   "stop_knee_pct": 4.819277108433735,
-   "phone_p99": 3.4885500000000005,
-   "push_min": 0.825,
-   "push_front": 1.375,
-   "push_back": 0.825,
-   "push_side": 1.05,
-   "stand_min": 0.95,
-   "t180": 3.24,
-   "rms_hip_pitch": 1.2252974842767295,
-   "sat_hip_pitch": 7.481698113207546,
-   "rms_knee": 1.3783786163522012,
-   "sat_knee": 2.8225786163522018,
-   "rms_ankle_pitch": 1.0428270440251572,
-   "sat_ankle_pitch": 0.08220125786163524,
-   "rms_hip_roll": 0.7687358490566037,
-   "sat_hip_roll": 0.0,
-   "rms_ankle_roll": 0.6903880503144654,
-   "sat_ankle_roll": 0.0,
-   "rms_hip_yaw": 1.2897352201257863,
-   "sat_hip_yaw": 5.269433962264152,
-   "sat045_hip_pitch": 18.89,
-   "top_ext": 0.5449,
-   "v060": 0.5449,
-   "ext_fell": []
-  },
-  "B5_rocker66_W2_s2": {
-   "option": "W2",
-   "foot": "rocker",
-   "spacing": 66,
-   "seed": 2,
-   "top": 0.46842,
-   "v045": 0.46842,
-   "cmd_for": 0.29261329606707925,
-   "sweep_fell": 0,
-   "sweep_bl_fell": 0,
-   "sweep_n": 8,
-   "cot": 3.043405502096227,
-   "power": 23.75694062687163,
-   "knee": 4.302457474545817,
-   "sway": 3.250229586743861,
-   "face_w": 25.50025899780395,
-   "face_a": 3.163926474346177,
-   "face_a_max": 12.49115762627271,
-   "phone": 1.9711806747853862,
-   "sat": 48.22671990417249,
-   "selfc": 0.0,
-   "robust_n": 500,
-   "robust_fell": 3,
-   "robust_n_gear": 238,
-   "robust_fell_gear": 0,
-   "robust_ok": 497,
-   "robust_stop_any": 82,
-   "robust_stop_knee": 81,
-   "fell_pct": 0.6,
-   "stop_any_pct": 16.498993963782695,
-   "stop_knee_pct": 16.29778672032193,
-   "phone_p99": 3.259359999999999,
-   "push_min": 0.9,
-   "push_front": 1.6,
-   "push_back": 0.9,
-   "push_side": 0.95,
-   "stand_min": 1.05,
-   "t180": 3.44,
-   "rms_hip_pitch": 1.184814371257485,
-   "sat_hip_pitch": 3.4501596806387225,
-   "rms_knee": 1.527775249500998,
-   "sat_knee": 9.102175648702595,
-   "rms_ankle_pitch": 1.45,
-   "sat_ankle_pitch": 10.738602794411177,
-   "rms_hip_roll": 0.7267475049900199,
-   "sat_hip_roll": 0.0,
-   "rms_ankle_roll": 0.4881634730538922,
-   "sat_ankle_roll": 0.0,
-   "rms_hip_yaw": 0.7109894211576846,
-   "sat_hip_yaw": 0.0,
-   "sat045_hip_pitch": 14.96,
-   "top_ext": 0.5709,
-   "v060": 0.5709,
-   "ext_fell": []
-  },
   "B5_toe66_W2_s1": {
    "option": "W2",
    "foot": "toe",
@@ -2311,6 +1761,556 @@
    "top_ext": 0.495,
    "v060": 0.4829,
    "ext_fell": []
+  },
+  "B5_rocker66_R3_s1": {
+   "option": "R3",
+   "foot": "rocker",
+   "spacing": 66,
+   "seed": 1,
+   "top": 0.42417,
+   "v045": 0.42417,
+   "cmd_for": 0.3107476635514019,
+   "sweep_fell": 0,
+   "sweep_bl_fell": 0,
+   "sweep_n": 8,
+   "cot": 3.115112523364486,
+   "power": 24.326984299065423,
+   "knee": -0.10102878504672896,
+   "sway": 2.997102803738318,
+   "face_w": 21.41613140186916,
+   "face_a": 2.9461167289719623,
+   "face_a_max": 14.462278691588784,
+   "phone": 1.7424018691588785,
+   "sat": 37.993551401869155,
+   "selfc": 0.0,
+   "robust_n": 500,
+   "robust_fell": 0,
+   "robust_n_gear": 251,
+   "robust_fell_gear": 0,
+   "robust_ok": 500,
+   "robust_stop_any": 0,
+   "robust_stop_knee": 0,
+   "fell_pct": 0.0,
+   "stop_any_pct": 0.0,
+   "stop_knee_pct": 0.0,
+   "phone_p99": 2.7746800000000005,
+   "push_min": 0.725,
+   "push_front": 1.55,
+   "push_back": 0.725,
+   "push_side": 0.9875,
+   "stand_min": 1.0,
+   "t180": 3.74,
+   "rms_hip_pitch": 1.8811166666666665,
+   "sat_hip_pitch": 36.98662222222222,
+   "rms_knee": 1.2317842222222222,
+   "sat_knee": 13.399266666666666,
+   "rms_ankle_pitch": 1.1113037777777777,
+   "sat_ankle_pitch": 0.12,
+   "rms_hip_roll": 0.8089866666666666,
+   "sat_hip_roll": 0.0,
+   "rms_ankle_roll": 0.7008611111111112,
+   "sat_ankle_roll": 0.0,
+   "rms_hip_yaw": 0.6578,
+   "sat_hip_yaw": 0.09431111111111111,
+   "sat045_hip_pitch": 57.38999999999999,
+   "top_ext": 0.4958,
+   "v060": 0.4958,
+   "ext_fell": []
+  },
+  "B5_rocker66_R3_s2": {
+   "option": "R3",
+   "foot": "rocker",
+   "spacing": 66,
+   "seed": 2,
+   "top": 0.41233,
+   "v045": 0.41233,
+   "cmd_for": 0.3290794111548828,
+   "sweep_fell": 0,
+   "sweep_bl_fell": 0,
+   "sweep_n": 8,
+   "cot": 2.9406489508604605,
+   "power": 22.906496247149075,
+   "knee": 2.193453589052457,
+   "sway": 3.684310595065312,
+   "face_w": 20.857680221853617,
+   "face_a": 3.197724665146174,
+   "face_a_max": 17.189364878706197,
+   "phone": 2.458067178104914,
+   "sat": 35.556846361185976,
+   "selfc": 0.0,
+   "robust_n": 500,
+   "robust_fell": 2,
+   "robust_n_gear": 238,
+   "robust_fell_gear": 0,
+   "robust_ok": 498,
+   "robust_stop_any": 7,
+   "robust_stop_knee": 5,
+   "fell_pct": 0.4,
+   "stop_any_pct": 1.4056224899598393,
+   "stop_knee_pct": 1.0040160642570282,
+   "phone_p99": 3.7135800000000034,
+   "push_min": 0.8,
+   "push_front": 1.575,
+   "push_back": 0.8,
+   "push_side": 0.925,
+   "stand_min": 0.9,
+   "t180": 3.56,
+   "rms_hip_pitch": 1.6517,
+   "sat_hip_pitch": 19.34689440993789,
+   "rms_knee": 1.1755935817805383,
+   "sat_knee": 2.6749068322981366,
+   "rms_ankle_pitch": 1.162551552795031,
+   "sat_ankle_pitch": 0.9789233954451345,
+   "rms_hip_roll": 0.7669151138716357,
+   "sat_hip_roll": 0.0,
+   "rms_ankle_roll": 0.5086722567287785,
+   "sat_ankle_roll": 0.0,
+   "rms_hip_yaw": 0.6255453416149068,
+   "sat_hip_yaw": 0.014182194616977225,
+   "sat045_hip_pitch": 35.96,
+   "top_ext": 0.5382,
+   "v060": 0.5382,
+   "ext_fell": []
+  },
+  "B5_rocker_W1_s1": {
+   "option": "W1",
+   "foot": "rocker",
+   "spacing": 83,
+   "seed": 1,
+   "top": 0.40978,
+   "v045": 0.40978,
+   "cmd_for": 0.314116428900138,
+   "sweep_fell": 0,
+   "sweep_bl_fell": 0,
+   "sweep_n": 8,
+   "cot": 2.9137285964104924,
+   "power": 22.75039087206627,
+   "knee": 1.8170606833870226,
+   "sway": 2.9991808559595032,
+   "face_w": 24.843601389783707,
+   "face_a": 3.0995511988034976,
+   "face_a_max": 14.887461981132075,
+   "phone": 1.2856682006442706,
+   "sat": 31.92106994937874,
+   "selfc": 0.0,
+   "robust_n": 500,
+   "robust_fell": 1,
+   "robust_n_gear": 251,
+   "robust_fell_gear": 1,
+   "robust_ok": 499,
+   "robust_stop_any": 30,
+   "robust_stop_knee": 30,
+   "fell_pct": 0.2,
+   "stop_any_pct": 6.012024048096192,
+   "stop_knee_pct": 6.012024048096192,
+   "phone_p99": 2.721240000000001,
+   "push_min": 0.925,
+   "push_front": 1.6,
+   "push_back": 0.95,
+   "push_side": 1.0,
+   "stand_min": 0.925,
+   "t180": 3.1,
+   "rms_hip_pitch": 1.3386344827586205,
+   "sat_hip_pitch": 9.889517241379309,
+   "rms_knee": 1.4402379310344826,
+   "sat_knee": 15.780965517241377,
+   "rms_ankle_pitch": 1.3184158620689654,
+   "sat_ankle_pitch": 9.103517241379311,
+   "rms_hip_roll": 0.7021689655172414,
+   "sat_hip_roll": 0.0,
+   "rms_ankle_roll": 0.34688551724137934,
+   "sat_ankle_roll": 0.0,
+   "rms_hip_yaw": 0.46429448275862073,
+   "sat_hip_yaw": 0.0,
+   "sat045_hip_pitch": 17.71,
+   "top_ext": 0.5037,
+   "v060": 0.5037,
+   "ext_fell": []
+  },
+  "B5_rocker_W1_s2": {
+   "option": "W1",
+   "foot": "rocker",
+   "spacing": 83,
+   "seed": 2,
+   "top": 0.44919,
+   "v045": 0.44919,
+   "cmd_for": 0.3053780338746289,
+   "sweep_fell": 0,
+   "sweep_bl_fell": 0,
+   "sweep_n": 8,
+   "cot": 2.9658524253535883,
+   "power": 23.165251187358127,
+   "knee": 2.0361956748734067,
+   "sway": 3.644068447703859,
+   "face_w": 27.576534178452942,
+   "face_a": 2.916197340667016,
+   "face_a_max": 13.44073859088528,
+   "phone": 1.8060530818927885,
+   "sat": 45.56351842151214,
+   "selfc": 0.0,
+   "robust_n": 500,
+   "robust_fell": 1,
+   "robust_n_gear": 238,
+   "robust_fell_gear": 0,
+   "robust_ok": 499,
+   "robust_stop_any": 42,
+   "robust_stop_knee": 42,
+   "fell_pct": 0.2,
+   "stop_any_pct": 8.41683366733467,
+   "stop_knee_pct": 8.41683366733467,
+   "phone_p99": 3.486399999999999,
+   "push_min": 0.575,
+   "push_front": 1.6,
+   "push_back": 0.575,
+   "push_side": 1.0375,
+   "stand_min": 1.15,
+   "t180": 3.28,
+   "rms_hip_pitch": 1.2133691099476438,
+   "sat_hip_pitch": 7.263856893542757,
+   "rms_knee": 1.5516853403141362,
+   "sat_knee": 19.939022687609075,
+   "rms_ankle_pitch": 1.372034729493892,
+   "sat_ankle_pitch": 8.823472949389181,
+   "rms_hip_roll": 0.6837141361256545,
+   "sat_hip_roll": 0.0,
+   "rms_ankle_roll": 0.32738097731239096,
+   "sat_ankle_roll": 0.0,
+   "rms_hip_yaw": 0.6086179755671902,
+   "sat_hip_yaw": 0.11432809773123909,
+   "sat045_hip_pitch": 14.680000000000001,
+   "top_ext": 0.5562,
+   "v060": 0.5562,
+   "ext_fell": []
+  },
+  "B5_rocker66_W1_s1": {
+   "option": "W1",
+   "foot": "rocker",
+   "spacing": 66,
+   "seed": 1,
+   "top": 0.4438,
+   "v045": 0.4438,
+   "cmd_for": 0.30285025213768907,
+   "sweep_fell": 0,
+   "sweep_bl_fell": 0,
+   "sweep_n": 8,
+   "cot": 2.9398136351677264,
+   "power": 22.99336942556457,
+   "knee": 1.885808921289191,
+   "sway": 3.2911883358912517,
+   "face_w": 24.867258313966236,
+   "face_a": 3.0841037513703133,
+   "face_a_max": 13.385353117737338,
+   "phone": 1.3297149747862311,
+   "sat": 47.9679149309362,
+   "selfc": 0.0,
+   "robust_n": 500,
+   "robust_fell": 2,
+   "robust_n_gear": 251,
+   "robust_fell_gear": 2,
+   "robust_ok": 498,
+   "robust_stop_any": 24,
+   "robust_stop_knee": 24,
+   "fell_pct": 0.4,
+   "stop_any_pct": 4.819277108433735,
+   "stop_knee_pct": 4.819277108433735,
+   "phone_p99": 2.7898000000000005,
+   "push_min": 0.65,
+   "push_front": 1.6,
+   "push_back": 0.65,
+   "push_side": 0.975,
+   "stand_min": 0.725,
+   "t180": 3.44,
+   "rms_hip_pitch": 1.132655701754386,
+   "sat_hip_pitch": 6.585263157894736,
+   "rms_knee": 1.4715302631578948,
+   "sat_knee": 16.877280701754383,
+   "rms_ankle_pitch": 1.3306175438596493,
+   "sat_ankle_pitch": 10.291052631578948,
+   "rms_hip_roll": 0.7188153508771931,
+   "sat_hip_roll": 0.0,
+   "rms_ankle_roll": 0.4502328947368421,
+   "sat_ankle_roll": 0.0,
+   "rms_hip_yaw": 0.6966850877192983,
+   "sat_hip_yaw": 0.06,
+   "sat045_hip_pitch": 16.75,
+   "top_ext": 0.543,
+   "v060": 0.543,
+   "ext_fell": []
+  },
+  "B5_rocker66_W1_s2": {
+   "option": "W1",
+   "foot": "rocker",
+   "spacing": 66,
+   "seed": 2,
+   "top": 0.42486,
+   "v045": 0.42486,
+   "cmd_for": 0.30749116607773846,
+   "sweep_fell": 0,
+   "sweep_bl_fell": 0,
+   "sweep_n": 8,
+   "cot": 2.944917780918728,
+   "power": 23.01354557597173,
+   "knee": 1.0489737667844525,
+   "sway": 3.2595477031802123,
+   "face_w": 19.993480318021202,
+   "face_a": 3.17434532155477,
+   "face_a_max": 14.378007074204945,
+   "phone": 1.6462141342756187,
+   "sat": 31.888848056537096,
+   "selfc": 0.0,
+   "robust_n": 500,
+   "robust_fell": 3,
+   "robust_n_gear": 238,
+   "robust_fell_gear": 2,
+   "robust_ok": 497,
+   "robust_stop_any": 5,
+   "robust_stop_knee": 5,
+   "fell_pct": 0.6,
+   "stop_any_pct": 1.0060362173038229,
+   "stop_knee_pct": 1.0060362173038229,
+   "phone_p99": 3.0821999999999994,
+   "push_min": 0.775,
+   "push_front": 1.6,
+   "push_back": 0.775,
+   "push_side": 0.9624999999999999,
+   "stand_min": 0.875,
+   "t180": 3.18,
+   "rms_hip_pitch": 1.3756574117647058,
+   "sat_hip_pitch": 10.905905882352938,
+   "rms_knee": 1.237904,
+   "sat_knee": 20.98555294117647,
+   "rms_ankle_pitch": 1.183892705882353,
+   "sat_ankle_pitch": 0.8876470588235292,
+   "rms_hip_roll": 0.7608028235294118,
+   "sat_hip_roll": 0.0,
+   "rms_ankle_roll": 0.6099632941176472,
+   "sat_ankle_roll": 0.02849411764705883,
+   "rms_hip_yaw": 0.8624578823529414,
+   "sat_hip_yaw": 0.6549411764705884,
+   "sat045_hip_pitch": 23.28,
+   "top_ext": 0.538,
+   "v060": 0.538,
+   "ext_fell": []
+  },
+  "B5_rocker_W2_s1": {
+   "option": "W2",
+   "foot": "rocker",
+   "spacing": 83,
+   "seed": 1,
+   "top": 0.4209,
+   "v045": 0.4209,
+   "cmd_for": 0.33017807928768284,
+   "sweep_fell": 0,
+   "sweep_bl_fell": 0,
+   "sweep_n": 8,
+   "cot": 2.7836264150943397,
+   "power": 21.69765852236591,
+   "knee": 3.063433114267543,
+   "sway": 3.355501377994488,
+   "face_w": 18.951497178291287,
+   "face_a": 3.0681533432266272,
+   "face_a_max": 14.037781950392198,
+   "phone": 1.504505193979224,
+   "sat": 23.200218359126563,
+   "selfc": 0.006035615857536571,
+   "robust_n": 500,
+   "robust_fell": 2,
+   "robust_n_gear": 251,
+   "robust_fell_gear": 2,
+   "robust_ok": 498,
+   "robust_stop_any": 48,
+   "robust_stop_knee": 48,
+   "fell_pct": 0.4,
+   "stop_any_pct": 9.63855421686747,
+   "stop_knee_pct": 9.63855421686747,
+   "phone_p99": 2.981880000000001,
+   "push_min": 0.775,
+   "push_front": 1.6,
+   "push_back": 0.775,
+   "push_side": 1.05,
+   "stand_min": 0.975,
+   "t180": 3.4,
+   "rms_hip_pitch": 1.2328947033898303,
+   "sat_hip_pitch": 8.789576271186439,
+   "rms_knee": 1.1876127118644069,
+   "sat_knee": 1.4028177966101696,
+   "rms_ankle_pitch": 1.1415938559322034,
+   "sat_ankle_pitch": 0.13999999999999999,
+   "rms_hip_roll": 0.806992372881356,
+   "sat_hip_roll": 0.0,
+   "rms_ankle_roll": 0.43228220338983053,
+   "sat_ankle_roll": 0.0,
+   "rms_hip_yaw": 0.660185593220339,
+   "sat_hip_yaw": 0.0060381355932203375,
+   "sat045_hip_pitch": 18.93,
+   "top_ext": 0.5358,
+   "v060": 0.5358,
+   "ext_fell": []
+  },
+  "B5_rocker_W2_s2": {
+   "option": "W2",
+   "foot": "rocker",
+   "spacing": 83,
+   "seed": 2,
+   "top": 0.45937,
+   "v045": 0.45937,
+   "cmd_for": 0.29903846153846153,
+   "sweep_fell": 0,
+   "sweep_bl_fell": 0,
+   "sweep_n": 8,
+   "cot": 2.9268651923076927,
+   "power": 22.897523461538462,
+   "knee": 3.84216,
+   "sway": 3.0555769230769236,
+   "face_w": 27.629369038461537,
+   "face_a": 2.8754101923076925,
+   "face_a_max": 12.539272884615382,
+   "phone": 1.5084423076923077,
+   "sat": 32.15653846153846,
+   "selfc": 0.0,
+   "robust_n": 500,
+   "robust_fell": 2,
+   "robust_n_gear": 238,
+   "robust_fell_gear": 0,
+   "robust_ok": 498,
+   "robust_stop_any": 101,
+   "robust_stop_knee": 101,
+   "fell_pct": 0.4,
+   "stop_any_pct": 20.281124497991968,
+   "stop_knee_pct": 20.281124497991968,
+   "phone_p99": 3.236580000000001,
+   "push_min": 0.8,
+   "push_front": 1.6,
+   "push_back": 0.8,
+   "push_side": 1.0125,
+   "stand_min": 1.525,
+   "t180": 3.4,
+   "rms_hip_pitch": 1.1416471698113209,
+   "sat_hip_pitch": 3.400377358490566,
+   "rms_knee": 1.5007169811320755,
+   "sat_knee": 9.943018867924527,
+   "rms_ankle_pitch": 1.4196301886792453,
+   "sat_ankle_pitch": 9.526792452830188,
+   "rms_hip_roll": 0.7445584905660377,
+   "sat_hip_roll": 0.0,
+   "rms_ankle_roll": 0.387522641509434,
+   "sat_ankle_roll": 0.0,
+   "rms_hip_yaw": 0.6453716981132075,
+   "sat_hip_yaw": 0.01,
+   "sat045_hip_pitch": 13.94,
+   "top_ext": 0.5829,
+   "v060": 0.5829,
+   "ext_fell": []
+  },
+  "B5_rocker66_W2_s1": {
+   "option": "W2",
+   "foot": "rocker",
+   "spacing": 66,
+   "seed": 1,
+   "top": 0.42365,
+   "v045": 0.42365,
+   "cmd_for": 0.31358363214511703,
+   "sweep_fell": 0,
+   "sweep_bl_fell": 0,
+   "sweep_n": 8,
+   "cot": 3.03652735076988,
+   "power": 23.685730518877875,
+   "knee": 3.551202301202278,
+   "sway": 3.3245665471419534,
+   "face_w": 18.768179793292557,
+   "face_a": 3.006664066652605,
+   "face_a_max": 12.206945859523307,
+   "phone": 1.5711105252056528,
+   "sat": 30.02488082682978,
+   "selfc": 0.0,
+   "robust_n": 500,
+   "robust_fell": 4,
+   "robust_n_gear": 251,
+   "robust_fell_gear": 3,
+   "robust_ok": 496,
+   "robust_stop_any": 26,
+   "robust_stop_knee": 26,
+   "fell_pct": 0.8,
+   "stop_any_pct": 5.241935483870968,
+   "stop_knee_pct": 5.241935483870968,
+   "phone_p99": 3.9255700000000004,
+   "push_min": 0.675,
+   "push_front": 1.35,
+   "push_back": 0.675,
+   "push_side": 1.0625,
+   "stand_min": 1.0,
+   "t180": 3.2,
+   "rms_hip_pitch": 1.2111835443037975,
+   "sat_hip_pitch": 7.44645569620253,
+   "rms_knee": 1.35651582278481,
+   "sat_knee": 2.5832278481012665,
+   "rms_ankle_pitch": 1.0117569620253164,
+   "sat_ankle_pitch": 0.0718354430379747,
+   "rms_hip_roll": 0.7659613924050633,
+   "sat_hip_roll": 0.0,
+   "rms_ankle_roll": 0.6535930379746836,
+   "sat_ankle_roll": 0.0,
+   "rms_hip_yaw": 1.255432911392405,
+   "sat_hip_yaw": 4.8296835443037995,
+   "sat045_hip_pitch": 18.85,
+   "top_ext": 0.5374,
+   "v060": 0.5374,
+   "ext_fell": []
+  },
+  "B5_rocker66_W2_s2": {
+   "option": "W2",
+   "foot": "rocker",
+   "spacing": 66,
+   "seed": 2,
+   "top": 0.46231,
+   "v045": 0.46231,
+   "cmd_for": 0.29628074385122977,
+   "sweep_fell": 0,
+   "sweep_bl_fell": 0,
+   "sweep_n": 8,
+   "cot": 3.023924955008998,
+   "power": 23.632719520095982,
+   "knee": 4.042396010797841,
+   "sway": 3.3638032393521295,
+   "face_w": 25.79291015596881,
+   "face_a": 3.111821733653269,
+   "face_a_max": 12.550442051589684,
+   "phone": 1.9335116976604678,
+   "sat": 48.707450509898024,
+   "selfc": 0.0,
+   "robust_n": 500,
+   "robust_fell": 4,
+   "robust_n_gear": 238,
+   "robust_fell_gear": 1,
+   "robust_ok": 496,
+   "robust_stop_any": 78,
+   "robust_stop_knee": 77,
+   "fell_pct": 0.8,
+   "stop_any_pct": 15.725806451612904,
+   "stop_knee_pct": 15.524193548387096,
+   "phone_p99": 3.1304799999999995,
+   "push_min": 0.825,
+   "push_front": 1.6,
+   "push_back": 0.825,
+   "push_side": 0.95,
+   "stand_min": 1.0,
+   "t180": 3.42,
+   "rms_hip_pitch": 1.1825059999999998,
+   "sat_hip_pitch": 3.4671799999999986,
+   "rms_knee": 1.5118492,
+   "sat_knee": 9.276739999999998,
+   "rms_ankle_pitch": 1.429526,
+   "sat_ankle_pitch": 10.48398,
+   "rms_hip_roll": 0.7204028,
+   "sat_hip_roll": 0.0,
+   "rms_ankle_roll": 0.47920680000000004,
+   "sat_ankle_roll": 0.0,
+   "rms_hip_yaw": 0.69781,
+   "sat_hip_yaw": 0.0,
+   "sat045_hip_pitch": 14.760000000000002,
+   "top_ext": 0.5653,
+   "v060": 0.5653,
+   "ext_fell": []
   }
  },
  "effects": {
@@ -2319,22 +2319,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 0.020513848625176766,
-   "grand": 0.39866694444444445,
+   "seed_sd": 0.02066327047363671,
+   "grand": 0.39656522222222224,
    "levels": {
     "option": {
      "R3": {
-      "mean": 0.3846716666666667,
+      "mean": 0.3812956666666667,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 0.40269249999999995,
+      "mean": 0.4012641666666667,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 0.4086366666666667,
+      "mean": 0.4071358333333333,
       "cells": 6,
       "n": 12
      }
@@ -2346,7 +2346,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 0.43553916666666664,
+      "mean": 0.42923400000000006,
       "cells": 6,
       "n": 15
      },
@@ -2358,12 +2358,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 0.40435444444444446,
+      "mean": 0.40153322222222226,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 0.39297944444444444,
+      "mean": 0.3915972222222222,
       "cells": 9,
       "n": 18
      }
@@ -2375,8 +2375,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": 0.018020833333333264,
-     "half": 0.016397631574797608,
+     "diff": 0.0199685,
+     "half": 0.016517071103919624,
      "beyond_seed": true
     },
     {
@@ -2384,8 +2384,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": 0.023965000000000014,
-     "half": 0.016397631574797608,
+     "diff": 0.02584016666666661,
+     "half": 0.016517071103919624,
      "beyond_seed": true
     },
     {
@@ -2393,8 +2393,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": 0.0827525,
-     "half": 0.016397631574797608,
+     "diff": 0.07644733333333342,
+     "half": 0.016517071103919624,
      "beyond_seed": true
     },
     {
@@ -2403,7 +2403,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": 0.05488833333333337,
-     "half": 0.01684696494920143,
+     "half": 0.016969677400172727,
      "beyond_seed": true
     },
     {
@@ -2411,56 +2411,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": -0.011375000000000024,
-     "half": 0.013634293179430906,
+     "diff": -0.009936000000000056,
+     "half": 0.013733604689744727,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.0682364109246539,
-    "foot": 0.7767925818046989,
-    "spacing": 0.021260156391422712,
-    "rest": 0.13371085087922452
+    "option": 0.08776704880132095,
+    "foot": 0.7431336388934764,
+    "spacing": 0.017708297601563377,
+    "rest": 0.15139101470363925
    },
    "cell_mean": {
     "R3|flat|83": 0.36306000000000005,
-    "R3|rocker|83": 0.42585999999999996,
+    "R3|rocker|83": 0.41022400000000003,
     "R3|toe|83": 0.390605,
     "R3|flat|66": 0.347845,
-    "R3|rocker|66": 0.42286999999999997,
     "R3|toe|66": 0.35779,
     "W1|flat|83": 0.35301000000000005,
-    "W1|rocker|83": 0.43467,
     "W1|toe|83": 0.439775,
     "W1|flat|66": 0.34875999999999996,
-    "W1|rocker|66": 0.43771499999999997,
     "W1|toe|66": 0.402225,
     "W2|flat|83": 0.34197500000000003,
-    "W2|rocker|83": 0.444705,
     "W2|toe|83": 0.44553,
     "W2|flat|66": 0.36207,
-    "W2|rocker|66": 0.447415,
-    "W2|toe|66": 0.410125
+    "W2|toe|66": 0.410125,
+    "R3|rocker|66": 0.41825,
+    "W1|rocker|83": 0.429485,
+    "W1|rocker|66": 0.43433,
+    "W2|rocker|83": 0.440135,
+    "W2|rocker|66": 0.44298000000000004
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "cmd_for": {
@@ -2468,22 +2468,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 0.018506076740458954,
-   "grand": 0.3235249829497757,
+   "seed_sd": 0.019118712993040375,
+   "grand": 0.32560963892638584,
    "levels": {
     "option": {
      "R3": {
-      "mean": 0.3365845859125128,
+      "mean": 0.33951507421991556,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 0.31389367957522646,
+      "mean": 0.3150170510929994,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 0.320096683361588,
+      "mean": 0.32229679146624257,
       "cells": 6,
       "n": 12
      }
@@ -2495,7 +2495,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 0.30700621089563335,
+      "mean": 0.3132601788254637,
       "cells": 6,
       "n": 15
      },
@@ -2507,12 +2507,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 0.323868012531726,
+      "mean": 0.3266502174323667,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 0.3231819533678255,
+      "mean": 0.32456906042040495,
       "cells": 9,
       "n": 18
      }
@@ -2524,8 +2524,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": -0.02269090633728632,
-     "half": 0.014792730210192942,
+     "diff": -0.02449802312691618,
+     "half": 0.015282437614334824,
      "beyond_seed": true
     },
     {
@@ -2533,8 +2533,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": -0.016487902550924805,
-     "half": 0.014792730210192942,
+     "diff": -0.017218282753672987,
+     "half": 0.015282437614334824,
      "beyond_seed": true
     },
     {
@@ -2542,8 +2542,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": -0.035005535020506295,
-     "half": 0.014792730210192943,
+     "diff": -0.028751567090675945,
+     "half": 0.015282437614334825,
      "beyond_seed": true
     },
     {
@@ -2552,7 +2552,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": -0.02045475387858542,
-     "half": 0.015198085541642597,
+     "half": 0.015701212071550896,
      "beyond_seed": true
     },
     {
@@ -2560,56 +2560,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": -0.0006860591639004654,
-     "half": 0.01229985072478277,
+     "diff": -0.002081157011961765,
+     "half": 0.012707032352797295,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.2507081443477849,
-    "foot": 0.5637279841951526,
-    "spacing": 0.0003217451653589969,
-    "rest": 0.18524212629170356
+    "option": 0.3341712118383079,
+    "foot": 0.46235808159273206,
+    "spacing": 0.003429357457279647,
+    "rest": 0.20004134911168037
    },
    "cell_mean": {
     "R3|flat|83": 0.3573590610012607,
-    "R3|rocker|83": 0.3135038268815641,
+    "R3|rocker|83": 0.32518913669329697,
     "R3|toe|83": 0.3332362371850919,
     "R3|flat|66": 0.34637817007891025,
-    "R3|rocker|66": 0.31401591732045864,
     "R3|toe|66": 0.35501430300779147,
     "W1|flat|83": 0.3249590044725178,
-    "W1|rocker|83": 0.3058609323283118,
     "W1|toe|83": 0.30625964449603904,
     "W1|flat|66": 0.33475017481100966,
-    "W1|rocker|66": 0.30231677906014776,
     "W1|toe|66": 0.3092155422833325,
     "W2|flat|83": 0.3568333898766296,
-    "W2|rocker|83": 0.3051400351781103,
     "W2|toe|83": 0.31165998136600875,
     "W2|flat|66": 0.33179067525650985,
-    "W2|rocker|66": 0.3011997746052077,
-    "W2|toe|66": 0.3139562438870616
+    "W2|toe|66": 0.3139562438870616,
+    "R3|rocker|66": 0.3199135373531423,
+    "W1|rocker|83": 0.30974723138738347,
+    "W1|rocker|66": 0.30517070910771377,
+    "W2|rocker|83": 0.31460827041307216,
+    "W2|rocker|66": 0.3049321879981734
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "cot": {
@@ -2617,22 +2617,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 0.10633058121322568,
-   "grand": 3.4074159951386194,
+   "seed_sd": 0.1066404038459021,
+   "grand": 3.4037514605870256,
    "levels": {
     "option": {
      "R3": {
-      "mean": 3.4626175555485847,
+      "mean": 3.4577969995276305,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 3.356725667477282,
+      "mean": 3.3574060265290946,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 3.402904762389992,
+      "mean": 3.3960513557043517,
       "cells": 6,
       "n": 12
      }
@@ -2644,7 +2644,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 2.9671009213865513,
+      "mean": 2.9561073177317696,
       "cells": 6,
       "n": 15
      },
@@ -2656,12 +2656,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 3.3134647587888892,
+      "mean": 3.311547531403639,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 3.5013672314883495,
+      "mean": 3.495955389770412,
       "cells": 9,
       "n": 18
      }
@@ -2673,8 +2673,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": -0.1058918880713029,
-     "half": 0.0849947626955128,
+     "diff": -0.10039097299853594,
+     "half": 0.08524241770540336,
      "beyond_seed": true
     },
     {
@@ -2682,8 +2682,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": -0.05971279315859279,
-     "half": 0.0849947626955128,
+     "diff": -0.06174564382327885,
+     "half": 0.08524241770540336,
      "beyond_seed": false
     },
     {
@@ -2691,8 +2691,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": -0.8800870009909949,
-     "half": 0.08499476269551282,
+     "diff": -0.8910806046457767,
+     "half": 0.08524241770540338,
      "beyond_seed": true
     },
     {
@@ -2701,7 +2701,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": -0.43922878072578575,
-     "half": 0.08732381755654071,
+     "half": 0.08757825889168652,
      "beyond_seed": true
     },
     {
@@ -2709,56 +2709,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": 0.18790247269946025,
-     "half": 0.0706713959281697,
+     "diff": 0.18440785836677298,
+     "half": 0.07087731597197607,
      "beyond_seed": true
     }
    ],
    "share": {
-    "option": 0.013003195491033735,
-    "foot": 0.893342839842974,
-    "spacing": 0.0610833294889071,
-    "rest": 0.03257063517708514
+    "option": 0.01158225555739855,
+    "foot": 0.8967445564866058,
+    "spacing": 0.05760442221610642,
+    "rest": 0.03406876573988926
    },
    "cell_mean": {
     "R3|flat|83": 3.7784218690263414,
-    "R3|rocker|83": 2.9520866179963967,
+    "R3|rocker|83": 2.9411349937624225,
     "R3|toe|83": 3.313611537259315,
     "R3|flat|66": 3.971558032684636,
-    "R3|rocker|66": 3.045852449004225,
     "R3|toe|66": 3.7141748273205937,
     "W1|flat|83": 3.629751883219236,
-    "W1|rocker|83": 2.9285061619899935,
     "W1|toe|83": 3.250446564102149,
     "W1|flat|66": 4.027086503949581,
-    "W1|rocker|66": 2.949567902624399,
     "W1|toe|66": 3.3549949889783335,
     "W2|flat|83": 3.7597218653721787,
-    "W2|rocker|83": 2.87283357482634,
     "W2|toe|83": 3.3358027553080527,
     "W2|flat|66": 3.9165873800133033,
-    "W2|rocker|66": 3.0537588218779543,
-    "W2|toe|66": 3.47872417694212
+    "W2|toe|66": 3.47872417694212,
+    "R3|rocker|66": 3.027880737112473,
+    "W1|rocker|83": 2.93979051088204,
+    "W1|rocker|66": 2.9423657080432273,
+    "W2|rocker|83": 2.855245803701016,
+    "W2|rocker|66": 3.0302261528894388
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "power": {
@@ -2766,22 +2766,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 0.8368229907245441,
-   "grand": 26.61044059443745,
+   "seed_sd": 0.8382145547438057,
+   "grand": 26.581092116648815,
    "levels": {
     "option": {
      "R3": {
-      "mean": 27.047929344116863,
+      "mean": 27.011517079696986,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 26.22194937402729,
+      "mean": 26.22189578116509,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 26.561443065168202,
+      "mean": 26.509863489084363,
       "cells": 6,
       "n": 12
      }
@@ -2793,7 +2793,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 23.1676025589891,
+      "mean": 23.079557125623193,
       "cells": 6,
       "n": 15
      },
@@ -2805,12 +2805,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 25.86906302910039,
+      "mean": 25.854185671619526,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 27.35181815977451,
+      "mean": 27.3079985616781,
       "cells": 9,
       "n": 18
      }
@@ -2822,8 +2822,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": -0.8259799700895734,
-     "half": 0.6689098348118044,
+     "diff": -0.7896212985318947,
+     "half": 0.6700221738232461,
      "beyond_seed": true
     },
     {
@@ -2831,8 +2831,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": -0.4864862789486608,
-     "half": 0.6689098348118044,
+     "diff": -0.5016535906126229,
+     "half": 0.6700221738232461,
      "beyond_seed": false
     },
     {
@@ -2840,8 +2840,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": -6.90302436907389,
-     "half": 0.6689098348118044,
+     "diff": -6.991069802439796,
+     "half": 0.6700221738232462,
      "beyond_seed": true
     },
     {
@@ -2850,7 +2850,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": -3.477534631802726,
-     "half": 0.6872395254062587,
+     "half": 0.6883823451026221,
      "beyond_seed": true
     },
     {
@@ -2858,56 +2858,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": 1.4827551306741213,
-     "half": 0.5561847610020721,
+     "diff": 1.4538128900585754,
+     "half": 0.5571096479973517,
      "beyond_seed": true
     }
    ],
    "share": {
-    "option": 0.01290436818894689,
-    "foot": 0.8919161855907034,
-    "spacing": 0.06172585769201212,
-    "rest": 0.033453588528337574
+    "option": 0.011700655024332929,
+    "foot": 0.8953424572428301,
+    "spacing": 0.05807729133797938,
+    "rest": 0.034879596394857604
    },
    "cell_mean": {
     "R3|flat|83": 29.52142223274504,
-    "R3|rocker|83": 23.017007438049255,
+    "R3|rocker|83": 22.942507938712446,
     "R3|toe|83": 25.90659030700322,
     "R3|flat|66": 31.04284013387909,
-    "R3|rocker|66": 23.760714360289683,
     "R3|toe|66": 29.039001592734877,
     "W1|flat|83": 28.33054415306573,
-    "W1|rocker|83": 22.88731213795708,
     "W1|toe|83": 25.335562376434158,
     "W1|flat|66": 31.502444153023678,
-    "W1|rocker|66": 23.074287949696455,
     "W1|toe|66": 26.201545473986627,
     "W2|flat|83": 29.409723547332042,
-    "W2|rocker|83": 22.427496601698262,
     "W2|toe|83": 25.985908467618717,
     "W2|flat|66": 30.616787348332355,
-    "W2|rocker|66": 23.83879686624386,
-    "W2|toe|66": 27.08994555978396
+    "W2|toe|66": 27.08994555978396,
+    "R3|rocker|66": 23.616740273107247,
+    "W1|rocker|83": 22.9578210297122,
+    "W1|rocker|66": 23.00345750076815,
+    "W2|rocker|83": 22.297590991952184,
+    "W2|rocker|66": 23.65922501948693
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "knee": {
@@ -2915,22 +2915,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 0.6567450032929252,
-   "grand": 2.9876818114768446,
+   "seed_sd": 0.6491587583900165,
+   "grand": 2.944570823619952,
    "levels": {
     "option": {
      "R3": {
-      "mean": 1.7217503920816766,
+      "mean": 1.694880428829333,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 2.7630644550753494,
+      "mean": 2.7087124140472554,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 4.478230587273507,
+      "mean": 4.4301196279832675,
       "cells": 6,
       "n": 12
      }
@@ -2942,7 +2942,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 2.412565544227146,
+      "mean": 2.2832325806564686,
       "cells": 6,
       "n": 15
      },
@@ -2954,12 +2954,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 3.1487221547737994,
+      "mean": 3.105210885062894,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 2.826641468179889,
+      "mean": 2.7839307621770097,
       "cells": 9,
       "n": 18
      }
@@ -2971,8 +2971,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": 1.0413140629936728,
-     "half": 0.5249654903551202,
+     "diff": 1.0138319852179223,
+     "half": 0.5189014674003338,
      "beyond_seed": true
     },
     {
@@ -2980,8 +2980,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": 2.7564801951918305,
-     "half": 0.5249654903551202,
+     "diff": 2.735239199153934,
+     "half": 0.5189014674003338,
      "beyond_seed": true
     },
     {
@@ -2989,8 +2989,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": -0.7850790685290376,
-     "half": 0.5249654903551203,
+     "diff": -0.9144120320997149,
+     "half": 0.5189014674003339,
      "beyond_seed": true
     },
     {
@@ -2999,7 +2999,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": 0.15519066469102016,
-     "half": 0.5393507699700963,
+     "half": 0.5331205786339613,
      "beyond_seed": false
     },
     {
@@ -3007,56 +3007,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": -0.3220806865939103,
-     "half": 0.43649800106414216,
+     "diff": -0.32128012288588437,
+     "half": 0.431455890779177,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.7612627276082623,
-    "foot": 0.09984038079913068,
-    "spacing": 0.015285482763223649,
-    "rest": 0.12361140882938337
+    "option": 0.7333293565153669,
+    "foot": 0.1281135782745231,
+    "spacing": 0.014845206964698193,
+    "rest": 0.12371185824541175
    },
    "cell_mean": {
     "R3|flat|83": 1.5369473062244474,
-    "R3|rocker|83": 2.117298875824305,
+    "R3|rocker|83": 2.0095678456350794,
     "R3|toe|83": 2.5356421876321127,
     "R3|flat|66": 1.2316750425298528,
-    "R3|rocker|66": 1.0997011513277006,
     "R3|toe|66": 1.809237788951641,
     "W1|flat|83": 3.5723156818306583,
-    "W1|rocker|83": 2.0792956541756595,
     "W1|toe|83": 3.3515308668164616,
     "W1|flat|66": 2.3913349330788796,
-    "W1|rocker|66": 1.6408361151599378,
     "W1|toe|66": 3.5430734793904977,
     "W2|flat|83": 5.001859923136457,
-    "W2|rocker|83": 3.5839994792972503,
     "W2|toe|83": 4.559609418026845,
     "W2|flat|66": 5.451734789736806,
-    "W2|rocker|66": 3.954261989578022,
-    "W2|toe|66": 4.317917923865665
+    "W2|toe|66": 4.317917923865665,
+    "R3|rocker|66": 1.046212402002864,
+    "W1|rocker|83": 1.9266281791302147,
+    "W1|rocker|66": 1.4673913440368218,
+    "W2|rocker|83": 3.4527965571337713,
+    "W2|rocker|66": 3.7967991560000596
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "sway": {
@@ -3064,22 +3064,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 0.51093228762279,
-   "grand": 3.7891446288364006,
+   "seed_sd": 0.5194413389181874,
+   "grand": 3.8260445795983173,
    "levels": {
     "option": {
      "R3": {
-      "mean": 3.9231738963641227,
+      "mean": 3.9394936470219992,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 3.53157301202115,
+      "mean": 3.5726626010247458,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 3.912686978123928,
+      "mean": 3.965977490748207,
       "cells": 6,
       "n": 12
      }
@@ -3091,7 +3091,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 3.210732934263506,
+      "mean": 3.321432786549257,
       "cells": 6,
       "n": 15
      },
@@ -3103,12 +3103,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 3.789488739214507,
+      "mean": 3.819308666478854,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 3.7888005184582942,
+      "mean": 3.832780492717781,
       "cells": 9,
       "n": 18
      }
@@ -3120,8 +3120,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": -0.3916008843429726,
-     "half": 0.40841090159086807,
+     "diff": -0.36683104599725347,
+     "half": 0.4152125647376722,
      "beyond_seed": false
     },
     {
@@ -3129,8 +3129,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": -0.010486918240194765,
-     "half": 0.40841090159086807,
+     "diff": 0.026483843726207823,
+     "half": 0.4152125647376722,
      "beyond_seed": false
     },
     {
@@ -3138,8 +3138,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": -1.2599186937699454,
-     "half": 0.4084109015908681,
+     "diff": -1.1492188414841942,
+     "half": 0.41521256473767226,
      "beyond_seed": true
     },
     {
@@ -3148,7 +3148,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": -0.7846023038212073,
-     "half": 0.419602313455322,
+     "half": 0.42659035804626155,
      "beyond_seed": true
     },
     {
@@ -3156,56 +3156,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": -0.0006882207562126652,
-     "half": 0.33958525928366157,
+     "diff": 0.013471826238927065,
+     "half": 0.3452407022071255,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.0977462511042869,
-    "foot": 0.7948133823370627,
-    "spacing": 3.4873033889919253e-07,
-    "rest": 0.10744001782831147
+    "option": 0.1081387908855846,
+    "foot": 0.7717059650239586,
+    "spacing": 0.00015229104585978,
+    "rest": 0.12000295304459696
    },
    "cell_mean": {
     "R3|flat|83": 4.33781733756195,
-    "R3|rocker|83": 3.3813120584359013,
+    "R3|rocker|83": 3.4411733047435655,
     "R3|toe|83": 3.8915049500134513,
     "R3|flat|66": 4.9112313001626795,
-    "R3|rocker|66": 3.302649441762221,
     "R3|toe|66": 3.714528290248534,
     "W1|flat|83": 4.288448392250837,
-    "W1|rocker|83": 3.2079077767447832,
     "W1|toe|83": 3.334822116561129,
     "W1|flat|66": 4.130560828377037,
-    "W1|rocker|66": 3.142547360601055,
     "W1|toe|66": 3.08515159759206,
     "W2|flat|83": 4.612799158211677,
-    "W2|rocker|83": 3.1107379265511463,
     "W2|toe|83": 3.940048936599685,
     "W2|flat|66": 4.543052751636527,
-    "W2|rocker|66": 3.119243041485929,
-    "W2|toe|66": 4.150240054258605
+    "W2|toe|66": 4.150240054258605,
+    "R3|rocker|66": 3.340706699401815,
+    "W1|rocker|83": 3.321624651831681,
+    "W1|rocker|66": 3.275368019535732,
+    "W2|rocker|83": 3.2055391505357056,
+    "W2|rocker|66": 3.3441848932470415
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "face_w": {
@@ -3213,22 +3213,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 2.629480258752297,
-   "grand": 23.421457500851975,
+   "seed_sd": 2.76223166439359,
+   "grand": 23.309684254920658,
    "levels": {
     "option": {
      "R3": {
-      "mean": 25.50191818652077,
+      "mean": 25.35930949608807,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 21.99818277410215,
+      "mean": 22.010564989144246,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 22.76427154193301,
+      "mean": 22.559178279529657,
       "cells": 6,
       "n": 12
      }
@@ -3240,7 +3240,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 23.287937833997685,
+      "mean": 22.952618096203725,
       "cells": 6,
       "n": 15
      },
@@ -3252,12 +3252,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 24.101558681952515,
+      "mean": 24.003215485135154,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 22.741356319751432,
+      "mean": 22.61615302470616,
       "cells": 9,
       "n": 18
      }
@@ -3269,8 +3269,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": -3.5037354124186173,
-     "half": 2.1018605189133353,
+     "diff": -3.3487445069438238,
+     "half": 2.2079746216600435,
      "beyond_seed": true
     },
     {
@@ -3278,8 +3278,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": -2.737646644587759,
-     "half": 2.1018605189133353,
+     "diff": -2.8001312165584125,
+     "half": 2.2079746216600435,
      "beyond_seed": true
     },
     {
@@ -3287,8 +3287,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": -0.8341992372518163,
-     "half": 2.1018605189133357,
+     "diff": -1.1695189750457757,
+     "half": 2.2079746216600435,
      "beyond_seed": false
     },
     {
@@ -3297,7 +3297,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": -1.2678394739407572,
-     "half": 2.1594564025128338,
+     "half": 2.2684782793268834,
      "beyond_seed": false
     },
     {
@@ -3305,56 +3305,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": -1.3602023622010826,
-     "half": 1.747653763680131,
+     "diff": -1.387062460428993,
+     "half": 1.8358854562097113,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.31008307418718933,
-    "foot": 0.03794745055643631,
-    "spacing": 0.06340705386573312,
-    "rest": 0.5885624213906413
+    "option": 0.28579788719738836,
+    "foot": 0.04407289795194249,
+    "spacing": 0.06391788801926351,
+    "rest": 0.6062113268314057
    },
    "cell_mean": {
     "R3|flat|83": 27.338789047987227,
-    "R3|rocker|83": 22.800415180785127,
+    "R3|rocker|83": 22.36738758224184,
     "R3|toe|83": 28.010142355034205,
     "R3|flat|66": 29.350991251206604,
-    "R3|rocker|66": 21.559530355914305,
     "R3|toe|66": 23.951640928197136,
     "W1|flat|83": 23.612880227056227,
-    "W1|rocker|83": 26.0403049901857,
     "W1|toe|83": 21.68314800929512,
     "W1|flat|66": 19.379586456770515,
-    "W1|rocker|66": 22.52583881967378,
     "W1|toe|66": 18.747338141631587,
     "W2|flat|83": 22.17621756278956,
-    "W2|rocker|83": 23.91225707512202,
     "W2|toe|83": 21.33987368931747,
     "W2|flat|66": 22.874357881686876,
-    "W2|rocker|66": 22.88928058230516,
-    "W2|toe|66": 23.393642460376945
+    "W2|toe|66": 23.393642460376945,
+    "R3|rocker|66": 21.13690581186139,
+    "W1|rocker|83": 26.210067784118323,
+    "W1|rocker|66": 22.43036931599372,
+    "W2|rocker|83": 23.290433108376412,
+    "W2|rocker|66": 22.280544974630683
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "face_a": {
@@ -3362,22 +3362,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 0.22668435633983475,
-   "grand": 2.6491174339094297,
+   "seed_sd": 0.23210354802974895,
+   "grand": 2.636727824819615,
    "levels": {
     "option": {
      "R3": {
-      "mean": 2.675646085038496,
+      "mean": 2.675665937797351,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 2.7248214591025017,
+      "mean": 2.70231999048403,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 2.54688475758729,
+      "mean": 2.532197546177464,
       "cells": 6,
       "n": 12
      }
@@ -3389,7 +3389,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 3.082290704681705,
+      "mean": 3.0451218774122615,
       "cells": 6,
       "n": 15
      },
@@ -3401,12 +3401,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 2.6184849759369984,
+      "mean": 2.617764469469231,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 2.6797498918818605,
+      "mean": 2.6556911801699985,
       "cells": 9,
       "n": 18
      }
@@ -3418,8 +3418,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": 0.04917537406400552,
-     "half": 0.18119888797798497,
+     "diff": 0.026654052686679197,
+     "half": 0.1855306889183194,
      "beyond_seed": false
     },
     {
@@ -3427,8 +3427,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": -0.12876132745120605,
-     "half": 0.18119888797798497,
+     "diff": -0.14346839161988667,
+     "half": 0.1855306889183194,
      "beyond_seed": false
     },
     {
@@ -3436,8 +3436,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": 0.7598084232466817,
-     "half": 0.181198887977985,
+     "diff": 0.7226395959772383,
+     "half": 0.1855306889183194,
      "beyond_seed": true
     },
     {
@@ -3446,7 +3446,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": 0.22009703417653714,
-     "half": 0.18616416039564962,
+     "half": 0.19061466279142816,
      "beyond_seed": true
     },
     {
@@ -3454,56 +3454,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": 0.061264915944862164,
-     "half": 0.1506631461506781,
+     "diff": 0.037926710700767696,
+     "half": 0.15426494948099734,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.045021216821252034,
-    "foot": 0.8149809046671672,
-    "spacing": 0.007505253919464635,
-    "rest": 0.13249262459211608
+    "option": 0.049428927044912814,
+    "foot": 0.8099863624196799,
+    "spacing": 0.003184530191089865,
+    "rest": 0.13740018034431745
    },
    "cell_mean": {
     "R3|flat|83": 2.353602538915683,
-    "R3|rocker|83": 2.9936401652026676,
+    "R3|rocker|83": 3.030687093296603,
     "R3|toe|83": 2.8069951811084595,
     "R3|flat|66": 2.484939880986614,
-    "R3|rocker|66": 3.1088485085998796,
     "R3|toe|66": 2.305850235417676,
     "W1|flat|83": 2.345045620565269,
-    "W1|rocker|83": 3.048917388724349,
     "W1|toe|83": 2.7487083871065603,
     "W1|flat|66": 2.3515223709595006,
-    "W1|rocker|66": 3.2231902291842807,
     "W1|toe|66": 2.631544758075051,
     "W2|flat|83": 2.080927344461761,
-    "W2|rocker|83": 2.974270135081908,
     "W2|toe|83": 2.2142580222663266,
     "W2|flat|66": 2.3188559327213096,
-    "W2|rocker|66": 3.1448778012971452,
-    "W2|toe|66": 2.54811930969529
+    "W2|toe|66": 2.54811930969529,
+    "R3|rocker|66": 3.0719206970590682,
+    "W1|rocker|83": 3.0078742697352565,
+    "W1|rocker|66": 3.1292245364625417,
+    "W2|rocker|83": 2.97178176776716,
+    "W2|rocker|66": 3.0592429001529373
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "face_a_max": {
@@ -3511,22 +3511,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 1.423883468042447,
-   "grand": 9.90409540458842,
+   "seed_sd": 1.4946854689073463,
+   "grand": 10.034654992693373,
    "levels": {
     "option": {
      "R3": {
-      "mean": 10.056343076190206,
+      "mean": 10.230789123063,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 10.747661659086809,
+      "mean": 10.815666656461472,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 8.908281478488242,
+      "mean": 9.05750919855565,
       "cells": 6,
       "n": 12
      }
@@ -3538,7 +3538,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 13.778366000799373,
+      "mean": 14.170044765114236,
       "cells": 6,
       "n": 15
      },
@@ -3550,12 +3550,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 9.880692423610045,
+      "mean": 10.08792844689684,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 9.927498385566793,
+      "mean": 9.981381538489908,
       "cells": 9,
       "n": 18
      }
@@ -3567,8 +3567,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": 0.6913185828966029,
-     "half": 1.1381733842839041,
+     "diff": 0.5848775333984726,
+     "half": 1.194768572546931,
      "beyond_seed": false
     },
     {
@@ -3576,17 +3576,17 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": -1.1480615977019646,
-     "half": 1.1381733842839041,
-     "beyond_seed": true
+     "diff": -1.1732799245073497,
+     "half": 1.194768572546931,
+     "beyond_seed": false
     },
     {
      "factor": "foot",
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": 6.670791738429084,
-     "half": 1.1381733842839041,
+     "diff": 7.062470502743946,
+     "half": 1.1947685725469313,
      "beyond_seed": true
     },
     {
@@ -3595,7 +3595,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": 1.7187716882253037,
-     "half": 1.1693619913143811,
+     "half": 1.2275080198192596,
      "beyond_seed": true
     },
     {
@@ -3603,56 +3603,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": 0.04680596195674802,
-     "half": 0.9463677446078589,
+     "diff": -0.1065469084069317,
+     "half": 0.9934254788790184,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.0596902771142381,
-    "foot": 0.8295111699946509,
-    "spacing": 5.68091836229703e-05,
-    "rest": 0.11074174370748802
+    "option": 0.04988091798273323,
+    "foot": 0.844049616140819,
+    "spacing": 0.00026489452552421063,
+    "rest": 0.10580457135092358
    },
    "cell_mean": {
     "R3|flat|83": 6.1659801599030875,
-    "R3|rocker|83": 14.651686567459247,
+    "R3|rocker|83": 15.481445050497825,
     "R3|toe|83": 10.266518902181236,
     "R3|flat|66": 6.151081712387693,
-    "R3|rocker|66": 15.608903986949306,
     "R3|toe|66": 7.493887128260667,
     "W1|flat|83": 9.243694596703367,
-    "W1|rocker|83": 13.947940852706068,
     "W1|toe|83": 9.029046625837037,
     "W1|flat|66": 7.858664463360643,
-    "W1|rocker|66": 13.689809545025772,
     "W1|toe|66": 10.716813870887961,
     "W2|flat|83": 6.860951194185582,
-    "W2|rocker|83": 12.469321124263828,
     "W2|toe|83": 6.291091789250951,
     "W2|flat|66": 6.365073447681368,
-    "W2|rocker|66": 12.302533928392013,
-    "W2|toe|66": 9.160717387155708
+    "W2|toe|66": 9.160717387155708,
+    "R3|rocker|66": 15.82582178514749,
+    "W1|rocker|83": 14.164100286008678,
+    "W1|rocker|66": 13.881680095971141,
+    "W2|rocker|83": 13.28852741750379,
+    "W2|rocker|66": 12.378693955556496
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "phone": {
@@ -3660,22 +3660,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 0.2888892473768837,
-   "grand": 1.4472231278686118,
+   "seed_sd": 0.30055921235161065,
+   "grand": 1.4307762915085742,
    "levels": {
     "option": {
      "R3": {
-      "mean": 1.6429684653242713,
+      "mean": 1.6244164927431504,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 1.3732319009453746,
+      "mean": 1.3679127906865116,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 1.3254690173361903,
+      "mean": 1.2999995910960604,
       "cells": 6,
       "n": 12
      }
@@ -3687,7 +3687,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 1.749747737437352,
+      "mean": 1.700407228357238,
       "cells": 6,
       "n": 15
      },
@@ -3699,12 +3699,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 1.4598088223136332,
+      "mean": 1.4480715904076786,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 1.434637433423591,
+      "mean": 1.4134809926094694,
       "cells": 9,
       "n": 18
      }
@@ -3716,8 +3716,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": -0.2697365643788967,
-     "half": 0.2309220239927497,
+     "diff": -0.25650370205663875,
+     "half": 0.2402503460274316,
      "beyond_seed": true
     },
     {
@@ -3725,8 +3725,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": -0.31749944798808105,
-     "half": 0.2309220239927497,
+     "diff": -0.3244169016470899,
+     "half": 0.2402503460274316,
      "beyond_seed": true
     },
     {
@@ -3734,8 +3734,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": 0.7098247416981076,
-     "half": 0.23092202399274975,
+     "diff": 0.6604842326179936,
+     "half": 0.24025034602743164,
      "beyond_seed": true
     },
     {
@@ -3744,7 +3744,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": 0.5120756546899954,
-     "half": 0.23724982638247408,
+     "half": 0.24683376621160688,
      "beyond_seed": true
     },
     {
@@ -3752,56 +3752,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": -0.025171388890042223,
-     "half": 0.19200691040916917,
+     "diff": -0.03459059779820928,
+     "half": 0.1997632181974522,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.13928530397604078,
-    "foot": 0.6377739855911534,
-    "spacing": 0.0011292032845609922,
-    "rest": 0.22181150714824482
+    "option": 0.15188977993112965,
+    "foot": 0.6230161807669926,
+    "spacing": 0.0023279434749022433,
+    "rest": 0.22276609582697549
    },
    "cell_mean": {
     "R3|flat|83": 1.0412879872524585,
-    "R3|rocker|83": 1.8669221692878843,
+    "R3|rocker|83": 1.809598788443251,
     "R3|toe|83": 1.8761228709177251,
     "R3|flat|66": 1.0691494809069613,
-    "R3|rocker|66": 2.1542229782739892,
     "R3|toe|66": 1.8501053053066092,
     "W1|flat|83": 1.4512001641145873,
-    "W1|rocker|83": 1.5496947394827605,
     "W1|toe|83": 1.5100788234675488,
     "W1|flat|66": 0.8256447713827937,
-    "W1|rocker|66": 1.5160451178698717,
     "W1|toe|66": 1.386727789354685,
     "W2|flat|83": 0.8375669666995325,
-    "W2|rocker|83": 1.550951358930491,
     "W2|toe|83": 1.45445432066971,
     "W2|flat|66": 1.0146886040791327,
-    "W2|rocker|66": 1.8606500607791139,
-    "W2|toe|66": 1.234502792859161
+    "W2|toe|66": 1.234502792859161,
+    "R3|rocker|66": 2.1002345236318964,
+    "W1|rocker|83": 1.5458606412685296,
+    "W1|rocker|66": 1.487964554530925,
+    "W2|rocker|83": 1.5064737508357657,
+    "W2|rocker|66": 1.7523111114330603
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "sat": {
@@ -3809,22 +3809,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 6.915678071403407,
-   "grand": 47.56835905189431,
+   "seed_sd": 6.775990483788929,
+   "grand": 48.00263215874212,
    "levels": {
     "option": {
      "R3": {
-      "mean": 46.56759165698737,
+      "mean": 46.81562521747404,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 48.112180855269166,
+      "mean": 48.45713660620956,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 48.02530464342641,
+      "mean": 48.73513465254276,
       "cells": 6,
       "n": 12
      }
@@ -3836,7 +3836,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 34.705811328732274,
+      "mean": 36.008630649275695,
       "cells": 6,
       "n": 15
      },
@@ -3848,12 +3848,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 43.45091416522842,
+      "mean": 43.91424684760728,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 51.68580393856021,
+      "mean": 52.09101746987696,
       "cells": 9,
       "n": 18
      }
@@ -3865,8 +3865,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": 1.5445891982817983,
-     "half": 5.528009062404923,
+     "diff": 1.6415113887355162,
+     "half": 5.416350560915189,
      "beyond_seed": false
     },
     {
@@ -3874,8 +3874,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": 1.4577129864390415,
-     "half": 5.528009062404923,
+     "diff": 1.9195094350687185,
+     "half": 5.416350560915189,
      "beyond_seed": false
     },
     {
@@ -3883,8 +3883,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": -32.113558604919156,
-     "half": 5.528009062404924,
+     "diff": -30.810739284375735,
+     "half": 5.416350560915189,
      "beyond_seed": true
     },
     {
@@ -3893,7 +3893,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": -25.63947404035219,
-     "half": 5.679489412138051,
+     "half": 5.5647712071157445,
      "beyond_seed": true
     },
     {
@@ -3901,56 +3901,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": 8.234889773331794,
-     "half": 4.596425765000149,
+     "diff": 8.176770622269679,
+     "half": 4.503584019023444,
      "beyond_seed": true
     }
    ],
    "share": {
-    "option": 0.0022272198502929948,
-    "foot": 0.8530719314796782,
-    "spacing": 0.07521298282047224,
-    "rest": 0.06948786584955657
+    "option": 0.0033565255367637194,
+    "foot": 0.8491840311276904,
+    "spacing": 0.07820750499631121,
+    "rest": 0.06925193833923471
    },
    "cell_mean": {
     "R3|flat|83": 61.768340152252414,
-    "R3|rocker|83": 32.57677209893527,
+    "R3|rocker|83": 33.5613652562481,
     "R3|toe|83": 31.241264295468298,
     "R3|flat|66": 74.01317462856834,
-    "R3|rocker|66": 36.271590675920336,
     "R3|toe|66": 43.534408090779564,
     "W1|flat|83": 61.67701508801008,
-    "W1|rocker|83": 37.78842168897263,
     "W1|toe|83": 30.334804268555352,
     "W1|flat|66": 69.15477133244627,
-    "W1|rocker|66": 38.81251948456709,
     "W1|toe|66": 50.90555326906353,
     "W2|flat|83": 65.65306101551761,
-    "W2|rocker|83": 25.44684992270839,
     "W2|toe|83": 44.5716989566357,
     "W2|flat|66": 68.64985738511386,
-    "W2|rocker|66": 37.33871410128994,
-    "W2|toe|66": 46.49164647929298
+    "W2|toe|66": 46.49164647929298,
+    "R3|rocker|66": 36.775198881527565,
+    "W1|rocker|83": 38.742294185445445,
+    "W1|rocker|66": 39.92838149373665,
+    "W2|rocker|83": 27.678378410332513,
+    "W2|rocker|66": 39.366165668363905
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "selfc": {
@@ -3958,8 +3958,8 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 0.13107043951140915,
-   "grand": 0.05990840756915469,
+   "seed_sd": 0.13106729468281061,
+   "grand": 0.059833904401553256,
    "levels": {
     "option": {
      "R3": {
@@ -3973,7 +3973,7 @@
       "n": 12
      },
      "W2": {
-      "mean": 0.11494182957632153,
+      "mean": 0.11471832007351719,
       "cells": 6,
       "n": 12
      }
@@ -3985,7 +3985,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 0.0007264774909323646,
+      "mean": 0.0005029679881280476,
       "cells": 6,
       "n": 15
      },
@@ -3997,7 +3997,7 @@
     },
     "spacing": {
      "83": {
-      "mean": 0.07597888146984813,
+      "mean": 0.07582987513464524,
       "cells": 9,
       "n": 24
      },
@@ -4015,7 +4015,7 @@
      "ref": "R3",
      "label": "서보 W1 − R3",
      "diff": -0.027335465594720568,
-     "half": 0.10477043175687188,
+     "half": 0.10476791795550448,
      "beyond_seed": false
     },
     {
@@ -4023,8 +4023,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": 0.06888240021338995,
-     "half": 0.10477043175687188,
+     "diff": 0.06865889071058562,
+     "half": 0.10476791795550448,
      "beyond_seed": false
     },
     {
@@ -4032,8 +4032,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": -0.09511013046594961,
-     "half": 0.1047704317568719,
+     "diff": -0.09533363996875394,
+     "half": 0.1047679179555045,
      "beyond_seed": false
     },
     {
@@ -4042,7 +4042,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": -0.012674470697232237,
-     "half": 0.10764138610319442,
+     "half": 0.10763880341780277,
      "beyond_seed": false
     },
     {
@@ -4050,56 +4050,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": -0.03214094780138687,
-     "half": 0.08711445775524329,
+     "diff": -0.03199194146618398,
+     "half": 0.08711236758114213,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.14287132705380007,
-    "foot": 0.1550016934744876,
-    "spacing": 0.022514181420240705,
-    "rest": 0.6796127980514717
+    "option": 0.1420537483538918,
+    "foot": 0.15565782465740438,
+    "spacing": 0.02228964545631167,
+    "rest": 0.6799987815323921
    },
    "cell_mean": {
     "R3|flat|83": 0.023070892410341954,
     "R3|rocker|83": 0.0,
     "R3|toe|83": 0.0,
     "R3|flat|66": 0.19806637168141597,
-    "R3|rocker|66": 0.0,
     "R3|toe|66": 0.05521931208583149,
     "W1|flat|83": 0.0,
-    "W1|rocker|83": 0.0,
     "W1|toe|83": 0.0,
     "W1|flat|66": 0.0754162000746547,
-    "W1|rocker|66": 0.0,
     "W1|toe|66": 0.036927582534611286,
     "W2|flat|83": 0.27846618357487923,
-    "W2|rocker|83": 0.004358864945594188,
     "W2|toe|83": 0.37791399229781775,
     "W2|flat|66": 0.0,
-    "W2|rocker|66": 0.0,
-    "W2|toe|66": 0.02891193663963794
+    "W2|toe|66": 0.02891193663963794,
+    "R3|rocker|66": 0.0,
+    "W1|rocker|83": 0.0,
+    "W1|rocker|66": 0.0,
+    "W2|rocker|83": 0.0030178079287682853,
+    "W2|rocker|66": 0.0
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "fell_pct": {
@@ -4107,22 +4107,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 0.2179449471770337,
-   "grand": 0.2555555555555556,
+   "seed_sd": 0.248327740429189,
+   "grand": 0.3277777777777778,
    "levels": {
     "option": {
      "R3": {
-      "mean": 0.20000000000000004,
+      "mean": 0.26666666666666666,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 0.18333333333333335,
+      "mean": 0.23333333333333336,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 0.38333333333333336,
+      "mean": 0.4833333333333334,
       "cells": 6,
       "n": 12
      }
@@ -4134,7 +4134,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 0.21666666666666667,
+      "mean": 0.43333333333333335,
       "cells": 6,
       "n": 15
      },
@@ -4146,12 +4146,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 0.2,
+      "mean": 0.30000000000000004,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 0.3111111111111111,
+      "mean": 0.35555555555555557,
       "cells": 9,
       "n": 18
      }
@@ -4163,8 +4163,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": -0.01666666666666669,
-     "half": 0.17421308954242753,
+     "diff": -0.0333333333333333,
+     "half": 0.1984994074862306,
      "beyond_seed": false
     },
     {
@@ -4172,8 +4172,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": 0.18333333333333332,
-     "half": 0.17421308954242753,
+     "diff": 0.21666666666666673,
+     "half": 0.1984994074862306,
      "beyond_seed": true
     },
     {
@@ -4181,8 +4181,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": -0.13333333333333336,
-     "half": 0.1742130895424276,
+     "diff": 0.08333333333333331,
+     "half": 0.1984994074862306,
      "beyond_seed": false
     },
     {
@@ -4191,7 +4191,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": -0.15000000000000005,
-     "half": 0.17898693477930477,
+     "half": 0.20393875451486076,
      "beyond_seed": false
     },
     {
@@ -4199,56 +4199,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": 0.1111111111111111,
-     "half": 0.14485459852425203,
+     "diff": 0.055555555555555525,
+     "half": 0.16504817206469005,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.305045871559633,
-    "foot": 0.1674311926605505,
-    "spacing": 0.11467889908256879,
-    "rest": 0.4128440366972477
+    "option": 0.3370025402201525,
+    "foot": 0.2557154953429297,
+    "spacing": 0.02116850127011005,
+    "rest": 0.3861134631668077
    },
    "cell_mean": {
     "R3|flat|83": 0.2,
-    "R3|rocker|83": 0.0,
+    "R3|rocker|83": 0.5,
     "R3|toe|83": 0.2,
     "R3|flat|66": 0.30000000000000004,
-    "R3|rocker|66": 0.3,
     "R3|toe|66": 0.2,
     "W1|flat|83": 0.30000000000000004,
-    "W1|rocker|83": 0.1,
     "W1|toe|83": 0.1,
     "W1|flat|66": 0.1,
-    "W1|rocker|66": 0.30000000000000004,
     "W1|toe|66": 0.2,
     "W2|flat|83": 0.6,
-    "W2|rocker|83": 0.1,
     "W2|toe|83": 0.2,
     "W2|flat|66": 0.6000000000000001,
-    "W2|rocker|66": 0.5,
-    "W2|toe|66": 0.3
+    "W2|toe|66": 0.3,
+    "R3|rocker|66": 0.2,
+    "W1|rocker|83": 0.2,
+    "W1|rocker|66": 0.5,
+    "W2|rocker|83": 0.4,
+    "W2|rocker|66": 0.8
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "stop_knee_pct": {
@@ -4256,22 +4256,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 3.3247095544632366,
-   "grand": 4.4677730670060285,
+   "seed_sd": 3.2991456979352174,
+   "grand": 4.406097733308757,
    "levels": {
     "option": {
      "R3": {
-      "mean": 1.1684924965560282,
+      "mean": 1.1705354079635124,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 4.0064161790783706,
+      "mean": 3.9420922206100406,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 8.228410525383687,
+      "mean": 8.105665571352718,
       "cells": 6,
       "n": 12
      }
@@ -4283,7 +4283,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 6.715702289054985,
+      "mean": 6.530676287963169,
       "cells": 6,
       "n": 15
      },
@@ -4295,12 +4295,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 5.7895708448175265,
+      "mean": 5.685023512332488,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 3.145975289194531,
+      "mean": 3.1271719542850263,
       "cells": 9,
       "n": 18
      }
@@ -4312,8 +4312,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": 2.8379236825223426,
-     "half": 2.6575882158157382,
+     "diff": 2.771556812646528,
+     "half": 2.637153888321337,
      "beyond_seed": true
     },
     {
@@ -4321,8 +4321,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": 7.059918028827659,
-     "half": 2.6575882158157382,
+     "diff": 6.935130163389205,
+     "half": 2.637153888321337,
      "beyond_seed": true
     },
     {
@@ -4330,8 +4330,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": 3.4855482456397926,
-     "half": 2.6575882158157387,
+     "diff": 3.3005222445479765,
+     "half": 2.637153888321337,
      "beyond_seed": true
     },
     {
@@ -4340,7 +4340,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": 0.227308825132718,
-     "half": 2.7304123352833125,
+     "half": 2.7094180595253556,
      "beyond_seed": false
     },
     {
@@ -4348,56 +4348,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": -2.6435955556229955,
-     "half": 2.209729906380075,
+     "diff": -2.5578515580474614,
+     "half": 2.192739183621589,
      "beyond_seed": true
     }
    ],
    "share": {
-    "option": 0.5391055040771116,
-    "foot": 0.16244640831067741,
-    "spacing": 0.11195078955762972,
-    "rest": 0.18649729805458137
+    "option": 0.5532662922972625,
+    "foot": 0.1542951411468485,
+    "spacing": 0.11139697304009194,
+    "rest": 0.18104159351579696
    },
    "cell_mean": {
     "R3|flat|83": 2.5075376884422114,
-    "R3|rocker|83": 3.2,
+    "R3|rocker|83": 3.2120603015075373,
     "R3|toe|83": 0.7012048192771085,
     "R3|flat|66": 0.0,
-    "R3|rocker|66": 0.5018108651911468,
     "R3|toe|66": 0.10040160642570281,
     "W1|flat|83": 3.2106381437573943,
-    "W1|rocker|83": 7.606412825651303,
     "W1|toe|83": 4.105811623246493,
     "W1|flat|66": 2.0006012024048094,
-    "W1|rocker|66": 2.9066164457428916,
     "W1|toe|66": 4.208416833667335,
     "W2|flat|83": 6.338028169014084,
-    "W2|rocker|83": 15.520841683366733,
     "W2|toe|83": 8.91566265060241,
     "W2|flat|66": 5.324119056872652,
-    "W2|rocker|66": 10.558531914377832,
-    "W2|toe|66": 2.7132796780684103
+    "W2|toe|66": 2.7132796780684103,
+    "R3|rocker|66": 0.5020080321285141,
+    "W1|rocker|83": 7.214428857715431,
+    "W1|rocker|66": 2.912656662868779,
+    "W2|rocker|83": 14.959839357429718,
+    "W2|rocker|66": 10.383064516129032
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "stop_any_pct": {
@@ -4405,22 +4405,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 3.3646979054312225,
-   "grand": 4.501262760275149,
+   "seed_sd": 3.339967374299263,
+   "grand": 4.439576248759718,
    "levels": {
     "option": {
      "R3": {
-      "mean": 1.2020270371328223,
+      "mean": 1.2040026101054133,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 4.023116245878638,
+      "mean": 3.9587922874103074,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 8.278644997813986,
+      "mean": 8.155933848763437,
       "cells": 6,
       "n": 12
      }
@@ -4432,7 +4432,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 6.766004099920175,
+      "mean": 6.580944565373887,
       "cells": 6,
       "n": 15
      },
@@ -4444,12 +4444,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 5.800704222684371,
+      "mean": 5.696156890199332,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 3.201821297865926,
+      "mean": 3.182995607320106,
       "cells": 9,
       "n": 18
      }
@@ -4461,8 +4461,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": 2.821089208745816,
-     "half": 2.689552683256137,
+     "diff": 2.754789677304894,
+     "half": 2.6697844698135733,
      "beyond_seed": true
     },
     {
@@ -4470,8 +4470,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": 7.076617960681164,
-     "half": 2.689552683256137,
+     "diff": 6.951931238658024,
+     "half": 2.6697844698135733,
      "beyond_seed": true
     },
     {
@@ -4479,8 +4479,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": 3.502382854363082,
-     "half": 2.6895526832561374,
+     "diff": 3.317323319816794,
+     "half": 2.6697844698135733,
      "beyond_seed": true
     },
     {
@@ -4489,7 +4489,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": 0.21054168979108434,
-     "half": 2.7632527037311525,
+     "half": 2.742942795104649,
      "beyond_seed": false
     },
     {
@@ -4497,56 +4497,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": -2.598882924818445,
-     "half": 2.236307703205111,
+     "diff": -2.5131612828792265,
+     "half": 2.2198708405716236,
      "beyond_seed": true
     }
    ],
    "share": {
-    "option": 0.5421673676069494,
-    "foot": 0.1648093961134802,
-    "spacing": 0.10820288948709736,
-    "rest": 0.18482034679247306
+    "option": 0.5563990982532621,
+    "foot": 0.156635224722401,
+    "spacing": 0.10752766553646463,
+    "rest": 0.1794380114878723
    },
    "cell_mean": {
     "R3|flat|83": 2.5075376884422114,
-    "R3|rocker|83": 3.2,
+    "R3|rocker|83": 3.2120603015075373,
     "R3|toe|83": 0.7012048192771085,
     "R3|flat|66": 0.0,
-    "R3|rocker|66": 0.7030181086519114,
     "R3|toe|66": 0.10040160642570281,
     "W1|flat|83": 3.2106381437573943,
-    "W1|rocker|83": 7.606412825651303,
     "W1|toe|83": 4.206012024048096,
     "W1|flat|66": 2.0006012024048094,
-    "W1|rocker|66": 2.9066164457428916,
     "W1|toe|66": 4.208416833667335,
     "W2|flat|83": 6.338028169014084,
-    "W2|rocker|83": 15.520841683366733,
     "W2|toe|83": 8.91566265060241,
     "W2|flat|66": 5.524922269724058,
-    "W2|rocker|66": 10.659135536108215,
-    "W2|toe|66": 2.7132796780684103
+    "W2|toe|66": 2.7132796780684103,
+    "R3|rocker|66": 0.7028112449799196,
+    "W1|rocker|83": 7.214428857715431,
+    "W1|rocker|66": 2.912656662868779,
+    "W2|rocker|83": 14.959839357429718,
+    "W2|rocker|66": 10.483870967741936
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "phone_p99": {
@@ -4554,22 +4554,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 0.3381804231188337,
-   "grand": 3.235405555555556,
+   "seed_sd": 0.32843777238935773,
+   "grand": 3.2298538333333338,
    "levels": {
     "option": {
      "R3": {
-      "mean": 3.1946925,
+      "mean": 3.1950681666666667,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 3.2477850000000004,
+      "mean": 3.2446508333333335,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 3.2637391666666673,
+      "mean": 3.249842500000001,
       "cells": 6,
       "n": 12
      }
@@ -4581,7 +4581,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 3.1744909999999997,
+      "mean": 3.1578358333333334,
       "cells": 6,
       "n": 15
      },
@@ -4593,12 +4593,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 3.2595711111111108,
+      "mean": 3.2285443333333332,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 3.211240000000001,
+      "mean": 3.2311633333333347,
       "cells": 9,
       "n": 18
      }
@@ -4610,8 +4610,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": 0.05309250000000043,
-     "half": 0.27032265302503755,
+     "diff": 0.049582666666666775,
+     "half": 0.26253491898532105,
      "beyond_seed": false
     },
     {
@@ -4619,8 +4619,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": 0.06904666666666737,
-     "half": 0.27032265302503755,
+     "diff": 0.05477433333333437,
+     "half": 0.26253491898532105,
      "beyond_seed": false
     },
     {
@@ -4628,8 +4628,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": 0.014818666666665425,
-     "half": 0.27032265302503755,
+     "diff": -0.0018365000000009069,
+     "half": 0.26253491898532105,
      "beyond_seed": false
     },
     {
@@ -4638,7 +4638,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": 0.21238099999999882,
-     "half": 0.2777301246045442,
+     "half": 0.2697289884769065,
      "beyond_seed": false
     },
     {
@@ -4646,56 +4646,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": -0.04833111111110977,
-     "half": 0.2247677225563246,
+     "diff": 0.0026190000000014813,
+     "half": 0.21829238197945,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.019363507817723512,
-    "foot": 0.20832478279953762,
-    "spacing": 0.012979567619132392,
-    "rest": 0.7593321417636065
+    "option": 0.012424264854780065,
+    "foot": 0.20609983033361742,
+    "spacing": 3.4954118259801445e-05,
+    "rest": 0.7814409506933427
    },
    "cell_mean": {
     "R3|flat|83": 3.094684,
-    "R3|rocker|83": 3.0360760000000004,
+    "R3|rocker|83": 3.0258099999999994,
     "R3|toe|83": 3.486369999999999,
     "R3|flat|66": 3.0516499999999995,
-    "R3|rocker|66": 3.23161,
     "R3|toe|66": 3.267765,
     "W1|flat|83": 3.433855,
-    "W1|rocker|83": 3.135345,
     "W1|toe|83": 3.35218,
     "W1|flat|66": 2.8874500000000003,
-    "W1|rocker|66": 2.92328,
     "W1|toe|66": 3.7546000000000004,
     "W2|flat|83": 3.1284299999999976,
-    "W2|rocker|83": 3.346679999999999,
     "W2|toe|83": 3.3225199999999995,
     "W2|flat|66": 3.3619650000000085,
-    "W2|rocker|66": 3.3739549999999996,
-    "W2|toe|66": 3.0488850000000003
+    "W2|toe|66": 3.0488850000000003,
+    "R3|rocker|66": 3.244130000000002,
+    "W1|rocker|83": 3.10382,
+    "W1|rocker|66": 2.936,
+    "W2|rocker|83": 3.109230000000001,
+    "W2|rocker|66": 3.528025
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "push_min": {
@@ -4703,22 +4703,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 0.10954451150103321,
-   "grand": 0.8691666666666666,
+   "seed_sd": 0.11410886614690961,
+   "grand": 0.8338888888888889,
    "levels": {
     "option": {
      "R3": {
-      "mean": 0.8408333333333333,
+      "mean": 0.7995833333333332,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 0.88125,
+      "mean": 0.8583333333333334,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 0.8854166666666666,
+      "mean": 0.84375,
       "cells": 6,
       "n": 12
      }
@@ -4730,7 +4730,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 0.8479166666666668,
+      "mean": 0.7420833333333334,
       "cells": 6,
       "n": 15
      },
@@ -4742,12 +4742,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 0.9022222222222221,
+      "mean": 0.8705555555555555,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 0.8361111111111111,
+      "mean": 0.7972222222222222,
       "cells": 9,
       "n": 18
      }
@@ -4759,8 +4759,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": 0.040416666666666656,
-     "half": 0.08756380011650025,
+     "diff": 0.05875000000000019,
+     "half": 0.09121229178802111,
      "beyond_seed": false
     },
     {
@@ -4768,8 +4768,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": 0.04458333333333331,
-     "half": 0.08756380011650025,
+     "diff": 0.0441666666666668,
+     "half": 0.09121229178802111,
      "beyond_seed": false
     },
     {
@@ -4777,9 +4777,9 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": -0.026249999999999885,
-     "half": 0.08756380011650026,
-     "beyond_seed": false
+     "diff": -0.13208333333333322,
+     "half": 0.09121229178802111,
+     "beyond_seed": true
     },
     {
      "factor": "foot",
@@ -4787,7 +4787,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": 0.011249999999999982,
-     "half": 0.08996325259855512,
+     "half": 0.09371172145682827,
      "beyond_seed": false
     },
     {
@@ -4795,56 +4795,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": -0.06611111111111101,
-     "half": 0.07280749767108892,
+     "diff": -0.07333333333333336,
+     "half": 0.07584114340738429,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.060434617114779016,
-    "foot": 0.03690439115540304,
-    "spacing": 0.16333898520133294,
-    "rest": 0.739322006528485
+    "option": 0.06159160851945561,
+    "foot": 0.41811526859441117,
+    "spacing": 0.1327279929309243,
+    "rest": 0.387565129955209
    },
    "cell_mean": {
     "R3|flat|83": 0.8949999999999999,
-    "R3|rocker|83": 0.8,
+    "R3|rocker|83": 0.6900000000000001,
     "R3|toe|83": 0.9125,
     "R3|flat|66": 0.875,
-    "R3|rocker|66": 0.9,
     "R3|toe|66": 0.6625,
     "W1|flat|83": 0.9624999999999999,
-    "W1|rocker|83": 0.7875000000000001,
     "W1|toe|83": 0.9375,
     "W1|flat|66": 0.8624999999999999,
-    "W1|rocker|66": 0.8125,
     "W1|toe|66": 0.925,
     "W2|flat|83": 0.9375,
-    "W2|rocker|83": 0.925,
     "W2|toe|83": 0.9624999999999999,
     "W2|flat|66": 0.7125,
-    "W2|rocker|66": 0.8625,
-    "W2|toe|66": 0.9125000000000001
+    "W2|toe|66": 0.9125000000000001,
+    "R3|rocker|66": 0.7625,
+    "W1|rocker|83": 0.75,
+    "W1|rocker|66": 0.7125,
+    "W2|rocker|83": 0.7875000000000001,
+    "W2|rocker|66": 0.75
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "push_back": {
@@ -4852,22 +4852,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 0.15495294984822544,
-   "grand": 0.9180555555555555,
+   "seed_sd": 0.1514856978947738,
+   "grand": 0.8772222222222222,
    "levels": {
     "option": {
      "R3": {
-      "mean": 0.8729166666666667,
+      "mean": 0.8254166666666666,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 0.9333333333333332,
+      "mean": 0.9,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 0.9479166666666666,
+      "mean": 0.90625,
       "cells": 6,
       "n": 12
      }
@@ -4879,7 +4879,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 0.8666666666666667,
+      "mean": 0.7441666666666666,
       "cells": 6,
       "n": 15
      },
@@ -4891,12 +4891,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 0.9708333333333334,
+      "mean": 0.9322222222222223,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 0.8652777777777777,
+      "mean": 0.8222222222222223,
       "cells": 9,
       "n": 18
      }
@@ -4908,8 +4908,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": 0.06041666666666656,
-     "half": 0.12386078446152117,
+     "diff": 0.07458333333333345,
+     "half": 0.12108925576651465,
      "beyond_seed": false
     },
     {
@@ -4917,8 +4917,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": 0.07499999999999996,
-     "half": 0.12386078446152117,
+     "diff": 0.08083333333333342,
+     "half": 0.12108925576651465,
      "beyond_seed": false
     },
     {
@@ -4926,9 +4926,9 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": -0.1020833333333333,
-     "half": 0.12386078446152118,
-     "beyond_seed": false
+     "diff": -0.22458333333333336,
+     "half": 0.12108925576651465,
+     "beyond_seed": true
     },
     {
      "factor": "foot",
@@ -4936,7 +4936,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": -0.04999999999999993,
-     "half": 0.1272548590255539,
+     "half": 0.12440738397603246,
      "beyond_seed": false
     },
     {
@@ -4944,56 +4944,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": -0.10555555555555574,
-     "half": 0.10298769313601461,
+     "diff": -0.10999999999999999,
+     "half": 0.10068322406616415,
      "beyond_seed": true
     }
    ],
    "share": {
-    "option": 0.06707990671412777,
-    "foot": 0.11053148398183373,
-    "spacing": 0.1772431569903038,
-    "rest": 0.6451454523137348
+    "option": 0.05932384631574674,
+    "foot": 0.40777145611688603,
+    "spacing": 0.13308529489642806,
+    "rest": 0.3998194026709392
    },
    "cell_mean": {
     "R3|flat|83": 0.95,
-    "R3|rocker|83": 0.8,
+    "R3|rocker|83": 0.6900000000000001,
     "R3|toe|83": 0.9125,
     "R3|flat|66": 0.9750000000000001,
-    "R3|rocker|66": 0.9375,
     "R3|toe|66": 0.6625,
     "W1|flat|83": 1.15,
-    "W1|rocker|83": 0.8625,
     "W1|toe|83": 0.9375,
     "W1|flat|66": 0.8624999999999999,
-    "W1|rocker|66": 0.8125,
     "W1|toe|66": 0.9750000000000001,
     "W2|flat|83": 1.1625,
-    "W2|rocker|83": 0.925,
     "W2|toe|83": 1.0375,
     "W2|flat|66": 0.7125,
-    "W2|rocker|66": 0.8625,
-    "W2|toe|66": 0.9874999999999999
+    "W2|toe|66": 0.9874999999999999,
+    "R3|rocker|66": 0.7625,
+    "W1|rocker|83": 0.7625,
+    "W1|rocker|66": 0.7125,
+    "W2|rocker|83": 0.7875000000000001,
+    "W2|rocker|66": 0.75
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "push_side": {
@@ -5001,22 +5001,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 0.04318835925339143,
-   "grand": 0.9942361111111112,
+   "seed_sd": 0.04386888608873797,
+   "grand": 0.9941666666666666,
    "levels": {
     "option": {
      "R3": {
-      "mean": 0.98375,
+      "mean": 0.9845833333333335,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 1.0135416666666666,
+      "mean": 1.0114583333333333,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 0.9854166666666666,
+      "mean": 0.9864583333333333,
       "cells": 6,
       "n": 12
      }
@@ -5028,7 +5028,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 0.9966666666666667,
+      "mean": 0.9964583333333333,
       "cells": 6,
       "n": 15
      },
@@ -5040,7 +5040,7 @@
     },
     "spacing": {
      "83": {
-      "mean": 1.0065277777777777,
+      "mean": 1.0063888888888888,
       "cells": 9,
       "n": 24
      },
@@ -5057,8 +5057,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": 0.02979166666666655,
-     "half": 0.03452237638567499,
+     "diff": 0.02687499999999987,
+     "half": 0.035066351752105256,
      "beyond_seed": false
     },
     {
@@ -5066,8 +5066,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": 0.0016666666666665941,
-     "half": 0.03452237638567499,
+     "diff": 0.001874999999999849,
+     "half": 0.035066351752105256,
      "beyond_seed": false
     },
     {
@@ -5075,8 +5075,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": 0.011666666666666714,
-     "half": 0.03452237638567499,
+     "diff": 0.011458333333333348,
+     "half": 0.035066351752105256,
      "beyond_seed": false
     },
     {
@@ -5085,7 +5085,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": 0.016041666666666843,
-     "half": 0.03546837006793674,
+     "half": 0.03602725162895223,
      "beyond_seed": false
     },
     {
@@ -5093,56 +5093,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": -0.02458333333333318,
-     "half": 0.02870464546943358,
+     "diff": -0.02444444444444427,
+     "half": 0.029156949791217326,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.1372320489157959,
-    "foot": 0.033675663611791744,
-    "spacing": 0.11098515309213022,
-    "rest": 0.7181071343802821
+    "option": 0.11001527106133821,
+    "foot": 0.033363027063714856,
+    "spacing": 0.1094991657475734,
+    "rest": 0.7471225361273736
    },
    "cell_mean": {
     "R3|flat|83": 0.9974999999999999,
-    "R3|rocker|83": 0.9925,
+    "R3|rocker|83": 0.9974999999999999,
     "R3|toe|83": 1.03125,
     "R3|flat|66": 0.9125000000000001,
-    "R3|rocker|66": 0.95625,
     "R3|toe|66": 1.0125000000000002,
     "W1|flat|83": 0.9937499999999999,
-    "W1|rocker|83": 1.025,
     "W1|toe|83": 1.0375,
     "W1|flat|66": 1.05,
-    "W1|rocker|66": 0.975,
     "W1|toe|66": 1.0,
     "W2|flat|83": 0.95,
-    "W2|rocker|83": 1.03125,
     "W2|toe|83": 1.0,
     "W2|flat|66": 1.00625,
-    "W2|rocker|66": 1.0,
-    "W2|toe|66": 0.925
+    "W2|toe|66": 0.925,
+    "R3|rocker|66": 0.95625,
+    "W1|rocker|83": 1.01875,
+    "W1|rocker|66": 0.96875,
+    "W2|rocker|83": 1.03125,
+    "W2|rocker|66": 1.00625
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "stand_min": {
@@ -5150,22 +5150,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 0.19977852320340478,
-   "grand": 1.0083333333333333,
+   "seed_sd": 0.19919107242377437,
+   "grand": 1.0022222222222221,
    "levels": {
     "option": {
      "R3": {
-      "mean": 0.94375,
+      "mean": 0.94,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 0.9833333333333334,
+      "mean": 0.9729166666666668,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 1.0979166666666667,
+      "mean": 1.09375,
       "cells": 6,
       "n": 12
      }
@@ -5177,7 +5177,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 1.0070833333333333,
+      "mean": 0.98875,
       "cells": 6,
       "n": 15
      },
@@ -5189,12 +5189,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 1.0430555555555554,
+      "mean": 1.033611111111111,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 0.973611111111111,
+      "mean": 0.9708333333333334,
       "cells": 9,
       "n": 18
      }
@@ -5206,8 +5206,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": 0.039583333333333415,
-     "half": 0.1596918588950716,
+     "diff": 0.032916666666666816,
+     "half": 0.15922228335960215,
      "beyond_seed": false
     },
     {
@@ -5215,8 +5215,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": 0.15416666666666667,
-     "half": 0.1596918588950716,
+     "diff": 0.15375000000000005,
+     "half": 0.15922228335960215,
      "beyond_seed": false
     },
     {
@@ -5224,8 +5224,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": -0.02124999999999999,
-     "half": 0.15969185889507162,
+     "diff": -0.039583333333333304,
+     "half": 0.15922228335960217,
      "beyond_seed": false
     },
     {
@@ -5234,7 +5234,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": -0.03874999999999995,
-     "half": 0.1640677885221542,
+     "half": 0.16358534552110426,
      "beyond_seed": false
     },
     {
@@ -5242,56 +5242,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": -0.06944444444444442,
-     "half": 0.13278049409831258,
+     "diff": -0.0627777777777776,
+     "half": 0.1323900517047709,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.3177328032767136,
-    "foot": 0.01866384428726311,
-    "spacing": 0.08963349223558832,
-    "rest": 0.573969860200435
+    "option": 0.339233294592684,
+    "foot": 0.026476438096835593,
+    "spacing": 0.07649680689184125,
+    "rest": 0.5577934604186392
    },
    "cell_mean": {
     "R3|flat|83": 0.97,
-    "R3|rocker|83": 0.905,
+    "R3|rocker|83": 0.8949999999999999,
     "R3|toe|83": 0.85,
     "R3|flat|66": 0.9875,
-    "R3|rocker|66": 0.9625,
     "R3|toe|66": 0.9874999999999999,
     "W1|flat|83": 1.1125,
-    "W1|rocker|83": 1.0875,
     "W1|toe|83": 0.875,
     "W1|flat|66": 0.925,
-    "W1|rocker|66": 0.8125,
     "W1|toe|66": 1.0875,
     "W2|flat|83": 1.1625,
-    "W2|rocker|83": 1.275,
     "W2|toe|83": 1.15,
     "W2|flat|66": 1.0125,
-    "W2|rocker|66": 1.0,
-    "W2|toe|66": 0.9874999999999999
+    "W2|toe|66": 0.9874999999999999,
+    "R3|rocker|66": 0.95,
+    "W1|rocker|83": 1.0375,
+    "W1|rocker|66": 0.8,
+    "W2|rocker|83": 1.25,
+    "W2|rocker|66": 1.0
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "t180": {
@@ -5299,22 +5299,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 0.14026166024018583,
-   "grand": 3.445555555555556,
+   "seed_sd": 0.13871433475552072,
+   "grand": 3.430111111111111,
    "levels": {
     "option": {
      "R3": {
-      "mean": 3.6283333333333334,
+      "mean": 3.610333333333333,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 3.3049999999999997,
+      "mean": 3.295,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 3.4033333333333338,
+      "mean": 3.3850000000000002,
       "cells": 6,
       "n": 12
      }
@@ -5326,7 +5326,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 3.450333333333333,
+      "mean": 3.404,
       "cells": 6,
       "n": 15
      },
@@ -5338,12 +5338,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 3.4566666666666666,
+      "mean": 3.4446666666666665,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 3.4344444444444444,
+      "mean": 3.4155555555555557,
       "cells": 9,
       "n": 18
      }
@@ -5355,8 +5355,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": -0.3233333333333337,
-     "half": 0.11211738327176948,
+     "diff": -0.31533333333333324,
+     "half": 0.11088053719342349,
      "beyond_seed": true
     },
     {
@@ -5364,8 +5364,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": -0.22499999999999964,
-     "half": 0.11211738327176948,
+     "diff": -0.22533333333333294,
+     "half": 0.11088053719342349,
      "beyond_seed": true
     },
     {
@@ -5373,9 +5373,9 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": 0.12233333333333318,
-     "half": 0.1121173832717695,
-     "beyond_seed": true
+     "diff": 0.07600000000000007,
+     "half": 0.1108805371934235,
+     "beyond_seed": false
     },
     {
      "factor": "foot",
@@ -5383,7 +5383,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": 0.23033333333333372,
-     "half": 0.11518966123612258,
+     "half": 0.11391892268864372,
      "beyond_seed": true
     },
     {
@@ -5391,56 +5391,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": -0.022222222222222143,
-     "half": 0.09322329673435144,
+     "diff": -0.029111111111110866,
+     "half": 0.09219488467538574,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.4370689116746946,
-    "foot": 0.21127850206050433,
-    "spacing": 0.002946101659362279,
-    "rest": 0.34870648460543885
+    "option": 0.43716419737669293,
+    "foot": 0.2282281158172537,
+    "spacing": 0.005265452635318916,
+    "rest": 0.3293422341707345
    },
    "cell_mean": {
     "R3|flat|83": 3.528,
-    "R3|rocker|83": 3.592,
+    "R3|rocker|83": 3.564,
     "R3|toe|83": 3.66,
     "R3|flat|66": 3.4299999999999997,
-    "R3|rocker|66": 3.73,
     "R3|toe|66": 3.83,
     "W1|flat|83": 3.33,
-    "W1|rocker|83": 3.19,
     "W1|toe|83": 3.29,
     "W1|flat|66": 3.3,
-    "W1|rocker|66": 3.37,
     "W1|toe|66": 3.3499999999999996,
     "W2|flat|83": 3.1900000000000004,
-    "W2|rocker|83": 3.48,
     "W2|toe|83": 3.8499999999999996,
     "W2|flat|66": 3.1900000000000004,
-    "W2|rocker|66": 3.34,
-    "W2|toe|66": 3.37
+    "W2|toe|66": 3.37,
+    "R3|rocker|66": 3.6500000000000004,
+    "W1|rocker|83": 3.19,
+    "W1|rocker|66": 3.31,
+    "W2|rocker|83": 3.4,
+    "W2|rocker|66": 3.31
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "rms_hip_pitch": {
@@ -5448,22 +5448,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 0.09053994814654723,
-   "grand": 1.4834255268866339,
+   "seed_sd": 0.08830593916460532,
+   "grand": 1.4849699671723036,
    "levels": {
     "option": {
      "R3": {
-      "mean": 1.8276213134619514,
+      "mean": 1.8284722998910057,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 1.347853728736684,
+      "mean": 1.3522391609692013,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 1.274801538461266,
+      "mean": 1.2741984406567035,
       "cells": 6,
       "n": 12
      }
@@ -5475,7 +5475,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 1.399312582042996,
+      "mean": 1.4039459029000045,
       "cells": 6,
       "n": 15
      },
@@ -5487,12 +5487,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 1.4774153630639109,
+      "mean": 1.4811152352696884,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 1.4894356907093573,
+      "mean": 1.4888246990749185,
       "cells": 9,
       "n": 18
      }
@@ -5504,8 +5504,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": -0.47976758472526737,
-     "half": 0.07237260738515214,
+     "diff": -0.4762331389218044,
+     "half": 0.07058686464667287,
      "beyond_seed": true
     },
     {
@@ -5513,8 +5513,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": -0.5528197750006854,
-     "half": 0.07237260738515214,
+     "diff": -0.5542738592343022,
+     "half": 0.07058686464667287,
      "beyond_seed": true
     },
     {
@@ -5522,8 +5522,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": -0.19399887682233663,
-     "half": 0.07237260738515214,
+     "diff": -0.189365555965328,
+     "half": 0.07058686464667288,
      "beyond_seed": true
     },
     {
@@ -5532,7 +5532,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": -0.13565891911375894,
-     "half": 0.07435578573273463,
+     "half": 0.07252110947560433,
      "beyond_seed": true
     },
     {
@@ -5540,56 +5540,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": 0.012020327645446471,
-     "half": 0.06017633356060995,
+     "diff": 0.007709463805230188,
+     "half": 0.05869152522543021,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.8632285616767389,
-    "foot": 0.09482576427736791,
-    "spacing": 0.0005186145862660839,
-    "rest": 0.0414270594596271
+    "option": 0.8665117060709503,
+    "foot": 0.09168278879761686,
+    "spacing": 0.00021454816098907874,
+    "rest": 0.04159095697044379
    },
    "cell_mean": {
     "R3|flat|83": 1.8917422503797767,
-    "R3|rocker|83": 1.7383317940159244,
+    "R3|rocker|83": 1.742993022201541,
     "R3|toe|83": 1.8229654840848806,
     "R3|flat|66": 1.8267719214154683,
-    "R3|rocker|66": 1.7659636429446244,
     "R3|toe|66": 1.9199527879310345,
     "W1|flat|83": 1.4615596523000414,
-    "W1|rocker|83": 1.2519567434745817,
     "W1|toe|83": 1.2636805292105149,
     "W1|flat|66": 1.5423347061860508,
-    "W1|rocker|66": 1.2518890162429936,
     "W1|toe|66": 1.3157017250059226,
     "W2|flat|83": 1.4777983783783784,
-    "W2|rocker|83": 1.1826783678127428,
     "W2|toe|83": 1.2060250679183557,
     "W2|flat|66": 1.3596618445322792,
-    "W2|rocker|66": 1.2050559277671073,
-    "W2|toe|66": 1.2175896443587337
+    "W2|toe|66": 1.2175896443587337,
+    "R3|rocker|66": 1.7664083333333331,
+    "W1|rocker|83": 1.2760017963531323,
+    "W1|rocker|66": 1.2541565567595458,
+    "W2|rocker|83": 1.1872709366005756,
+    "W2|rocker|66": 1.1968447721518987
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "rms_knee": {
@@ -5597,22 +5597,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 0.08911676105012974,
-   "grand": 1.3876820742208933,
+   "seed_sd": 0.09084377093745548,
+   "grand": 1.385307941808675,
    "levels": {
     "option": {
      "R3": {
-      "mean": 1.2836020711482952,
+      "mean": 1.284508836699301,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 1.4296151451293906,
+      "mean": 1.428881141943682,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 1.449829006384994,
+      "mean": 1.442533846783042,
       "cells": 6,
       "n": 12
      }
@@ -5624,7 +5624,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 1.34648962889419,
+      "mean": 1.3393672316575351,
       "cells": 6,
       "n": 15
      },
@@ -5636,12 +5636,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 1.3914580159459309,
+      "mean": 1.3897033029453763,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 1.3839061324958555,
+      "mean": 1.3809125806719735,
       "cells": 9,
       "n": 18
      }
@@ -5653,8 +5653,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": 0.14601307398109542,
-     "half": 0.0712349906416797,
+     "diff": 0.14437230524438105,
+     "half": 0.07261546645466997,
      "beyond_seed": true
     },
     {
@@ -5662,8 +5662,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": 0.16622693523669874,
-     "half": 0.0712349906416797,
+     "diff": 0.15802501008374104,
+     "half": 0.07261546645466997,
      "beyond_seed": true
     },
     {
@@ -5671,8 +5671,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": -0.053293414023967145,
-     "half": 0.0712349906416797,
+     "diff": -0.06041581126062212,
+     "half": 0.07261546645466999,
      "beyond_seed": false
     },
     {
@@ -5681,7 +5681,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": 0.016990507932175047,
-     "half": 0.07318699563548904,
+     "half": 0.07460529970754859,
      "beyond_seed": false
     },
     {
@@ -5689,56 +5689,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": -0.007551883450075403,
-     "half": 0.059230428651380757,
+     "diff": -0.008790722273402718,
+     "half": 0.06037826587870028,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.5859441507325899,
-    "foot": 0.09578246888659557,
-    "spacing": 0.001523266188702634,
-    "rest": 0.31675011419211196
+    "option": 0.556662551169547,
+    "foot": 0.12016803896549137,
+    "spacing": 0.00210402121113281,
+    "rest": 0.32106538865382883
    },
    "cell_mean": {
     "R3|flat|83": 1.3092775624207869,
-    "R3|rocker|83": 1.1921265706729485,
+    "R3|rocker|83": 1.2034883627999275,
     "R3|toe|83": 1.2592071286472148,
     "R3|flat|66": 1.35629815225753,
-    "R3|rocker|66": 1.2096101008223252,
     "R3|toe|66": 1.3750929120689657,
     "W1|flat|83": 1.4396747942395356,
-    "W1|rocker|83": 1.4982393087287638,
     "W1|toe|83": 1.5289702914555454,
     "W1|flat|66": 1.4073143328170468,
-    "W1|rocker|66": 1.3568434776387464,
     "W1|toe|66": 1.3466486658967067,
     "W2|flat|83": 1.411001057407773,
-    "W2|rocker|83": 1.3690413825757575,
     "W2|toe|83": 1.5155840473650524,
     "W2|flat|66": 1.4751323583662714,
-    "W2|rocker|66": 1.4530769329265996,
-    "W2|toe|66": 1.4751382596685083
+    "W2|toe|66": 1.4751382596685083,
+    "R3|rocker|66": 1.2036889020013803,
+    "W1|rocker|83": 1.4959616356743095,
+    "W1|rocker|66": 1.3547171315789472,
+    "W2|rocker|83": 1.3441648464982412,
+    "W2|rocker|66": 1.434182511392405
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "rms_ankle_pitch": {
@@ -5746,22 +5746,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 0.10073108927770508,
-   "grand": 1.8033308731013493,
+   "seed_sd": 0.10524987644878671,
+   "grand": 1.7914877651240648,
    "levels": {
     "option": {
      "R3": {
-      "mean": 1.751318272471089,
+      "mean": 1.734171179569971,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 1.7961378103435444,
+      "mean": 1.789788626976553,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 1.8625365364894142,
+      "mean": 1.8505034888256704,
       "cells": 6,
       "n": 12
      }
@@ -5773,7 +5773,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 1.2702319945384266,
+      "mean": 1.2347026706065736,
       "cells": 6,
       "n": 15
      },
@@ -5785,12 +5785,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 1.8006277322898778,
+      "mean": 1.7863906635669322,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 1.8060340139128206,
+      "mean": 1.7965848666811972,
       "cells": 9,
       "n": 18
      }
@@ -5802,8 +5802,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": 0.044819537872455406,
-     "half": 0.08051883974987753,
+     "diff": 0.05561744740658203,
+     "half": 0.08413090731214755,
      "beyond_seed": false
     },
     {
@@ -5811,8 +5811,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": 0.11121826401832524,
-     "half": 0.08051883974987753,
+     "diff": 0.11633230925569937,
+     "half": 0.08413090731214755,
      "beyond_seed": true
     },
     {
@@ -5820,8 +5820,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": -0.917867450499517,
-     "half": 0.08051883974987754,
+     "diff": -0.95339677443137,
+     "half": 0.08413090731214756,
      "beyond_seed": true
     },
     {
@@ -5830,7 +5830,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": -0.23643826531026613,
-     "half": 0.08272524387616002,
+     "half": 0.08643629051958124,
      "beyond_seed": true
     },
     {
@@ -5838,56 +5838,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": 0.005406281622942766,
-     "half": 0.06694975811657701,
+     "diff": 0.010194203114265,
+     "half": 0.0699531179556646,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.013390213751619922,
-    "foot": 0.9712650716819524,
-    "spacing": 4.6871405828298246e-05,
-    "rest": 0.015297843160599345
+    "option": 0.013343067290465528,
+    "foot": 0.9714580970039046,
+    "spacing": 0.00015359424503829408,
+    "rest": 0.015045241460591607
    },
    "cell_mean": {
     "R3|flat|83": 2.1434442030928706,
-    "R3|rocker|83": 1.2319824431395479,
+    "R3|rocker|83": 1.167554434382224,
     "R3|toe|83": 1.815130802387268,
     "R3|flat|66": 2.1495189670986448,
-    "R3|rocker|66": 1.1753822139357886,
     "R3|toe|66": 1.9924510051724138,
     "W1|flat|83": 2.153803567757978,
-    "W1|rocker|83": 1.36250466054807,
     "W1|toe|83": 1.9016125914858604,
     "W1|flat|66": 2.1379988043274194,
-    "W1|rocker|66": 1.2780708603063078,
     "W1|toe|66": 1.9428363776356314,
     "W2|flat|83": 2.242408433616098,
-    "W2|rocker|83": 1.3270382672882675,
     "W2|toe|83": 2.027724621292938,
     "W2|flat|66": 2.3014226943346507,
-    "W2|rocker|66": 1.2464135220125785,
-    "W2|toe|66": 2.0302116803919525
+    "W2|toe|66": 2.0302116803919525,
+    "R3|rocker|66": 1.1369276652864042,
+    "W1|rocker|83": 1.3452252957814288,
+    "W1|rocker|66": 1.257255124871001,
+    "W2|rocker|83": 1.2806120223057245,
+    "W2|rocker|66": 1.2206414810126582
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "rms_hip_roll": {
@@ -5895,22 +5895,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 0.02273511374108628,
-   "grand": 0.7681418744732276,
+   "seed_sd": 0.023145691073310007,
+   "grand": 0.7670310163254481,
    "levels": {
     "option": {
      "R3": {
-      "mean": 0.7869993383343844,
+      "mean": 0.7867366055061497,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 0.7591177496903044,
+      "mean": 0.7575512916562611,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 0.7583085353949935,
+      "mean": 0.7568051518139335,
       "cells": 6,
       "n": 12
      }
@@ -5922,7 +5922,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 0.7594494049818126,
+      "mean": 0.7561168305384743,
       "cells": 6,
       "n": 15
      },
@@ -5934,12 +5934,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 0.7749977903978752,
+      "mean": 0.773860737674468,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 0.7612859585485797,
+      "mean": 0.7602012949764282,
       "cells": 9,
       "n": 18
      }
@@ -5951,8 +5951,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": -0.02788158864407997,
-     "half": 0.018173187574364237,
+     "diff": -0.02918531384988854,
+     "half": 0.018501380296743263,
      "beyond_seed": true
     },
     {
@@ -5960,8 +5960,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": -0.028690802939390858,
-     "half": 0.018173187574364237,
+     "diff": -0.02993145369221617,
+     "half": 0.018501380296743263,
      "beyond_seed": true
     },
     {
@@ -5969,8 +5969,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": -0.021988303215812244,
-     "half": 0.01817318757436424,
+     "diff": -0.025320877659150476,
+     "half": 0.018501380296743263,
      "beyond_seed": true
     },
     {
@@ -5979,7 +5979,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": -0.017899197957379598,
-     "half": 0.018671175326998787,
+     "half": 0.019008361295916418,
      "beyond_seed": false
     },
     {
@@ -5987,56 +5987,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": -0.013711831849295475,
-     "half": 0.015110631450855191,
+     "diff": -0.013659442698039759,
+     "half": 0.015383516945071842,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.16615684859637952,
-    "foot": 0.08515253689217556,
-    "spacing": 0.04389814255630768,
-    "rest": 0.7047924719551373
+    "option": 0.17173336125894656,
+    "foot": 0.09986422914638936,
+    "spacing": 0.04123863536757595,
+    "rest": 0.6871637742270882
    },
    "cell_mean": {
     "R3|flat|83": 0.8025603610154658,
-    "R3|rocker|83": 0.7967751765447871,
+    "R3|rocker|83": 0.7970419270107156,
     "R3|toe|83": 0.7760747015915119,
     "R3|flat|66": 0.7746188968282146,
-    "R3|rocker|66": 0.7897940377044878,
     "R3|toe|66": 0.7821728563218391,
     "W1|flat|83": 0.8188805855781185,
-    "W1|rocker|83": 0.6989810551324611,
     "W1|toe|83": 0.7290472759949764,
     "W1|flat|66": 0.7720507603491974,
-    "W1|rocker|66": 0.74316833109655,
     "W1|toe|66": 0.7925784899905235,
     "W2|flat|83": 0.8090206520023674,
-    "W2|rocker|83": 0.7802361523892773,
     "W2|toe|83": 0.7634041533319109,
     "W2|flat|66": 0.7114949934123846,
-    "W2|rocker|66": 0.7477416770233118,
-    "W2|toe|66": 0.7379535842107092
+    "W2|toe|66": 0.7379535842107092,
+    "R3|rocker|66": 0.7879508902691512,
+    "W1|rocker|83": 0.6929415508214479,
+    "W1|rocker|66": 0.7398090872033024,
+    "W2|rocker|83": 0.7757754317236969,
+    "W2|rocker|66": 0.7431820962025317
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "rms_ankle_roll": {
@@ -6044,22 +6044,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 0.10261450487219685,
-   "grand": 0.6760312497361308,
+   "seed_sd": 0.10008467376110862,
+   "grand": 0.6720703728559717,
    "levels": {
     "option": {
      "R3": {
-      "mean": 0.7214200655659617,
+      "mean": 0.7197814697964352,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 0.6585576366241366,
+      "mean": 0.6548711436766711,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 0.648116047018294,
+      "mean": 0.6415585050948088,
       "cells": 6,
       "n": 12
      }
@@ -6071,7 +6071,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 0.49099115680765054,
+      "mean": 0.4791085261671733,
       "cells": 6,
       "n": 15
      },
@@ -6083,12 +6083,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 0.5218986248308538,
+      "mean": 0.5201695573739236,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 0.8301638746414076,
+      "mean": 0.8239711883380197,
       "cells": 9,
       "n": 18
      }
@@ -6100,8 +6100,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": -0.06286242894182514,
-     "half": 0.0820243376008659,
+     "diff": -0.0649103261197641,
+     "half": 0.08000213107765052,
      "beyond_seed": false
     },
     {
@@ -6109,8 +6109,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": -0.07330401854766777,
-     "half": 0.0820243376008659,
+     "diff": -0.07822296470162637,
+     "half": 0.08000213107765052,
      "beyond_seed": false
     },
     {
@@ -6118,8 +6118,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": -0.3842727339805278,
-     "half": 0.08202433760086592,
+     "diff": -0.39615536462100504,
+     "half": 0.08000213107765053,
      "beyond_seed": true
     },
     {
@@ -6128,7 +6128,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": -0.21342518917561515,
-     "half": 0.08427199588183876,
+     "half": 0.08219437618040473,
      "beyond_seed": true
     },
     {
@@ -6136,56 +6136,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": 0.3082652498105538,
-     "half": 0.06820154859544877,
+     "diff": 0.3038016309640962,
+     "half": 0.06652012548985514,
      "beyond_seed": true
     }
    ],
    "share": {
-    "option": 0.01775269824623082,
-    "foot": 0.41850796578106947,
-    "spacing": 0.40233829373767804,
-    "rest": 0.16140104223502172
+    "option": 0.019414847630925193,
+    "foot": 0.43575889611582924,
+    "spacing": 0.38363516875102494,
+    "rest": 0.16119108750222066
    },
    "cell_mean": {
     "R3|flat|83": 0.7423143215756844,
-    "R3|rocker|83": 0.42138357454855574,
+    "R3|rocker|83": 0.42635078994199116,
     "R3|toe|83": 0.5500566312997348,
     "R3|flat|66": 0.9780687156044736,
-    "R3|rocker|66": 0.6195654739305397,
     "R3|toe|66": 1.0171316764367817,
     "W1|flat|83": 0.6051126529216743,
-    "W1|rocker|83": 0.3411926609386188,
     "W1|toe|83": 0.4276487029578624,
     "W1|flat|66": 1.2841684513751994,
-    "W1|rocker|66": 0.548157638450304,
     "W1|toe|66": 0.7450657131011609,
     "W2|flat|83": 0.6356001716314854,
-    "W2|rocker|83": 0.42637183129370626,
     "W2|toe|83": 0.547407076310362,
     "W2|flat|66": 1.0063190316205533,
-    "W2|rocker|66": 0.5892757616841788,
-    "W2|toe|66": 0.6837224095694778
+    "W2|toe|66": 0.6837224095694778,
+    "R3|rocker|66": 0.6047666839199448,
+    "W1|rocker|83": 0.33713324727688515,
+    "W1|rocker|66": 0.5300980944272446,
+    "W2|rocker|83": 0.40990242244963226,
+    "W2|rocker|66": 0.5663999189873419
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "rms_hip_yaw": {
@@ -6193,22 +6193,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 0.11492232020922516,
-   "grand": 0.7579789558029708,
+   "seed_sd": 0.11161942235686646,
+   "grand": 0.7506793780035738,
    "levels": {
     "option": {
      "R3": {
-      "mean": 0.6869638166756126,
+      "mean": 0.6787062629739511,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 0.7364354568673822,
+      "mean": 0.73129339591752,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 0.8505375938659174,
+      "mean": 0.8420384751192503,
       "cells": 6,
       "n": 12
      }
@@ -6220,7 +6220,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 0.7025465628529098,
+      "mean": 0.680647829454719,
       "cells": 6,
       "n": 15
      },
@@ -6232,12 +6232,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 0.615166473527162,
+      "mean": 0.6082996718283481,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 0.9007914380787795,
+      "mean": 0.8930590841787995,
       "cells": 9,
       "n": 18
      }
@@ -6249,8 +6249,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": 0.04947164019176964,
-     "half": 0.0918625217990051,
+     "diff": 0.05258713294356887,
+     "half": 0.08922236864677323,
      "beyond_seed": false
     },
     {
@@ -6258,8 +6258,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": 0.16357377719030486,
-     "half": 0.0918625217990051,
+     "diff": 0.16333221214529925,
+     "half": 0.08922236864677323,
      "beyond_seed": true
     },
     {
@@ -6267,8 +6267,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": -0.13934633372655603,
-     "half": 0.09186252179900511,
+     "diff": -0.16124506712474684,
+     "half": 0.08922236864677323,
      "beyond_seed": true
     },
     {
@@ -6277,7 +6277,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": -0.11239548860292936,
-     "half": 0.09437976928763832,
+     "half": 0.09166726977737151,
      "beyond_seed": true
     },
     {
@@ -6285,56 +6285,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": 0.28562496455161746,
-     "half": 0.07638179627931771,
+     "diff": 0.28475941235045144,
+     "half": 0.0741865632694815,
      "beyond_seed": true
     }
    ],
    "share": {
-    "option": 0.12575880596613512,
-    "foot": 0.09762264581216695,
-    "spacing": 0.5467174226218662,
-    "rest": 0.22990112559983178
+    "option": 0.12190870496243306,
+    "foot": 0.11989685620511965,
+    "spacing": 0.5332875360184182,
+    "rest": 0.22490690281402914
    },
    "cell_mean": {
     "R3|flat|83": 0.6801786901824732,
-    "R3|rocker|83": 0.5245841769726427,
+    "R3|rocker|83": 0.49678649035885936,
     "R3|toe|83": 0.5473437002652519,
     "R3|flat|66": 0.8877298331262204,
-    "R3|rocker|66": 0.6634203064036392,
     "R3|toe|66": 0.8185261931034482,
     "W1|flat|83": 0.5027023101947783,
-    "W1|rocker|83": 0.5432059103039771,
     "W1|toe|83": 0.695845084665021,
     "W1|flat|66": 1.1446576574673801,
-    "W1|rocker|66": 0.8036741695942211,
     "W1|toe|66": 0.728527608978915,
     "W2|flat|83": 0.8292073140658907,
-    "W2|rocker|83": 0.6800324932012431,
     "W2|toe|83": 0.5333985818931797,
     "W2|flat|66": 1.0068815744400528,
-    "W2|rocker|66": 1.0003623206417354,
-    "W2|toe|66": 1.0533432789534034
+    "W2|toe|66": 1.0533432789534034,
+    "R3|rocker|66": 0.6416726708074534,
+    "W1|rocker|83": 0.5364562291629055,
+    "W1|rocker|66": 0.7795714850361198,
+    "W2|rocker|83": 0.6527786456667732,
+    "W2|rocker|66": 0.9766214556962025
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "sat_hip_pitch": {
@@ -6342,22 +6342,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 3.5862148889721897,
-   "grand": 16.76670368260972,
+   "seed_sd": 3.4828540918669355,
+   "grand": 16.88114798351221,
    "levels": {
     "option": {
      "R3": {
-      "mean": 33.062151948414346,
+      "mean": 33.248925305088925,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 9.76158387091919,
+      "mean": 9.869265674351286,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 7.476375228495623,
+      "mean": 7.525252971096427,
       "cells": 6,
       "n": 12
      }
@@ -6369,7 +6369,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 14.538364092245969,
+      "mean": 14.881696994953442,
       "cells": 6,
       "n": 15
      },
@@ -6381,12 +6381,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 17.20648907602347,
+      "mean": 17.389008309621335,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 16.32691828919597,
+      "mean": 16.373287657403083,
       "cells": 9,
       "n": 18
      }
@@ -6398,8 +6398,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": -23.300568077495157,
-     "half": 2.866621060333234,
+     "diff": -23.37965963073764,
+     "half": 2.7840001781585824,
      "beyond_seed": true
     },
     {
@@ -6407,8 +6407,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": -25.585776719918723,
-     "half": 2.866621060333234,
+     "diff": -25.723672333992496,
+     "half": 2.7840001781585824,
      "beyond_seed": true
     },
     {
@@ -6416,8 +6416,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": -5.323488679899727,
-     "half": 2.8666210603332343,
+     "diff": -4.9801557771922536,
+     "half": 2.784000178158583,
      "beyond_seed": true
     },
     {
@@ -6426,7 +6426,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": -3.961958588708198,
-     "half": 2.945173167587327,
+     "half": 2.860288280418149,
      "beyond_seed": true
     },
     {
@@ -6434,56 +6434,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": -0.8795707868275002,
-     "half": 2.3835364145505764,
+     "diff": -1.0157206522182527,
+     "half": 2.31483885141934,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.9469046946978036,
-    "foot": 0.03612812415578273,
-    "spacing": 0.0013704006931787834,
-    "rest": 0.01559678045323487
+    "option": 0.9503398596646845,
+    "foot": 0.03252000987124374,
+    "spacing": 0.001817436504113156,
+    "rest": 0.015322693959958666
    },
    "cell_mean": {
     "R3|flat|83": 38.09006819120649,
-    "R3|rocker|83": 31.433143587196856,
+    "R3|rocker|83": 32.24935740311595,
     "R3|toe|83": 31.026432360742703,
     "R3|flat|66": 36.71430136398603,
-    "R3|rocker|66": 27.862331991951706,
     "R3|toe|66": 33.246634195402294,
     "W1|flat|83": 13.921433713220058,
-    "W1|rocker|83": 8.052605285426022,
     "W1|toe|83": 7.506848339179767,
     "W1|flat|66": 9.986108725241715,
-    "W1|rocker|66": 8.623575481566276,
     "W1|toe|66": 10.478931680881306,
     "W2|flat|83": 12.627058394160583,
-    "W2|rocker|83": 5.79259931041181,
     "W2|toe|83": 6.4082125026669505,
     "W2|flat|66": 7.832146245059288,
-    "W2|rocker|66": 5.465928896923135,
-    "W2|toe|66": 6.732306021751972
+    "W2|toe|66": 6.732306021751972,
+    "R3|rocker|66": 28.166758316080056,
+    "W1|rocker|83": 8.576687067461034,
+    "W1|rocker|66": 8.745584520123836,
+    "W2|rocker|83": 6.094976814838502,
+    "W2|rocker|66": 5.456817848101264
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "sat_knee": {
@@ -6491,22 +6491,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 3.8421093550609475,
-   "grand": 10.9107942401038,
+   "seed_sd": 3.8282007419790105,
+   "grand": 10.917728919753644,
    "levels": {
     "option": {
      "R3": {
-      "mean": 9.500736185206813,
+      "mean": 9.489656715508877,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 19.58498219829388,
+      "mean": 19.67297751938392,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 3.646664336810703,
+      "mean": 3.5905525243681335,
       "cells": 6,
       "n": 12
      }
@@ -6518,7 +6518,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 10.120293097253992,
+      "mean": 10.141097136203527,
       "cells": 6,
       "n": 15
      },
@@ -6530,12 +6530,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 10.725604943804605,
+      "mean": 10.75528068905931,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 11.095983536402994,
+      "mean": 11.080177150447978,
       "cells": 9,
       "n": 18
      }
@@ -6547,8 +6547,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": 10.084246013087066,
-     "half": 3.0711688881749164,
+     "diff": 10.183320803875043,
+     "half": 3.0600511151425995,
      "beyond_seed": true
     },
     {
@@ -6556,8 +6556,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": -5.85407184839611,
-     "half": 3.0711688881749164,
+     "diff": -5.899104191140744,
+     "half": 3.0600511151425995,
      "beyond_seed": true
     },
     {
@@ -6565,8 +6565,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": -2.1711272319757384,
-     "half": 3.0711688881749164,
+     "diff": -2.1503231930262032,
+     "half": 3.0600511151426,
      "beyond_seed": false
     },
     {
@@ -6575,7 +6575,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": -1.9707510354020545,
-     "half": 3.1553260832913526,
+     "half": 3.1439036573309793,
      "beyond_seed": false
     },
     {
@@ -6583,56 +6583,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": 0.3703785925983887,
-     "half": 2.553613723659997,
+     "diff": 0.32489646138866846,
+     "half": 2.544369524195366,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.8140115878746343,
-    "foot": 0.018029266237083414,
-    "spacing": 0.0006442419387016988,
-    "rest": 0.1673149039495806
+    "option": 0.8200951431720509,
+    "foot": 0.01763494261765892,
+    "spacing": 0.0004904433865581015,
+    "rest": 0.16177947082373212
    },
    "cell_mean": {
     "R3|flat|83": 11.022460963935687,
-    "R3|rocker|83": 4.328553996097706,
+    "R3|rocker|83": 4.415182887530126,
     "R3|toe|83": 7.576150530503979,
     "R3|flat|66": 13.968733357003371,
-    "R3|rocker|66": 8.190192459102441,
     "R3|toe|66": 11.9183258045977,
     "W1|flat|83": 22.336757252382924,
-    "W1|rocker|83": 17.375263620386644,
     "W1|toe|83": 22.38851392317353,
     "W1|flat|66": 24.10645487186708,
-    "W1|rocker|66": 18.888175376963762,
     "W1|toe|66": 12.41472814498934,
     "W2|flat|83": 0.7815463602288423,
-    "W2|rocker|83": 5.977195998445998,
     "W2|toe|83": 4.744001849086125,
     "W2|flat|66": 1.5325691699604749,
-    "W2|rocker|66": 5.962377132527398,
-    "W2|toe|66": 2.8822955106153794
+    "W2|toe|66": 2.8822955106153794,
+    "R3|rocker|66": 8.037086749482402,
+    "W1|rocker|83": 17.859994102425226,
+    "W1|rocker|66": 18.931416821465426,
+    "W2|rocker|83": 5.672918332267349,
+    "W2|rocker|66": 5.9299839240506325
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "sat045_hip_pitch": {
@@ -6640,22 +6640,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 5.66242417167771,
-   "grand": 27.135,
+   "seed_sd": 5.6457278833940725,
+   "grand": 27.100444444444445,
    "levels": {
     "option": {
      "R3": {
-      "mean": 47.54500000000001,
+      "mean": 47.42633333333333,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 17.445833333333333,
+      "mean": 17.45,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 16.414166666666667,
+      "mean": 16.425,
       "cells": 6,
       "n": 12
      }
@@ -6667,7 +6667,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 27.5385,
+      "mean": 27.434833333333334,
       "cells": 6,
       "n": 15
      },
@@ -6679,12 +6679,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 28.305,
+      "mean": 28.24977777777778,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 25.965,
+      "mean": 25.95111111111111,
       "cells": 9,
       "n": 18
      }
@@ -6696,8 +6696,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": -30.099166666666676,
-     "half": 4.526227480953712,
+     "diff": -29.976333333333333,
+     "half": 4.512881395148746,
      "beyond_seed": true
     },
     {
@@ -6705,8 +6705,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": -31.130833333333342,
-     "half": 4.526227480953712,
+     "diff": -31.00133333333333,
+     "half": 4.512881395148746,
      "beyond_seed": true
     },
     {
@@ -6714,8 +6714,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": 1.5111666666666643,
-     "half": 4.526227480953712,
+     "diff": 1.4074999999999989,
+     "half": 4.512881395148747,
      "beyond_seed": false
     },
     {
@@ -6724,7 +6724,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": 1.8118333333333325,
-     "half": 4.6502566773690095,
+     "half": 4.636544877665517,
      "beyond_seed": false
     },
     {
@@ -6732,56 +6732,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": -2.34,
-     "half": 3.7634649974065923,
+     "diff": -2.2986666666666693,
+     "half": 3.752368001731777,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.9760017450022598,
-    "foot": 0.002942730581466333,
-    "spacing": 0.0064090931775566485,
-    "rest": 0.014646431238717228
+    "option": 0.9766989251004765,
+    "foot": 0.002848809995251446,
+    "spacing": 0.006240446050019733,
+    "rest": 0.014211818854252267
    },
    "cell_mean": {
     "R3|flat|83": 50.844,
-    "R3|rocker|83": 49.296,
+    "R3|rocker|83": 48.484,
     "R3|toe|83": 47.57000000000001,
     "R3|flat|66": 44.665000000000006,
-    "R3|rocker|66": 46.575,
     "R3|toe|66": 46.32,
     "W1|flat|83": 18.895,
-    "W1|rocker|83": 16.065,
     "W1|toe|83": 20.165,
     "W1|flat|66": 11.780000000000001,
-    "W1|rocker|66": 20.12,
     "W1|toe|66": 17.65,
     "W2|flat|83": 16.185,
-    "W2|rocker|83": 16.25,
     "W2|toe|83": 19.475,
     "W2|flat|66": 13.794999999999998,
-    "W2|rocker|66": 16.925,
-    "W2|toe|66": 15.855000000000002
+    "W2|toe|66": 15.855000000000002,
+    "R3|rocker|66": 46.675,
+    "W1|rocker|83": 16.195,
+    "W1|rocker|66": 20.015,
+    "W2|rocker|83": 16.435,
+    "W2|rocker|66": 16.805
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "top_ext": {
@@ -6789,22 +6789,22 @@
    "n": 42,
    "cells": 18,
    "df": 24,
-   "seed_sd": 0.027321383566722975,
-   "grand": 0.47369222222222224,
+   "seed_sd": 0.027357304021656325,
+   "grand": 0.4711266666666667,
    "levels": {
     "option": {
      "R3": {
-      "mean": 0.47387666666666667,
+      "mean": 0.4704716666666667,
       "cells": 6,
       "n": 18
      },
      "W1": {
-      "mean": 0.46745,
+      "mean": 0.4653416666666667,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 0.47975000000000007,
+      "mean": 0.4775666666666667,
       "cells": 6,
       "n": 12
      }
@@ -6816,7 +6816,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 0.5446583333333334,
+      "mean": 0.5369616666666667,
       "cells": 6,
       "n": 15
      },
@@ -6828,12 +6828,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 0.47927888888888887,
+      "mean": 0.47567000000000004,
       "cells": 9,
       "n": 24
      },
      "66": {
-      "mean": 0.46810555555555555,
+      "mean": 0.46658333333333335,
       "cells": 9,
       "n": 18
      }
@@ -6845,8 +6845,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": -0.006426666666666692,
-     "half": 0.02183919702376144,
+     "diff": -0.005129999999999968,
+     "half": 0.02186790984097865,
      "beyond_seed": false
     },
     {
@@ -6854,8 +6854,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": 0.005873333333333397,
-     "half": 0.02183919702376144,
+     "diff": 0.007095000000000018,
+     "half": 0.02186790984097865,
      "beyond_seed": false
     },
     {
@@ -6863,8 +6863,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": 0.13977333333333336,
-     "half": 0.021839197023761442,
+     "diff": 0.13207666666666668,
+     "half": 0.02186790984097865,
      "beyond_seed": true
     },
     {
@@ -6873,7 +6873,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": 0.06664833333333336,
-     "half": 0.022437641991145566,
+     "half": 0.022467141606565308,
      "beyond_seed": true
     },
     {
@@ -6881,56 +6881,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": -0.011173333333333313,
-     "half": 0.018158842858926324,
+     "diff": -0.009086666666666687,
+     "half": 0.018182716975512072,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.007270988027687002,
-    "foot": 0.9389656242331192,
-    "spacing": 0.00899388028935897,
-    "rest": 0.04476950744983477
+    "option": 0.008081765987067007,
+    "foot": 0.935295700004425,
+    "spacing": 0.006640256249112459,
+    "rest": 0.049982277759395566
    },
    "cell_mean": {
     "R3|flat|83": 0.42275999999999997,
-    "R3|rocker|83": 0.5447,
+    "R3|rocker|83": 0.52362,
     "R3|toe|83": 0.46935000000000004,
     "R3|flat|66": 0.4093,
-    "R3|rocker|66": 0.51635,
     "R3|toe|66": 0.4808,
     "W1|flat|83": 0.41000000000000003,
-    "W1|rocker|83": 0.5347999999999999,
     "W1|toe|83": 0.4894,
     "W1|flat|66": 0.38034999999999997,
-    "W1|rocker|66": 0.5483,
     "W1|toe|66": 0.44184999999999997,
     "W2|flat|83": 0.40325,
-    "W2|rocker|83": 0.5659000000000001,
     "W2|toe|83": 0.47335,
     "W2|flat|66": 0.40365,
-    "W2|rocker|66": 0.5579000000000001,
-    "W2|toe|66": 0.47445000000000004
+    "W2|toe|66": 0.47445000000000004,
+    "R3|rocker|66": 0.517,
+    "W1|rocker|83": 0.52995,
+    "W1|rocker|66": 0.5405,
+    "W2|rocker|83": 0.55935,
+    "W2|rocker|66": 0.55135
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 2,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   },
   "v060": {
@@ -6938,22 +6938,22 @@
    "n": 41,
    "cells": 18,
    "df": 23,
-   "seed_sd": 0.027808617682137757,
-   "grand": 0.4735588888888889,
+   "seed_sd": 0.027845442996156013,
+   "grand": 0.4709933333333334,
    "levels": {
     "option": {
      "R3": {
-      "mean": 0.4750433333333333,
+      "mean": 0.4716383333333333,
       "cells": 6,
       "n": 17
      },
      "W1": {
-      "mean": 0.4673416666666667,
+      "mean": 0.46523333333333333,
       "cells": 6,
       "n": 12
      },
      "W2": {
-      "mean": 0.4782916666666667,
+      "mean": 0.47610833333333336,
       "cells": 6,
       "n": 12
      }
@@ -6965,7 +6965,7 @@
       "n": 15
      },
      "rocker": {
-      "mean": 0.5446583333333334,
+      "mean": 0.5369616666666667,
       "cells": 6,
       "n": 15
      },
@@ -6977,12 +6977,12 @@
     },
     "spacing": {
      "83": {
-      "mean": 0.4806955555555555,
+      "mean": 0.47708666666666666,
       "cells": 9,
       "n": 23
      },
      "66": {
-      "mean": 0.46642222222222224,
+      "mean": 0.4649,
       "cells": 9,
       "n": 18
      }
@@ -6994,8 +6994,8 @@
      "level": "W1",
      "ref": "R3",
      "label": "서보 W1 − R3",
-     "diff": -0.007701666666666607,
-     "half": 0.02328856731517543,
+     "diff": -0.006404999999999994,
+     "half": 0.023319406992796932,
      "beyond_seed": false
     },
     {
@@ -7003,8 +7003,8 @@
      "level": "W2",
      "ref": "R3",
      "label": "서보 W2 − R3",
-     "diff": 0.0032483333333334086,
-     "half": 0.02328856731517543,
+     "diff": 0.0044700000000000295,
+     "half": 0.023319406992796932,
      "beyond_seed": false
     },
     {
@@ -7012,8 +7012,8 @@
      "level": "rocker",
      "ref": "flat",
      "label": "굴림 발 − 평발",
-     "diff": 0.13988166666666674,
-     "half": 0.02227992097863794,
+     "diff": 0.13218500000000005,
+     "half": 0.02230942496534158,
      "beyond_seed": true
     },
     {
@@ -7022,7 +7022,7 @@
      "ref": "flat",
      "label": "앞꿈치 굴림 − 평발",
      "diff": 0.066465,
-     "half": 0.023873308544500517,
+     "half": 0.023904922560481278,
      "beyond_seed": true
     },
     {
@@ -7030,56 +7030,56 @@
      "level": 66,
      "ref": 83,
      "label": "발 간격 66 − 83 mm",
-     "diff": -0.014273333333333249,
-     "half": 0.019068674722557667,
+     "diff": -0.012186666666666679,
+     "half": 0.01909392624503882,
      "beyond_seed": false
     }
    ],
    "share": {
-    "option": 0.006055390045233801,
-    "foot": 0.9373141594225375,
-    "spacing": 0.014626764473456719,
-    "rest": 0.04200368605877203
+    "option": 0.006384705038857748,
+    "foot": 0.9334522262411997,
+    "spacing": 0.0119010223388986,
+    "rest": 0.04826204638104392
    },
    "cell_mean": {
     "R3|flat|83": 0.42275999999999997,
-    "R3|rocker|83": 0.5447,
+    "R3|rocker|83": 0.52362,
     "R3|toe|83": 0.4848,
     "R3|flat|66": 0.4093,
-    "R3|rocker|66": 0.51635,
     "R3|toe|66": 0.47235,
     "W1|flat|83": 0.41000000000000003,
-    "W1|rocker|83": 0.5347999999999999,
     "W1|toe|83": 0.4894,
     "W1|flat|66": 0.37970000000000004,
-    "W1|rocker|66": 0.5483,
     "W1|toe|66": 0.44184999999999997,
     "W2|flat|83": 0.40325,
-    "W2|rocker|83": 0.5659000000000001,
     "W2|toe|83": 0.47065,
     "W2|flat|66": 0.40365,
-    "W2|rocker|66": 0.5579000000000001,
-    "W2|toe|66": 0.46840000000000004
+    "W2|toe|66": 0.46840000000000004,
+    "R3|rocker|66": 0.517,
+    "W1|rocker|83": 0.52995,
+    "W1|rocker|66": 0.5405,
+    "W2|rocker|83": 0.55935,
+    "W2|rocker|66": 0.55135
    },
    "cell_n": {
     "R3|flat|83": 5,
     "R3|rocker|83": 5,
     "R3|toe|83": 1,
     "R3|flat|66": 2,
-    "R3|rocker|66": 2,
     "R3|toe|66": 2,
     "W1|flat|83": 2,
-    "W1|rocker|83": 2,
     "W1|toe|83": 2,
     "W1|flat|66": 2,
-    "W1|rocker|66": 2,
     "W1|toe|66": 2,
     "W2|flat|83": 2,
-    "W2|rocker|83": 2,
     "W2|toe|83": 2,
     "W2|flat|66": 2,
-    "W2|rocker|66": 2,
-    "W2|toe|66": 2
+    "W2|toe|66": 2,
+    "R3|rocker|66": 2,
+    "W1|rocker|83": 2,
+    "W1|rocker|66": 2,
+    "W2|rocker|83": 2,
+    "W2|rocker|66": 2
    }
   }
  },
@@ -7100,15 +7100,15 @@
     "key": "toe_out_deg",
     "name": "발끝 벌어짐 °",
     "limit": 8.0,
-    "hit": 24,
+    "hit": 22,
     "by": {
-     "option=R3": 7,
-     "option=W1": 9,
+     "option=R3": 6,
+     "option=W1": 8,
      "option=W2": 8,
      "foot=flat": 8,
-     "foot=rocker": 9,
+     "foot=rocker": 7,
      "foot=toe": 7,
-     "spacing=83": 10,
+     "spacing=83": 8,
      "spacing=66": 14
     }
    },
@@ -7228,15 +7228,15 @@
     "key": "yaw_track@0.8",
     "name": "걸으며 돌기 추종(명령 0.8 rad/s)",
     "limit": 0.8,
-    "hit": 16,
+    "hit": 15,
     "by": {
      "option=R3": 9,
      "option=W1": 1,
-     "option=W2": 6,
+     "option=W2": 5,
      "foot=flat": 1,
-     "foot=rocker": 8,
+     "foot=rocker": 7,
      "foot=toe": 7,
-     "spacing=83": 9,
+     "spacing=83": 8,
      "spacing=66": 7
     }
    },
@@ -7244,16 +7244,16 @@
     "key": "yaw_track@1.2",
     "name": "걸으며 돌기 추종(명령 1.2 rad/s)",
     "limit": 0.8,
-    "hit": 15,
+    "hit": 13,
     "by": {
-     "option=R3": 11,
+     "option=R3": 10,
      "option=W1": 0,
-     "option=W2": 4,
+     "option=W2": 3,
      "foot=flat": 3,
-     "foot=rocker": 7,
+     "foot=rocker": 5,
      "foot=toe": 5,
-     "spacing=83": 10,
-     "spacing=66": 5
+     "spacing=83": 9,
+     "spacing=66": 4
     }
    }
   ],
