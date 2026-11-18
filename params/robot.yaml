@@ -65,7 +65,13 @@
 #        torso_parts.hub_board.port_body·strip_w·pin_header_h·mount_hole_d·tie_hole_d(허브 위 커넥터 덩어리), battery_pack.bms_in_outline(팩 외곽에 BMS 자리를 넣음).
 #        붙이는 상자(설계 외곽·시뮬 질량 자리)는 XIAO만 바뀐다 — OpenCR·배터리·허브 상자는 v0.16 그대로이고 정밀 형상만 더했다.
 #        torso_parts.charger.board·model(사용자가 준 GrabCAD 모델에서 잰 충전 모듈 — 기판 38 × 28 × 1.6, 구멍 Ø2.5 셋, USB-C, 인덕터, 콘덴서 6. 자리 상자 40 × 37 × 8은 그대로, 스스로 정한 것 55).
-version: "0.17"                   # 문자열 — YAML 수 0.10은 0.1로 읽혀 0.9보다 작아진다(테스트는 점으로 나눠 비교)
+#   0.18 굴림 발판(2026-11-17, 보행 연구 관문 G1의 사용자 결정 '발 = 굴림 발로 진행 → 발판 CAD 진행', 스스로 정한 것 109~): foot_parts.rocker —
+#        발판 아랫면을 가운데는 평평하게 두고 뒤꿈치·앞꿈치를 호로 깎는다. 발판 윤곽(100 × 60, 모서리, 뒤꿈치 홈)과 발목 자리는 그대로이고, 윗면에 덧살·앞 턱을 더한다.
+#        바닥과 닿는 모양(설계 모델·판정 모델·걷기 모델)은 cad/parts/leg.py sole_pieces 한 곳에서 나온다. 고무 패드는 굽은 면을 따라 붙인다(뒤꿈치 호 끝 ~ 앞꿈치 호 끝).
+#        print_mass_g의 발판 값을 다시 쟀다. 이 블록을 지우면 평발(v0.17 모양)로 돌아간다.
+#        서 있는 자세는 평평한 구간(49 mm) 안에서만 안정이라 같이 고쳤다: stance.stand_lean_deg(서기·걸음 기본 자세에서 발목만 1° 더 숙임), stance.squat_balance_fwd_mm(쪼그려 앉기 균형 자리 9 mm 앞),
+#        stage21_poses.squat_bal(균형 고관절 −85.62)·sit_deep(−69·103·−34)을 다시 찾음.
+version: "0.18"                   # 문자열 — YAML 수 0.10은 0.1로 읽혀 0.9보다 작아진다(테스트는 점으로 나눠 비교)
 
 project:
   name: TBD                       # 정할 때까지 phone_humanoid
@@ -347,7 +353,7 @@ mass_split_g:                     # v0.5 — 질량 예산을 상자에 나눈 �
 poses:                            # v0.5 — 정적 토크 자세(deg). 오른쪽 기준, 왼쪽은 대칭. 균형은 코드가 맞춘다
   stand: {knee: 30}                                 # 서기(무릎 조금 굽힘, 발바닥 평평·몸통 수직)
   single_leg: {knee: 30, swing_hip_pitch: -30, swing_knee: 60}   # 오른발로 서기, 왼발 듦
-  squat: {knee: 103, ankle_pitch: -35}              # 쪼그려 앉기(몸통은 무게중심이 발 위에 오게 숙임 — 고관절은 코드가 맞춘다: −84.3°, 몸통 16.3°(v0.16 5-1 마지막 질량 분포 — v0.15는 −84.8°·16.8°. stage21_poses.squat_bal은 감시 모델을 지은 값 −84.25 그대로 — 차이 0.07°), 고관절 축 높이 121.8).
+  squat: {knee: 103, ankle_pitch: -35}              # 쪼그려 앉기(몸통은 무게중심이 발 위에 오게 숙임 — 고관절은 코드가 맞춘다: −85.6°, 몸통 17.6°(v0.18 굴림 발판 — 무게중심을 평평한 구간의 가운데 4.5 mm보다 9 mm 앞에 둔다: stance.squat_balance_fwd_mm. v0.17까지는 발판 가운데 12 mm에 두어 −84.3°·16.3°였다. stage21_poses.squat_bal −85.62), 고관절 축 높이 121.8).
                                                     #   v0.15 3.7(SPEC v1.12 4장 poses): 무릎 범위 0~103 안에서 다시 찾음 — 감시가 막는 명령 0·고관절/발목 ±2° 9자세 막힘 0인 자세 가운데
                                                     #   둘째로 낮은 것(recheck36 squat, 마지막 모양의 감시 모델). 가장 낮은 것(발목 −34, 121.6)은 균형 고관절이 −86.8°로 범위 끝에서 3.2°뿐이고
                                                     #   단계 1 상자 모델(배낭형 비교안)이 균형을 못 잡아 고르지 않음(스스로 정한 것 32). v0.11 106/−37(범위 밖), v0.10까지 110/−40
@@ -404,6 +410,14 @@ actuation:                        # v0.9 SPEC v1.9: 1호기 서보 배치 R3(무
 
 stance:
   stand_knee_deg: 20              # v0.8 서기 자세(단계 3.2). 보행 무릎 굽힘은 걸음새 값(stage3.gait.knee 등)
+  stand_lean_deg: 1.0             # v0.18 서기 자세에서 발목만 더 숙이는 각(고관절·무릎은 그대로 — 몸 전체가 발목에서 앞으로 기운다. 1°에 무게중심 약 3.6 mm).
+                                  #   서보 처짐(주로 무릎)이 몸을 뒤로 2.5°쯤 젖혀 무게중심이 발목 축까지 물러난다. 굴림 발판의 평평한 구간(−20~+29 mm) 안에서만 설 수 있어
+                                  #   그대로면 서기 시나리오가 버티는 앞뒤 무게중심 오차가 −4~+9 mm(R3 10.2 V)로 뒤쪽이 SPEC 10장의 ±5 mm에 못 미친다.
+                                  #   1°면 R3·R0, 10.2·11.1 V 모두 ±6 mm를 버틴다. 고관절을 펴서 기울이면(몸통 수직) 전원이 꺼져 앞으로 무너질 때 발목 피치 서보가
+                                  #   고관절 롤 가드에 닿는다(가드에는 발목 범퍼만 닿아야 한다 — SPEC v1.14) — 스스로 정한 것 115. 0이면 v0.17까지의 자세
+  squat_balance_fwd_mm: 9.0       # v0.18 쪼그려 앉기의 균형 자리를 평평한 구간 가운데보다 앞으로 옮기는 거리 — 깊이 굽힌 무릎의 처짐으로 무게중심이 물러나는 몫.
+                                  #   R3 무작위 64벌 쪼그려 앉기: 0 mm 58 · 3 mm 62 · 6 mm 63 · 9 mm 64벌 버팀(넘어진 벌은 모두 무게중심이 뒤로 4 mm 넘게 어긋난 벌).
+                                  #   균형 고관절 −85.6°(몸통 17.6° — 평발 발판 때는 −84.3°·16.3°). 0이면 가운데 그대로(스스로 정한 것 115)
 
 safety:                           # v0.11 보드 안전 동작 값(SPEC 6장 표) — 3.6 사용자 답(docs/DECISIONS.md 2026-11-12). SPEC 5·6·8장 문구는 v1.12에서
                                   #   사용자 쪽이 고친다. 그때까지 이 값과 DECISIONS.md가 SPEC보다 우선
@@ -627,6 +641,21 @@ ankle:
   web_half: 6.0                   # 발의 롤 혼·아이들러 판이 발판까지 내려가는 다리 폭의 절반(롤 ±30°에 블록과 안 닿게)
 
 foot_parts:
+  rocker:                         # v0.18 굴림 발판 — 값은 보행 연구의 발바닥 후보 'solec'(params/walk.yaml rl.soles)와 같다(tests/test_foot_rocker.py가 대조). 모두 발목 축 기준 mm
+    flat: [-20, 29]            # 평평한 가운데(x 뒤 끝 ~ 앞 끝). 서 있는 자세의 무게중심·작용점이 이 안에 있어야 발이 구르지 않는다(cad.parts.leg.support_x).
+                                  #   앞 끝 29 = 보행 연구 문서의 '굴러 넘는 점', 뒤 끝 −20 = W0 속도 예산에서 쓴 값
+    heel_r: 27                  # 뒤꿈치 호 반지름. 호는 뒤꿈치 홈의 앞 끝(x = −33.5)에서 폭 전체에 고르게 끝난다(홈 밖 바깥 띠로는 잇지 않는다 — 접촉선이 한쪽으로 치우친다)
+    toe_r: 52                   # 앞꿈치 호 반지름(다리 길이 173의 0.3배 — 문서 '반지름 0.3 L')
+    toe_end: 49                 # 앞꿈치 호의 끝: 판 살이 min_plate가 되는 자리. 그 앞(~ 발판 끝 62)에는 앞 받침판이 서 있어 호대로 깎을 수 없다
+    tip_h: 6                    # 앞 끝(toe_end ~ 발판 끝) 맨 출력물 아랫면의 높이(평평한 접촉면 위) — 판 살 min_plate. 고무 패드 없음(걸음에서는 닿지 않는다)
+    strip_h: 6                  # 뒤꿈치 홈 밖 바깥 띠(x −38 ~ −33.5, 폭 16.5) 맨 출력물 아랫면의 높이(홈의 앞 끝 자리)
+    strip_h_end: 7              # 바깥 띠 아랫면의 뒤 끝 높이(띠 살이 뒤로 가며 얇아진다) — 띠의 뒤 아래 모서리가 뒤꿈치 호가 끝나는 각보다 먼저 바닥에 닿지 않게
+    min_plate: 2.0                # 깎고 남는 판 살의 최솟값(바깥 띠의 뒤 끝은 빼고 — 힘을 받지 않는 턱이다)
+    rib: {w: 12.0, h: 6.0, x0: 47.0}   # 윗면 가운데 덧살(폭 · 높이 · 뒤 끝 x ~ 앞 받침판): 얇아진 앞 끝 판을 앞 받침판에 잇는다(앞 받침판이 위아래로 받는 힘)
+    toe_wall: {h: 6.0}            # 앞 턱: 앞 받침판의 발치를 바깥으로 넓힌 낮은 벽(앞 끝면의 곧은 구간, 받침판 두께) — 받침판이 옆으로 받는 힘에 앞 끝 판이 꺾이지 않게
+    seg_deg: 10.0                 # 바닥 접촉 모델: 호를 이 각도마다 곧은 조각으로(설계 모델·판정 모델 — 치수 아님)
+    tail_deg: 3.0                 #   호의 끝에 남는 이 각도 못 되는 조각은 앞 조각에 붙인다
+    walk_toe_deg: 12.0            # 배운 걸음이 발끝을 내리는 각(닿아 있는 동안 99%가 이 아래 — 2026-11-17 잰 값). 맨 출력물인 앞 끝 모서리는 이 각까지 바닥에 닿지 않아야 한다(테스트)
   pad_ring_w: 10.0                # v0.16(단계 5-1, 스스로 정한 것 43): 발바닥 고무 패드를 판 전체가 아니라 둘레 띠(폭 10)로만 붙인다 — 지지 다각형·가장자리 단단함·마찰은 그대로,
                                   #   한 발 11.7 → 약 6 g. 0이면 판 전체
   outer_corner_r: 5.0             # 바깥 모서리 둥글림
@@ -1074,8 +1103,8 @@ stage21_poses:                    # v0.7 — 감시가 막으면 안 되는 자�
   arms_up_v: {l_shoulder_pitch: -180, r_shoulder_pitch: -180, l_shoulder_roll: 5, r_shoulder_roll: -5}   # 만세: 똑바로 위는 손–머리 1.2 mm
   hip_swing_f: {l_hip_pitch: -22, r_hip_pitch: -22}   # 무릎 편 채 다리 휘두르기(정강이 윗판–고관절 피치 서보 5.7 mm인 곳)
   hip_swing_b: {l_hip_pitch: 22, r_hip_pitch: 22}
-  squat_bal: {l_hip_pitch: -84.25, r_hip_pitch: -84.25, l_knee: 103, r_knee: 103, l_ankle_pitch: -35, r_ankle_pitch: -35, l_shoulder_roll: 10, r_shoulder_roll: -10}   # v0.15 3.7 시뮬 쪼그려 앉기(poses.squat + 균형 고관절, 팔은 보행 기본). v0.11 −83.8/106/−37
-  sit_deep: {l_hip_pitch: -85, r_hip_pitch: -85, l_knee: 103, r_knee: 103, l_ankle_pitch: -18, r_ankle_pitch: -18}   # v0.15 3.7 가장 깊이 앉기(몸통 똑바로·발바닥 수평·무게중심 ±40 안, 감시가 막지 않는 가장 낮은 자세
+  squat_bal: {l_hip_pitch: -85.62, r_hip_pitch: -85.62, l_knee: 103, r_knee: 103, l_ankle_pitch: -35, r_ankle_pitch: -35, l_shoulder_roll: 10, r_shoulder_roll: -10}   # v0.18 굴림 발판: 균형 고관절 −84.25 → −85.62(무게중심을 평평한 구간 가운데보다 9 mm 앞에 — stance.squat_balance_fwd_mm). v0.15 3.7 시뮬 쪼그려 앉기(poses.squat + 균형 고관절, 팔은 보행 기본). v0.11 −83.8/106/−37
+  sit_deep: {l_hip_pitch: -69, r_hip_pitch: -69, l_knee: 103, r_knee: 103, l_ankle_pitch: -34, r_ankle_pitch: -34}   # v0.18 굴림 발판: 같은 방법으로 다시 찾음(`recheck36 sit` — 무게중심이 평평한 구간 가운데에서 ±14.5 mm 안. 고관절 −85·발목 −18 → −69·−34, 고관절 축 높이 121.6 mm). v0.15 3.7 가장 깊이 앉기(몸통 똑바로·발바닥 수평·무게중심 ±40 안, 감시가 막지 않는 가장 낮은 자세
                                   #   — recheck36 sit: 고관절 축 높이 113.8, 서 있는 자세에서 가는 길 막힘 0). v0.11 −90/109/−19(무릎 범위 밖)
   shutdown: {l_hip_pitch: -40, r_hip_pitch: -40, l_knee: 75, r_knee: 75, l_ankle_pitch: -35, r_ankle_pitch: -35}   # v0.11 끄기 자세(= safety.shutdown_pose, 팔 내림)
   needed: [walk_base, squat, step_swing, turn_same, shift_l, shift_r, single_l, single_r, side_r, side_l, hip_swing_f, hip_swing_b, arms_forward, arms_up_v, arms_side, hug_90, wave, look_up_turn,
@@ -1084,8 +1113,8 @@ stage21_poses:                    # v0.7 — 감시가 막으면 안 되는 자�
   gait_grid: {hip_pitch: [-35, 25, 5], knee: [0, 70, 10], ankle_min: -40}   # 보행 범위: 두 다리 같게, 발바닥 수평(발목 = −(고관절 + 무릎)),
                                   #   발목 −40° 이상(발끝 올림 −41°부터 감시가 막음 — 보고서 결정 4). 모두 꼭 써야 하는 자세로 본다
 
-print_mass_g:                     # v0.16 단계 5-1(끼움 홈·손 속 비움·몸통 전장 받침·맞춤 핀 뒤) 슬라이서 질량 — v0.7 단계 2.1 B 방법(왼쪽·가운데, 오른쪽은 같은 값). v0.15 값은 git 34671b6
-  {head_mount: 9.07, head_rest: 11.12, head_tilt_bracket: 13.17, l_ankle_link: 28.89, l_foot: 31.53, l_forearm: 39.17, l_hip_roll_link: 41.29, l_hip_yaw_link: 16.19, l_shin: 22.53, l_shoulder: 10.63, l_shoulder_shelf: 9.20, l_thigh: 15.01, l_upper_arm: 17.66, neck_bracket: 18.13, torso_back: 54.44, torso_front: 87.76, torso_top: 29.99}
+print_mass_g:                     # v0.18: l_foot 31.53 → 29.83(굴림 발판 — 아랫면을 깎고 덧살·앞 턱을 더함, 서포트는 질량에서 뺀다). v0.16 단계 5-1(끼움 홈·손 속 비움·몸통 전장 받침·맞춤 핀 뒤) 슬라이서 질량 — v0.7 단계 2.1 B 방법(왼쪽·가운데, 오른쪽은 같은 값). v0.15 값은 git 34671b6
+  {head_mount: 9.07, head_rest: 11.12, head_tilt_bracket: 13.17, l_ankle_link: 28.89, l_foot: 29.83, l_forearm: 39.17, l_hip_roll_link: 41.29, l_hip_yaw_link: 16.19, l_shin: 22.53, l_shoulder: 10.63, l_shoulder_shelf: 9.20, l_thigh: 15.01, l_upper_arm: 17.66, neck_bracket: 18.13, torso_back: 54.44, torso_front: 87.76, torso_top: 29.99}
 
 actuators:                        # v0.7 단계 3 서보 모델(SPEC 10장): τ = kp·(목표 − 현재) − kd·속도, |τ| ≤ 스톨 × (1 − |속도| ÷ 무부하 속도)
   # kp: 위치 P 게인 → PWM(KpP = P/128, 885 = 100%) → 스톨. kd: 모터 역기전력 = 스톨 ÷ 무부하 각속도(직선 근사의 기울기)
@@ -1337,6 +1366,8 @@ grades:
   actuation: 확정                 # SPEC v1.4, v1.9(1호기 R3)
   actuation.continuous_frac: 초기값   # 가정 — 벤치로 고친다
   stance: 확정                    # SPEC v1.4(단계 3.2 답 2)
+  stance.stand_lean_deg: 제안     # v0.18 굴림 발판에 맞춘 값(스스로 정한 것 115)
+  stance.squat_balance_fwd_mm: 제안   # v0.18 같은 까닭(무작위 64벌 쪼그려 앉기로 고름)
   mass_budget_g.total_max: 확정   # SPEC v1.4(단계 3.2 답 5)
   mass_budget_g.servos: 확정
   actuators.XC430: 초기값         # e-manual 값 + 어림(armature)
@@ -1360,6 +1391,7 @@ grades:
   shin: 제안
   ankle: 제안
   foot_parts: 제안
+  foot_parts.rocker: 제안          # v0.18 굴림 발 자체는 사용자 결정(관문 G1), 모양 값은 제안(스스로 정한 것 110~)
   foot_parts.heel_notch: 확정      # v0.14 SPEC v1.14 사용자 결정(답 3, 그대로)
   arm_parts: 제안
   head_parts: 제안                 # 설계 값(모양은 v1.11 스켈레톤으로 확정)

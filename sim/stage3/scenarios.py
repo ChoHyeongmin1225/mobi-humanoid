@@ -19,10 +19,17 @@ LEG = ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle_pitch", "ankle_roll")
 
 
 def stand_pose(P, knee=None) -> dict:
+    """서기 자세: 무릎 k, 고관절은 −k/2, 발목은 −k/2에서 stance.stand_lean_deg(v0.18)만큼 더 숙인다 — 고관절·무릎은 그대로이고
+    몸 전체가 발목에서 앞으로 기운다(1°에 무게중심 약 3.6 mm). 자세를 놓으면 서보 처짐(주로 무릎)이 몸을 뒤로 2°쯤 젖혀
+    작용점이 발목 축 뒤까지 물러나는데, 굴림 발판은 평평한 구간(49 mm) 안에서만 서 있을 수 있어 그만큼을 발목에서 되돌린다.
+    걸음새의 기본 자세(무릎 50° 등)도 같다 — 걷기 전에 이 자세를 놓고 가라앉는 동안 같은 일이 일어난다(걸음 명령 자체는
+    역운동학이 몸통 수직으로 풀어 달라지지 않는다). 고관절 각은 바꾸지 않는다 — 고관절을 펴면 전원이 꺼져 무너질 때 발목 서보가
+    고관절 롤 가드에 닿는다(스스로 정한 것 115)."""
     k = P.stance.stand_knee_deg if knee is None else knee
+    lean = float(P.stance.get("stand_lean_deg", 0.0))
     out = {}
     for s in ("l", "r"):
-        out.update({f"{s}_hip_pitch": -k / 2, f"{s}_knee": k, f"{s}_ankle_pitch": -k / 2})
+        out.update({f"{s}_hip_pitch": -k / 2, f"{s}_knee": k, f"{s}_ankle_pitch": -k / 2 - lean})
     out["l_shoulder_roll"] = P.arm.walk_shoulder_roll_out
     out["r_shoulder_roll"] = -P.arm.walk_shoulder_roll_out
     return out
@@ -108,8 +115,9 @@ class Walker:
         self.qadr_c = np.array([mc.jnt_qposadr[mc.joint(j).id] for j in sim.joints])
         self.vadr_c = np.array([mc.jnt_dofadr[mc.joint(j).id] for j in sim.joints])
         st = stand_pose(P, self.knee)
-        f = ik.fk(self.G["l"], [0, 0, st["l_hip_pitch"], st["l_knee"], st["l_ankle_pitch"], 0])
-        self.z_pelvis = -f["sole"][2] / 1000.0                      # 골반(고관절 피치 축 가운데) 높이
+        # 골반(고관절 피치 축 가운데) 높이 — 발바닥 수평일 때의 값(서기 자세의 발목 숙임 stance.stand_lean_deg는 빼고 푼다: 걸음 명령이 그 값에 딸려 바뀌지 않게)
+        f = ik.fk(self.G["l"], [0, 0, st["l_hip_pitch"], st["l_knee"], -(st["l_hip_pitch"] + st["l_knee"]), 0])
+        self.z_pelvis = -f["sole"][2] / 1000.0
         sim.set_pose(st)
         m, d = sim.m, sim.d
         base = d.xpos[m.body("base_link").id]
@@ -502,9 +510,21 @@ def single_leg(P, variant="xl", stance="r", rand=None, lean_min=0.0, phases=None
     for s in ("l", "r"):
         a = d.xpos[m.body(f"{s}_ankle_link").id]
         feet[s] = np.array([a[0], a[1], 0.0, 0.0])
-    sole = d.site_xpos[m.site(f"{stance}_foot__sole").id][:2]
+    sole = d.site_xpos[m.site(f"{stance}_foot__sole").id][:2].copy()
     mujoco.mj_comPos(m, d)
     c0 = d.subtree_com[1][:2].copy()
+    if w.cx.on:
+        # v0.18: 앞뒤 추정을 켰을 때는 제어기가 아는 기준에서 이어 간다 — 계획 발 자리(feet0)와 모델 무게중심(origin + c_off)에 추정 값을 더한 것이
+        # pre_stand가 보내던 명령이다. 예전에는 가라앉은 뒤의 실제 발 자리·실제 무게중심(시뮬 값)으로 다시 잡아, 추정이 이미 옮겨 놓은 만큼
+        # 명령이 한 번에 튀었다(무게중심 오차 4 mm면 10 mm 넘게). 평발 발판은 그 충격을 받아 냈지만 굴림 발판은 호 위로 구른다.
+        drift = feet[stance][:2] - w.feet0[stance][:2]
+        feet = {s: w.feet0[s].copy() for s in w.feet0}
+        c0 = np.asarray(w.origin + w.c_off, float).copy()
+        sole = sole - drift
+    # 디딤 발에서 무게중심을 두는 앞뒤 자리 = 평평하게 디디는 구간의 가운데(평발 발판은 발판 가운데 = 발바닥 기준점 그대로, 굴림 발판은 발목 축 앞 4.5 mm)
+    from cad.parts.leg import support_x
+    sx0, sx1 = support_x(P)
+    sole[0] += ((sx0 + sx1) / 2 - float(P.foot.offset_fwd)) / 1000.0
     swing = "l" if stance == "r" else "r"
     hz = P.stage3.policy_hz
     lift = P.stage3.gait.step_height / 1000
@@ -562,8 +582,8 @@ def single_leg(P, variant="xl", stance="r", rand=None, lean_min=0.0, phases=None
             elif ph == "lower":
                 ft[swing][2] = (1 - a) * lift
             sup = (stance,) if ph in ("lift", "hold", "lower") else ("l", "r")
-            if w.cx.on and last["row"] is not None:          # 앞뒤 무게중심 추정: 계획 무게중심 x를 옮긴다(단계 3.3)
-                com = com + np.array([w.cx.update(sim, w.kp_n, last["row"], last["ff"], 1.0 / hz), 0.0])
+            if w.cx.on:                                      # 앞뒤 무게중심 추정: 계획 무게중심 x를 옮긴다(단계 3.3). 첫 명령은 pre_stand가 남긴 값 그대로(v0.18 — 빼먹으면 한 주기 튄다)
+                com = com + np.array([w.cx.update(sim, w.kp_n, last["row"], last["ff"], 1.0 / hz) if last["row"] is not None else w.cx.b, 0.0])
             tg, lean = tg_at(com, ft, sup)
             lean_used = max(lean_used, lean)
             w.feedback(tg, (stance,) if ph in ("lift", "hold", "lower") else ("l", "r"))

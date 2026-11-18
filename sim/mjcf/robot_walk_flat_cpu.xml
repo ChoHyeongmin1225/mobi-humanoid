@@ -74,25 +74,25 @@
                 <geom name="l_col_ankle_roll_servo__0" type="box" pos="0.04 0.012 0" quat="1 0 0 0" size="0.017 0.02325 0.01425" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
                 <body name="l_foot" pos="0 0 0" quat="1 0 0 0">
                   <joint name="l_ankle_roll" type="hinge" axis="1 0 0" pos="0 0 0" range="-0.6108652 0.6108652"/>
-                  <inertial pos="0.01053406 0.00618189 -0.02415209" quat="0.2967816 0.6672743 0.4090084 0.5471543" mass="0.0433788" diaginertia="3.617633e-05 2.960588e-05 1.800587e-05"/>
+                  <inertial pos="0.01098981 0.006155402 -0.02409611" quat="0.2983009 0.6662346 0.4083902 0.5480561" mass="0.041054714" diaginertia="3.478444e-05 2.860106e-05 1.692452e-05"/>
                   <site name="l_foot__sole" pos="0.012 0.006 -0.04" quat="1 0 0 0" size="0.004"/>
-                  <site name="l_toe" pos="0.062 0.006 -0.04" size="0.003"/>
-                  <site name="l_heel" pos="-0.038 0.006 -0.04" size="0.003"/>
+                  <site name="l_toe" pos="0.062 0.00600001 -0.04" size="0.003"/>
+                  <site name="l_heel" pos="-0.03800003 0.00600001 -0.04" size="0.003"/>
                   <geom name="l_foot_heel1a" type="sphere" pos="-0.0315 -0.022 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="l_foot_heel1b" type="sphere" pos="-0.0315 0.006 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="l_foot_heel1c" type="sphere" pos="-0.036 0.034 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="l_foot_heel2a" type="sphere" pos="-0.012 -0.022 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="l_foot_heel2b" type="sphere" pos="-0.012 0.006 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="l_foot_heel2c" type="sphere" pos="-0.012 0.034 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="l_foot_mid1a" type="sphere" pos="0.012 -0.022 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="l_foot_mid1b" type="sphere" pos="0.012 0.006 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="l_foot_mid1c" type="sphere" pos="0.012 0.034 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="l_foot_toe1a" type="sphere" pos="0.036 -0.022 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="l_foot_toe1b" type="sphere" pos="0.036 0.006 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="l_foot_toe1c" type="sphere" pos="0.036 0.034 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_heel1b" type="sphere" pos="-0.0315 0.00600001 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_heel1c" type="sphere" pos="-0.03600003 0.03400002 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_heel2a" type="sphere" pos="-0.01200003 -0.022 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_heel2b" type="sphere" pos="-0.01200003 0.00600001 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_heel2c" type="sphere" pos="-0.01200003 0.03400002 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_mid1a" type="sphere" pos="0.01199998 -0.022 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_mid1b" type="sphere" pos="0.01199998 0.00600001 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_mid1c" type="sphere" pos="0.01199998 0.03400002 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_toe1a" type="sphere" pos="0.03599999 -0.022 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_toe1b" type="sphere" pos="0.03599999 0.00600001 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_toe1c" type="sphere" pos="0.03599999 0.03400002 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
                   <geom name="l_foot_toe2a" type="sphere" pos="0.06 -0.022 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="l_foot_toe2b" type="sphere" pos="0.06 0.006 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="l_foot_toe2c" type="sphere" pos="0.06 0.034 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_toe2b" type="sphere" pos="0.06 0.00600001 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="l_foot_toe2c" type="sphere" pos="0.06 0.03400002 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
                   <geom name="l_col_foot__0" type="box" pos="0.004 0.006 -0.035" quat="1 0 0 0" size="0.0175 0.03 0.003" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
                   <geom name="l_col_foot__15" type="cylinder" pos="0.042 -0.004 -0.035" quat="1 0 0 0" size="0.02 0.003" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
                   <geom name="l_col_foot__2" type="box" pos="0.03175 -0.00275 -0.035" quat="1 0 0 0" size="0.01025 0.02125 0.003" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
@@ -137,24 +137,24 @@
                 <geom name="r_col_ankle_roll_servo__0" type="box" pos="0.04 -0.012 0" quat="1 0 0 0" size="0.017 0.02325 0.01425" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
                 <body name="r_foot" pos="0 0 0" quat="1 0 0 0">
                   <joint name="r_ankle_roll" type="hinge" axis="1 0 0" pos="0 0 0" range="-0.6108652 0.6108652"/>
-                  <inertial pos="0.01053406 -0.00618189 -0.02415209" quat="0.5471543 0.4090084 0.6672743 0.2967816" mass="0.0433788" diaginertia="3.617633e-05 2.960588e-05 1.800587e-05"/>
+                  <inertial pos="0.01098981 -0.006155402 -0.02409611" quat="0.5480561 0.4083902 0.6662346 0.2983009" mass="0.041054714" diaginertia="3.478444e-05 2.860106e-05 1.692452e-05"/>
                   <site name="r_foot__sole" pos="0.012 -0.006 -0.04" quat="1 0 0 0" size="0.004"/>
-                  <site name="r_toe" pos="0.062 -0.006 -0.04" size="0.003"/>
-                  <site name="r_heel" pos="-0.038 -0.006 -0.04" size="0.003"/>
-                  <geom name="r_foot_heel1a" type="sphere" pos="-0.036 -0.034 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="r_foot_heel1b" type="sphere" pos="-0.0315 -0.006 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <site name="r_toe" pos="0.062 -0.00600001 -0.04" size="0.003"/>
+                  <site name="r_heel" pos="-0.03800003 -0.00600001 -0.04" size="0.003"/>
+                  <geom name="r_foot_heel1a" type="sphere" pos="-0.03600003 -0.03400002 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_heel1b" type="sphere" pos="-0.0315 -0.00600001 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
                   <geom name="r_foot_heel1c" type="sphere" pos="-0.0315 0.022 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="r_foot_heel2a" type="sphere" pos="-0.012 -0.034 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="r_foot_heel2b" type="sphere" pos="-0.012 -0.006 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="r_foot_heel2c" type="sphere" pos="-0.012 0.022 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="r_foot_mid1a" type="sphere" pos="0.012 -0.034 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="r_foot_mid1b" type="sphere" pos="0.012 -0.006 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="r_foot_mid1c" type="sphere" pos="0.012 0.022 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="r_foot_toe1a" type="sphere" pos="0.036 -0.034 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="r_foot_toe1b" type="sphere" pos="0.036 -0.006 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="r_foot_toe1c" type="sphere" pos="0.036 0.022 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="r_foot_toe2a" type="sphere" pos="0.06 -0.034 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
-                  <geom name="r_foot_toe2b" type="sphere" pos="0.06 -0.006 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_heel2a" type="sphere" pos="-0.01200003 -0.03400002 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_heel2b" type="sphere" pos="-0.01200003 -0.00600001 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_heel2c" type="sphere" pos="-0.01200003 0.022 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_mid1a" type="sphere" pos="0.01199998 -0.03400002 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_mid1b" type="sphere" pos="0.01199998 -0.00600001 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_mid1c" type="sphere" pos="0.01199998 0.022 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_toe1a" type="sphere" pos="0.03599999 -0.03400002 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_toe1b" type="sphere" pos="0.03599999 -0.00600001 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_toe1c" type="sphere" pos="0.03599999 0.022 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_toe2a" type="sphere" pos="0.06 -0.03400002 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
+                  <geom name="r_foot_toe2b" type="sphere" pos="0.06 -0.00600001 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
                   <geom name="r_foot_toe2c" type="sphere" pos="0.06 0.022 -0.038" size="0.002" contype="0" conaffinity="1" condim="3" friction="0.8 0.02 0.002" priority="1" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
                   <geom name="r_col_foot__0" type="box" pos="0.004 -0.006 -0.035" quat="1 0 0 0" size="0.0175 0.03 0.003" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
                   <geom name="r_col_foot__15" type="cylinder" pos="0.042 0.004 -0.035" quat="1 0 0 0" size="0.02 0.003" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>

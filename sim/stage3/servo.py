@@ -360,6 +360,9 @@ class Sim:
 def gate_stats(t, tau, window_s, joints, sp):
     """관절마다 순간 최대 |τ|와 10초 창 RMS 최대(시나리오가 창보다 짧으면 전체 RMS)."""
     out = {}
+    if np.ndim(tau) < 2 or len(tau) == 0:                 # 기록이 시작되기 전에 넘어진 실행(기록 0줄) — 값을 낼 수 없으니 한도를 넘은 것으로 적는다
+        return {j: {"peak": math.inf, "rms": math.inf, "kind": sp[i]["kind"], "stall": sp[i]["nominal_stall"],
+                    "peak_lim": sp[i]["peak_lim"], "rms_lim": sp[i]["rms_lim"]} for i, j in enumerate(joints)}
     dt = float(np.median(np.diff(t))) if len(t) > 1 else 0.001
     w = max(1, int(round(window_s / dt)))
     for i, j in enumerate(joints):
