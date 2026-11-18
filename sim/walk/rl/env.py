@@ -209,6 +209,8 @@ def make_env_cfg(cond="B3", foot="flat", option="R3", servo_set=None, num_envs=4
     rew["foot_yaw_center"] = RewardTermCfg(func=mdp.foot_yaw_center, weight=w["foot_yaw_center"])
     if w.get("foot_flat"):
         rew["foot_flat"] = RewardTermCfg(func=mdp.foot_flat, weight=w["foot_flat"])
+    if w.get("servo_heat"):                                   # 서보 발열 벌점(마지막 정책의 조건 — 기본 0 = 없음)
+        rew["servo_heat"] = RewardTermCfg(func=mdp.servo_heat, weight=w["servo_heat"])
     if cond != "B1" and w["arm_mode"] == "couple":
         rew["arm_swing"] = RewardTermCfg(func=mdp.arm_swing, weight=w["arm_swing"], params={"k": w["arm_k"]})
     elif cond != "B1" and w["arm_mode"] == "momentum":

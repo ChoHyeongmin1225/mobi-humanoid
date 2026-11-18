@@ -448,3 +448,14 @@ python -m sim.walk.w3_figures --tag _w3all                                      
 python -m sim.walk.video clip out/rl/B5_rocker_W1_s1 --vx 0.35 --label "서보 W1(고관절 피치 W150) · 씨앗 1"    # 영상
 python -m pytest -q tests/test_walk_w2.py tests/test_walk_w3.py
 ```
+
+정정(11-18)에서 다시 돌린 것 — 굴림 발 묶음만 고친 판정 모델로(`params/walk.yaml` rl.rocker에 `box_overrun`이 없는 기본값):
+
+```bash
+python -m sim.walk.w2 all --match "re:^B5_rocker_W1_s[0-9]+$" --tag _clip_B5_rocker_W1      # … 굴림 발 6조합(R3 83 mm는 B5_rocker_R3)
+python -m sim.walk.w2 merge --tags <평발·앞꿈치 굴림의 옛 꼬리들> <_clip_… 여섯> --tag _w3fix --out out/reports/walk_w2_summary_w3fix.json
+python -m sim.walk.w3 table --summary out/reports/walk_w2_summary_w3fix.json && python -m sim.walk.w3_joints
+python -m sim.walk.w3_report --tag _w3fix --tables out/reports/walk_w2_summary_w3fix.json && python -m sim.walk.w3_figures --tag _w3fix
+```
+
+옛 평가 파일은 `out/reports/walk_w2_*_w3all.json`·`walk_w3_*_before_fix.*`에 남겨 두었다. 옛 모양을 다시 내려면 `params/walk.yaml`의 rl.rocker에 `box_overrun: true`를 더한다.

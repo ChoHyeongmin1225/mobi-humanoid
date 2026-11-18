@@ -209,17 +209,28 @@ def support_x(P) -> tuple:
     return x0, x1
 
 
+def strip_height(P, x: float, R=None) -> float:
+    """뒤꿈치 홈 밖 바깥 띠(맨 출력물)의 아랫면 높이(평평한 접촉면 위 mm): 홈의 앞 끝에서 strip_h, 발판 뒤 끝에서 strip_h_end(없으면 strip_h — 평평)까지 곧게.
+    뒤 끝을 더 띄우면 띠의 뒤 아래 모서리가 바닥에 닿는 발 기울기가 커진다(뒤꿈치 호가 끝나는 각보다 먼저 닿지 않게)."""
+    R = rocker(P) if R is None else R
+    x0, xm, _x1 = sole_x(P)
+    h0 = float(R["strip_h"])
+    h1 = float(R["strip_h_end"]) if R.get("strip_h_end") is not None else h0
+    return h0 + (h1 - h0) * (xm - x) / (xm - x0)
+
+
 def sole_height(P, x: float, printed: bool = False) -> float:
     """굴림 발바닥의 옆모습: 발목 축 기준 x(mm)에서 발바닥 면의 높이(mm, 평평한 면 위).
     printed=False: 바닥에 닿는 면(고무 패드 아랫면, 패드가 없는 곳은 맨 출력물) / True: 출력물 아랫면(평발 발판 아랫면 = 패드 붙는 면 위).
-    - 가운데 flat 구간은 평평(0). 뒤꿈치 호(반지름 heel_r)는 뒤꿈치 홈의 앞 끝에서 폭 전체에 고르게 끝난다 — 홈 밖 바깥 띠는 맨 출력물로 strip_h에 띄운다.
+    - 가운데 flat 구간은 평평(0). 뒤꿈치 호(반지름 heel_r)는 뒤꿈치 홈의 앞 끝에서 폭 전체에 고르게 끝난다 — 홈 밖 바깥 띠는 맨 출력물로 strip_h에 띄운다
+      (뒤 끝은 strip_h_end까지 더 띄울 수 있다 — strip_height).
     - 앞꿈치 호(반지름 toe_r)는 toe_end까지. 그 앞 발판 끝까지는 맨 출력물로 tip_h(앞 받침판 아래라 호대로 깎을 수 없다)."""
     R = rocker(P)
     xa, xb = (float(v) for v in R.flat)
     _x0, xm, _x1 = sole_x(P)
     pad = float(P.foot.sole_pad)
     if x < xm:                                                           # 홈의 앞 끝(xm) 자체는 뒤꿈치 호의 끝이다
-        return float(R.strip_h) - (pad if printed else 0.0)
+        return strip_height(P, x, R) - (pad if printed else 0.0)
     if x > float(R.toe_end):                                             # toe_end 자체는 앞꿈치 호의 끝이다
         return float(R.tip_h) - (pad if printed else 0.0)
     if x < xa:
@@ -268,7 +279,7 @@ def sole_pieces(P, R=None, seg_deg: float | None = None) -> list:
         out.append({"part": "tip", "k": 0, "a": (te, float(R["tip_h"])), "b": (x1, float(R["tip_h"])), "y": (y0 + inset(0.5 * (te + x1)), y1)})
     hn = P.foot_parts.get("heel_notch")
     if R.get("strip_h") is not None and xm > x0:
-        out.append({"part": "strip", "k": 0, "a": (x0, float(R["strip_h"])), "b": (xm, float(R["strip_h"])), "y": (float(hn.y_out), y1)})
+        out.append({"part": "strip", "k": 0, "a": (x0, strip_height(P, x0, R)), "b": (xm, strip_height(P, xm, R)), "y": (float(hn.y_out), y1)})
     return out
 
 
@@ -292,7 +303,8 @@ def _sole_cutter(P, y0: float, y1: float, z_pad: float, contact: bool = False, e
     zb = z_pad - (float(P.foot.sole_pad) if contact else 0.0)
     h = lambda x: zb + sole_height(P, x, printed=not contact)
     mid = lambda xp, r, x: (0.5 * (xp + x), zb + r - math.sqrt(r * r - (0.5 * (x - xp)) ** 2))      # 호 가운데쯤의 점(세 점 호)
-    back = [(x0 - e, zb - e), (x0 - e, h(x0)), (xm, h(x0)), (xm, h(xm))]          # 아래 → 뒤꿈치 바깥 띠 → 뒤꿈치 호의 끝
+    hs = lambda x: zb + strip_height(P, x) - (0.0 if contact else float(P.foot.sole_pad))                     # 바깥 띠 아랫면(뒤로 갈수록 높아질 수 있다)
+    back = [(x0 - e, zb - e), (x0 - e, hs(x0 - e)), (xm, hs(xm)), (xm, h(xm))]     # 아래 → 뒤꿈치 바깥 띠 → 뒤꿈치 호의 끝
     front = [(te, h(te)), (te, h(x1)), (x1 + e, h(x1)), (x1 + e, zb - e)]          # 앞꿈치 호의 끝 → 앞 끝의 턱 → 아래
     lines = list(zip(back, back[1:])) + [((xa, zb), (xb, zb))] + list(zip(front, front[1:])) + [(front[-1], back[0])]
     edges = [Line(a, b) for a, b in lines if not math.isclose(math.dist(a, b), 0.0, abs_tol=P.stage2_checks.bed_tol)]

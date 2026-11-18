@@ -68,6 +68,7 @@ class Walk:
         self.knee = torch.tensor([names.index("l_knee"), names.index("r_knee")], device=dev)
         self.ankle = torch.tensor([names.index("l_ankle_pitch"), names.index("r_ankle_pitch")], device=dev)
         self.hip_roll = torch.tensor([names.index("l_hip_roll"), names.index("r_hip_roll")], device=dev)
+        self.heat = torch.tensor([names.index(f"{s}_{j}") for s in ("l", "r") for j in ("hip_pitch", "knee", "ankle_pitch", "ankle_roll")], device=dev)   # 발열 벌점을 거는 관절
         self.toe = torch.tensor([asset.find_sites((f"{s}_toe",))[0][0] for s in ("l", "r")], device=dev)
         self.heel = torch.tensor([asset.find_sites((f"{s}_heel",))[0][0] for s in ("l", "r")], device=dev)
         self.term = env.action_manager.get_term("joint_pos")                  # 걸음 주기 조절(period_scale)을 읽는다
@@ -378,6 +379,18 @@ def torque_use(env) -> torch.Tensor:
     _lim, cap = w.limits(env)
     tau = env.scene["robot"].data.qfrc_actuator
     return ((tau / cap)[:, w.pj] ** 2).mean(dim=1)
+
+
+def servo_heat(env) -> torch.Tensor:
+    """서보 발열 벌점: 고관절 피치·무릎·발목 피치·발목 롤의 (토크 ÷ 낮은 속도 상한)² 평균. 시간 평균이 (토크 RMS ÷ 상한)²이다.
+    SPEC 4-2의 '발목 롤·무릎 10초 RMS 벌점'을 고관절 피치·발목 피치까지 넓힌 것 — W3 단계에서 배운 걸음은 이 관절들의 토크 RMS가 연속 한도(가정값 = 스톨의 20%)의
+    1.1~1.9배였다(사용자 결정 5-1 가에 붙인 권고, 2026-11-17). 가중치(reward.servo_heat)가 0이면 이 항은 없다 — 지금까지의 조건은 모두 0이다."""
+    w = walk(env)
+    _lim, cap = w.limits(env)
+    tau = env.scene["robot"].data.qfrc_actuator
+    r2 = ((tau / cap)[:, w.heat] ** 2).mean(dim=1)
+    env.extras["log"]["Metrics/heat_ratio"] = torch.sqrt(r2).mean()
+    return r2
 
 
 def phone_shake(env, acc_weight: float = 0.05, w_weight: float = 0.2, command_name: str = "twist") -> torch.Tensor:

@@ -82,7 +82,10 @@ def test_print_orientations(P):
 @pytest.mark.slow
 def test_stop_parts_need_no_support(P):
     """SPEC 9장: 정지턱이 붙은 부품은 출력 방향에서 서포트 0(오버행은 다리 놓기 20 mm 이하만). 롤 링크는 덮개 높이 출력 갈비로
-    윗판(나사 자리 면)을 다리 놓기로 뽑는다."""
+    윗판(나사 자리 면)을 다리 놓기로 뽑는다.
+    굴림 발판(v0.18)은 예외를 적어 둔 부품이다: 베드에 놓는 발바닥의 굽은 면(support_under 아래에서 시작하는 면)에만 서포트가 서고 —
+    고무 패드를 붙이는 면이라 서보와 맞닿지 않는다(SPEC 9장 '남으면 맞닿지 않는 면에만 두고 이유를 적는다') — 그 위의 정지턱 갈비·받침판에는 없어야 한다.
+    그런 예외를 적은 부품은 발판뿐이다."""
     from cad import checks2 as ck
     from cad.assemblies import robot as rb
     parts = {p.name: p for p in rb.assembly(P)["parts"]}
@@ -92,10 +95,12 @@ def test_stop_parts_need_no_support(P):
         p = parts[name]
         s = ck.on_bed(p.solid, p.print_up)
         ov = ck.overhangs(s, P.print.overhang_deg, sc.small_hole_r, sc.bed_tol)
-        sup = sum(a for a, w, h in ov if w > P.print.max_bridge)
+        low = float(p.support_under or 0.0)
+        sup = sum(a for a, w, h in ov if w > P.print.max_bridge and not (low and h <= low))
         if sup > 1.0:
             bad[name] = round(sup)
     assert not bad, bad
+    assert {p.name for p in parts.values() if p.support_under} <= {"l_foot", "r_foot"}
 
 
 @pytest.mark.slow
