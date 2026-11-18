@@ -122,11 +122,11 @@ def sole_shape(variant: str) -> dict:
     if variant == PLATE:
         from cad.parts.leg import rocker
         R = rocker(walk.robot_params())
-        return {"flat": [float(v) for v in R.flat], **{k: (None if R.get(k) is None else float(R[k])) for k in ("heel_r", "toe_r", "toe_end", "tip_h", "strip_h", "seg_deg", "tail_deg")}}
+        return {"flat": [float(v) for v in R.flat], **{k: (None if R.get(k) is None else float(R[k])) for k in ("heel_r", "toe_r", "toe_end", "tip_h", "strip_h", "strip_h_end", "seg_deg", "tail_deg")}}
     S = C["soles"][variant]
     mm = lambda v: None if v is None else 1000.0 * float(v)
     return {"flat": [mm(S["x_heel"]), mm(S["x_toe"])], "heel_r": mm(S["heel_r"]), "toe_r": mm(S["toe_r"]), "toe_end": mm(S["toe_end"]), "tip_h": mm(S.get("tip_h")),
-            "strip_h": mm(S.get("strip_h")), "seg_deg": float(C["rocker"]["seg_deg"]), "tail_deg": float(C["sole_tail_deg"])}
+            "strip_h": mm(S.get("strip_h")), "strip_h_end": mm(S.get("strip_h_end")), "seg_deg": float(C["rocker"]["seg_deg"]), "tail_deg": float(C["sole_tail_deg"])}
 
 
 def foot_geoms(m, side: str, variant: str, shape: str = "ball") -> list:
@@ -265,7 +265,9 @@ def foot_geoms(m, side: str, variant: str, shape: str = "ball") -> list:
                 balls("toetip", x1 - rb, z + float(tip_h) + rb)
             if strip_h is not None and xm > x0 + 1e-6:                                      # 뒤꿈치 홈 밖 바깥 띠의 맨 출력물(이름은 heel로 시작)
                 u0, u1 = sorted((abs(sy0 - (y0 if inner_lo else y1)), abs(sy1 - (y0 if inner_lo else y1))))
-                balls("heelstrip", x0 + rb, z + float(strip_h) + rb, u_lo=u0, u_hi=u1)
+                from cad.parts.leg import strip_height
+                hb = strip_height(Pm, 1000.0 * (x0 + rb), Rmm) / 1000.0                    # 공 자리의 띠 높이(뒤 끝을 더 띄운 모양이면 기울어 있다 — 기울기가 작아 공 아랫면을 그 높이에 둔다)
+                balls("heelstrip", x0 + rb, z + hb + rb, u_lo=u0, u_hi=u1)
     else:
         raise ValueError(variant)
     attr = {"contype": str(ct), "conaffinity": str(ca), "condim": "3", "friction": _f([C["friction"], 0.02, 0.002]), "priority": "1", "group": "3"}

@@ -251,6 +251,9 @@ rl:                               # W2 학습 환경(문서 'MuJoCo RL 설계').
                                   #   뒤꿈치 호가 그 각을 덮게 반지름을 줄인 두 후보를 견준다: heel_r 36 mm(−33.5에서 22°) · 27 mm(30°). 평평한 구간·앞꿈치 반지름은 그대로
     solea: {x_heel: -0.020, x_toe: 0.029, heel_r: 0.036, toe_r: 0.052, toe_end: 0.049, tip_h: 0.006, strip_h: 0.006}
     soleb: {x_heel: -0.020, x_toe: 0.029, heel_r: 0.027, toe_r: 0.052, toe_end: 0.049, tip_h: 0.006, strip_h: 0.006}
+    solec: {x_heel: -0.020, x_toe: 0.029, heel_r: 0.027, toe_r: 0.052, toe_end: 0.049, tip_h: 0.006, strip_h: 0.006, strip_h_end: 0.007}
+                                  #   solec = soleb에서 바깥 띠의 뒤 끝만 1 mm 더 띄운 것(띠 살 2 → 1 mm로 기울임). soleb로 배운 걸음은 발끝을 30° 넘게 들며 맨 출력물인 띠의 뒤 아래 모서리로
+                                  #   디뎠다(닿는 각 27.9° — 호가 끝나는 30°보다 먼저. 명령 0.35에서 디딘 힘의 3%, 0.45에서 7%). 뒤 끝을 7 mm로 띄우면 36.9°부터 닿는다
   # ↓ 학습 설정(sim/walk/rl/env.py — .venv-rl의 mjlab)
   episode_s: 20.0
   action_scale: 0.35              # 행동 1 = 기본 자세에서 0.35 rad(20°)
@@ -291,6 +294,8 @@ rl:                               # W2 학습 환경(문서 'MuJoCo RL 설계').
     power: -0.02                  # 전기 일률 W당
     saturation: -1.0              # 한계에 붙은 관절 비율
     torque_use: -0.2
+    servo_heat: 0.0               # 서보 발열 벌점: 고관절 피치·무릎·발목 피치·발목 롤의 (토크 ÷ 낮은 속도 상한)² 평균의 가중치. 0 = 넣지 않는다(지금까지의 모든 조건).
+                                  #   마지막 정책의 조건에서 켠다(묶음 final의 heat — 사용자 결정 5-1 가에 붙인 권고). 상한의 20%가 연속 한도(가정값)라, 그 비가 1.8배면 이 평균은 0.13
     action_rate: -0.05
     joint_limits: -2.0
     foot_slip: -1.0
