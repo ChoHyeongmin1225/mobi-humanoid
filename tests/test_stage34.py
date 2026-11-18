@@ -149,7 +149,7 @@ def test_walk_short_judge():
 
 
 def test_cop_log_and_options(P):
-    """3.4 B·D: 발마다 압력 중심 → 발끝 여유(서 있으면 발바닥 앞 끝까지 수십 mm), 엔코더 양자화·서보 안 백래시(다리 앞뒤 관절, 엔코더는 출력축)."""
+    """3.4 B·D: 발마다 압력 중심 → 발끝 여유(서 있으면 평평하게 디디는 구간의 앞 끝까지 그 길이의 절반쯤), 엔코더 양자화·서보 안 백래시(다리 앞뒤 관절, 엔코더는 출력축)."""
     import math
     import sim.stage3.servo as sv
     sv.LOG_COP, sv.ENCODER_DEG, sv.BACKLASH_DEG = True, 0.088, 0.25
@@ -160,7 +160,9 @@ def test_cop_log_and_options(P):
             S.command({})
             S.step_policy()
         tm = S.toe_margin()
-        assert tm is not None and 30.0 < tm["min"] < P.foot.size[0]
+        from cad.parts.leg import support_x
+        sx0, sx1 = support_x(P)                                  # 평평하게 디디는 구간(굴림 발판 v0.18이면 가운데 49 mm — 발끝 여유는 그 앞 끝까지)
+        assert tm is not None and 0.4 * (sx1 - sx0) < tm["min"] < sx1 - sx0
         bl = [j for j in S.joints if j.endswith(tuple(sv.BACKLASH_JOINTS))]       # 다리 앞뒤 사슬(발목 피치·무릎·고관절 피치) 6개
         assert sorted(S.joints[i] for i in S.gi) == sorted(bl) and len(bl) == 6 and S.bl_output
         q = S.joint_angles()

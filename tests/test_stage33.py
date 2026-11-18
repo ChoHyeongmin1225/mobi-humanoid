@@ -25,7 +25,10 @@ def test_spec_v14_values(P):
     assert tuple(P.actuation.knee_candidates) == ("XL430-W250-T", "XM430-W210-T", "XM430-W350-T")
     from sim.stage3.scenarios import stand_pose
     st = stand_pose(P)
-    assert st["l_knee"] == 20 and st["l_hip_pitch"] == -10 and st["l_ankle_pitch"] == -10
+    lean = P.stance.get("stand_lean_deg", 0.0)                # v0.18 굴림 발판: 발목만 더 숙인다(고관절 −10°·무릎 20°는 그대로 — 스스로 정한 것 115)
+    assert st["l_knee"] == 20 and st["l_hip_pitch"] == -10 and st["l_ankle_pitch"] == -10 - lean
+    g = stand_pose(P, 50)                                     # 걸음새의 기본 자세(무릎 50°)도 같다 — 걷기 전에 놓고 가라앉는 자세
+    assert g["l_hip_pitch"] == -25 and g["l_ankle_pitch"] == -25 - lean
 
 
 def test_xc430_r3(P):

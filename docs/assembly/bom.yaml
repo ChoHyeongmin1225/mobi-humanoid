@@ -99,7 +99,7 @@ sections:
     items:
       - {name: MagSafe 호환 케이스, spec: "갤럭시 S23 Ultra용, 46 g 이하(폰과 합 280 g 이하)", used: "머리(폰)", qty: 1, price_note: 사용자 선택, source: "", alt: "SPEC 12장 12"}
       - {name: MagSafe 자석 링 모듈, spec: "56 × 46 × 2.5 mm(TotalElement 3개 묶음)", used: "머리 받침판 홈", qty: 1, price_note: 미확인, source: "params head_parts.ring.url", alt: "치수 실측 뒤 홈 확인"}
-      - {name: 고무판 2 mm, spec: "발바닥 미끄럼 방지, 발 하나 100 × 60에서 둘레 띠 폭 10으로 잘라 붙임", used: "발 2", qty: 1, price_note: 미확인, source: "", alt: "판 전체로 붙이면 한 발 +5.7 g"}
+      - {name: 고무판 2 mm, spec: "발바닥 미끄럼 방지, 발 하나 84 × 54에서 둘레 띠 폭 10으로 잘라 굽은 발바닥 면에 붙임(굴림 발판 v0.18 — 길이 83.7 mm)", used: "발 2", qty: 1, price_note: 미확인, source: "", alt: "판 전체로 붙이면 한 발 +5.7 g"}
       - {name: EVA 폼, spec: "머리 마찰 패드·받침 패드, 배터리 누름 패드 15 × 15 × 30 mm 2개", used: "머리, 몸통", qty: 1, price_note: 미확인, source: "", alt: ""}
       - {name: 케이블 타이 2.5 × 100 mm · 열수축 튜브 · 순간접착제 · 에폭시, spec: "", used: "배선, 택트 스위치·자석 링 고정", qty: 1, price_note: 미확인, source: "", alt: ""}
       - {name: PLA 필라멘트 1.75 mm, spec: "짙은 회색, 1 kg", used: "출력물 약 0.7 kg", qty: 2, price_note: 미확인, source: "", alt: "한 롤로 되지만 실패분 여유"}

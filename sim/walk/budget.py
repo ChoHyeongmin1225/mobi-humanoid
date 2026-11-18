@@ -137,7 +137,8 @@ class Model:
     def stand_height(self, knee_deg: float) -> tuple:
         """서기 무릎 knee에서 (골반(피치 축) 높이 m, 골반 → 무게중심 수평 거리, 무게중심 높이)."""
         st = stand_pose(self.P, knee_deg)
-        f = ik.fk(self.G["l"], [0, 0, st["l_hip_pitch"], st["l_knee"], st["l_ankle_pitch"], 0])
+        # 골반 높이는 발바닥 수평 기준(sim.stage3.scenarios.Walker와 같이 — 서기 자세의 발목 숙임 stance.stand_lean_deg는 빼고 푼다)
+        f = ik.fk(self.G["l"], [0, 0, st["l_hip_pitch"], st["l_knee"], -(st["l_hip_pitch"] + st["l_knee"]), 0])
         z = -f["sole"][2] / 1000.0
         c = self.com(np.array([0.0, 0.0, z]), st)
         return z, c[:2].copy(), float(c[2])

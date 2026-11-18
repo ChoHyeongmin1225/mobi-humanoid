@@ -111,8 +111,9 @@ def _static(args):
     st, (t, tau, q) = judge(P, sim)
     dt = float(np.median(np.diff(t))) if len(t) > 1 else sim.dt
     dur = len(t) * dt
+    empty = np.ndim(tau) < 2                              # 기록이 시작되기 전에 넘어진 실행 — 값이 없다(gate32._static_body와 같이)
     for i, j in enumerate(sim.joints):
-        ss = float(np.sum(tau[:, i].astype(float) ** 2) * dt)
+        ss = 0.0 if empty else float(np.sum(tau[:, i].astype(float) ** 2) * dt)
         st[j]["sumsq"] = ss
         st[j]["rms_all"] = math.sqrt(ss / dur) if dur > 0 else 0.0
     worst = max(max(v["peak"] / v["peak_lim"], v["rms"] / v["rms_lim"]) for v in st.values())

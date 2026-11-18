@@ -171,6 +171,10 @@ def solve_pose(M: Model, P, name):
         return angles, 0.0, SIDES, note
     if name == "squat":
         ank = ps.ankle_pitch
+        # v0.18: 균형 자리 = 평평하게 디디는 구간의 가운데 + stance.squat_balance_fwd_mm. 깊이 굽힌 무릎의 서보 처짐이 몸을 뒤로 젖혀
+        # 무게중심이 물러나는 몫을 미리 앞에 둔다(굴림 발판은 평평한 구간 안에서만 버틴다 — 스스로 정한 것 115). 0이면 가운데 그대로.
+        # 단계 2 부품 모델(발바닥 = 평평하게 디디는 구간)에만 쓴다 — 단계 1 상자 모델은 발 상자 가운데 그대로(그때의 정적 계산을 다시 내는 용도)
+        fwd = float(P.stance.get("squat_balance_fwd_mm", 0.0)) / 1000.0 if M.sole is not None else 0.0
 
         def setup(beta):
             a = {}
@@ -178,7 +182,7 @@ def solve_pose(M: Model, P, name):
                 a.update(_leg(s, -(knee + ank + beta), knee, ank))
             M.place(a, beta, SIDES)
             x0, x1, _, _ = M.foot_rect("r")
-            return a, M.com()[0] - (x0 + x1) / 2
+            return a, M.com()[0] - (x0 + x1) / 2 - fwd
 
         hip_lo = rng.r_hip_pitch[0]
         beta = _bisect(lambda b: setup(b)[1], 0.0, -(knee + ank) - hip_lo)

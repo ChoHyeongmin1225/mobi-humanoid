@@ -45,6 +45,11 @@ JOBS = {
     # capt = 포획 구조만(발 자리 · 궤도 에너지), lat = 옆 방향만(옆 흔들림 · 걸음 폭 · 고관절 롤 토크). B3(둘 다 끔)·B4(둘 다 켬)의 굴림 발 실행과 견준다
     "b4split": [("B4", "rocker", {"tag": "capt", "walk_set": "rl.reward.sway=0.0,rl.reward.step_width=0.0,rl.reward.hip_roll_torque=0.0"}),
                 ("B4", "rocker", {"tag": "lat", "walk_set": "rl.reward.capture_placement=0.0,rl.reward.orbital_energy=0.0"})],
+    # 마지막 정책(4단계 보행 — 사용자 결정 5-1 가, 2026-11-17): 설계 발판(발 종류 plate = params/robot.yaml foot_parts.rocker)에서 조건 B5.
+    # final_turn = 돌기 추종을 키운 조건(5-3 나: 180° 목표 4초), final_heat = 서보 발열 벌점(5-1 가에 붙인 권고 — 가중치 둘). 무릎 목표 여유는 넣지 않는다(5-5 나)
+    "final": [("B5", "plate", {})],
+    "final_turn": [("B5", "plate", {"tag": "turn", "walk_set": "rl.reward.track_yaw=2.0,rl.reward.yaw_std=0.25"})],
+    "final_heat": [("B5", "plate", {"tag": "heat2", "walk_set": "rl.reward.servo_heat=-2.0"}), ("B5", "plate", {"tag": "heat5", "walk_set": "rl.reward.servo_heat=-5.0"})],
 }
 
 

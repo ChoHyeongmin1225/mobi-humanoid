@@ -55,10 +55,10 @@ def _f(v) -> str:
 
 
 def split_variant(variant: str) -> tuple:
-    """'rocker66' → ('rocker', 66.0), 'flat' → ('flat', None)."""
-    if variant in SOLES or variant == PLATE:
+    """'rocker66' → ('rocker', 66.0), 'flat' → ('flat', None). 설계 발판도 발판을 옮긴 판이 있다('plate66' — 발 간격 후보의 판정 모델이 그 위에 만들어진다)."""
+    if variant in SOLES:
         return variant, None
-    mo = re.fullmatch(r"(flat|rocker|toe)(\d+)?", variant)
+    mo = re.fullmatch(rf"(flat|rocker|toe|{PLATE})(\d+)?", variant)
     if not mo:
         raise ValueError(variant)
     return mo.group(1), (float(mo.group(2)) if mo.group(2) else None)
