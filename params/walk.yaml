@@ -255,6 +255,13 @@ rl:                               # W2 학습 환경(문서 'MuJoCo RL 설계').
     solec: {x_heel: -0.020, x_toe: 0.029, heel_r: 0.027, toe_r: 0.052, toe_end: 0.049, tip_h: 0.006, strip_h: 0.006, strip_h_end: 0.007}
                                   #   solec = soleb에서 바깥 띠의 뒤 끝만 1 mm 더 띄운 것(띠 살 2 → 1 mm로 기울임). soleb로 배운 걸음은 발끝을 30° 넘게 들며 맨 출력물인 띠의 뒤 아래 모서리로
                                   #   디뎠다(닿는 각 27.9° — 호가 끝나는 30°보다 먼저. 명령 0.35에서 디딘 힘의 3%, 0.45에서 7%). 뒤 끝을 7 mm로 띄우면 36.9°부터 닿는다
+    # ↓ 5-2 실험의 둘째(2026-11-19, 사용자 결정 5-2 가 — 중심 주장 '포획 구조 보상 + 발바닥 굴림'의 뒷받침): 설계 발판(solec)에서 한 가지씩만 바꾼 발바닥.
+    #   가상 실험이라 만들 수 있는지는 따지지 않는다(soleg의 앞 끝 높이처럼). 조건 B5, R3, 씨앗 2개씩(sim/walk/rl/batch.py 'solevar')
+    soled: {x_heel: -0.020, x_toe: 0.029, heel_r: 0.027, toe_r: 0.040, toe_end: 0.049, tip_h: 0.006, strip_h: 0.006, strip_h_end: 0.007}   # 앞꿈치 호 반지름 52 → 40(더 급하게 구른다)
+    solee: {x_heel: -0.020, x_toe: 0.029, heel_r: 0.027, toe_r: 0.080, toe_end: 0.049, tip_h: 0.006, strip_h: 0.006, strip_h_end: 0.007}   # 앞꿈치 호 반지름 52 → 80(더 완만하게)
+    solef: {x_heel: -0.020, x_toe: 0.029, heel_r: 0.020, toe_r: 0.052, toe_end: 0.049, tip_h: 0.006, strip_h: 0.006, strip_h_end: 0.007}   # 뒤꿈치 호 반지름 27 → 20(홈 앞 끝에서 42°). 36은 solea
+    soleg: {x_heel: -0.020, x_toe: 0.019, heel_r: 0.027, toe_r: 0.052, toe_end: 0.039, tip_h: 0.016, strip_h: 0.006, strip_h_end: 0.007}   # 발 앞쪽 10 mm 짧게(평평한 구간 39, 호 끝 39 — 그 앞은 닿지 않게 16 mm 띄움)
+    soleh: {x_heel: -0.020, x_toe: 0.039, heel_r: 0.027, toe_r: 0.052, toe_end: 0.059, tip_h: 0.006, strip_h: 0.006, strip_h_end: 0.007}   # 발 앞쪽 10 mm 길게(평평한 구간 59, 호 끝 59 = 앞 받침판 바로 뒤)
   # ↓ 학습 설정(sim/walk/rl/env.py — .venv-rl의 mjlab)
   episode_s: 20.0
   action_scale: 0.35              # 행동 1 = 기본 자세에서 0.35 rad(20°)
