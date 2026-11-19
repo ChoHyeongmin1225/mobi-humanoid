@@ -11,7 +11,7 @@
       <site name="imu" pos="0 0 0" quat="1 0 0 0" size="0.004"/>
       <body name="neck" pos="0 0 0.1335" quat="1 0 0 0">
         <joint name="neck_pan" type="hinge" axis="0 0 1" pos="0 0 0" range="-1.658063 1.658063"/>
-        <inertial pos="0.01201753 -6.310495e-20 0.01517472" quat="0 0.6938445 0 0.7201248" mass="0.0771799946" diaginertia="2.735484e-05 2.515044e-05 1.50577e-05"/>
+        <inertial pos="0.01176428 -2.174109e-20 0.01510341" quat="0 0.690244 0 0.7235767" mass="0.0779199938" diaginertia="2.811982e-05 2.584923e-05 1.520748e-05"/>
         <body name="head" pos="0 0 0.01725" quat="1 0 0 0">
           <joint name="neck_tilt" type="hinge" axis="0 1 0" pos="0 0 0" range="-0.9599311 0.4363323"/>
           <inertial pos="0.0001197729 -4.075934e-20 0.06023793" quat="0.7070556 0.7070556 0.008503672 -0.008503672" mass="0.332501174" diaginertia="0.0009716195 0.0007523335 0.0002444734"/>
@@ -55,7 +55,7 @@
           <geom name="l_col_hip_roll_link__45" type="box" pos="-0.0437 -0.01825 0.008306" quat="1 0 0 0" size="0.0137 0.001 0.003006" contype="2" conaffinity="4" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
           <body name="l_thigh" pos="0 0 -0.007" quat="1 0 0 0">
             <joint name="l_hip_pitch" type="hinge" axis="0 1 0" pos="0 0 0" range="-1.658063 0.5235988"/>
-            <inertial pos="0.0007019786 -2.835219e-19 -0.01847886" quat="0.9998174 0 -0.01910775 0" mass="0.02390032" diaginertia="1.902052e-05 1.356578e-05 6.874972e-06"/>
+            <inertial pos="0.0004910806 -2.587314e-19 -0.0190234" quat="0.9998384 0 -0.01797767 0" mass="0.026190342" diaginertia="2.089082e-05 1.442007e-05 8.096388e-06"/>
             <body name="l_shin" pos="0 0 -0.061" quat="1 0 0 0">
               <joint name="l_knee" type="hinge" axis="0 1 0" pos="0 0 0" range="-0.08726646 1.884956"/>
               <inertial pos="0.01104778 7.108938e-20 -0.005111631" quat="0.6943999 0.1334494 0.1334494 0.6943999" mass="0.095320331" diaginertia="5.137567e-05 4.632302e-05 2.818728e-05"/>
@@ -130,7 +130,7 @@
           <geom name="r_col_hip_roll_link__45" type="box" pos="-0.0437 0.01825 0.008306" quat="1 0 0 0" size="0.0137 0.001 0.003006" contype="4" conaffinity="2" condim="3" friction="0.5 0.02 0.002" group="3" mass="0" rgba="0.55 0.6 0.7 1"/>
           <body name="r_thigh" pos="0 0 -0.007" quat="1 0 0 0">
             <joint name="r_hip_pitch" type="hinge" axis="0 1 0" pos="0 0 0" range="-1.658063 0.5235988"/>
-            <inertial pos="0.0007019786 2.835219e-19 -0.01847886" quat="0.9998174 0 -0.01910775 0" mass="0.02390032" diaginertia="1.902052e-05 1.356578e-05 6.874972e-06"/>
+            <inertial pos="0.0004910806 2.587314e-19 -0.0190234" quat="0.9998384 0 -0.01797767 0" mass="0.026190342" diaginertia="2.089082e-05 1.442007e-05 8.096388e-06"/>
             <body name="r_shin" pos="0 0 -0.061" quat="1 0 0 0">
               <joint name="r_knee" type="hinge" axis="0 1 0" pos="0 0 0" range="-0.08726646 1.884956"/>
               <inertial pos="0.01104778 -7.108938e-20 -0.005111631" quat="0.6943999 0.1334494 0.1334494 0.6943999" mass="0.095320331" diaginertia="5.137567e-05 4.632302e-05 2.818728e-05"/>

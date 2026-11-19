@@ -96,7 +96,15 @@ def thigh(P, F, M) -> Part:
         add.append(Prim.box((P.thigh.web_x0, ya, -T), (dr, yb, 0.0)))
     zc = F["far_r"] + fr.sweep_gap
     add.append(Prim.box((P.thigh.cross_x0, y_in - pl, -zc - pl), (dr, y_out + pl, -zc)))
-    cut = (disc_cuts(P, pitch, "horn", pl) + disc_cuts(P, pitch, "idler", pl) + disc_cuts(P, knee, "horn", pl)
+    # v0.18(스스로 정한 것 118): 뒤 웹 덧살(정지턱 상자)이 옆판 바깥 면 위로 솟은 만큼 고관절 피치 혼·아이들러 나사의 머리 자리를 더 뚫는다
+    from cad.parts.stops import stop_prims
+    ov_out = ov_in = 0.0
+    for q in stop_prims(P, "l_thigh"):
+        if q.kind == "box":
+            lo, hi = q.bounds()
+            ov_out = max(ov_out, hi[1] - (y_out + pl))
+            ov_in = max(ov_in, (y_in - pl) - lo[1])
+    cut = (disc_cuts(P, pitch, "horn", pl, over=ov_out) + disc_cuts(P, pitch, "idler", pl, over=ov_in) + disc_cuts(P, knee, "horn", pl)
            + disc_cuts(P, knee, "idler", pl))
     return Part("l_thigh", "l_thigh", add, cut, kind="bracket", print_up="+x",
                 note="옆판 2장 + 앞 가로대. 앞쪽을 위로(가로대 아래는 다리 놓기)")

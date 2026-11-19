@@ -120,6 +120,29 @@ def test_assembly_check_is_current_and_clean(P):
     assert all("hip_yaw" in k or "neck_pan" in k or "hip_pitch" in k for k in off)   # 칸막이 12 + 고관절 피치 뒷면 아래 4
 
 
+def test_thigh_strap_leaves_hip_pitch_screw_heads_open(P, INV):
+    """허벅지 뒤 웹의 덧살(v0.18, 스스로 정한 것 117·118)은 옆판 바깥 면 위로 솟아 있고, 그래도 고관절 피치 혼·아이들러 나사 머리 위가
+    열려 있다 — 허벅지만 놓고 본 공구 길이 재는 길이 그대로다(솟은 만큼 머리 자리를 더 뚫는다: brackets.disc_cuts의 over)."""
+    from cad.assembly51 import Scene, _screw_key, tool_free_length
+    from cad.parts.leg import _horn_x
+    from cad.parts.stops import stop_prims
+    from cad.assemblies import robot
+    M = robot.all_mounts(P)
+    y_out = _horn_x(P, M["l_hip_pitch"], "horn")[1] + P.frame.plate_xm
+    y_in = _horn_x(P, M["l_hip_pitch"], "idler")[1] - P.frame.plate_xm
+    boxes = [q.bounds() for q in stop_prims(P, "l_thigh") if q.kind == "box"]
+    assert max(hi[1] for lo, hi in boxes) > y_out and min(lo[1] for lo, hi in boxes) < y_in      # 덧살이 두 옆판 바깥 면 위로 솟음
+    sc = Scene(P)
+    tool = P.assembly.tool
+    n = 0
+    for s in INV:
+        if _screw_key(s) in ("l_thigh <- l_hip_pitch horn", "l_thigh <- l_hip_pitch idler"):
+            free, who = tool_free_length(sc, ["l_thigh"], {}, s, tool.shaft_d, tool.reach)
+            assert who is None and free == tool.reach, (_screw_key(s), free, who)
+            n += 1
+    assert n == 2 * P.servo.geometry.disc_holes.count                                             # XL430 혼 4 + 아이들러 4
+
+
 def test_every_screw_is_in_a_step(P, INV):
     from cad.assembly51 import Scene, _screw_key, load_steps
     sc = Scene(P)
