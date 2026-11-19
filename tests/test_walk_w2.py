@@ -527,6 +527,32 @@ def test_cpu_sim_matches_training_env(tmp_path, foot, cond):
         assert np.abs(r.sim.d.qpos[r.sim.qadr] - q_t[k]).max() < 0.03, k
 
 
+def test_video_knows_every_foot_kind():
+    """영상 도구가 발 종류마다 이름을 갖고(설계 발판·발판 후보 포함), 발바닥 덩어리는 조각마다 닫힌 기둥(꼭짓점 8, 삼각형 12)이다."""
+    from sim.walk import rl_model, video
+    for kind in ("flat", "rocker", "toe", rl_model.PLATE, *rl_model.SOLES):
+        assert kind in video.FOOT_KO, kind
+    V, F = video._extrude([(0.0, 0.0), (0.01, 0.001), (0.01, 0.008), (0.0, 0.008)], -0.02, 0.03, base=8)
+    assert len(V) == 8 and len(F) == 12 and min(min(f) for f in F) == 8 and max(max(f) for f in F) == 15
+    edges = {}
+    for f in F:                                               # 모서리마다 삼각형 둘(닫힌 면), 방향은 서로 반대
+        for i in range(3):
+            e = (f[i], f[(i + 1) % 3])
+            edges[e] = edges.get(e, 0) + 1
+    assert all(n == 1 and (b_, a_) in edges for (a_, b_), n in edges.items())
+
+
+def test_result_page_reads_report_tables():
+    """결과 보고서 페이지가 보고서 md의 표를 그대로 가져온다(관문 G1 뒤 단계 — 숫자를 원본에 옮겨 적지 않는다)."""
+    from sim.walk import result_page as rp
+    t = rp.md_table("walk_final#3-1:1")
+    assert t.startswith('<div class="scroll"><table class="res">') and "학습 때 모델" in t and t.count("<tr>") >= 10
+    t2 = rp.md_table("walk_foot_plate#11:1", "txt facs")
+    assert 'class="txt facs"' in t2 and "<b>설계 발판</b>" in t2 and "52 mm" in t2
+    with pytest.raises(AssertionError):
+        rp.md_table("walk_final#3-1:9")
+
+
 def test_result_page_fills_every_placeholder(tmp_path, monkeypatch):
     """보행 결과 보고서 페이지: 원본(web/walk_result)의 {{자리}}가 모두 요약에서 채워지고, 단계 결과 표는 줄마다 칸 수가 같다(평가 결과가 있을 때만)."""
     from sim.walk import result_page as R

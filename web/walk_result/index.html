@@ -79,6 +79,7 @@ section.block > header { display: flex; flex-direction: column; gap: .3rem; padd
 section.block > header p { color: var(--sub); font-size: .93rem; max-width: 46rem }
 .read { max-width: 46rem }
 .note { color: var(--mute); font-size: .86rem }
+.shot img { display: block; width: 100%; max-width: 56rem; height: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff }
 
 /* 조건 색 */
 .dot { display: inline-block; width: .62rem; height: .62rem; border-radius: 50%; flex: none; background: var(--c-base); margin-right: .45rem; vertical-align: baseline }
@@ -236,11 +237,11 @@ footer code { font-family: var(--mono); font-size: .8rem }
 
 <div class="page">
 <header class="top">
-  <p class="eyebrow">폰 얼굴 휴머노이드 · 보행 연구 W0–W3</p>
+  <p class="eyebrow">폰 얼굴 휴머노이드 · 보행 연구 W0–W3 · 관문 G1 뒤</p>
   <h1>보행 결과 보고서</h1>
-  <p class="lede">웅크려 걷는 지금 걸음(B0)에서 시작해 강화학습으로 걸음을 다시 만든 과정을 순서대로 정리했다. 단계마다 무엇을 했는지, 어떻게 설계했는지, 결과가 어땠는지, 영상으로는 어떻게 보이는지를 같은 틀로 적었다. 마지막 단계 W3는 하드웨어(서보·발·발 간격)를 바꿔 견준 것이고, 그 결과로 관문 G1의 결정 자리에 섰다.</p>
-  <p class="meta"><span class="tag done">W3까지 끝</span><span class="tag done">관문 G1 — 11-17 결정: 서보 R3 · 굴림 발 · 발 간격 83 mm</span><span>기준 {{stamp}}</span><span>학습한 정책 {{n_policies}}개 + W3 {{w3.n_new}}개</span><span>무작위 평가 {{n_robust}}번 + W3 {{w3.robust_n}}번</span><span>모든 값은 시뮬레이션 값이다(실물 시험 전)</span></p>
-  <p class="read"><span class="tag bad">정정 11-18</span> <b>굴림 발 숫자를 고쳤다.</b> 판정 모델에서 굴림 발바닥의 접촉면이 발판 끝보다 8 mm 뒤까지 있었다(학습용 모델은 맞았다). 굴림 발 정책 41개를 고친 모델로 다시 평가해 이 페이지의 표·그림·글을 다시 만들었다. 무릎을 펴고 뒤꿈치로 구르는 걸음(B4·B5 굴림 발)은 가장 빠른 속도가 1~4% 낮아지고, 걷다가 뒤로 밀릴 때 버티는 값이 0.1 N·s쯤 낮아졌다. 밀고 흔든 1,000회에서 한 번도 넘어지지 않은 하드웨어 조합은 이제 없다(전에는 R3 · 굴림 발 · 83 mm 하나). 평발의 숫자와 가설 판정은 그대로다. 영상은 고치기 전 모델에서 찍은 것이다(걸음 모양은 같다).</p>
+  <p class="lede">웅크려 걷는 지금 걸음(B0)에서 시작해 강화학습으로 걸음을 다시 만든 과정을 순서대로 정리했다. 단계마다 무엇을 했는지, 어떻게 설계했는지, 결과가 어땠는지, 영상으로는 어떻게 보이는지를 같은 틀로 적었다. 단계 W3는 하드웨어(서보·발·발 간격)를 바꿔 견준 것이고, 그 결과로 관문 G1에서 하드웨어를 정했다. 그 뒤에는 고른 굴림 발을 실제로 만들 수 있는 발판으로 그리고, 그 발판으로 마지막 정책을 다시 배우고, 중심 주장을 뒷받침하는 가상 실험 둘을 했다.</p>
+  <p class="meta"><span class="tag done">W3까지 끝</span><span class="tag done">관문 G1 — 11-17 결정: 서보 R3 · 굴림 발 · 발 간격 83 mm</span><span class="tag done">G1 뒤 — 굴림 발판 CAD · 마지막 정책 · 뒷받침 실험 둘, 11-19 끝</span><span>기준 {{stamp}}</span><span>학습한 정책 {{n_policies}}개 + W3 {{w3.n_new}}개</span><span>무작위 평가 {{n_robust}}번 + W3 {{w3.robust_n}}번</span><span>모든 값은 시뮬레이션 값이다(실물 시험 전)</span></p>
+  <p class="read"><span class="tag bad">정정 11-18</span> <b>굴림 발 숫자를 고쳤다.</b> 판정 모델에서 굴림 발바닥의 접촉면이 발판 끝보다 8 mm 뒤까지 있었다(학습용 모델은 맞았다). 굴림 발 정책 41개를 고친 모델로 다시 평가해 이 페이지의 표·그림·글을 다시 만들었다. 무릎을 펴고 뒤꿈치로 구르는 걸음(B4·B5 굴림 발)은 가장 빠른 속도가 1~4% 낮아지고, 걷다가 뒤로 밀릴 때 버티는 값이 0.1 N·s쯤 낮아졌다. 밀고 흔든 1,000회에서 한 번도 넘어지지 않은 하드웨어 조합은 이제 없다(전에는 R3 · 굴림 발 · 83 mm 하나). 평발의 숫자와 가설 판정은 그대로다. 굴림 발 영상도 고친 모델에서 다시 찍었다(11-19).</p>
 </header>
 
 <nav class="rail" aria-label="차례">
@@ -263,6 +264,14 @@ footer code { font-family: var(--mono); font-size: .8rem }
     <li><a href="#hyp">가설 판정</a></li>
     <li><a href="#compare">조건끼리 견주기</a></li>
     <li><a href="#g1">관문 G1</a></li>
+    <li class="grp" aria-hidden="true">관문 G1 뒤</li>
+    <li><a href="#after">고른 굴림 발을 실물 쪽으로</a></li>
+    <li class="sub"><a href="#step-plate"><span class="code">발판</span> 굴림 발판</a></li>
+    <li class="sub"><a href="#step-final"><span class="code">정책</span> 마지막 정책</a></li>
+    <li class="sub"><a href="#step-split"><span class="code">실험 ①</span> 보상 하나씩</a></li>
+    <li class="sub"><a href="#step-sole"><span class="code">실험 ②</span> 발바닥 치수</a></li>
+    <li class="grp" aria-hidden="true">지금</li>
+    <li><a href="#decide">정할 것</a></li>
     <li><a href="#next">위험과 남은 일</a></li>
   </ol>
 </nav>
@@ -270,16 +279,16 @@ footer code { font-family: var(--mono); font-size: .8rem }
 <main class="main">
 
 <section class="block" id="summary">
-  <header><h2>결론 먼저</h2><p>지금 걸음과, 배운 걸음 가운데 가장 고른 것(굴림 발로 배운 B5)을 나란히 놓았다.</p></header>
+  <header><h2>결론 먼저</h2><p>지금 걸음, 배운 걸음 가운데 가장 고른 것(굴림 발로 배운 B5), 그리고 그 굴림 발을 실제 발판으로 그려 다시 배운 마지막 정책을 나란히 놓았다.</p></header>
   <div class="scroll"><table class="vs">
-    <thead><tr><th scope="col"></th><th scope="col" class="col"><span class="dot c-b0"></span>지금 걸음 B0<small>미리 계산한 동작을 재생, 실물 값 서보</small></th><th scope="col" class="col"><span class="dot c-b5"></span>새 걸음 B5 · 굴림 발<small>강화학습, 씨앗 5개 평균</small></th></tr></thead>
+    <thead><tr><th scope="col"></th><th scope="col" class="col"><span class="dot c-b0"></span>지금 걸음 B0<small>미리 계산한 동작을 재생, 실물 값 서보</small></th><th scope="col" class="col"><span class="dot c-b5"></span>새 걸음 B5 · 굴림 발<small>강화학습, 평가한 이상 모양, 씨앗 5개 평균</small></th><th scope="col" class="col"><span class="dot c-b5"></span>마지막 정책 · 설계 발판<small>만들 수 있는 굴림 발판으로 다시 배움, 씨앗 {{fin.n}}개 평균</small></th></tr></thead>
     <tbody>
-      <tr><th scope="row">가장 빠른 속도</th><td>{{b0.top}} m/s</td><td>{{b5r.top}} m/s</td></tr>
-      <tr><th scope="row">지지 중간 무릎<small>10° 아래가 편 무릎, 사람은 4°</small></th><td>{{b0.knee010_0}}°<small>웅크려 걷는다</small></td><td>{{b5r.knee030}}°<small>펴고 걷는다</small></td></tr>
-      <tr><th scope="row">옆 흔들림<small>관문 기준 9 mm 아래</small></th><td>{{b0.sway010_0}} mm</td><td>{{b5r.sway030}} mm</td></tr>
-      <tr><th scope="row">이동 비용<small>작을수록 적은 에너지로 간다</small></th><td>{{b0.cot010}}<small>0.10 m/s에서</small></td><td>{{b5r.cot030}}<small>0.30 m/s에서</small></td></tr>
-      <tr><th scope="row">밀려도 버티는 충격량<small>걷는 중, 가장 약한 방향</small></th><td>{{b0.weak}} N·s</td><td>{{b5r.weak}} N·s</td></tr>
-      <tr><th scope="row">무작위 1,000회 중 넘어짐</th><td>–<small>재지 않았다</small></td><td>{{b5r.fell}}번</td></tr>
+      <tr><th scope="row">가장 빠른 속도</th><td>{{b0.top}} m/s</td><td>{{b5r.top}} m/s</td><td>{{fin.top}} m/s</td></tr>
+      <tr><th scope="row">지지 중간 무릎<small>10° 아래가 편 무릎, 사람은 4°</small></th><td>{{b0.knee010_0}}°<small>웅크려 걷는다</small></td><td>{{b5r.knee030}}°<small>펴고 걷는다</small></td><td>{{fin.knee030}}°<small>펴고 걷는다</small></td></tr>
+      <tr><th scope="row">옆 흔들림<small>관문 기준 9 mm 아래</small></th><td>{{b0.sway010_0}} mm</td><td>{{b5r.sway030}} mm</td><td>{{fin.sway030}} mm</td></tr>
+      <tr><th scope="row">이동 비용<small>작을수록 적은 에너지로 간다</small></th><td>{{b0.cot010}}<small>0.10 m/s에서</small></td><td>{{b5r.cot030}}<small>0.30 m/s에서</small></td><td>{{fin.cot030}}<small>0.30 m/s에서</small></td></tr>
+      <tr><th scope="row">밀려도 버티는 충격량<small>걷는 중, 가장 약한 방향</small></th><td>{{b0.weak}} N·s</td><td>{{b5r.weak}} N·s</td><td>{{fin.weak}} N·s</td></tr>
+      <tr><th scope="row">무작위 1,000회 중 넘어짐</th><td>–<small>재지 않았다</small></td><td>{{b5r.fell}}번</td><td>{{fin.fell}}번<small>0.8 N·s 아래로 밀린 {{fin.n_under}}번에서는 {{fin.fell_under}}번</small></td></tr>
     </tbody>
   </table></div>
   <ul class="take">
@@ -287,6 +296,9 @@ footer code { font-family: var(--mono); font-size: .8rem }
     <li><b>무릎을 펴게 한 것은 서보 한계가 아니었다</b><span>서보 한계만 넣은 B3는 무릎을 편 <span class="t" data-t="seed">씨앗</span>이 {{b3.straight}}, 발 놓는 자리에 보상을 더한 B4는 {{b4.straight}}다. 연구의 중심 가설 H2는 기각이다.</span></li>
     <li><b>가장 고른 걸음은 굴림 발 B5</b><span>남은 문제는 얼굴(폰) 흔들림, 느린 방향 전환, 밀려 비틀거릴 때의 정지턱 접촉과 폰 하중이다.</span></li>
     <li><b>하드웨어 18조합 모두 속도·무릎·옆 흔들림 기준을 넘는다</b><span>서보를 바꿔도 빨라지지 않고(−0.005 m/s), 굴림 발이 가장 빠르고(+0.076 m/s) 가장 싸다(이동 비용 −23%). 밀고 흔든 1,000회에서 한 번도 넘어지지 않은 조합은 없고, 어느 조합이든 다리 서보가 연속 토크 한도(가정값)를 넘는다.</span></li>
+    <li><b>만들 수 있는 굴림 발판으로도 같은 걸음이 나온다</b><span>평가한 굴림 발은 지금 발판에 그대로 만들 수 없는 이상 모양이었다. 만들 수 있는 모양으로 발판을 그리고 다시 배운 마지막 정책은 명령 0.35 m/s에 {{fin.v035_3}} m/s로 걷고 관문 G1의 기준을 모두 넘는다. 발목 피치 서보는 연속 한도 안으로 들어온다.</span></li>
+    <li><b>굴림 발에는 대가가 있다</b><span>가만히 설 수 있는 구간이 발 길이 100 mm에서 평평한 49 mm로 줄고, 걷다가 뒤로 밀릴 때 버티는 값이 평발보다 낮다. 서 있는 자세와 정지턱 두 곳을 그에 맞춰 고쳤다.</span></li>
+    <li><b>곧은 무릎은 보상에서, 낙하와 낮은 발목 부하는 굴림 면에서 온다</b><span>보상 묶음을 하나씩만 켜고, 발바닥 치수를 하나씩만 바꿔 다시 배운 실험 둘의 결과다. 굴림 면이 있느냐가 크고 반지름과 길이의 값은 작다.</span></li>
   </ul>
 </section>
 
@@ -382,7 +394,7 @@ footer code { font-family: var(--mono); font-size: .8rem }
 </section>
 
 <section class="block" id="steps">
-  <header><h2>진행한 순서</h2><p>기준선(W0) → 서보 모델(W1) → 강화학습(W2)의 순서로 했다. 조건 B0~B5는 앞 조건에 하나씩 더해 가는 사다리라 그 순서로 적었다. 실제 학습은 B2~B5를 먼저(11-15), B1과 변형을 나중에(11-16) 돌렸다.</p></header>
+  <header><h2>진행한 순서</h2><p>기준선(W0) → 서보 모델(W1) → 강화학습(W2) → 하드웨어 견주기(W3)의 순서로 했다. 관문 G1 뒤의 일은 아래 <a href="#after">관문 G1 뒤</a>에 같은 틀로 적었다. 조건 B0~B5는 앞 조건에 하나씩 더해 가는 사다리라 그 순서로 적었다. 실제 학습은 B2~B5를 먼저(11-15), B1과 변형을 나중에(11-16) 돌렸다.</p></header>
   <ol class="when">
     <li><time>11-14 저녁</time><span>W0. 지금 걸음(B0)의 한계를 재고, 사람 걸음 자료를 같은 식으로 쟀다.</span></li>
     <li><time>11-14 밤</time><span>W1. 서보 모델을 만들었다.</span></li>
@@ -398,6 +410,10 @@ footer code { font-family: var(--mono); font-size: .8rem }
     <li class="key"><time>11-17 01:52</time><span>W3 학습 {{w3.n_new}}개와 조합 평가 끝. 관문 G1 보고를 내고 멈췄다.</span></li>
     <li class="key"><time>11-17 오전</time><span>사용자가 하드웨어를 정했다: 다리 서보 R3 그대로, 굴림 발, 발 간격 83 mm.</span></li>
     <li class="key"><time>11-18</time><span>정정. 판정 모델의 굴림 발바닥이 발판 끝보다 8 mm 뒤까지 닿게 돼 있던 것을 고치고, 굴림 발 정책 41개를 다시 평가했다.</span></li>
+    <li class="key"><time>11-18</time><span>굴림 발판. 평가한 굴림 발바닥을 지금 발판에 만들 수 있는 모양으로 다시 정하고 발판 CAD를 그렸다. 서 있는 자세를 발판에 맞게 고쳤다.</span></li>
+    <li class="key"><time>11-19 05:25</time><span>마지막 정책. 설계 발판 그대로의 모델로 다시 배운 정책이 관문 G1의 기준을 모두 넘었다.</span></li>
+    <li><time>09:56</time><span>정지턱 두 곳(허벅지 뒤 웹, 목 브래킷 선반)을 보강하고 설계 변경 뒤 검사를 다시 돌렸다.</span></li>
+    <li class="key"><time>11:22</time><span>중심 주장을 뒷받침하는 실험 둘(보상 묶음을 하나씩, 발바닥 치수를 하나씩)의 평가 끝.</span></li>
   </ol>
 
   <article class="step" id="step-b0">
@@ -743,16 +759,197 @@ footer code { font-family: var(--mono); font-size: .8rem }
   <p class="read" style="color:var(--sub)">기준에는 없지만 함께 볼 것: 어느 조합이든 다리 서보의 토크가 연속 한도(가정값)를 넘고, 밀고 흔든 1,000회에서 한 번도 넘어지지 않은 조합은 없으며(전체 0.33%), 180° 도는 시간은 3.1~3.9초다(목표 3초). 문서의 'G1 전에 정할 것' 열 가지에 대한 결과와 권고는 보고서 <code>walk_w3.md</code> 8절에 있다.</p>
 </section>
 
+<section class="block" id="after">
+  <header><h2>관문 G1 뒤 — 고른 굴림 발을 실물 쪽으로</h2><p>11-17에 정한 하드웨어(다리 서보 R3 · 굴림 발 · 발 간격 83 mm)를 실제 부품으로 옮긴 일과, 이 연구의 중심 주장(포획 구조 보상 + 발바닥 굴림)을 뒷받침하는 가상 실험 둘이다. 틀은 앞 단계와 같다. 여기도 모두 시뮬레이션 값이다.</p></header>
+
+  <article class="step" id="step-plate">
+    <header><span class="badge"><span class="dot c-b5"></span>발판</span><h3>평가한 굴림 발을 만들 수 있는 발판으로</h3><span class="wh">관문 G1 뒤 · 11-17~19</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>W3에서 견준 굴림 발은 발바닥의 접촉면만 바꾼 이상적인 모양이었다(가운데 평평 49 mm, 앞뒤로 반지름 52 mm 호가 발판 끝까지). 실제 발판에는 그대로 만들 수 없다. 발판 앞 끝에 발목 롤 서보의 받침판이 서 있어 앞꿈치 호를 끝까지 깎을 살이 없고, 뒤꿈치는 안쪽 2/3가 4.5 mm 짧다(뒤꿈치 홈).</p><p>그래서 만들 수 있는 모양을 다시 정하고, 그 모양으로 걸음을 다시 배우고, 발판 CAD를 그리고, 설계가 바뀐 뒤의 검사를 다시 돌렸다. 굴림 발판이 서 있는 자세와 무너짐에 주는 대가도 여기서 드러났다.</p></div>
+      <div class="part"><h4>어떻게 설계했나</h4>
+        <p><b>뒤꿈치 호의 반지름을 52 → 27 mm로 줄였다.</b> 호가 뒤꿈치 홈의 앞 끝(발목 축 뒤 33.5 mm)에서 끝나야 하는데, 배운 걸음은 발끝을 든 채 뒤꿈치로 디딘다. 27 mm면 그 자리에서 30°까지 덮는다. <b>앞꿈치 호는 반지름 52 mm 그대로, 살이 2 mm 남는 +49 mm까지만</b> 깎았다. 그 앞 끝과 뒤꿈치 바깥 띠는 바닥에서 6~7 mm 띄운 맨 출력물이라 평소에는 닿지 않는다.</p>
+        <p>후보는 셋이다 — 뒤꿈치 호 36 mm(A), 27 mm(B), B에서 바깥 띠의 뒤 끝만 1 mm 더 띄운 B′. A와 B는 조건 B5로 처음부터 다시 배웠고(<span class="t" data-t="seed">씨앗</span> 2개씩), B′는 B의 정책을 그대로 올려 봤다.</p>
+      </div>
+    </div>
+    <div class="part"><h4>설계한 모양</h4>
+      {{img:walk_foot_plate/profile.png|굴림 발판의 옆모습과, 바닥에 닿는 면을 평가한 이상 모양·후보 A·설계 발판으로 견준 그림}}
+      <details class="tbl"><summary>치수 표</summary>{{md:walk_foot_plate#5:1|txt}}</details>
+    </div>
+    <div class="part"><h4>결과</h4>
+      <h4 class="h">이미 배운 정책을 만들 수 있는 모양에 그대로 올리면</h4>
+      {{md:walk_foot_plate#3:2}}
+      <p class="note">평가한 이상 모양으로 배운 정책을 발바닥만 바꿔 다시 걸린 값이다(명령 0.35 m/s).</p>
+      <h4 class="h">그 모양으로 다시 배우면</h4>
+      {{md:walk_foot_plate#4:1}}
+      <ul>
+        <li><b>그대로 올리면 10%쯤 느려지고, 다시 배우면 이상 모양만큼 걷는다.</b> 고른 모양(B′)은 명령 0.35 m/s에 0.324 m/s, 이동 비용 2.69다(이상 모양 0.324 m/s · 2.79, 평발 0.296 m/s · 3.82).</li>
+        <li><b>발목 피치 서보가 연속 한도 안으로 들어온다.</b> 부하가 한도의 0.93배다(이상 모양 1.16배, 평발 2.14배).</li>
+        <li><b>A 대신 B를 고른 까닭.</b> A로 배운 걸음은 발끝을 23~31° 드는데 호는 22°에서 끝난다 — 호의 끝 모서리로 디딘다. B는 30°까지 덮는다. B는 맨 출력물인 바깥 띠에 디딘 힘의 0.4~6.9%가 실려, 띠의 뒤 끝을 1 mm 더 띄웠다(B′).</li>
+        <li><b>밀고 흔든 1,000회 넘어짐은 2번이다.</b> 둘 다 0.8 N·s 넘게 밀린 실행이고, 그 아래로 밀린 784번에서는 0번이다.</li>
+      </ul>
+      <h4 class="h">발판 CAD</h4>
+      {{img:walk_foot_plate/plate.png|굴림 발판 CAD — 아랫면의 굽은 면과 윗면의 덧살·앞 턱}}
+      <ul>
+        <li>발판 윤곽(100 × 60 mm)과 발목 자리는 그대로 두고 아랫면을 깎았다. 얇아진 앞 끝을 받치는 덧살과 앞 턱을 윗면에 더했다. 질량 31.5 → 29.8 g.</li>
+        <li>굽은 아랫면에는 서포트가 서고(고무 패드를 붙이는 면이다), 패드는 굽은 면을 따라 붙인다.</li>
+        <li>설계 변경 뒤 검사 — 출력, 질량(합계 2,660 g, 상한 2,674 g), 조립(공구가 닿지 않는 나사 0), 무너짐 20번, 넘어짐 344번(화면이 먼저 닿음 0), 충돌 감시 모델, 전체 테스트 282개 — 를 통과했다.</li>
+      </ul>
+      <h4 class="h">대가 ① 가만히 설 수 있는 구간이 준다</h4>
+      {{md:walk_foot_plate#7:1}}
+      <p class="note">고른 서보 구성 R3에서, 무게중심 ±5 mm · 서보 세기 · 마찰 · 지연 등을 흔든 64벌 가운데 버틴 수다.</p>
+      <ul>
+        <li><b>굴림 발판은 평평한 49 mm 안에서만 가만히 선다.</b> 평발 발판은 100 mm 전체가 받쳤다. 정해진 동작(서기 · 쪼그려 앉기 · 한 발 서기)과 기준선 걸음(B0)은 발판 전체가 받친다고 보고 만든 것이라, 처음에는 넘어지는 벌이 늘었다.</li>
+        <li><b>서 있는 자세를 발판에 맞췄다.</b> 서기 자세와 걸음 기본 자세에서 발목만 1° 더 숙이고, 쪼그려 앉기의 균형 자리를 9 mm 앞으로 옮기고, 한 발 서기 동작의 이음매를 고쳤다. 버티는 앞뒤 무게중심 오차의 폭은 27 → 13 mm로 준다 — 자세로는 가운데만 옮길 수 있다.</li>
+        <li><b>기준선 걸음(B0)의 옆걸음과 제자리 돌기는 낮게 남는다</b>(57 · 51벌, 평발 발판 때 64벌). 배운 정책은 서 있을 때도 발을 디뎌 버티므로 이 여유에 기대지 않는다.</li>
+      </ul>
+      <h4 class="h">대가 ② 힘이 꺼져 넘어갈 때 목 정지턱</h4>
+      <ul>
+        <li><b>서 있다가 힘이 꺼지면 로봇은 뒤로 넘어가고, 머리가 젖혀지며 목 틸트 정지턱을 친다.</b> 그 하중이 평발 발판 3.9 N·m에서 굴림 발판 6.8 N·m로 커져 응력 기준을 넘었다(1.03, 한도 1). 목 브래킷의 정지턱 선반을 3 mm 두껍게 해 0.51로 낮췄다.</li>
+        <li><b>고관절 피치 뒤쪽 정지턱</b>도 넘어짐 한 번에서 기준을 넘어(1.58, 한도 1.5) 허벅지 뒤 웹에 덧살을 붙였다. 덧살이 나사 머리를 덮어 조립 검사에서 걸린 것은 머리 자리를 더 뚫어 고쳤다.</li>
+        <li>지금 정지턱·가드 하중 기준을 넘는 곳은 전부터 알려진 예외 둘(어깨 피치 +, 고관절 롤 +)뿐이다.</li>
+      </ul>
+    </div>
+    <div class="part"><h4>영상으로 확인</h4>
+      <p>앞의 넷은 명령 0.35 m/s로 걷는 모습이다(씨앗 1). 이상 모양과 후보는 발판 CAD가 없어 발바닥 덩어리만 바꿔 그렸다. 마지막은 기준선 걸음(B0)을 굴림 발판에서 걸린 것이다.</p>
+      <div class="clips">
+      {{clip:B5_rocker_R3_s1_v035|평가한 이상 모양}}
+      {{clip:B5_solea_R3_s1_v035|후보 A}}
+      {{clip:B5_soleb_R3_s1_v035|후보 B}}
+      {{clip:B5_solec_R3_s1_fromb_v035|B′ — 고른 모양}}
+      {{clip:B0_sysid_plate_v010|기준선 걸음 · 굴림 발판}}
+      </div>
+    </div>
+  </article>
+
+  <article class="step" id="step-final">
+    <header><span class="badge"><span class="dot c-b5"></span>정책</span><h3>설계 발판으로 다시 배운 마지막 정책</h3><span class="wh">관문 G1 뒤 · 11-18~19</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>실물(4단계)에 올릴 정책이다. 발판 CAD가 끝난 뒤, 설계 발판 그대로의 걷기 모델로 조건 B5를 처음부터 다시 배웠다. 조건 셋을 같이 봤다 — 그대로(기본), 돌기 추종을 키운 것, 서보 발열 벌점을 넣은 것.</p></div>
+      <div class="part"><h4>어떻게 설계했나</h4>
+        {{md:walk_final#2:1|txt facs}}
+        <p>걷기 모델은 설계 발판 그대로다(서보 R3, 발 간격 83 mm, 2.655 kg). 정책의 기본 자세는 새 서기 자세다(고관절 −10 · 무릎 20 · 발목 −11°). 180° 방향 전환의 목표는 4초로 정했다(11-17).</p>
+      </div>
+    </div>
+    <div class="part"><h4>결과</h4>
+      {{md:walk_final#3:1}}
+      <h4 class="h">다리 서보 부하 — 토크 RMS ÷ 연속 한도, 명령 0.35 m/s</h4>
+      {{md:walk_final#4:1}}
+      <p class="note">1을 넘으면 오래 걸을 때 서보가 달아오를 수 있다. 한도는 스톨 토크의 20%로 둔 가정값이다.</p>
+      <ul>
+        <li><b>기본 조건이 관문 G1의 기준을 모두 넘는다.</b> 명령 0.35 m/s에 실제 {{fin.v035_3}} m/s(기준 0.30 이상), 지지 중간 무릎 {{fin.knee035}}°(10° 이하), 옆 흔들림 {{fin.sway035}} mm(9 mm 이하), 속도 스윕 넘어짐 0, 걸으며 180° 도는 데 {{fin.turn}}초(4초 이하)다. 밀고 흔든 {{fin.fell_n}}회에서는 {{fin.fell}}번 넘어졌고, 0.8 N·s 아래로 밀린 {{fin.n_under}}번에서는 {{fin.fell_under}}번이다.</li>
+        <li><b>굴림 발판의 득은 그대로다.</b> 발목 피치 서보 부하가 평발 2.13배 → 0.95배로 한도 안에 들어온다.</li>
+        <li><b>돌기 추종을 키우면</b> 180° 전환이 3.25초로 빨라지고 제자리에서도 3.76초가 된다(기본은 제자리 {{fin.turn0}}초). 대신 발목 피치 서보 부하가 1.22배, 서서 밀릴 때 버티는 값이 1.08 → 0.78 N·s가 된다.</li>
+        <li><b>발열 벌점은 부하를 줄이기보다 옮긴다.</b> 벌점 −5에서 무릎 1.20 → 1.04배, 고관절 피치 1.74 → 1.62배로 줄지만 발목 피치 0.95 → 1.23배, 고관절 요 0.75 → 1.05배로 는다.</li>
+        <li><b>남은 한계는 고관절 피치 서보다.</b> 어느 조건에서도 연속 한도의 1.6~1.8배다. 서보를 바꿔야 줄어든다(결정은 R3 그대로) — 실물 발열 시험에서 볼 항목이다.</li>
+      </ul>
+      <details class="tbl"><summary>정지턱 두 곳을 보강한 모델에서 다시 평가한 값(같은 정책, 로봇 +5 g)</summary>{{md:walk_final#3-1:1}}</details>
+    </div>
+    <div class="part"><h4>영상으로 확인</h4>
+      <p>기본 조건의 씨앗 1이 명령 0.20 · 0.35 · 0.45 m/s로 걷는 모습, 걸으며 도는 모습(0.15 m/s로 걸으며 초당 1.2 rad), 그리고 돌기 추종 조건과 발열 벌점 조건이다. 발판은 CAD 그대로 그렸다.</p>
+      <div class="clips">
+      {{clip:B5_plate_R3_s1_v020|기본 · 명령 0.20 m/s}}
+      {{clip:B5_plate_R3_s1_v035|기본 · 명령 0.35 m/s}}
+      {{clip:B5_plate_R3_s1_v045|기본 · 명령 0.45 m/s}}
+      {{clip:B5_plate_R3_s1_v015_w12|기본 · 걸으며 돌기}}
+      {{clip:B5_plate_R3_s1_turn_v015_w12|돌기 추종 · 걸으며 돌기}}
+      {{clip:B5_plate_R3_s1_turn_v035|돌기 추종 · 명령 0.35 m/s}}
+      {{clip:B5_plate_R3_s1_heat5_v035|발열 벌점 −5 · 명령 0.35 m/s}}
+      </div>
+    </div>
+  </article>
+
+  <article class="step" id="step-split">
+    <header><span class="badge"><span class="dot c-b4"></span>실험 ①</span><h3>보상 묶음을 하나씩만 켜면</h3><span class="wh">뒷받침 실험 · 11-18~19</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>조건 B4는 B3에 보상 두 묶음을 더한 것이다 — 발 놓는 자리(포획 구조)와 옆 방향. B4에서 무릎이 펴졌는데, 어느 묶음 덕인지는 갈라 보지 않았다. 두 묶음을 하나씩만 켜서 다시 배웠다. 중심 주장(포획 구조 보상 + 발바닥 굴림)의 '포획 구조 보상' 쪽을 확인하는 실험이다.</p></div>
+      <div class="part"><h4>어떻게 설계했나</h4>
+        <p>굴림 발(평가한 이상 모양), 서보 R3, <span class="t" data-t="seed">씨앗</span> 5개씩이다. <b>포획 구조만</b>은 발 자리(포획점)와 궤도 에너지 보상만 켠 것, <b>옆 방향만</b>은 옆 흔들림 · 걸음 폭 · 고관절 롤 토크 보상만 켠 것이다. B3(둘 다 끔)와 B4(둘 다 켬)는 W2 단계의 정책이다.</p>
+      </div>
+    </div>
+    <div class="part"><h4>결과</h4>
+      {{md:walk_foot_plate#10:1}}
+      <p class="note">±는 씨앗 사이의 표준편차다.</p>
+      <ul>
+        <li><b>곧은 무릎과 '발 자리가 포획점을 따른다'는 포획 구조 보상에서 나온다.</b> 포획 구조만 켜도 지지 중간 무릎이 1°다. 옆 방향 보상만으로는 B3와 다르지 않다(무릎 14°, 낙하 비율 0.33).</li>
+        <li><b>포획 구조 보상만으로는 낙하가 생기지 않는다.</b> 낙하 비율이 0.00이고 느리며(0.313 m/s) 이동 비용이 크다(3.0). 대신 밀고 흔든 1,000회에서 한 번도 넘어지지 않았다.</li>
+        <li><b>옆 방향 보상을 같이 켜면(B4)</b> 낙하가 조금 돌아오고(0.07) 4% 빨라지고 이동 비용이 9% 준다. 넘어짐은 0 → 2번이 된다.</li>
+      </ul>
+    </div>
+    <div class="part"><h4>영상으로 확인</h4>
+      <p>모두 명령 0.35 m/s, 씨앗 1이다. 둘 다 끈 B3는 무릎을 굽히고, 포획 구조만 켠 것은 무릎을 펴고 또박또박 걷는다.</p>
+      <div class="clips">
+      {{clip:B3_rocker_R3_s1_v035|둘 다 끔 (B3)}}
+      {{clip:B4_rocker_R3_s1_capt_v035|포획 구조만}}
+      {{clip:B4_rocker_R3_s1_lat_v035|옆 방향만}}
+      {{clip:B4_rocker_R3_s1_v035|둘 다 켬 (B4)}}
+      </div>
+    </div>
+  </article>
+
+  <article class="step" id="step-sole">
+    <header><span class="badge"><span class="dot c-b5"></span>실험 ②</span><h3>발바닥 치수를 하나씩 바꾸면</h3><span class="wh">뒷받침 실험 · 11-19</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>중심 주장의 '발바닥 굴림' 쪽을 확인하는 실험이다. 설계 발판에서 치수 하나만 바꾼 발바닥 다섯에 조건 B5를 처음부터 다시 배워, 걸음이 굴림의 어떤 치수에 기대는지 봤다. 가상 실험이라 만들 수 있는지는 따지지 않았다.</p></div>
+      <div class="part"><h4>어떻게 설계했나</h4>
+        {{md:walk_foot_plate#11:1|txt facs}}
+        <p>서보 R3, 발 간격 83 mm, <span class="t" data-t="seed">씨앗</span> 2개씩이다. 견줌은 설계 발판 그대로(마지막 정책, 씨앗 3개)와 평발(W3, 씨앗 5개)이다.</p>
+      </div>
+    </div>
+    <div class="part"><h4>결과</h4>
+      {{md:walk_foot_plate#11:2}}
+      <h4 class="h">다리 서보 부하 — 토크 RMS ÷ 연속 한도, 명령 0.35 m/s</h4>
+      {{md:walk_foot_plate#11:3}}
+      <ul>
+        <li><b>굴림이 있느냐 없느냐가 크고, 반지름과 길이의 값은 작다.</b> 굴림 발바닥 일곱은 모두 명령 0.35 m/s에 0.32~0.34 m/s로 걷고 이동 비용이 2.6~2.9다. 평발만 0.296 m/s · 3.8이다.</li>
+        <li><b>발목 피치 서보 부하는 앞꿈치 모양을 따라간다.</b> 앞꿈치 호 반지름 40 → 52 → 80 mm에서 0.89 → 0.95 → 1.20배, 발 앞쪽 길이 −10 → 0 → +10 mm에서 0.93 → 0.95 → 1.58배, 평발은 2.13배다. 앞꿈치가 완만하거나 길수록 발목이 내야 하는 토크가 커진다.</li>
+        <li><b>낙하는 발 앞쪽이 길수록 는다.</b> 앞쪽을 10 mm 늘리면 낙하 비율이 0.10 → 0.18로 늘고 가장 빨리 걷지만(0.343 m/s), 서서 밀릴 때 버티는 값이 1.08 → 0.61 N·s로 떨어진다.</li>
+        <li><b>걷다가 뒤로 밀릴 때 버티는 값은 어느 굴림 발바닥에서도 평발보다 낮다</b>(0.56~0.84 N·s, 평발 0.95). 굴림 발의 대가는 모양을 바꿔도 남는다.</li>
+        <li><b>설계 발판의 치수를 바꿀 까닭은 없다.</b> 어느 변형도 고르게 낫지 않다. 씨앗이 2개씩이라 속도 0.01 m/s · 넘어짐 1~2번의 차이는 읽지 않았다.</li>
+      </ul>
+      <p><b>두 실험을 합치면.</b> 곧은 무릎과 포획 걸음은 포획 구조 보상에서 오고, 같은 보상(조건 B5)에서 낙하가 생기느냐와 발목 서보가 한도 안에 드느냐는 굴림 면이 정한다. '발바닥 굴림'은 앞뒤로 구르는 면이 있다는 것이지 특정 반지름이 아니다.</p>
+    </div>
+    <div class="part"><h4>영상으로 확인</h4>
+      <p>모두 명령 0.35 m/s, 씨앗 1이다. 변형은 발바닥 덩어리만 바꿔 그렸다.</p>
+      <div class="clips">
+      {{clip:B5_plate_R3_s1_v035|설계 발판}}
+      {{clip:B5_soled_R3_s1_v035|앞꿈치 호 40 mm}}
+      {{clip:B5_solee_R3_s1_v035|앞꿈치 호 80 mm}}
+      {{clip:B5_solef_R3_s1_v035|뒤꿈치 호 20 mm}}
+      {{clip:B5_soleg_R3_s1_v035|앞쪽 10 mm 짧게}}
+      {{clip:B5_soleh_R3_s1_v035|앞쪽 10 mm 길게}}
+      {{clip:B5_flat_R3_s1_v035|평발}}
+      </div>
+    </div>
+  </article>
+</section>
+
+<section class="block" id="decide">
+  <header><h2>정할 것</h2><p>여기까지의 결과로 사용자가 정할 일곱 가지다. 권고는 작업 가정이고 결정은 사용자가 한다.</p></header>
+  <div class="scroll"><table class="txt">
+    <thead><tr><th scope="col">정할 것</th><th scope="col">안</th><th scope="col">지금 · 권고</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">1. 굴림 발을 그대로 둘지</th><td>가: 굴림 발 그대로 · 나: 평발로 되돌림. 굴림 발은 빠르고(0.33 · 0.30 m/s) 싸고(이동 비용 2.7 · 3.8) 발목 서보가 한도 안이다. 대신 서 있는 여유가 절반이고, 걷다가 뒤로 밀릴 때 약하고, 발판에 서포트가 선다.</td><td class="verdict">지금은 가(작업을 이쪽으로 이어 왔다).</td></tr>
+      <tr><th scope="row">2. 뒤꿈치 바깥 띠</th><td>가: 그대로(발 길이 100 mm, 띠 끝 살 1 mm) · 나: 없앤다(발 길이 95.5 mm). 걸을 때 닿지 않는 자리다. 사양서의 발 길이가 바뀐다.</td><td class="verdict">지금은 가. 사양서 값이라 정하지 않았다.</td></tr>
+      <tr><th scope="row">3. '넘어짐 0'에서 뺄 밀기 세기</th><td>밀고 흔든 1,000회의 넘어짐은 모두 세게 밀린 실행에서 나온다. 어디부터 '세게'로 볼지 정하면 4단계의 완료 기준에 넣는다.</td><td class="verdict">0.8 N·s 아래로 밀린 실행에서는 0번이다. 넘을 기준과 같이 정한다.</td></tr>
+      <tr><th scope="row">4. 기준선 걸음의 앞뒤 추정 목표</th><td>가: 0 mm(지금) · 나: +2 mm. 나는 옆걸음 57 → 61벌 · 제자리 돌기 51 → 60벌로 오르고 보행 0.15 m/s는 59 → 55벌로 내린다.</td><td class="verdict">지금은 가. 3.4에서 정한 값이라 그대로 뒀다.</td></tr>
+      <tr><th scope="row">5. 4단계 정책의 조건</th><td>가: 기본 · 나: 돌기 추종을 키운 것(180° 전환 3.25초, 발목 피치 서보 1.22배, 서서 밀릴 때 0.78 N·s).</td><td class="verdict">권고 가. 관문 G1의 기준을 모두 넘고 서보 부하가 가장 고르다.</td></tr>
+      <tr><th scope="row">6. 발열 벌점을 더 볼지</th><td>가: 여기서 접는다 · 나: 벌점을 관절마다 연속 한도 기준으로 다시 짜서 한 번 더 배운다(2시간쯤).</td><td class="verdict">권고 가. 고관절 피치는 벌점으로 풀리지 않는다.</td></tr>
+      <tr><th scope="row">7. 사양서 v1.18</th><td>굴림 발판, 서기 자세(발목 −11°), 4단계 보행 정의(조건 B5, 완료 기준)를 넣을 문구 초안이 있다.</td><td class="verdict">초안은 보고서 <code>walk_foot_plate.md</code> 8절. 사양서는 사용자가 쓴다.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
 <section class="block" id="next">
   <header><h2>위험과 남은 일</h2><p>배운 걸음에서 새로 드러난 것과, 이 결과가 아직 말해 주지 못하는 것이다.</p></header>
   <ul class="risks">
     <li><b>얼굴(폰)이 더 흔들린다</b><span>무릎을 펴는 B4·B5는 0.30 m/s에서 17~28°/s다(상한 10°/s). 굴림 발은 얼굴 벌점으로 {{b5r.face030}} → {{facer.face030}}°/s까지 줄었다.</span></li>
-    <li><b>걸으며 도는 것이 느리다</b><span>180° 도는 데 B4·B5는 3.3~3.8초다(목표 3초). 변형으로는 나아지지 않았다.</span></li>
+    <li><b>걸으며 도는 것이 느리다</b><span>180° 도는 데 B4·B5는 3.3~3.8초다. 목표는 4초로 정했다(11-17). 마지막 정책은 {{fin.turn}}초이고, 돌기 추종을 키우면 3.25초다.</span></li>
     <li><b>밀려 비틀거릴 때 정지턱에 닿는다</b><span>사양서 잣대로 허용 응력의 0.62배가 가장 큰 값이라 구조는 버틴다. 무릎 목표에 3° 여유를 두면 무릎 정지턱에 닿는 실행이 108 → 1번으로 준다.</span></li>
     <li><b>밀릴 때 폰이 앞으로 떨어지려는 힘</b><span>걷기만으로는 0.6~2.7 N으로 한도 3.33 N 안이다. 밀려 비틀거린 4,072번 가운데 12번은 한도를 넘었다.</span></li>
     <li><b>서보 기어의 유격을 넣으면 넘어짐이 는다</b><span>본 묶음에서 넘어진 44번 가운데 28번이 기어 유격을 넣은 실행이다. 기어의 실제 값은 잰 적이 없어 얼마나 믿을지는 실물로 재야 안다.</span></li>
-    <li><b>배운 걸음은 다리 서보의 연속 토크 한도를 넘는다</b><span>하드웨어 18조합 어느 것이든 고관절 피치·무릎·발목 피치 서보의 토크(RMS)가 한도의 1.1~2.3배다. 한도는 스톨의 20%로 둔 가정값이라, 오래 걸을 때 서보가 달아오르는지는 실물 발열 시험으로 봐야 한다.</span></li>
-    <li><b>아직 가상의 값이다</b><span>굴림 발은 CAD 없이 발바닥 접촉만 바꾼 모델이다. 서보와 기어의 값은 실물로 맞춘 것이 아니다. 실물 시험은 5단계에서 한다.</span></li>
+    <li><b>배운 걸음은 다리 서보의 연속 토크 한도를 넘는다</b><span>하드웨어 18조합 어느 것이든 고관절 피치·무릎·발목 피치 서보의 토크(RMS)가 한도의 1.1~2.3배다. 설계 발판의 마지막 정책에서는 발목 피치가 0.95배로 내려오고 고관절 피치 1.74배 · 무릎 1.20배가 남는다. 한도는 스톨의 20%로 둔 가정값이라, 오래 걸을 때 서보가 달아오르는지는 실물 발열 시험으로 봐야 한다.</span></li>
+    <li><b>굴림 발판은 서 있는 여유가 좁다</b><span>가만히 설 수 있는 구간이 49 mm라, 정해진 동작이 버티는 무게중심 오차의 폭이 27 → 13 mm로 준다. 실물의 무게중심이 모델과 얼마나 다른지는 조립한 뒤에 잰다.</span></li>
+    <li><b>아직 가상의 값이다</b><span>굴림 발판은 CAD까지 그렸지만 출력해 본 적은 없다. 서보와 기어의 값은 실물로 맞춘 것이 아니다. 실물 시험은 5단계에서 한다.</span></li>
   </ul>
   <div class="part">
     <h4>걸으며 도는 모습</h4>
@@ -767,11 +964,15 @@ footer code { font-family: var(--mono); font-size: .8rem }
     <ul>
       <li><b>W3 (끝)</b> 서보 3조합 × 발 3종 × 발 간격 2를 같은 조건 B5로 배워 견줬다. 18조합이 모두 속도·무릎·옆 흔들림 기준을 넘었고, 밀고 흔든 1,000회의 넘어짐은 조합마다 1~8번이다.</li>
       <li><b>관문 G1 (11-17 결정)</b> 다리 서보 R3 그대로, 굴림 발, 발 간격 83 mm. 4단계의 보행은 이 설계(조건 B5)로 하고 지금 걸음(B0)은 기준선으로 남긴다.</li>
-      <li><b>굴림 발판 (하는 중)</b> 평가한 굴림 발바닥은 지금 발판에 그대로 만들 수 없어(앞 받침판, 뒤꿈치 홈), 만들 수 있는 모양으로 다시 정해 그 모양으로 정책을 다시 배운다.</li>
+      <li><b>굴림 발판 (끝)</b> 평가한 굴림 발바닥을 지금 발판에 만들 수 있는 모양으로 다시 정하고 발판 CAD를 그렸다. 서 있는 자세와 정지턱 두 곳을 그에 맞춰 고쳤다.</li>
+      <li><b>마지막 정책 (끝)</b> 설계 발판으로 다시 배운 기본 조건이 관문 G1의 기준을 모두 넘는다.</li>
+      <li><b>뒷받침 실험 둘 (끝)</b> 보상 묶음을 하나씩, 발바닥 치수를 하나씩 바꿔 다시 배웠다.</li>
+      <li><b>정할 것 (사용자)</b> 위 <a href="#decide">정할 것</a>의 일곱 가지.</li>
+      <li><b>5단계 (사용자)</b> 발판 출력과 패드 붙이기, 조립, 서보 발열 벤치 시험.</li>
     </ul>
   </div>
   <footer>
-    <span>근거와 전체 표는 저장소의 <code>docs/reports/walk_w0.md</code>, <code>walk_w1.md</code>, <code>walk_w2.md</code>, <code>walk_w2/tables.md</code>, <code>walk_w3.md</code>, <code>walk_w3/tables.md</code>에 있다.</span>
+    <span>근거와 전체 표는 저장소의 <code>docs/reports/walk_w0.md</code>, <code>walk_w1.md</code>, <code>walk_w2.md</code>, <code>walk_w2/tables.md</code>, <code>walk_w3.md</code>, <code>walk_w3/tables.md</code>, <code>walk_foot_plate.md</code>, <code>walk_final.md</code>에 있다.</span>
     <span>개발하며 막힌 것과 고친 것의 자세한 기록은 <a href="claude.ai 페이지 주소 생략">보행 개발 보고</a> 페이지에 있다.</span>
   </footer>
 </section>
