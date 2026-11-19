@@ -33,8 +33,9 @@ def groove_dir(P, sv: ServoMount):
     return None if d is None else tuple(float(v) for v in d)
 
 
-def disc_cuts(P, sv: ServoMount, side: str, t: float) -> list:
+def disc_cuts(P, sv: ServoMount, side: str, t: float, over: float = 0.0) -> list:
     """혼('horn') 또는 아이들러('idler') 면에 붙는 두께 t 판의 구멍·자리.
+    over: 판 바깥 면 위에 덧붙은 것(정지턱 덧살 등)의 두께 — 그만큼 머리 자리를 바깥으로 더 뚫는다(덧붙은 살이 나사 머리를 덮지 않게, v0.18).
 
     v0.16(단계 5-1): 양쪽을 잡는 관절의 판 안쪽 면에는 혼 가운데 돌기·아이들러 마개가 지나가는 끼움 홈(막힌 홈)을 판다 — 한 덩어리 U자
     링크를 서보 옆에서 밀어 넣을 수 있게(ROBOTIS 힌지 프레임은 귀 끝을 터서 지나가게 한다). 홈 방향의 나사 구멍은 뚫지 않는다.
@@ -65,6 +66,9 @@ def disc_cuts(P, sv: ServoMount, side: str, t: float) -> list:
             cuts.append(Prim.cyl(tuple(q), r_top + e, ax, a, b))
         cuts.append(Prim.cone(tuple(q), ax, top + out_sign * e, r_top + e, top - out_sign * depth,
                               fr.horn_hole_d / 2))
+        if over > 0:
+            a_, b_ = sorted((outer - out_sign * e, outer + out_sign * (over + e)))
+            cuts.append(Prim.cyl(tuple(q), r_top + e, ax, a_, b_))
     if side == "horn":
         cuts.append(Prim.cyl(face, fr.hub_hole_d / 2, ax, lo - e, hi + e))
     else:

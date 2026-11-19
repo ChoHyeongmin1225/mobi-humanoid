@@ -9,9 +9,9 @@
   </link>
   <link name="neck">
     <inertial>
-      <origin xyz="0.012015 -5.4128e-20 0.0154699" rpy="0 0 0" />
-      <mass value="0.08998" />
-      <inertia ixx="1.72214e-05" ixy="0" ixz="-4.56241e-07" iyy="2.83705e-05" iyz="0" izz="3.08773e-05" />
+      <origin xyz="0.0117975 -1.86736e-20 0.0154063" rpy="0 0 0" />
+      <mass value="0.09072" />
+      <inertia ixx="1.73863e-05" ixy="0" ixz="-6.13399e-07" iyy="2.90733e-05" iyz="0" izz="3.16312e-05" />
     </inertial>
   </link>
   <link name="head">
@@ -79,9 +79,9 @@
   </link>
   <link name="l_thigh">
     <inertial>
-      <origin xyz="0.000834689 -3.37122e-19 -0.0219723" rpy="0 0 0" />
-      <mass value="0.0201003" />
-      <inertia ixx="1.74462e-05" ixy="0" ixz="4.05113e-07" iyy="1.2007e-05" iyz="0" izz="6.8768e-06" />
+      <origin xyz="0.000574425 -3.02642e-19 -0.022252" rpy="0 0 0" />
+      <mass value="0.0223903" />
+      <inertia ixx="1.9252e-05" ixy="0" ixz="4.18132e-07" iyy="1.27967e-05" iyz="0" izz="8.09817e-06" />
     </inertial>
   </link>
   <link name="l_shin">
@@ -121,9 +121,9 @@
   </link>
   <link name="r_thigh">
     <inertial>
-      <origin xyz="0.000834689 3.37122e-19 -0.0219723" rpy="0 0 0" />
-      <mass value="0.0201003" />
-      <inertia ixx="1.74462e-05" ixy="0" ixz="4.05113e-07" iyy="1.2007e-05" iyz="0" izz="6.8768e-06" />
+      <origin xyz="0.000574425 3.02642e-19 -0.022252" rpy="0 0 0" />
+      <mass value="0.0223903" />
+      <inertia ixx="1.9252e-05" ixy="0" ixz="4.18132e-07" iyy="1.27967e-05" iyz="0" izz="8.09817e-06" />
     </inertial>
   </link>
   <link name="r_shin">

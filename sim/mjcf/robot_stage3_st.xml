@@ -128,23 +128,23 @@
       <geom name="base_link__fasteners" type="sphere" size="0.003" pos="0 0 0" mass="0.036169" contype="0" conaffinity="0" group="2"/>
       <body name="neck" pos="0 0 0.1335">
         <joint name="neck_pan" type="hinge" axis="0 0 1" range="-95 95" armature="0.006" frictionloss="0.01" damping="0"/>
-        <geom name="neck_bracket__0" type="box" size="0.02625 0.017 0.0015" pos="0.012 0 0.0015" mass="0.0058346" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-        <geom name="neck_bracket__1" type="box" size="0.0015 0.017 0.014625" pos="-0.01275 0 0.014625" mass="0.0032507" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-        <geom name="neck_bracket__2" type="box" size="0.0015 0.017 0.014625" pos="0.03675 0 0.014625" mass="0.0032507" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-        <geom name="neck_bracket__3" type="box" size="0.0064455 0.0015 0.01475" pos="0.0255545 0.0205 0.01475" mass="0.00124303" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-        <geom name="neck_bracket__4" type="box" size="0.0064455 0.001125 0.0015" pos="0.0255545 0.017875 0.0015" mass="9.48073e-05" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-        <geom name="neck_bracket__5" type="box" size="0.003125 0.0015 0.0135" pos="0.035125 0.0205 0.016" mass="0.00055159" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-        <geom name="neck_bracket__6" type="box" size="0.0015 0.001125 0.0135" pos="0.03675 0.017875 0.016" mass="0.000198572" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-        <geom name="neck_bracket__7" type="box" size="0.0064455 0.0015 0.01475" pos="0.0255545 -0.0205 0.01475" mass="0.00124303" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-        <geom name="neck_bracket__8" type="box" size="0.0064455 0.001125 0.0015" pos="0.0255545 -0.017875 0.0015" mass="9.48073e-05" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-        <geom name="neck_bracket__9" type="box" size="0.003125 0.0015 0.0135" pos="0.035125 -0.0205 0.016" mass="0.00055159" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-        <geom name="neck_bracket__10" type="box" size="0.0015 0.001125 0.0135" pos="0.03675 -0.017875 0.016" mass="0.000198572" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-        <geom name="neck_bracket__11" type="box" size="0.0045 0.0055 0.00225" pos="-0.0185 0.0115 0.01407" mass="0.000485399" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-        <geom name="neck_bracket__12" type="box" size="0.0045 0.0055 0.00225" pos="-0.0185 -0.0115 0.01407" mass="0.000485399" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-        <geom name="neck_bracket__13" type="box" size="0.003 0.0055 0.0015" pos="-0.017 0.0115 0.01032" mass="0.000215733" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-        <geom name="neck_bracket__14" type="box" size="0.0015 0.0055 0.0015" pos="-0.0155 0.0115 0.00732" mass="0.000107866" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-        <geom name="neck_bracket__15" type="box" size="0.003 0.0055 0.0015" pos="-0.017 -0.0115 0.01032" mass="0.000215733" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-        <geom name="neck_bracket__16" type="box" size="0.0015 0.0055 0.0015" pos="-0.0155 -0.0115 0.00732" mass="0.000107866" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+        <geom name="neck_bracket__0" type="box" size="0.02625 0.017 0.0015" pos="0.012 0 0.0015" mass="0.00586343" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+        <geom name="neck_bracket__1" type="box" size="0.0015 0.017 0.014625" pos="-0.01275 0 0.014625" mass="0.00326677" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+        <geom name="neck_bracket__2" type="box" size="0.0015 0.017 0.014625" pos="0.03675 0 0.014625" mass="0.00326677" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+        <geom name="neck_bracket__3" type="box" size="0.0064455 0.0015 0.01475" pos="0.0255545 0.0205 0.01475" mass="0.00124917" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+        <geom name="neck_bracket__4" type="box" size="0.0064455 0.001125 0.0015" pos="0.0255545 0.017875 0.0015" mass="9.52759e-05" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+        <geom name="neck_bracket__5" type="box" size="0.003125 0.0015 0.0135" pos="0.035125 0.0205 0.016" mass="0.000554316" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+        <geom name="neck_bracket__6" type="box" size="0.0015 0.001125 0.0135" pos="0.03675 0.017875 0.016" mass="0.000199554" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+        <geom name="neck_bracket__7" type="box" size="0.0064455 0.0015 0.01475" pos="0.0255545 -0.0205 0.01475" mass="0.00124917" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+        <geom name="neck_bracket__8" type="box" size="0.0064455 0.001125 0.0015" pos="0.0255545 -0.017875 0.0015" mass="9.52759e-05" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+        <geom name="neck_bracket__9" type="box" size="0.003125 0.0015 0.0135" pos="0.035125 -0.0205 0.016" mass="0.000554316" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+        <geom name="neck_bracket__10" type="box" size="0.0015 0.001125 0.0135" pos="0.03675 -0.017875 0.016" mass="0.000199554" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+        <geom name="neck_bracket__11" type="box" size="0.0045 0.0055 0.00375" pos="-0.0185 0.0115 0.01257" mass="0.000812997" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+        <geom name="neck_bracket__12" type="box" size="0.0045 0.0055 0.00375" pos="-0.0185 -0.0115 0.01257" mass="0.000812997" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+        <geom name="neck_bracket__13" type="box" size="0.003 0.0055 0.0015" pos="-0.017 0.0115 0.00732" mass="0.000216799" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+        <geom name="neck_bracket__14" type="box" size="0.0015 0.0055 0.0015" pos="-0.0155 0.0115 0.00432" mass="0.0001084" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+        <geom name="neck_bracket__15" type="box" size="0.003 0.0055 0.0015" pos="-0.017 -0.0115 0.00732" mass="0.000216799" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+        <geom name="neck_bracket__16" type="box" size="0.0015 0.0055 0.0015" pos="-0.0155 -0.0115 0.00432" mass="0.0001084" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
         <geom name="neck_tilt_servo__0" type="box" size="0.02325 0.017 0.01425" pos="0.012 0 0.01725" mass="0.07" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
         <geom name="neck__fasteners" type="sphere" size="0.003" pos="0 0 0" mass="0.00185" contype="0" conaffinity="0" group="2"/>
         <body name="head" pos="0 0 0.01725">
@@ -320,15 +320,17 @@
           <geom name="l_hip_roll_link__fasteners" type="sphere" size="0.003" pos="0 0 0" mass="0.00669033" contype="0" conaffinity="0" group="2"/>
           <body name="l_thigh" pos="0 0 -0.007">
             <joint name="l_hip_pitch" type="hinge" axis="0 1 0" range="-95 30" armature="0.006" frictionloss="0.01" damping="0"/>
-            <geom name="l_thigh__0" type="cylinder" size="0.0125 0.0017" quat="0.7071068 -0.7071068 0 0" pos="0 -0.0207 0" mass="0.00146129" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-            <geom name="l_thigh__1" type="cylinder" size="0.0125 0.0017" quat="0.7071068 -0.7071068 0 0" pos="0 -0.0207 -0.061" mass="0.00146129" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-            <geom name="l_thigh__2" type="box" size="0.00625 0.0017 0.0305" pos="0.00625 -0.0207 -0.0305" mass="0.0022699" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-            <geom name="l_thigh__3" type="cylinder" size="0.0125 0.0017" quat="0.7071068 -0.7071068 0 0" pos="0 0.0207 0" mass="0.00146129" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-            <geom name="l_thigh__4" type="cylinder" size="0.0125 0.0017" quat="0.7071068 -0.7071068 0 0" pos="0 0.0207 -0.061" mass="0.00146129" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-            <geom name="l_thigh__5" type="box" size="0.00625 0.0017 0.0305" pos="0.00625 0.0207 -0.0305" mass="0.0022699" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-            <geom name="l_thigh__6" type="box" size="0.00425 0.0224 0.0017" pos="0.00825 0 -0.0407214" mass="0.00113361" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-            <geom name="l_thigh__7" type="box" size="0.0065 0.0017 0.0225545" pos="-0.006 0.0207 -0.0225545" mass="0.00174571" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-            <geom name="l_thigh__8" type="box" size="0.0065 0.0017 0.0225545" pos="-0.006 -0.0207 -0.0225545" mass="0.00174571" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="l_thigh__0" type="cylinder" size="0.0125 0.0017" quat="0.7071068 -0.7071068 0 0" pos="0 -0.0207 0" mass="0.00153114" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="l_thigh__1" type="cylinder" size="0.0125 0.0017" quat="0.7071068 -0.7071068 0 0" pos="0 -0.0207 -0.061" mass="0.00153114" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="l_thigh__2" type="box" size="0.00625 0.0017 0.0305" pos="0.00625 -0.0207 -0.0305" mass="0.00237839" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="l_thigh__3" type="cylinder" size="0.0125 0.0017" quat="0.7071068 -0.7071068 0 0" pos="0 0.0207 0" mass="0.00153114" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="l_thigh__4" type="cylinder" size="0.0125 0.0017" quat="0.7071068 -0.7071068 0 0" pos="0 0.0207 -0.061" mass="0.00153114" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="l_thigh__5" type="box" size="0.00625 0.0017 0.0305" pos="0.00625 0.0207 -0.0305" mass="0.00237839" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="l_thigh__6" type="box" size="0.00425 0.0224 0.0017" pos="0.00825 0 -0.0407214" mass="0.00118779" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="l_thigh__7" type="box" size="0.0065 0.0022 0.0225545" pos="-0.006 0.0212 -0.0225545" mass="0.00236714" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="l_thigh__8" type="box" size="0.0065 0.0022 0.0225545" pos="-0.006 -0.0212 -0.0225545" mass="0.00236714" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="l_thigh__9" type="box" size="0.003 0.0005 0.0225545" pos="0.0035 0.0229 -0.0225545" mass="0.000248301" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="l_thigh__10" type="box" size="0.003 0.0005 0.0225545" pos="0.0035 -0.0229 -0.0225545" mass="0.000248301" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
             <geom name="l_thigh__fasteners" type="sphere" size="0.003" pos="0 0 0" mass="0.00509033" contype="0" conaffinity="0" group="2"/>
             <body name="l_shin" pos="0 0 -0.061">
               <joint name="l_knee" type="hinge" axis="0 1 0" range="-5 108" armature="0.006" frictionloss="0.01" damping="0"/>
@@ -475,15 +477,17 @@
           <geom name="r_hip_roll_link__fasteners" type="sphere" size="0.003" pos="0 0 0" mass="0.00669033" contype="0" conaffinity="0" group="2"/>
           <body name="r_thigh" pos="0 0 -0.007">
             <joint name="r_hip_pitch" type="hinge" axis="0 1 0" range="-95 30" armature="0.006" frictionloss="0.01" damping="0"/>
-            <geom name="r_thigh__0" type="cylinder" size="0.0125 0.0017" quat="0.7071068 -0.7071068 0 0" pos="0 0.0207 0" mass="0.00146129" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-            <geom name="r_thigh__1" type="cylinder" size="0.0125 0.0017" quat="0.7071068 -0.7071068 0 0" pos="0 0.0207 -0.061" mass="0.00146129" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-            <geom name="r_thigh__2" type="box" size="0.00625 0.0017 0.0305" pos="0.00625 0.0207 -0.0305" mass="0.0022699" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-            <geom name="r_thigh__3" type="cylinder" size="0.0125 0.0017" quat="0.7071068 -0.7071068 0 0" pos="0 -0.0207 0" mass="0.00146129" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-            <geom name="r_thigh__4" type="cylinder" size="0.0125 0.0017" quat="0.7071068 -0.7071068 0 0" pos="0 -0.0207 -0.061" mass="0.00146129" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-            <geom name="r_thigh__5" type="box" size="0.00625 0.0017 0.0305" pos="0.00625 -0.0207 -0.0305" mass="0.0022699" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-            <geom name="r_thigh__6" type="box" size="0.00425 0.0224 0.0017" pos="0.00825 0 -0.0407214" mass="0.00113361" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-            <geom name="r_thigh__7" type="box" size="0.0065 0.0017 0.0225545" pos="-0.006 -0.0207 -0.0225545" mass="0.00174571" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
-            <geom name="r_thigh__8" type="box" size="0.0065 0.0017 0.0225545" pos="-0.006 0.0207 -0.0225545" mass="0.00174571" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="r_thigh__0" type="cylinder" size="0.0125 0.0017" quat="0.7071068 -0.7071068 0 0" pos="0 0.0207 0" mass="0.00153114" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="r_thigh__1" type="cylinder" size="0.0125 0.0017" quat="0.7071068 -0.7071068 0 0" pos="0 0.0207 -0.061" mass="0.00153114" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="r_thigh__2" type="box" size="0.00625 0.0017 0.0305" pos="0.00625 0.0207 -0.0305" mass="0.00237839" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="r_thigh__3" type="cylinder" size="0.0125 0.0017" quat="0.7071068 -0.7071068 0 0" pos="0 -0.0207 0" mass="0.00153114" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="r_thigh__4" type="cylinder" size="0.0125 0.0017" quat="0.7071068 -0.7071068 0 0" pos="0 -0.0207 -0.061" mass="0.00153114" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="r_thigh__5" type="box" size="0.00625 0.0017 0.0305" pos="0.00625 -0.0207 -0.0305" mass="0.00237839" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="r_thigh__6" type="box" size="0.00425 0.0224 0.0017" pos="0.00825 0 -0.0407214" mass="0.00118779" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="r_thigh__7" type="box" size="0.0065 0.0022 0.0225545" pos="-0.006 -0.0212 -0.0225545" mass="0.00236714" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="r_thigh__8" type="box" size="0.0065 0.0022 0.0225545" pos="-0.006 0.0212 -0.0225545" mass="0.00236714" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="r_thigh__9" type="box" size="0.003 0.0005 0.0225545" pos="0.0035 -0.0229 -0.0225545" mass="0.000248301" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
+            <geom name="r_thigh__10" type="box" size="0.003 0.0005 0.0225545" pos="0.0035 0.0229 -0.0225545" mass="0.000248301" contype="0" conaffinity="0" group="1" rgba="0.6 0.6 0.62 1"/>
             <geom name="r_thigh__fasteners" type="sphere" size="0.003" pos="0 0 0" mass="0.00509033" contype="0" conaffinity="0" group="2"/>
             <body name="r_shin" pos="0 0 -0.061">
               <joint name="r_knee" type="hinge" axis="0 1 0" range="-5 108" armature="0.006" frictionloss="0.01" damping="0"/>

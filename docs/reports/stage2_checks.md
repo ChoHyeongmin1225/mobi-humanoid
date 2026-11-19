@@ -39,12 +39,12 @@
 | l_shoulder_roll | + | +160° | +165° |  | l_shoulder–l_upper_arm | 같은 사슬 |
 | l_shoulder_roll | - | -5° | -10° |  | l_shoulder_shelf–l_upper_arm | 같은 사슬 |
 | l_elbow | + | +20° | — |  |  |  |
-| l_elbow | - | -100° | -22° | 예 | l_forearm–l_thigh | 팔이 닿음 |
+| l_elbow | - | -100° | -21° | 예 | l_forearm–l_thigh | 팔이 닿음 |
 | r_shoulder_pitch | + | +60° | +65° |  | torso_top–r_shoulder | 팔이 닿음 |
 | r_shoulder_pitch | - | -180° | -185° |  | torso_top–r_shoulder | 팔이 닿음 |
 | r_shoulder_roll | + | +5° | +10° |  | r_shoulder_shelf–r_upper_arm | 같은 사슬 |
 | r_shoulder_roll | - | -160° | -165° |  | r_shoulder–r_upper_arm | 같은 사슬 |
-| r_elbow | + | +100° | +22° | 예 | r_forearm–r_thigh | 팔이 닿음 |
+| r_elbow | + | +100° | +21° | 예 | r_forearm–r_thigh | 팔이 닿음 |
 | r_elbow | - | -20° | — |  |  |  |
 | l_hip_yaw | + | +30° | — |  |  |  |
 | l_hip_yaw | - | -30° | -35° |  | l_foot–r_foot | 다리끼리 |
@@ -114,7 +114,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | l_hip_yaw_link | +y | 75 × 42 × 46 | 통과 | — | 135 | 0 |
 | l_hip_roll_link | -z | 91 × 45 × 60 | 통과 | — | 1501 | 0 |
-| l_thigh | +x | 86 × 45 × 25 | 통과 | — | 550 | 0 |
+| l_thigh | +x | 86 × 47 × 25 | 통과 | — | 550 | 0 |
 | l_shin | -x | 102 × 45 × 51 | 통과 | — | 417 | 0 |
 | l_ankle_link | +y | 82 × 57 × 39 | 통과 | — | 317 | 0 |
 | l_foot | +z | 100 × 60 × 51 | 통과 | — | 0 | 2749 (20) |
@@ -138,10 +138,10 @@
 | 머리(폰·케이스 상한 + 받침·덮개·틸트 브래킷·링 모듈) | 323 | 325 |
 | 배터리 | 170 | 170 |
 | 전장·배선(OpenCR, XIAO·허브, 몸통·팔다리 배선) | 158 | 180 |
-| 나머지 출력물 | 541 | 635 |
-| 합 | 2336 | 상한 2674 |
+| 나머지 출력물 | 544 | 635 |
+| 합 | 2340 | 상한 2674 |
 
-무게중심(영점 자세, base 기준): x +2.0, y +0.1, z +43.8 mm. 출력 부품은 CAD 부피 × PLA 1.24 g/cm³ × 채움 비율(print.fill).
+무게중심(영점 자세, base 기준): x +2.0, y +0.1, z +43.7 mm. 출력 부품은 CAD 부피 × PLA 1.24 g/cm³ × 채움 비율(print.fill).
 
 ## 9. 파일
 
