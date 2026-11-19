@@ -26,6 +26,8 @@ SWEEP = ROOT / "out" / "reports" / "walk_w2_sweep.json"
 VID = ROOT / "out" / "walk_report" / "vid"
 W3_SUMMARY = ROOT / "docs" / "reports" / "walk_w3" / "summary.json"      # 조합 표 + 관문 G1 기준(조합 평균)
 W3_EFFECTS = ROOT / "docs" / "reports" / "walk_w3" / "effects.json"      # 정책 하나하나의 값 + 요인 효과(씨앗 차이와 견준 것)
+REPORTS = ROOT / "docs" / "reports"                                    # 관문 G1 뒤 단계의 표는 보고서 md에서 그대로 가져온다({{md:walk_final#3:1}})
+FINAL = ROOT / "out" / "reports" / "walk_w2_summary_final_B5_plate_R3.json"     # 마지막 정책(설계 발판, 기본 조건)의 평가 요약
 
 # 짧은 이름 → 요약의 묶음 이름. 글의 {{b5r.knee030}} 같은 자리가 이 이름을 쓴다
 ALIAS = {"b0s": "B0_flat_spec", "b0": "B0_flat_sysid", "b1": "B1_flat_R3",
@@ -145,6 +147,7 @@ def collect() -> tuple[dict, dict]:
     V["b5r.cot_vs_b5f"] = f"{100 * (G['B5_flat_R3']['by_speed']['0.30']['cot'][0] / G['B5_rocker_R3']['by_speed']['0.30']['cot'][0] - 1):.0f}"
     V["b4r.cot_vs_b4f"] = f"{100 * (G['B4_flat_R3']['by_speed']['0.30']['cot'][0] / G['B4_rocker_R3']['by_speed']['0.30']['cot'][0] - 1):.0f}"
     collect_w3(D, V)
+    collect_final(V)
     return D, V
 
 
@@ -263,6 +266,68 @@ def result_table(V: dict, rows: list) -> str:
     return f'<div class="scroll"><table class="res"><thead><tr>{hd}</tr></thead><tbody>{"".join(body)}</tbody></table></div>'
 
 
+def collect_final(V: dict) -> None:
+    """마지막 정책(설계 발판 · 조건 B5 · 기본 조건)의 값: {{fin.top}} 등. 요약이 없으면(평가 전) 넣지 않는다 — 원본이 그 값을 쓰면 build가 알려 준다."""
+    if not FINAL.exists():
+        return
+    S = json.loads(FINAL.read_text(encoding="utf-8"))
+    g = next(k for k in S["groups"] if not k.startswith("B0"))
+    e, rb, pp, st = S["groups"][g], S["robust"][g], S["push"][g], S["stand"][g]
+    bs = e["by_speed"]
+    V["fin.n"] = str(len(e["runs"]))
+    V["fin.top"] = _f(e["top_actual"], 2)
+    for v in (0.20, 0.30, 0.35, 0.45):
+        t, x = f"{int(round(v * 100)):03d}", bs[f"{v:.2f}"]
+        V[f"fin.v{t}"] = _f(x["speed"][0], 2)
+        V[f"fin.v{t}_3"] = _f(x["speed"][0], 3)
+        V[f"fin.knee{t}"] = _f(x["midstance_knee_deg"][0], 1)
+        V[f"fin.sway{t}"] = _f(1000.0 * x["sway"][0], 1)
+        V[f"fin.cot{t}"] = _f(x["cot"][0], 2)
+        V[f"fin.fall{t}"] = _f(x["fall_ratio"][0], 2)
+    V["fin.fell"] = str(rb["fell"])
+    V["fin.fell_n"] = f"{rb['n']:,}"
+    bp = rb.get("fell_by_push_ns") or {}
+    V["fin.fell_under"] = str(sum(v[0] for k, v in bp.items() if float(k.split("~")[1]) <= 0.8 + 1e-9))
+    V["fin.n_under"] = str(sum(v[1] for k, v in bp.items() if float(k.split("~")[1]) <= 0.8 + 1e-9))
+    V["fin.weak"] = _f(min(pp[d][0] for d in DIRS), 2)
+    V["fin.push_back"] = _f(pp["back"][0], 2)
+    V["fin.stand_min"] = _f(min(st[d][0] for d in DIRS), 2)
+    V["fin.turn"] = _f((S["turn"].get(f"{g}@0.15@1.2") or {}).get("t_180"), 2)
+    V["fin.turn0"] = _f((S["turn"].get(f"{g}@0.00@1.2") or {}).get("t_180"), 2)
+
+
+# ---------------------------------------------------------------- 보고서 md의 표·그림
+def _md_inline(t: str) -> str:
+    t = html.escape(t.strip())
+    t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
+    return re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
+
+
+def md_table(ref: str, cls: str = "res") -> str:
+    """보고서 md의 표 하나를 HTML로. ref = '<보고서 이름>#<절 번호>:<그 절 안에서 몇 번째 표>'(예: walk_foot_plate#11:2, walk_final#3-1:1).
+    숫자를 페이지 원본에 옮겨 적지 않고 보고서의 것을 그대로 쓴다(보고서를 고치면 페이지도 바뀐다)."""
+    name, rest = ref.split("#")
+    sec, idx = rest.split(":")
+    cur, k, rows, intab = None, 0, None, False
+    for ln in (REPORTS / f"{name}.md").read_text(encoding="utf-8").split("\n"):
+        m = re.match(r"^#{2,3} ([0-9]+(?:-[0-9]+)?)\.", ln)
+        if m:
+            cur, k = m.group(1), 0
+        t = ln.strip().startswith("|")
+        if t and not intab:
+            k += 1
+            if cur == sec and k == int(idx):
+                rows = []
+        if t and rows is not None and cur == sec and k == int(idx):
+            rows.append([c for c in ln.strip().strip("|").split("|")])
+        intab = t
+    assert rows and len(rows) >= 3, f"표를 못 찾음: {ref}"
+    head, body = rows[0], rows[2:]
+    hd = "".join(f'<th scope="col">{_md_inline(c)}</th>' for c in head)
+    bd = "".join("<tr>" + f'<th scope="row">{_md_inline(r[0])}</th>' + "".join(f"<td>{_md_inline(c)}</td>" for c in r[1:]) + "</tr>" for r in body)
+    return f'<div class="scroll"><table class="{cls}"><thead><tr>{hd}</tr></thead><tbody>{bd}</tbody></table></div>'
+
+
 TABLES = {"b0": [("b0", "실물 값 서보", 0.10), ("b0s", "사양서 값 서보", 0.10)], "b1": [("b1", "평발", 0.30)],
           "b2": [("b2f", "평발", 0.30), ("b2r", "굴림 발", 0.30)], "b3": [("b3f", "평발", 0.30), ("b3r", "굴림 발", 0.30)],
           "b4": [("b4f", "평발", 0.30), ("b4r", "굴림 발", 0.30)], "b5": [("b5f", "평발", 0.30), ("b5r", "굴림 발", 0.30)]}
@@ -275,7 +340,11 @@ def clip(name: str, caption: str | None = None) -> str:
     d = json.loads((VID / f"{name}.json").read_text(encoding="utf-8"))
     cap = caption or f"명령 {d['vx']:.2f} m/s"
     mf = re.fullmatch(r"(flat|rocker|toe)(\d+)?", str(d.get("foot") or ""))
-    foot = "" if not mf else W3_FOOT_KO[mf.group(1)] + (f" · {mf.group(2)} mm" if mf.group(2) else "")
+    if mf:
+        foot = W3_FOOT_KO[mf.group(1)] + (f" · {mf.group(2)} mm" if mf.group(2) else "")
+    else:                                                     # 설계 발판·발판 후보(관문 G1 뒤)
+        from sim.walk import video
+        foot = video.FOOT_KO.get(str(d.get("foot") or ""), "")
     real = "" if d.get("wz") else f'<span class="num">실제 {d["speed"]:.2f} m/s</span>'
     return (f'<figure class="clip" data-clip="{html.escape(name)}"><video controls preload="none" playsinline muted loop poster="vid/{html.escape(d["poster"])}" src="vid/{html.escape(d["file"])}"></video>'
             f'<figcaption><span class="dot c-{str(d.get("cond", "base")).lower()}"></span><b>{html.escape(cap)}</b><span class="foot">{foot}</span>{real}</figcaption></figure>')
@@ -290,6 +359,14 @@ def build() -> Path:
         used.append(m.group(1))
         return clip(m.group(1), m.group(2))
     page = re.sub(r"\{\{clip:([A-Za-z0-9_]+)(?:\|([^}]*))?\}\}", put_clip, page)
+    page = re.sub(r"\{\{md:([a-z0-9_]+#[0-9-]+:[0-9]+)(?:\|([a-z ]+))?\}\}", lambda m: md_table(m.group(1), m.group(2) or "res"), page)
+    imgs = []
+
+    def put_img(m):
+        src = REPORTS / m.group(1)
+        imgs.append(src)
+        return f'<figure class="shot"><img src="img/{src.name}" alt="{html.escape(m.group(2) or "")}" loading="lazy"></figure>'
+    page = re.sub(r"\{\{img:([A-Za-z0-9_./-]+)(?:\|([^}]*))?\}\}", put_img, page)
     custom = {"w3levels": w3_levels_table, "w3g1": w3_g1_table}
     page = re.sub(r"\{\{table:([a-z0-9]+)\}\}", lambda m: custom[m.group(1)]() if m.group(1) in custom else result_table(V, TABLES[m.group(1)]), page)
     page = page.replace("{{DATA}}", json.dumps(D, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
@@ -306,6 +383,10 @@ def build() -> Path:
     for p in (OUT / "vid").iterdir():                         # 고르지 않은 영상은 지운다(다시 올릴 목록과 맞춘다)
         if f"vid/{p.name}" not in files:
             p.unlink()
+    (OUT / "img").mkdir(parents=True, exist_ok=True)
+    for src in imgs:                                          # 보고서의 그림(docs/reports/…)
+        shutil.copy2(src, OUT / "img" / src.name)
+        files.append(f"img/{src.name}")
     (OUT / "index.html").write_text(page, encoding="utf-8")
     (OUT / "files.json").write_text(json.dumps(files, ensure_ascii=False, indent=1), encoding="utf-8")
     (OUT / "preview.html").write_text('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
