@@ -83,6 +83,7 @@ class Walk:
         self.track_fixed = bool(ts.get("fixed"))
         self.gyro_bias = torch.zeros(n, 3, device=dev)                        # IMU 치우침(다시 시작할 때마다 뽑는다)
         self.tilt_bias = torch.zeros(n, 3, device=dev)
+        self.cap_bias = torch.zeros(n, 2, device=dev)                         # 포획점 관측의 일정한 치우침(m, 몸통이 보는 쪽 x·y — 다시 시작할 때마다 뽑는다)
         # 팔 흔들기 보상이 쓰는 값: 어깨 피치·고관절 피치(왼·오른)와 그 가운데 자리(천천히 고른 값), 세로 각운동량의 고른 값
         self.arm = torch.tensor([names.index("l_shoulder_pitch"), names.index("r_shoulder_pitch")], device=dev)
         self.hip = torch.tensor([names.index("l_hip_pitch"), names.index("r_hip_pitch")], device=dev)
@@ -117,7 +118,7 @@ class Walk:
         moving = gait_speed(cmd) > STAND_CMD
         return torch.where(moving[:, None], out, r["stand"].expand_as(out))
 
-    def reset(self, env_ids, gyro_bias: float = 0.0, tilt_bias: float = 0.0):
+    def reset(self, env_ids, gyro_bias: float = 0.0, tilt_bias: float = 0.0, cap_bias=(0.0, 0.0)):
         """다시 시작한 벌의 이어지는 상태를 지운다(사건 reset_walk)."""
         n, dev = len(env_ids), self.phase.device
         self.prev_action[env_ids] = 0.0
@@ -141,6 +142,7 @@ class Walk:
         self.wz_avg[env_ids] = 0.0
         self.gyro_bias[env_ids] = (torch.rand(n, 3, device=dev) * 2 - 1) * gyro_bias
         self.tilt_bias[env_ids, :2] = (torch.rand(n, 2, device=dev) * 2 - 1) * tilt_bias
+        self.cap_bias[env_ids] = (torch.rand(n, 2, device=dev) * 2 - 1) * torch.tensor([float(cap_bias[0]), float(cap_bias[1])], device=dev)
 
     def update(self, env):
         if self.step == env.common_step_counter:
@@ -318,6 +320,12 @@ def capture_point(env) -> torch.Tensor:
     xi = com + vel / OMEGA
     feet = torch.stack([a.data.site_pos_w[:, w.site["l"], :2], a.data.site_pos_w[:, w.site["r"], :2]], dim=1)
     return _yaw_frame(env, xi[:, None, :] - feet).reshape(env.num_envs, 4)
+
+
+def capture_point_obs(env) -> torch.Tensor:
+    """정책(행위자)이 보는 포획점 칸: 참값 + 벌마다 일정한 치우침(WalkState.cap_bias — randomize.capture_bias_mm). 실물의 추정 값은 추정기가 모르는
+    무게중심 오차와 IMU 기울기 치우침만큼 한쪽으로 어긋나 있다(단계 4-1: 앞으로 10 mm 어긋나면 느린 걸음이 멈추거나 넘어졌다). 비평가는 참값을 본다."""
+    return capture_point(env) + walk(env).cap_bias.repeat(1, 2)
 
 
 def com_vel_b(env) -> torch.Tensor:
@@ -514,12 +522,12 @@ def hold_default_targets(env, env_ids) -> None:
     a.set_joint_position_target(a.data.default_joint_pos[env_ids], env_ids=env_ids)
 
 
-def reset_walk(env, env_ids, gyro_bias: float = 0.0, tilt_bias: float = 0.0) -> None:
+def reset_walk(env, env_ids, gyro_bias: float = 0.0, tilt_bias: float = 0.0, cap_bias=(0.0, 0.0)) -> None:
     """다시 시작한 벌의 걸음 상태(지난 행동·위상·접지 기억)를 지우고 IMU 치우침을 새로 뽑는다."""
     w = getattr(env, "_walk", None) or walk(env)
     if env_ids is None:
         env_ids = torch.arange(env.num_envs, device=env.device)
-    w.reset(env_ids, gyro_bias, tilt_bias)
+    w.reset(env_ids, gyro_bias, tilt_bias, cap_bias)
 
 
 def push(env, env_ids, v: float, ramp_steps: int = 0) -> None:

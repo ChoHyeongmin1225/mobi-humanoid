@@ -10,7 +10,7 @@ import pytest
 from cad import ROOT
 from sim import walk
 from sim.walk import rl_model, w2
-from sim.walk.estimator import CapEstimator
+from sim.walk.estimator import AccelSim, CapEstimator, imu_pos
 
 OM = math.sqrt(9.81 / 0.205)
 
@@ -31,8 +31,8 @@ def _truth(m, d, root, soles, jac):
     return np.array(out)
 
 
-def _walk_b0(vx, seconds, cfg=None):
-    """지금 걸음(B0)을 판정 모델에서 걸리며 20 ms마다 추정 값과 참값을 적는다 → (오차 배열(m), 넘어지지 않음)."""
+def _walk_b0(vx, seconds, cfg=None, accel=True):
+    """지금 걸음(B0)을 판정 모델에서 걸리며 20 ms마다 추정 값과 참값을 적는다 → (오차 배열(m), 넘어지지 않음). accel = 가속도계를 쓴다."""
     from sim.stage3 import servo as sv
     from sim.walk import zmp
     P = walk.robot_params()
@@ -46,7 +46,7 @@ def _walk_b0(vx, seconds, cfg=None):
     def on_start(sim, _w):
         m = sim.m
         st.update(est=CapEstimator(foot, OM, dt, list(sim.joints), cfg), root=m.body("base_link").id, jac=np.zeros((3, m.nv)),
-                  soles={s: m.site(f"{s}_foot__sole").id for s in ("l", "r")}, next=sim.d.time, chain=sim.on_step)
+                  soles={s: m.site(f"{s}_foot__sole").id for s in ("l", "r")}, next=sim.d.time, chain=sim.on_step, acc=AccelSim(m, imu_pos(cfg), dt))
 
         def step(s_):
             if st["chain"] is not None:
@@ -54,7 +54,8 @@ def _walk_b0(vx, seconds, cfg=None):
             if s_.d.time + 1e-9 >= st["next"]:
                 st["next"] += dt
                 roll, pitch, w = s_.imu()
-                est = st["est"].update(s_.joint_angles(), roll, pitch, w)
+                dv = st["acc"].step(s_.d, roll, pitch) if accel else None
+                est = st["est"].update(s_.joint_angles(), roll, pitch, w, dv)
                 rows.append(est - _truth(s_.m, s_.d, st["root"], st["soles"], st["jac"]))
         sim.on_step = step
     try:
@@ -105,12 +106,30 @@ def test_estimator_matches_truth_when_standing_still():
 
 
 def test_estimator_follows_the_baseline_walk():
-    """지금 걸음(B0, 0.10 m/s)으로 걷는 동안 추정 값이 참값을 따른다: 앞뒤·옆 오차의 평균 3 mm 안, 표준편차는 앞뒤 5 mm · 옆 9 mm 안
-    (학습 때 건 잡음 ±10 mm 안. 지금 걸음은 옆으로 20 mm쯤 뒤뚱거려 옆 속도가 빨리 바뀐다 — 배운 걸음에서는 옆 3 mm).
-    속도가 맞는지로 디딘 발을 가르지 않으면(높이만) 휘두르는 발이 새어 들어 앞뒤 평균이 뒤로 밀린다."""
+    """지금 걸음(B0, 0.10 m/s)으로 걷는 동안 추정 값이 참값을 따른다: 앞뒤·옆 오차의 평균 3 mm 안, 표준편차는 앞뒤 2.5 mm · 옆 4 mm 안
+    (학습 때 건 잡음 ±10 mm 안). 속도가 맞는지로 디딘 발을 가르지 않으면(높이만) 휘두르는 발이 새어 들어 앞뒤 평균이 뒤로 밀린다.
+    가속도계를 빼고 다리 기구학만 고르면 흩어짐이 두 배 넘게 커진다(지금 걸음은 옆으로 20 mm쯤 뒤뚱거려 옆 속도가 빨리 바뀐다)."""
     err, ok = _walk_b0(0.10, 8.0)
     assert ok and len(err) > 300
     e = 1000.0 * err[100:]
     assert np.abs(e.mean(0)).max() < 3.0, e.mean(0)
     sd = e.std(0)
-    assert max(sd[0], sd[2]) < 5.0 and max(sd[1], sd[3]) < 9.0, sd
+    assert max(sd[0], sd[2]) < 2.5 and max(sd[1], sd[3]) < 4.0, sd
+    err0, ok0 = _walk_b0(0.10, 8.0, accel=False)
+    sd0 = (1000.0 * err0[100:]).std(0)
+    assert ok0 and sd0[0] > 2.0 * sd[0] and sd0[1] > 2.0 * sd[1], (sd, sd0)
+
+
+def test_imu_position_follows_the_board_placement():
+    """추정기가 아는 IMU 칩의 자리(params/walk.yaml estimator.imu_pos_mm)는 설계의 OpenCR 기판 자리(cad.bought) + 기판 위 칩 자리(imu_chip_mm)다.
+    기판을 옮기면 이 값도 같이 고쳐야 한다 — 가속도계는 그 자리의 속도 변화를 잰다."""
+    from cad import bought
+    E = walk.cfg()["estimator"]
+    row = bought.placement_row(bought.locations(walk.robot_params())["opencr"])
+    chip = np.asarray(E["imu_chip_mm"], float)
+    want = np.asarray(row["origin"], float) + chip[0] * np.asarray(row["x"], float) + chip[1] * np.asarray(row["y"], float) + chip[2] * np.asarray(row["z"], float)
+    assert np.allclose(want, E["imu_pos_mm"], atol=0.1), (want, E["imu_pos_mm"])
+    assert np.allclose(imu_pos() * 1000.0, E["imu_pos_mm"])
+    # 기판 한가운데(공식 STEP의 기판 범위)
+    oc = walk.robot_params().opencr
+    assert chip[0] == pytest.approx(0.5 * (oc.board_x[0] + oc.board_x[1]), abs=0.05) and chip[1] == pytest.approx(0.5 * (oc.board_y[0] + oc.board_y[1]), abs=0.05)

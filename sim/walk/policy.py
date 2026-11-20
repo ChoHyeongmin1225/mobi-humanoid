@@ -27,6 +27,7 @@ from sim.walk.servo import WalkSim
 GRAV = 9.81
 
 
+
 def step_time(v: float, leg: float, human: dict) -> float:
     vv = max(v, 0.02)
     s = 0.5 * human["a"] * (vv * vv / (GRAV * leg)) ** human["b"] * leg
@@ -37,11 +38,16 @@ class Runner:
     """정책 + WalkSim. 서보 묶음·전압·모델 파일(학습용 또는 판정 모델)을 바꿔 가며 같은 정책을 잰다."""
 
     def __init__(self, run, servo_set=None, volts=None, xml_path=None, rand=None, backlash_deg=0.0, option=None, hip_roll_scale=None, speed_limit=None,
-                 target_margin=None, estimator=None):
-        """estimator: None이면 정책 입력의 포획점 칸을 시뮬 참값으로 준다(학습·지금까지의 평가와 같다). 사전(빈 사전도 된다)이면 실물처럼
+                 target_margin=None, estimator=None, monitor=None):
+        """monitor: True면 자기 충돌 감시(sim.collision.monitor — SPEC 6장)를 물린다: 목표 자세에서 부품 상자끼리 여유 안이면 그 목표를 버리고
+        직전 목표를 유지한다(펌웨어가 하는 대로). None이면 환경 변수 WALK_MONITOR=1을 본다(평가 묶음을 감시를 물려 돌릴 때). 버린 횟수는 monitor_row().
+        estimator: None이면 정책 입력의 포획점 칸을 시뮬 참값으로 준다(학습·지금까지의 평가와 같다). 사전(빈 사전도 된다)이면 실물처럼
         추정기(sim.walk.estimator.CapEstimator — 서보 관절 각 + IMU)로 낸다. 열쇠: att_bias_deg (roll, pitch) = IMU 기울기의 치우침(°),
         imu_bias = 무작위 실행마다 IMU 치우침을 뽑는다(randomize.imu_bias의 범위), imu_obs = 자이로·중력 방향 칸도 그 IMU 값으로(기본 True),
-        capture = "truth"면 포획점 칸만 참값으로 둔다(IMU 치우침만의 영향을 볼 때), 그 밖은 추정기 값(stance_sigma_mm·stance_sigma_v·vel_tau_s)."""
+        capture = "truth"면 포획점 칸만 참값으로 둔다(IMU 치우침만의 영향을 볼 때), accel = False면 가속도계 없이 다리 기구학만,
+        imu_pos_err_mm = 실제 IMU 칩이 추정기가 아는 자리에서 벗어난 만큼(mm — 민감도), cap_bias_mm (x, y) = 포획점 칸에 더하는 일정한 치우침(mm),
+        cap_bias_rand_mm (x, y) = 무작위 실행마다 그 범위에서 뽑는 일정한 치우침(민감도 — 추정기가 모르는 무게중심 오차·IMU 기울기 치우침이 이렇게 나타난다),
+        그 밖은 추정기 값(stance_sigma_mm·stance_sigma_v·vel_tau_s·imu_pos_mm)."""
         self.pol = Policy(run)
         sp = self.spec = self.pol.spec
         P = walk.robot_params()
@@ -95,11 +101,31 @@ class Runner:
         self.om = math.sqrt(GRAV / float(sp.get("com_h", 0.205)))
         if estimator is None and os.environ.get("WALK_ESTIMATOR"):       # 평가 묶음(sim.walk.w2)을 추정기로 돌릴 때: WALK_ESTIMATOR='{"imu_bias": true}'
             estimator = json.loads(os.environ["WALK_ESTIMATOR"])
+        if monitor is None:
+            monitor = os.environ.get("WALK_MONITOR", "") not in ("", "0")
+        self.mon = None
+        if monitor:                                          # 펌웨어 코드(firmware/core/monitor.cpp — 파이썬 기준과 같은 답, 0.06 ms)로, 빌드할 수 없으면 파이썬 기준(20 ms)
+            try:
+                from sim.sil.lib import Core
+                core = Core()
+                od = core.order(self.sim.joints)
+                self.mon = lambda deg, _c=core, _od=od, _J=list(self.sim.joints): _c.monitor_check(np.radians([deg[_J[i]] for i in _od]))[0] != -1
+            except Exception:
+                from sim.collision.monitor import FastMonitor
+                fm = FastMonitor()
+                self.mon = lambda deg, _m=fm: bool(_m.check_fast(deg))
+        self.mon_n = self.mon_hit = 0
+        self.mon_last = None
         self.est, self.est_cfg = None, dict(estimator or {})
         self.imu_b = np.zeros(5)                             # IMU 치우침(roll, pitch rad · 자이로 rad/s 3)
+        self.cap_b = np.asarray(self.est_cfg.get("cap_bias_mm", (0.0, 0.0)), float) / 1000.0      # 포획점 칸의 일정한 치우침(m, 몸이 보는 쪽 x·y)
+        if self.est_cfg.get("cap_bias_rand_mm") and rand:
+            g = np.random.default_rng(zlib.crc32(("cap" + json.dumps(rand, sort_keys=True, default=str)).encode()))
+            self.cap_b = self.cap_b + g.uniform(-1.0, 1.0, 2) * np.asarray(self.est_cfg["cap_bias_rand_mm"], float) / 1000.0
         if estimator is not None:
-            from sim.walk.estimator import CapEstimator
+            from sim.walk.estimator import AccelSim, CapEstimator, imu_pos
             self.est = CapEstimator(sp["foot"], self.om, sim.policy_dt, list(sim.joints), self.est_cfg)
+            self.acc = AccelSim(m, imu_pos(self.est_cfg) + np.asarray(self.est_cfg.get("imu_pos_err_mm", (0.0, 0.0, 0.0)), float) / 1000.0, sim.policy_dt)
             b = self.est_cfg.get("att_bias_deg")
             if b is not None:
                 self.imu_b[:2] = np.radians(b)
@@ -136,8 +162,11 @@ class Runner:
         self.a2 = np.zeros(self.n_act)
         self.goal = self.default[self.aj].copy()           # 지난 위치 목표(변화율 제한의 기준)
         self.phase = 0.0
+        self.mon_n = self.mon_hit = 0
+        self.mon_last = None
         if self.est is not None:
             self.est.reset()
+            self.acc.reset()
 
     def step(self, cmd, act=None):
         """정책 한 걸음(20 ms): 관측 → 행동 → 위치 목표(변화율 제한) → 물리 → 위상. act를 주면 정책 대신 그 행동을 쓴다(대조용)."""
@@ -149,10 +178,18 @@ class Runner:
         want = base + sp["action_scale"] * act[:nj]
         if self.dmax is not None:
             want = np.clip(np.clip(want, self.goal - self.dmax, self.goal + self.dmax), self.t_lo[self.aj], self.t_hi[self.aj])   # 변화율 제한 → 명령 범위(target_margin만큼 좁힌 것)
-        self.goal = want
         tgt = self.default.copy()
         tgt[self.aj] = want
-        sim.command({j: math.degrees(v) for j, v in zip(sim.joints, tgt)})
+        deg = {j: math.degrees(v) for j, v in zip(sim.joints, tgt)}
+        if self.mon is not None:                               # 자기 충돌 감시: 걸리면 그 목표를 버리고 직전 목표 유지(변화율 제한도 보낸 목표에서 잇는다)
+            self.mon_n += 1
+            if self.mon_last is not None and self.mon(deg):
+                self.mon_hit += 1
+                deg, want = self.mon_last
+            else:
+                self.mon_last = (deg, want)
+        self.goal = want
+        sim.command(deg)
         sim.step_policy(True)
         self.a2, self.a1 = self.a1, act
         gs = float(np.linalg.norm(cmd[:2])) + float(sp.get("wz_arm", 0.1)) * abs(float(cmd[2]))      # 걸음 박자에 쓰는 속도
@@ -161,6 +198,12 @@ class Runner:
             self.T = step_time(gs, sp["leg_m"], sp["human"]) * ps if self.ref is None else self.ref["T"]
             self.phase = (self.phase + sim.policy_dt / (2.0 * self.T)) % 1.0
         return act
+
+    def monitor_row(self) -> dict:
+        """감시를 물렸을 때: 버린 목표의 비율(평가 행에 붙인다). 물리지 않았으면 빈 사전."""
+        if self.mon is None:
+            return {}
+        return {"monitor_blocked": int(self.mon_hit), "monitor_blocked_ratio": round(self.mon_hit / max(1, self.mon_n), 5)}
 
     def obs(self, cmd) -> np.ndarray:
         sim, m, d = self.sim, self.sim.m, self.sim.d
@@ -187,9 +230,11 @@ class Runner:
         if self.est is not None:                               # 실물처럼: 서보가 읽은 관절 각과 IMU만으로
             roll, pitch, w = sim.imu()
             roll, pitch, w = roll + self.imu_b[0], pitch + self.imu_b[1], w + self.imu_b[2:]
-            est = self.est.update(sim.joint_angles(), roll, pitch, w)
+            dv = self.acc.step(d, roll, pitch) if self.est_cfg.get("accel", True) else None      # 가속도계가 잰 속도 변화(한 주기)
+            est = self.est.update(sim.joint_angles(), roll, pitch, w, dv)
             if self.est_cfg.get("capture") != "truth":
                 cap = est
+            cap = np.asarray(cap, float) + np.tile(self.cap_b, 2)
             if self.est_cfg.get("imu_obs", True):
                 gyro = w
                 grav = np.array([math.sin(pitch), -math.cos(pitch) * math.sin(roll), -math.cos(pitch) * math.cos(roll)])      # 몸통 좌표에서 본 아래 방향
