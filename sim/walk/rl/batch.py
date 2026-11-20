@@ -56,6 +56,9 @@ JOBS = {
     "clear10": [("B5", "plate", {"tag": "clear10", "walk_set": "rl.leg_margin_mm=10.0"})],
     # 단계 4-1: 실물에 올릴 조건 — 다리 사이 여유 10 mm(자기 충돌 감시) + 포획점 칸의 일정한 치우침 x ±15 · y ±10 mm(추정기의 치우침)
     "real": [("B5", "plate", {"tag": "real", "walk_set": "rl.leg_margin_mm=10.0,randomize.capture_bias_mm.x=15.0,randomize.capture_bias_mm.y=10.0"})],
+    # real + 멈춤 걸음(서기 명령 뒤 1.2초 = 두 걸음을 더 디뎌 발을 모으고, 서 있을 때 서기 자세·발 엇갈림 벌점, 서기 명령 비율 15%)
+    "real2": [("B5", "plate", {"tag": "real2", "walk_set": "rl.leg_margin_mm=10.0,randomize.capture_bias_mm.x=15.0,randomize.capture_bias_mm.y=10.0,"
+                                                           "rl.stop_s=1.2,rl.reward.stand_pose=-5.0,rl.reward.stand_stagger=-10.0,rl.command.standing=0.15"})],
     "final_turn": [("B5", "plate", {"tag": "turn", "walk_set": "rl.reward.track_yaw=2.0,rl.reward.yaw_std=0.25"})],
     "final_heat": [("B5", "plate", {"tag": "heat2", "walk_set": "rl.reward.servo_heat=-2.0"}), ("B5", "plate", {"tag": "heat5", "walk_set": "rl.reward.servo_heat=-5.0"})],
 }

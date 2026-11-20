@@ -144,11 +144,12 @@ def test_walk_controller_matches_runner_logic(core):
     a2 = np.zeros(nj + 1)
     goal = default[aj].copy()
     phase = 0.0
+    stop_left = 0.0
     core.walk_reset()
     rng = np.random.default_rng(7)
     q = default.copy()
     for k in range(150):
-        cmd = np.array([0.0, 0.0, 0.0]) if k < 20 else np.array([0.30, 0.0, 0.4 if k > 100 else 0.0])
+        cmd = np.array([0.0, 0.0, 0.0]) if (k < 20 or 70 <= k < 85 or k >= 140) else np.array([0.30, 0.0, 0.4 if k > 100 else 0.0])
         gyro, grav = rng.normal(0, 0.3, 3), np.array([0.05, -0.02, -1.0])
         qd, cap = rng.normal(0, 1.0, 20), rng.normal(0, 0.03, 4)
         q = q + rng.normal(0, 0.01, 20)
@@ -162,7 +163,11 @@ def test_walk_controller_matches_runner_logic(core):
         tgt[aj] = want
         a2, a1 = a1, act
         gs = float(np.linalg.norm(cmd[:2])) + float(sp["wz_arm"]) * abs(float(cmd[2]))
-        if gs > float(sp["stand_cmd"]):
+        stepping = gs > float(sp["stand_cmd"])
+        if float(sp.get("stop_s", 0.0)) > 0:                    # 멈춤 걸음
+            stop_left = float(sp["stop_s"]) if stepping else max(0.0, stop_left - 1.0 / sp["policy_hz"])
+            stepping = stepping or stop_left > 0
+        if stepping:
             T = step_time(gs, sp["leg_m"], sp["human"]) * (1.0 + float(sp["period_range"]) * math.tanh(float(act[nj])))
             phase = (phase + (1.0 / sp["policy_hz"]) / (2.0 * T)) % 1.0
         w, t = core.walk_step(cmd, gyro, grav, q, qd, cap, nj)

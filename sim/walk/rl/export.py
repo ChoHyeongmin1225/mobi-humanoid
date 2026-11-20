@@ -49,7 +49,7 @@ def export(run: Path, ckpt: str | None = None, out: Path | None = None) -> Path:
             "rate_limit": env.get("rate_limit", R["action_rate_limit"]), "period_range": R["period_range"], "wz_arm": WZ_ARM, "stand_cmd": STAND_CMD, "com_h": COM_H,
             "default_pose": TABLE["default_pose"], "policy_hz": R["policy_hz"], "dt": R["dt"], "leg_m": TABLE["leg_m"], "human": TABLE["human"],
             "servo_set": env.get("servo_set"), "hip_roll_scale": env.get("hip_roll_scale", 1.0), "fall_weight": env.get("fall_weight", 0.0),
-            "terrain": env.get("terrain"), "action_std": sd["distribution.std_param"].numpy().tolist()}
+            "terrain": env.get("terrain"), "action_std": sd["distribution.std_param"].numpy().tolist(), "stop_s": float(env.get("stop_s", 0.0))}
     if cond == "B1":                                           # 참조 동작 표를 같이 둔다(설계 환경의 CPU 시뮬이 같은 참조에 더한다)
         import shutil
         shutil.copyfile(HERE / "zmp_ref.npz", dst / "policy_ref.npz")

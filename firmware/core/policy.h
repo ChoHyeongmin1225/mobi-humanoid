@@ -18,6 +18,7 @@ struct WalkCtl {
   float goal[POL_NAJ];               // 지난 위치 목표(변화율 제한의 기준)
   float phase;                       // 걸음 위상 0~1(두 걸음에 한 바퀴)
   float T;                           // 지금 걸음 시간(s)
+  float stop_left;                   // 멈춤 걸음의 남은 시간(s)
   float obs[POL_NOBS];               // 마지막 관측(살펴보기용)
 
   WalkCtl() { reset(); }

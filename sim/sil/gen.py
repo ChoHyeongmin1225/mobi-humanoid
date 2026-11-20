@@ -137,7 +137,8 @@ def policy_header() -> str:
            f"#define POL_NOBS {n_obs}\n#define POL_HID {hid}\n#define POL_NACT {n_act}\n#define POL_NPJ {len(spec['policy_joints'])}\n#define POL_NAJ {len(spec['action_joints'])}\n",
            f"#define POL_DT {ff(1.0 / spec['policy_hz'])}\n#define POL_ACTION_SCALE {ff(spec['action_scale'])}\n#define POL_DMAX {ff(float(spec['rate_limit']) / spec['policy_hz'])}"
            "          // 한 주기에 목표가 바뀌는 한도(rad)\n",
-           f"#define POL_PERIOD_RANGE {ff(spec['period_range'])}\n#define POL_WZ_ARM {ff(spec['wz_arm'])}\n#define POL_STAND_CMD {ff(spec['stand_cmd'])}\n",
+           f"#define POL_PERIOD_RANGE {ff(spec['period_range'])}\n#define POL_WZ_ARM {ff(spec['wz_arm'])}\n#define POL_STAND_CMD {ff(spec['stand_cmd'])}\n"
+           f"#define POL_STOP_S {ff(spec.get('stop_s', 0.0))}              // 멈춤 걸음: 서기 명령 뒤에도 걸음 박자를 이어 가는 시간(s)\n",
            f"#define POL_LEG_M {ff(spec['leg_m'])}\n#define POL_HUMAN_A {ff(spec['human']['a'])}\n#define POL_HUMAN_B {ff(spec['human']['b'])}\n",
            f"// 배운 명령 범위(params/walk.yaml rl.command 마지막 단계) — 펌웨어가 WALK 명령을 이 범위로 자른다\n"
            f"#define POL_VX_MIN {ff(cmdr['vx'][0])}\n#define POL_VX_MAX {ff(cmdr['vx'][1])}\n#define POL_VY_MAX {ff(cmdr['vy'])}\n#define POL_WZ_MAX {ff(cmdr['wz'])}\n",

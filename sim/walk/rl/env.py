@@ -81,7 +81,8 @@ def make_env_cfg(cond="B3", foot="flat", option="R3", servo_set=None, num_envs=4
     rate = R["action_rate_limit_b2"] if cond == "B2" else R["action_rate_limit"]     # B2(서보 속도 한계 없음)는 목표 변화율도 사실상 풀어 둔다
     cfg.walk = {"cond": cond, "foot": foot, "option": option, "servo_set": servo_set, "step_width": R["step_width"], "terrain": terrain,
                 "hip_roll_scale": hip_roll_scale, "fall_weight": fall_weight, "rate_limit": rate,
-                "track": {**R["track"], "steps_per_iter": R["steps_per_iter"], "fixed": bool(play)}, "arm_tau": R["reward"]["arm_tau"]}
+                "track": {**R["track"], "steps_per_iter": R["steps_per_iter"], "fixed": bool(play)}, "arm_tau": R["reward"]["arm_tau"],
+                "stop_s": float(R.get("stop_s", 0.0))}
     # ---- 물리
     cfg.sim.mujoco.timestep = dt
     cfg.decimation = int(round(1.0 / R["policy_hz"] / dt))
@@ -208,6 +209,10 @@ def make_env_cfg(cond="B3", foot="flat", option="R3", servo_set=None, num_envs=4
         "stand_still": RewardTermCfg(func=mdp.stand_still, weight=w["stand_still"]),
         "self_contact": RewardTermCfg(func=mdp.self_contact, weight=w["self_contact"]),
     }
+    if w.get("stand_pose"):                                    # 단계 4-1: 멈추면 서기 자세로(기본 0 = 없음)
+        rew["stand_pose"] = RewardTermCfg(func=mdp.stand_pose, weight=w["stand_pose"])
+    if w.get("stand_stagger"):
+        rew["stand_stagger"] = RewardTermCfg(func=mdp.stand_stagger, weight=w["stand_stagger"])
     # 팔 흔들기(문서 '넘을 기준' 표: 팔 흔들기 있음) — 모든 조건 같게. B1은 참조 동작의 팔이 가만히 있어 가운데 자리만 본다
     rew["arm_center"] = RewardTermCfg(func=mdp.arm_center, weight=w["arm_center"])
     rew["foot_yaw_center"] = RewardTermCfg(func=mdp.foot_yaw_center, weight=w["foot_yaw_center"])
