@@ -51,6 +51,8 @@ JOBS = {
     # 발 앞쪽 10 mm 짧게·길게. 설계 발판 그대로(final)·뒤꿈치 호 36(sole의 solea)·평발(W3)과 견준다
     "solevar": [("B5", "soled", {}), ("B5", "solee", {}), ("B5", "solef", {}), ("B5", "soleg", {}), ("B5", "soleh", {})],
     "final": [("B5", "plate", {})],
+    # 단계 4-1: 자기 충돌 감시의 여유(5 mm)를 지키는 걸음 — 다리 형상에 여유를 주고 그 안으로 다가오면 벌점
+    "clear": [("B5", "plate", {"tag": "clear8", "walk_set": "rl.leg_margin_mm=8.0"}), ("B5", "plate", {"tag": "clear10", "walk_set": "rl.leg_margin_mm=10.0"})],
     "final_turn": [("B5", "plate", {"tag": "turn", "walk_set": "rl.reward.track_yaw=2.0,rl.reward.yaw_std=0.25"})],
     "final_heat": [("B5", "plate", {"tag": "heat2", "walk_set": "rl.reward.servo_heat=-2.0"}), ("B5", "plate", {"tag": "heat5", "walk_set": "rl.reward.servo_heat=-5.0"})],
 }

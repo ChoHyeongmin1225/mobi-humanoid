@@ -87,6 +87,7 @@ def make_env_cfg(cond="B3", foot="flat", option="R3", servo_set=None, num_envs=4
     cfg.decimation = int(round(1.0 / R["policy_hz"] / dt))
     cfg.sim.mujoco.iterations, cfg.sim.mujoco.ls_iterations = 10, 20
     cfg.sim.nconmax, cfg.sim.njmax = (72, 400) if terrain == "plane" else (R["terrain"]["nconmax"], R["terrain"]["njmax"])
+    leg_margin = float(R.get("leg_margin_mm", 0.0)) / 1000.0       # 단계 4-1: 두 다리 사이 여유(자기 충돌 감시) — 0이면 지금까지와 같다
     cfg.episode_length_s = R["episode_s"]
     # ---- 장면
     cfg.scene.num_envs = num_envs
@@ -97,7 +98,7 @@ def make_env_cfg(cond="B3", foot="flat", option="R3", servo_set=None, num_envs=4
         cfg.scene.terrain.terrain_type = "generator"
         cfg.scene.terrain.terrain_generator = rough_terrain(R, Z)
         cfg.scene.terrain.max_init_terrain_level = None if play else 0
-    cfg.scene.entities = {"robot": robot_cfg(foot, option, servo_set, speed_limit=cond != "B2", delay=lag, hip_roll_scale=hip_roll_scale)}
+    cfg.scene.entities = {"robot": robot_cfg(foot, option, servo_set, speed_limit=cond != "B2", delay=lag, hip_roll_scale=hip_roll_scale, leg_margin=leg_margin)}
     feet = ContactSensorCfg(name="feet_ground_contact",
                             primary=ContactMatch(mode="subtree", pattern=r"^(l_foot|r_foot)$", entity="robot"),
                             secondary=ContactMatch(mode="body", pattern="terrain"), fields=("found", "force"), reduce="netforce",
@@ -107,6 +108,7 @@ def make_env_cfg(cond="B3", foot="flat", option="R3", servo_set=None, num_envs=4
     legs = ContactSensorCfg(name="leg_contact", primary=ContactMatch(mode="subtree", pattern="l_hip_yaw_link", entity="robot"),
                             secondary=ContactMatch(mode="subtree", pattern="r_hip_yaw_link", entity="robot"), fields=("found",), reduce="netforce", num_slots=1)
     cfg.scene.sensors = (feet, legs) + tuple(piece(f"{sd}_{nm}", rf"^{sd}_foot_{nm}.*$") for sd in ("l", "r") for nm in ("heel", "toe"))   # 발마다 뒤꿈치·앞꿈치 조각
+
     cfg.viewer.body_name = "base_link"
     cfg.viewer.distance = 1.2
     # ---- 행동
