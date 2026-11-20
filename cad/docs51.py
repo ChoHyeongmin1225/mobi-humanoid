@@ -133,7 +133,10 @@ def renders(only=None):
 def servo_rows(P=None) -> list:
     """관절마다 서보 설정: ID, 서보, 방향(Drive Mode 0번 비트), 운전 모드, 위치 한계(서보 값), 전류 제한.
     서보 + 방향 = 혼 쪽에서 보아 반시계(STEP +z 축 오른손). 혼이 자식 링크에 붙으면 관절 + = STEP +z가 가리키는 base 방향 부호,
-    몸체가 자식 링크에 붙으면 반대."""
+    몸체가 자식 링크에 붙으면 반대. 방향이 반대인 관절은 Drive Mode 0번 비트를 켠다 — 그러면 서보가 주고받는 위치 값(Goal·Present Position)도
+    뒤집히므로(ROBOTIS e-manual: 'Goal Position, Present Position will also have inverted directions') 위치 한계와 펌웨어의 변환은 모든 관절이
+    같은 식(값 = 2048 + 관절 각 ÷ 단위)이다. 단계 4-1에서 고침: 전에는 반대 비트를 켜라고 하면서 한계도 2048을 기준으로 뒤집어 적었다
+    (그대로 설정하면 뒤집힌 관절은 쓸 수 있는 범위가 반대쪽이 된다). raw_min·raw_max = 반대 비트를 켜지 않은 서보라면의 값(참고)."""
     from cad.assemblies import robot
     from cad.fasteners import servo_kind
     P = P or load()
@@ -150,7 +153,8 @@ def servo_rows(P=None) -> list:
         horn_on_child = (sv.horn_link == L.name)
         direction = s if horn_on_child else -s
         lo, hi = P.joint_ranges[j]
-        a, b = sorted((2048 + direction * lo / unit, 2048 + direction * hi / unit))
+        a, b = 2048 + lo / unit, 2048 + hi / unit                 # 반대 비트를 켠 서보는 값이 뒤집혀 있다 — 모든 관절이 같은 식
+        ra, rb = sorted((2048 + direction * lo / unit, 2048 + direction * hi / unit))
         kind = servo_kind(P, j)
         model = {"XL430": "XL430-W250-T", "XC430": "XC430-W240-T", "XM430": "XM430-W350-T"}[kind]
         mode = 5 if kind == "XM430" else 3
@@ -159,8 +163,8 @@ def servo_rows(P=None) -> list:
             cl = P.actuation.hip_roll_current_limit
             cur = f"{int(cl.register)} (≈ {cl.torque_nm:g} N·m)"
         rows.append({"id": sid, "joint": j, "ko": joint_ko(j), "model": model, "branch": BRANCH[sid], "reverse": direction < 0,
-                     "mode": mode, "min": int(round(a)), "max": int(round(b)), "range": (lo, hi), "current": cur,
-                     "idler": j in with_idler})
+                     "mode": mode, "min": int(round(a)), "max": int(round(b)), "raw_min": int(round(ra)), "raw_max": int(round(rb)),
+                     "range": (lo, hi), "current": cur, "idler": j in with_idler})
     return rows
 
 
@@ -250,6 +254,8 @@ def manual():
         out.append(f"| {r['id']} | {r['ko']} `{r['joint']}` | {r['model']} | {r['branch']} | {'1(반대)' if r['reverse'] else '0(정방향)'} | "
                    f"{r['mode']}{'(전류 기반 위치)' if r['mode'] == 5 else '(위치)'} | {r['min']} ~ {r['max']} ({r['range'][0]:g}° ~ {r['range'][1]:g}°) | {r['current'] or '–'} | {idl} |")
     out += ["", "- 위치 한계는 관절 범위(params `joint_ranges`)를 서보 값으로 옮긴 것(0.088°/값, 2048 = 0°). 조립 뒤 남는 영점 오차는 Homing Offset(20)으로 맞춘다.",
+            "- Drive Mode 0번 비트를 1(반대)로 둔 서보는 주고받는 위치 값도 뒤집힌다(ROBOTIS e-manual). 그래서 위치 한계는 모든 관절이 같은 식(2048 + 관절 각 ÷ 0.088°)이고, "
+            "값이 커지는 쪽이 늘 관절 + 방향이다. **Drive Mode를 먼저 쓰고 위치 한계를 쓴다** — 설정은 `python -m bench.servo_config`가 한다(단계 4-1).",
             "- XM430(고관절 롤)만 Operating Mode 5 — 전류 제한은 이 모드에서만 듣는다(SPEC 8장 공통).",
             "- Drive Mode 방향은 CAD의 서보 놓는 방향에서 계산한 값이다(서보 + = 혼 쪽에서 보아 반시계). 첫 전원 때 관절마다 +5° 명령으로 방향을 확인한다(실물 확인 항목).", ""]
     # 단계

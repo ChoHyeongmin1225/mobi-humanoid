@@ -3,8 +3,44 @@
 #include "kin.h"
 #include "monitor.h"
 #include "policy.h"
+#include "servo.h"
 
 using namespace fw;
+
+// PC 쪽(파이썬)이 채우는 HAL
+extern "C" struct FwHalCallbacks {
+  uint32_t (*micros)();
+  void (*bus_write)(const uint8_t*, uint16_t);
+  uint16_t (*bus_read)(uint8_t*, uint16_t, uint32_t);
+  void (*bus_baud)(uint32_t);
+  int (*imu_read)(float*, float*);
+  uint16_t (*link_read)(uint8_t*, uint16_t);
+  void (*link_write)(const uint8_t*, uint16_t);
+  int (*phone_present)();
+  int (*power_button)();
+  void (*power_off)(int);
+  uint8_t (*flag_get)();
+  void (*flag_set)(uint8_t);
+};
+
+struct HalC : Hal {
+  FwHalCallbacks cb{};
+  uint32_t micros() override { return cb.micros(); }
+  void bus_write(const uint8_t* p, uint16_t n) override { cb.bus_write(p, n); }
+  uint16_t bus_read(uint8_t* p, uint16_t n, uint32_t t) override { return cb.bus_read(p, n, t); }
+  void bus_baud(uint32_t b) override { cb.bus_baud(b); }
+  bool imu_read(float g[3], float a[3]) override { return cb.imu_read(g, a) != 0; }
+  uint16_t link_read(uint8_t* p, uint16_t n) override { return cb.link_read(p, n); }
+  void link_write(const uint8_t* p, uint16_t n) override { cb.link_write(p, n); }
+  bool phone_present() override { return cb.phone_present() != 0; }
+  bool power_button() override { return cb.power_button() != 0; }
+  void power_off(bool h) override { cb.power_off(h ? 1 : 0); }
+  uint8_t flag_get() override { return cb.flag_get(); }
+  void flag_set(uint8_t v) override { cb.flag_set(v); }
+};
+static HalC g_hal;
+static Dxl2 g_bus(g_hal);
+static Servos g_servos(g_bus);
 
 static Kin g_kin;
 static CapEstimator g_est;
@@ -61,5 +97,32 @@ int fw_monitor_check(const float* q, uint32_t* tests) {
   if (tests) { tests[0] = g_mon.coarse_tests; tests[1] = g_mon.fine_tests; }
   return r;
 }
+
+// ---- HAL·서보 통신
+void fw_hal_set(const FwHalCallbacks* cb) { g_hal.cb = *cb; }
+uint16_t fw_dxl_crc(const uint8_t* p, uint16_t n) { return dxl_crc16(0, p, n); }
+uint16_t fw_dxl_build(uint8_t* out, uint8_t id, uint8_t inst, const uint8_t* params, uint16_t n) { return dxl_build(out, id, inst, params, n); }
+int fw_dxl_parse(const uint8_t* buf, uint16_t len, uint8_t* id, uint8_t* inst, uint8_t* params, uint16_t* n, uint16_t* used) {
+  return dxl_parse(buf, len, id, inst, params, n, used);
+}
+int fw_servos_boot() { return g_servos.boot(); }
+int fw_servos_torque(uint32_t mask, int on) { return g_servos.torque(mask, on != 0); }
+int fw_servos_read(float* pos, float* vel, uint32_t* fresh) {
+  const int rc = g_servos.read_state();
+  for (int j = 0; j < FW_NJ; j++) { pos[j] = g_servos.pos[j]; vel[j] = g_servos.vel[j]; }
+  *fresh = g_servos.fresh;
+  return rc;
+}
+int fw_servos_write_goal(const float* q, uint32_t mask) { return g_servos.write_goal(q, mask); }
+int fw_servos_write_pwm(uint32_t mask, uint16_t pwm) { return g_servos.write_pwm(mask, pwm); }
+int fw_servos_write_profile(uint32_t mask, uint32_t vel, uint32_t acc) { return g_servos.write_profile(mask, vel, acc); }
+int fw_servos_read_health(int j) { return g_servos.read_health(j); }
+// what: 0 답한 서보, 1 설정이 다른 서보, 2 오류를 알린 서보, 3 토크 켜진 서보
+uint32_t fw_servos_mask(int what) { return what == 0 ? g_servos.present : what == 1 ? g_servos.config_bad : what == 2 ? g_servos.fault : g_servos.torque_on; }
+void fw_servos_health(uint8_t* temp, uint16_t* volt_mv, uint8_t* hw_err, uint8_t* bad_item) {
+  for (int j = 0; j < FW_NJ; j++) { temp[j] = g_servos.temp_c[j]; volt_mv[j] = g_servos.volt_mv[j]; hw_err[j] = g_servos.hw_err[j]; bad_item[j] = g_servos.bad_item[j]; }
+}
+float fw_servos_battery() { return g_servos.battery_v(); }
+void fw_bus_counts(uint32_t* out) { out[0] = g_bus.n_tx; out[1] = g_bus.n_rx; out[2] = g_bus.n_timeout; out[3] = g_bus.n_crc; }
 
 }  // extern "C"

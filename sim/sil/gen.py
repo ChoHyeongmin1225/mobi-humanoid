@@ -194,6 +194,45 @@ def monitor_header() -> str:
     return "".join(out)
 
 
+MODEL_NUMBER = {"XL430-W250-T": 1060, "XC430-W240-T": 1080, "XM430-W350-T": 1020}       # ROBOTIS e-manual 제어 표의 Model Number(0)
+
+
+def servo_table(P=None) -> list:
+    """서보마다의 설정 — 조립 설명서 2장의 표(cad.docs51.servo_rows)와 같은 원본. 서보 설정 스크립트(bench/servo_config.py)와 펌웨어가 같이 쓴다."""
+    from cad.docs51 import servo_rows
+    from sim import walk
+    P = P or walk.robot_params()
+    rows = []
+    for r in servo_rows(P):
+        cur = int(P.actuation.hip_roll_current_limit.register) if r["mode"] == 5 else 0
+        rows.append({"id": r["id"], "joint": r["joint"], "model_name": r["model"], "model": MODEL_NUMBER[r["model"]], "reverse": int(bool(r["reverse"])),
+                     "op_mode": int(r["mode"]), "min_pos": int(r["min"]), "max_pos": int(r["max"]), "pwm_limit": 885, "current_limit": cur})
+    assert [r["id"] for r in rows] == list(range(1, len(rows) + 1)) and [r["joint"] for r in rows] == joint_order()
+    return rows
+
+
+SERVO_COMMON = {"baud_code": 4, "baud_bps": 2_000_000, "return_delay": 10, "temp_limit": 72, "pos_d": 4000, "pos_i": 0, "pos_p": 640}   # 설명서 2장 '공통'(SPEC 3장)
+
+
+def servo_header() -> str:
+    rows = servo_table()
+    c = SERVO_COMMON
+    out = [HEAD, "#pragma once\n#include <stdint.h>\n",
+           "// 서보 설정 표(조립 설명서 2장과 같은 원본 — cad.docs51.servo_rows). 방향이 반대인 서보는 Drive Mode 0번 비트를 켜 두므로\n"
+           "// 위치 값은 모든 관절이 2048 + 관절 각 ÷ 0.088°다(스스로 정한 것 124).\n",
+           "struct ServoRow {\n  uint8_t id;\n  uint16_t model;         // Model Number(0): 1060 XL430-W250, 1080 XC430-W240, 1020 XM430-W350\n"
+           "  uint8_t reverse;        // Drive Mode(10) 0번 비트\n  uint8_t op_mode;        // Operating Mode(11): 3 위치, 5 전류 기반 위치\n"
+           "  int32_t min_pos, max_pos;   // Min/Max Position Limit(52/48)\n  uint16_t pwm_limit;     // PWM Limit(36)\n"
+           "  uint16_t current_limit; // Current Limit(38) — 0이면 그 항목이 없는 서보\n};\n",
+           f"#define SERVO_BAUD {c['baud_bps']}u\n#define SERVO_BAUD_CODE {c['baud_code']}\n#define SERVO_RETURN_DELAY {c['return_delay']}\n#define SERVO_TEMP_LIMIT {c['temp_limit']}\n"
+           f"#define SERVO_POS_D {c['pos_d']}\n#define SERVO_POS_I {c['pos_i']}\n#define SERVO_POS_P {c['pos_p']}\n",
+           "static const ServoRow SERVO_TABLE[] = {\n"]
+    for r in rows:
+        out.append(f"  {{{r['id']}, {r['model']}, {r['reverse']}, {r['op_mode']}, {r['min_pos']}, {r['max_pos']}, {r['pwm_limit']}, {r['current_limit']}}},   // {r['joint']} ({r['model_name']})\n")
+    out.append("};\n")
+    return "".join(out)
+
+
 def import_policy(run) -> None:
     """학습한 정책(out/rl/<실행>)을 저장소의 firmware/data로 가져온다."""
     run = Path(run)
@@ -204,7 +243,7 @@ def import_policy(run) -> None:
 
 
 def headers() -> dict:
-    return {"model_data.h": model_header(), "policy_data.h": policy_header(), "monitor_data.h": monitor_header()}
+    return {"model_data.h": model_header(), "policy_data.h": policy_header(), "monitor_data.h": monitor_header(), "servo_data.h": servo_header()}
 
 
 def write_all() -> None:
