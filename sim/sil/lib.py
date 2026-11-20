@@ -18,6 +18,77 @@ def _p(a: np.ndarray):
     return a.ctypes.data_as(FP)
 
 
+U8P = C.POINTER(C.c_uint8)
+
+
+class HalCallbacks(C.Structure):
+    _fields_ = [("micros", C.CFUNCTYPE(C.c_uint32)), ("bus_write", C.CFUNCTYPE(None, U8P, C.c_uint16)), ("bus_read", C.CFUNCTYPE(C.c_uint16, U8P, C.c_uint16, C.c_uint32)),
+                ("bus_baud", C.CFUNCTYPE(None, C.c_uint32)), ("imu_read", C.CFUNCTYPE(C.c_int, FP, FP)), ("link_read", C.CFUNCTYPE(C.c_uint16, U8P, C.c_uint16)),
+                ("link_write", C.CFUNCTYPE(None, U8P, C.c_uint16)), ("phone_present", C.CFUNCTYPE(C.c_int)), ("power_button", C.CFUNCTYPE(C.c_int)),
+                ("power_off", C.CFUNCTYPE(None, C.c_int)), ("flag_get", C.CFUNCTYPE(C.c_uint8)), ("flag_set", C.CFUNCTYPE(None, C.c_uint8))]
+
+
+class Board:
+    """PC 쪽 가짜 보드(HAL): 서보 버스(sim.sil.bus.SimBus), IMU, BLE 브리지 UART, 스위치·버튼·OFF 핀, 꺼져도 남는 표시.
+    시계는 버스의 것을 쓴다(통신에 걸린 시간만큼 간다) — 그 밖의 계산 시간은 tick(us)로 더한다."""
+
+    def __init__(self, bus):
+        self.bus = bus
+        self.imu = None                # () → (gyro[3], accel[3]) 또는 None
+        self.link_in = bytearray()     # 폰 → 보드(펌웨어가 읽을 것)
+        self.link_out = bytearray()    # 보드 → 폰
+        self.phone, self.button, self.off_pin, self.flag = True, False, False, 0
+        self.off_log = []              # (시각, High?) — OFF 핀이 바뀐 때
+
+    def tick(self, us: float):
+        self.bus.t += us * 1e-6
+        self.bus.plant.advance_to(self.bus.t)
+
+    def callbacks(self) -> HalCallbacks:
+        F = dict(HalCallbacks._fields_)
+
+        def bus_write(p, n):
+            self.bus.write(bytes(p[:n]))
+
+        def bus_read(p, n, timeout):
+            d = self.bus.read(n, timeout)
+            for i, x in enumerate(d):
+                p[i] = x
+            return len(d)
+
+        def imu_read(g, a):
+            v = self.imu() if self.imu else None
+            if v is None:
+                return 0
+            for i in range(3):
+                g[i], a[i] = float(v[0][i]), float(v[1][i])
+            return 1
+
+        def link_read(p, n):
+            k = min(n, len(self.link_in))
+            for i in range(k):
+                p[i] = self.link_in[i]
+            del self.link_in[:k]
+            return k
+
+        def link_write(p, n):
+            self.link_out += bytes(p[:n])
+
+        def power_off(h):
+            if bool(h) != self.off_pin:
+                self.off_log.append((self.bus.t, bool(h)))
+            self.off_pin = bool(h)
+
+        def flag_set(v):
+            self.flag = int(v)
+
+        self._keep = HalCallbacks(F["micros"](lambda: int(self.bus.t * 1e6) & 0xFFFFFFFF), F["bus_write"](bus_write), F["bus_read"](bus_read),
+                                  F["bus_baud"](lambda b: self.bus.set_baud(b)), F["imu_read"](imu_read), F["link_read"](link_read), F["link_write"](link_write),
+                                  F["phone_present"](lambda: int(self.phone)), F["power_button"](lambda: int(self.button)), F["power_off"](power_off),
+                                  F["flag_get"](lambda: int(self.flag)), F["flag_set"](flag_set))
+        return self._keep
+
+
 class Core:
     """펌웨어 코어의 계산을 하나씩 부르는 얇은 층(대조 시험용). 전역 상태를 쓰므로 프로세스에 하나만 둔다."""
 
@@ -37,6 +108,24 @@ class Core:
         L.fw_walk_state.argtypes = [FP, FP, FP]
         L.fw_monitor_check.argtypes = [FP, C.POINTER(C.c_uint32)]
         L.fw_monitor_check.restype = C.c_int
+        L.fw_hal_set.argtypes = [C.POINTER(HalCallbacks)]
+        L.fw_dxl_crc.argtypes = [U8P, C.c_uint16]
+        L.fw_dxl_crc.restype = C.c_uint16
+        L.fw_dxl_build.argtypes = [U8P, C.c_uint8, C.c_uint8, U8P, C.c_uint16]
+        L.fw_dxl_build.restype = C.c_uint16
+        L.fw_dxl_parse.argtypes = [U8P, C.c_uint16, U8P, U8P, U8P, C.POINTER(C.c_uint16), C.POINTER(C.c_uint16)]
+        L.fw_servos_torque.argtypes = [C.c_uint32, C.c_int]
+        L.fw_servos_read.argtypes = [FP, FP, C.POINTER(C.c_uint32)]
+        L.fw_servos_write_goal.argtypes = [FP, C.c_uint32]
+        L.fw_servos_write_pwm.argtypes = [C.c_uint32, C.c_uint16]
+        L.fw_servos_write_profile.argtypes = [C.c_uint32, C.c_uint32, C.c_uint32]
+        L.fw_servos_read_health.argtypes = [C.c_int]
+        L.fw_servos_mask.argtypes = [C.c_int]
+        L.fw_servos_mask.restype = C.c_uint32
+        L.fw_servos_health.argtypes = [U8P, C.POINTER(C.c_uint16), U8P, U8P]
+        L.fw_servos_battery.restype = C.c_float
+        L.fw_bus_counts.argtypes = [C.POINTER(C.c_uint32)]
+        self.board = None
         self.nj = int(L.fw_nj())
         self.joints = [L.fw_joint_name(i).decode() for i in range(self.nj)]
 
@@ -96,3 +185,42 @@ class Core:
         a = _f(q)
         r = int(self.L.fw_monitor_check(_p(a), t))
         return r, (int(t[0]), int(t[1]))
+
+    # ---- HAL·서보 통신
+    def attach(self, board: Board):
+        """가짜 보드를 펌웨어의 HAL로 건다."""
+        self.board = board
+        self.L.fw_hal_set(C.byref(board.callbacks()))
+
+    def dxl_build(self, sid: int, inst: int, params: bytes) -> bytes:
+        out = (C.c_uint8 * (len(params) * 2 + 32))()
+        prm = (C.c_uint8 * max(1, len(params)))(*params)
+        n = self.L.fw_dxl_build(out, sid, inst, prm, len(params))
+        return bytes(out[:n])
+
+    def dxl_parse(self, buf: bytes):
+        """→ (결과 코드, ID, 명령, 매개변수, 쓴 바이트 수)."""
+        b = (C.c_uint8 * max(1, len(buf)))(*buf)
+        prm = (C.c_uint8 * 256)()
+        i, inst, n, used = C.c_uint8(), C.c_uint8(), C.c_uint16(), C.c_uint16()
+        rc = self.L.fw_dxl_parse(b, len(buf), C.byref(i), C.byref(inst), prm, C.byref(n), C.byref(used))
+        return rc, i.value, inst.value, bytes(prm[:n.value]), used.value
+
+    def servos_read(self):
+        pos, vel, fresh = np.zeros(self.nj, np.float32), np.zeros(self.nj, np.float32), C.c_uint32()
+        rc = self.L.fw_servos_read(_p(pos), _p(vel), C.byref(fresh))
+        return rc, pos, vel, int(fresh.value)
+
+    def servos_write_goal(self, q, mask=0xFFFFF) -> int:
+        a = _f(q)
+        return int(self.L.fw_servos_write_goal(_p(a), mask))
+
+    def servos_health(self) -> dict:
+        t, v, h, b = (C.c_uint8 * self.nj)(), (C.c_uint16 * self.nj)(), (C.c_uint8 * self.nj)(), (C.c_uint8 * self.nj)()
+        self.L.fw_servos_health(t, v, h, b)
+        return {"temp": list(t), "volt_mv": list(v), "hw_err": list(h), "bad_item": list(b)}
+
+    def bus_counts(self) -> dict:
+        c = (C.c_uint32 * 4)()
+        self.L.fw_bus_counts(c)
+        return dict(zip(("tx", "rx", "timeout", "crc"), map(int, c)))

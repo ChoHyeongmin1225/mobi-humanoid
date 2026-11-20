@@ -232,6 +232,7 @@ class Runner:
             roll, pitch, w = roll + self.imu_b[0], pitch + self.imu_b[1], w + self.imu_b[2:]
             dv = self.acc.step(d, roll, pitch) if self.est_cfg.get("accel", True) else None      # 가속도계가 잰 속도 변화(한 주기)
             est = self.est.update(sim.joint_angles(), roll, pitch, w, dv)
+            self.cap_est = est                                 # 추정 값(살펴보기용 — capture = "truth"여도 남긴다)
             if self.est_cfg.get("capture") != "truth":
                 cap = est
             cap = np.asarray(cap, float) + np.tile(self.cap_b, 2)

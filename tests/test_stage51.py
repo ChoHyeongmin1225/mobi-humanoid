@@ -165,7 +165,8 @@ def test_ankle_roll_slide_is_free(P):
 
 
 def test_servo_table(P):
-    """서보 설정 표: ID 1~20(SPEC 3장), 위치 한계가 관절 범위를 서보 값으로 옮긴 것, XM430만 전류 기반 위치 모드, 아이들러 15개."""
+    """서보 설정 표: ID 1~20(SPEC 3장), 위치 한계가 관절 범위를 서보 값으로 옮긴 것, XM430만 전류 기반 위치 모드, 아이들러 15개.
+    방향이 반대인 서보는 Drive Mode 반대 비트를 켜고, 그러면 서보의 위치 값도 뒤집히므로 한계는 모든 관절이 2048 + 각 ÷ 단위다(단계 4-1에서 고침)."""
     from cad.docs51 import servo_rows
     rows = servo_rows(P)
     assert [r["id"] for r in rows] == list(range(1, 21))
@@ -174,6 +175,11 @@ def test_servo_table(P):
         lo, hi = r["range"]
         assert r["max"] - r["min"] == pytest.approx((hi - lo) / unit, abs=1.0)
         assert 0 <= r["min"] <= 2048 <= r["max"] <= 4095
+        assert r["min"] == pytest.approx(2048 + lo / unit, abs=0.51) and r["max"] == pytest.approx(2048 + hi / unit, abs=0.51)
+        if r["reverse"]:                                    # 반대 비트를 켜지 않았다면의 값은 2048을 기준으로 뒤집힌 것
+            assert r["raw_min"] == pytest.approx(4096 - r["max"], abs=1) and r["raw_max"] == pytest.approx(4096 - r["min"], abs=1)
+        else:
+            assert (r["raw_min"], r["raw_max"]) == (r["min"], r["max"])
         assert (r["mode"] == 5) == r["model"].startswith("XM430")
     assert sum(r["idler"] for r in rows) == 15 and sum(r["model"].startswith("XC430") for r in rows) == 2
     by = {r["joint"]: r for r in rows}
