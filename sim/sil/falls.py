@@ -104,8 +104,7 @@ def cases(P, quick=False) -> list:
     if quick:
         return out
     rc = P.stage3.head36.recheck
-    for sd in rc.get("verify_seeds", []):
-        out += [(f"seed{sd}", c) for c in h36.fall_cases(P, seed=sd)]
+    out += [("extra", c) for c in h36.fall_cases(P, n=int(rc.extra_n), seed=int(rc.extra_seed))]      # 다른 씨앗으로 방향마다 extra_n번(recheck36 reflex_verify와 같은 것)
     out += [("zero", c) for c in r36.center_cases(P, zero=True)]
     out += [("center", c) for c in r36.center_cases(P)]
     return out
