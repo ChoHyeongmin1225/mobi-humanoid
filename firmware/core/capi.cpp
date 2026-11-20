@@ -2,7 +2,10 @@
 #include "estimator.h"
 #include "kin.h"
 #include "monitor.h"
+#include <new>
+
 #include "policy.h"
+#include "robot.h"
 #include "servo.h"
 
 using namespace fw;
@@ -41,6 +44,8 @@ struct HalC : Hal {
 static HalC g_hal;
 static Dxl2 g_bus(g_hal);
 static Servos g_servos(g_bus);
+alignas(Robot) static uint8_t g_robot_mem[sizeof(Robot)];
+static Robot* g_robot = nullptr;
 
 static Kin g_kin;
 static CapEstimator g_est;
@@ -124,5 +129,27 @@ void fw_servos_health(uint8_t* temp, uint16_t* volt_mv, uint8_t* hw_err, uint8_t
 }
 float fw_servos_battery() { return g_servos.battery_v(); }
 void fw_bus_counts(uint32_t* out) { out[0] = g_bus.n_tx; out[1] = g_bus.n_rx; out[2] = g_bus.n_timeout; out[3] = g_bus.n_crc; }
+
+// ---- 로봇(맨 위)
+void fw_robot_new() { g_robot = new (g_robot_mem) Robot(g_hal); }
+int fw_robot_loop() { return g_robot->loop() ? 1 : 0; }
+uint32_t fw_robot_next_us() { return g_robot->started ? g_robot->t_next : 0; }
+// u: 0 act, 1 pose, 2 want, 3 mode, 4 flags, 5 cycle, 6 overruns, 7 감시가 버린 수, 8 감시 검사 수, 9 마지막 막은 쌍(+2), 10 반사 켜짐, 11 넘어진 방향,
+//    12 답한 서보, 13 설정 다른 서보, 14 오류 서보, 15 토크 켜진 서보, 16 폰 연결, 17 끄는 중, 18 버스 보낸 수, 19 받은 수, 20 시간 넘김, 21 CRC 틀림, 22 프레임 받은 수, 23 틀린 프레임, 24 오래된 seq
+// f: 0~19 목표, 20~23 포획점 4칸, 24·25 추정 무게중심 속도, 26 앞뒤 추정 b, 27 roll, 28 pitch, 29 cos(기울기), 30~32 중력 방향, 33 걸음 위상, 34~36 명령, 37 배터리 V, 38 디딘 발 가중
+void fw_robot_state(uint32_t* u, float* f) {
+  Robot& r = *g_robot;
+  u[0] = r.act; u[1] = r.pose; u[2] = r.want; u[3] = r.mode(); u[4] = r.flags(); u[5] = r.cycle; u[6] = r.overruns; u[7] = r.mon_blocked; u[8] = r.mon_checks;
+  u[9] = (uint32_t)(r.mon_pair + 2); u[10] = r.reflex_on; u[11] = r.fall_dir; u[12] = r.servos.present; u[13] = r.servos.config_bad; u[14] = r.servos.fault;
+  u[15] = r.servos.torque_on; u[16] = r.link_ok; u[17] = r.powering_off; u[18] = r.bus.n_tx; u[19] = r.bus.n_rx; u[20] = r.bus.n_timeout; u[21] = r.bus.n_crc;
+  u[22] = r.link.n_rx; u[23] = r.link.n_bad; u[24] = r.link.n_old;
+  for (int j = 0; j < FW_NJ; j++) f[j] = r.target[j];
+  for (int k = 0; k < 4; k++) f[20 + k] = r.cap[k];
+  f[24] = r.est.v[0]; f[25] = r.est.v[1]; f[26] = r.cx.b; f[27] = r.imu.roll(); f[28] = r.imu.pitch(); f[29] = r.imu.cos_tilt();
+  f[30] = r.imu.g.x; f[31] = r.imu.g.y; f[32] = r.imu.g.z; f[33] = r.walk.phase; f[34] = r.cmd[0]; f[35] = r.cmd[1]; f[36] = r.cmd[2];
+  f[37] = r.servos.battery_v(); f[38] = r.est.w_left;
+}
+// 프레임 만들기(폰 쪽 시험 도구가 같은 코드를 쓴다)
+uint16_t fw_frame_pack(uint8_t* out, uint8_t type, uint16_t seq, const uint8_t* payload, uint8_t n) { return frame_pack(out, type, seq, payload, n); }
 
 }  // extern "C"

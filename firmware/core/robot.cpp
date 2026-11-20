@@ -1,0 +1,518 @@
+#include "robot.h"
+
+namespace fw {
+
+static inline float cos_blend(float a) {
+  a = clampf(a, 0.0f, 1.0f);
+  return 0.5f - 0.5f * cosf(3.14159265f * a);
+}
+
+// ---------------------------------------------------------------- 시선
+void Gaze::set(float pan, float tilt, float speed_dps) {
+  goal[0] = clampf(pan, JOINT_LO[J_NECK_PAN], JOINT_HI[J_NECK_PAN]);
+  goal[1] = clampf(tilt, JOINT_LO[J_NECK_TILT], JOINT_HI[J_NECK_TILT]);
+  const float v = speed_dps * 0.01745329252f;
+  vmax = (speed_dps <= 0.0f || v > CFG_GAZE_V) ? CFG_GAZE_V : v;   // 0은 기본값, 상한보다 크면 자른다
+}
+
+void Gaze::step(float dt) {
+  const float a = CFG_GAZE_A;
+  for (int k = 0; k < 2; k++) {
+    const float x = pos[k], u = vel[k], g = goal[k];
+    const float e = g - x;
+    if (fabsf(e) < 1e-9f && fabsf(u) < 1e-9f) {
+      pos[k] = g;
+      continue;
+    }
+    const float s = fabsf(e) > 1e-12f ? (e > 0 ? 1.0f : -1.0f) : (u > 0 ? -1.0f : 1.0f);
+    const float stop = u * u / (2.0f * a);
+    float un;
+    if (u * s > 0 && fabsf(e) <= stop + fabsf(u) * dt) {   // 멈출 때
+      un = u - s * a * dt;
+      if (un * s < 0) un = 0.0f;
+    } else {
+      un = clampf(u + s * a * dt, -vmax, vmax);
+    }
+    float xn = x + 0.5f * (u + un) * dt;
+    if ((g - xn) * s < 0 || (fabsf(g - xn) < a * dt * dt && fabsf(un) < a * dt)) {   // 지나치거나 거의 닿으면 목표에 붙인다
+      xn = g;
+      un = 0.0f;
+    }
+    pos[k] = xn;
+    vel[k] = un;
+  }
+}
+
+// ---------------------------------------------------------------- 앞뒤 추정
+float ComX::update(const float* cmd, const float* q, float dt) {
+  if (!CFG_CX_ENABLED) return 0.0f;
+  const float tau = CFG_CX_KP * (cmd[J_L_ANKLE_PITCH] - q[J_L_ANKLE_PITCH]) - CFG_CX_KP * CX_FF[0] +
+                    CFG_CX_KP * (cmd[J_R_ANKLE_PITCH] - q[J_R_ANKLE_PITCH]) - CFG_CX_KP * CX_FF[1];
+  const float e = tau / CFG_CX_MG;   // 실제 무게중심이 모델보다 뒤면 음수
+  filt += dt / CFG_CX_TAU * ((e - CFG_CX_TARGET) - filt);
+  b = clampf(b - CFG_CX_KI * filt * dt, -CFG_CX_MAX, CFG_CX_MAX);
+  if (fabsf(b) >= CFG_CX_MAX - 1e-9f) {
+    const float before = at_limit_s;
+    at_limit_s += dt;
+    if (at_limit_s > CFG_CX_EVENT_S && before <= CFG_CX_EVENT_S) event = true;
+  } else {
+    at_limit_s = 0.0f;
+  }
+  return b;
+}
+
+// ---------------------------------------------------------------- 로봇
+Robot::Robot(Hal& h) : hal(h), bus(h), servos(bus), link(h) {
+  for (int j = 0; j < FW_NJ; j++) target[j] = sent[j] = move_from[j] = debug_q[j] = POSE_STAND[j];
+}
+
+void Robot::event(uint8_t code, uint16_t arg) {
+  if (ev_n < 8) {
+    ev_code[ev_n] = code;
+    ev_arg[ev_n++] = arg;
+  }
+}
+
+bool Robot::legs_ok() const { return ((servos.present & ~servos.config_bad & ~servos.fault) & LEG_MASK) == LEG_MASK; }
+bool Robot::walk_allowed() const { return phone && link_ok && !hot && legs_ok() && !batt_cut_t; }
+
+uint8_t Robot::mode() const {
+  switch (act) {
+    case ACT_MOVE: return move_pose == POSE_ID_SIT ? MODE_SIT : MODE_STAND;
+    case ACT_HOLD: return pose == POSE_ID_SIT ? MODE_SIT : MODE_STAND;
+    case ACT_WALK:
+    case ACT_STOPPING: return MODE_WALK;
+    case ACT_FROZEN:
+    case ACT_DEBUG: return MODE_STAND;
+    default: return MODE_OFF;
+  }
+}
+
+uint16_t Robot::flags() const {
+  uint16_t f = 0;
+  if (act == ACT_FALLEN) f |= FLAG_FALLEN;
+  if (phone) f |= FLAG_PHONE;
+  if (batt_low) f |= FLAG_BATT_LOW;
+  if (hot) f |= FLAG_HOT;
+  if (servos.fault | servos.config_bad | (ALL_JOINTS & ~servos.present)) f |= FLAG_SERVO_ERROR;
+  if (act == ACT_WALK || act == ACT_STOPPING) f |= FLAG_WALKING;
+  return f;
+}
+
+void Robot::begin() {
+  started = true;
+  hal.power_off(false);                 // OFF 핀은 가장 먼저 Low로(설명서 4-5 메모 4)
+  hal.bus_baud(SERVO_BAUD);
+  now = boot_us = hal.micros();
+  t_next = now;
+  servos.boot();
+  for (int j = 0; j < FW_NJ; j++) {     // 답하지 않거나 설정이 다른 서보를 알린다(토크는 켜지 않는다)
+    const uint32_t bit = 1u << j;
+    if (!(servos.present & bit)) event(EVENT_SERVO_ERROR, (uint16_t)(SERVO_TABLE[j].id | 0xFF00));
+    else if (servos.config_bad & bit) event(EVENT_SERVO_ERROR, (uint16_t)(SERVO_TABLE[j].id | (servos.bad_item[j] << 8)));
+  }
+  fault_seen = servos.fault;
+  hal.flag_set(0);                      // 켜져 있는 동안 0, 끄기 순서를 마치면 1
+  btn_prev = hal.power_button();
+  btn_armed = false;
+}
+
+void Robot::send_info() {
+  uint8_t p[MSG_INFO_SIZE] = {PROTO_VERSION, FW_VERSION_MAJOR, FW_VERSION_MINOR, FW_NJ, 0, 0};
+  put_u16(p + 4, PROTO_GESTURE_HASH);
+  link.send(MSG_INFO, p, MSG_INFO_SIZE);
+}
+
+void Robot::send_state() {
+  uint8_t p[MSG_STATE_SIZE];
+  uint8_t tmax = 0, tid = 0;
+  for (int j = 0; j < FW_NJ; j++)
+    if (servos.temp_c[j] > tmax) {
+      tmax = servos.temp_c[j];
+      tid = SERVO_TABLE[j].id;
+    }
+  const float k = 5729.577951f;   // rad → 0.01°
+  p[0] = mode();
+  put_u16(p + 1, flags());
+  put_u16(p + 3, (uint16_t)lroundf(1000.0f * servos.battery_v()));
+  put_u16(p + 5, (uint16_t)(int16_t)lroundf(k * imu.roll()));
+  put_u16(p + 7, (uint16_t)(int16_t)lroundf(k * imu.pitch()));
+  put_u16(p + 9, (uint16_t)(int16_t)lroundf(k * servos.pos[J_NECK_PAN]));
+  put_u16(p + 11, (uint16_t)(int16_t)lroundf(k * servos.pos[J_NECK_TILT]));
+  p[13] = tmax;
+  p[14] = tid;
+  link.send(MSG_STATE, p, MSG_STATE_SIZE);
+}
+
+void Robot::handle(const Frame& f) {
+  // 어떤 프레임이든 폰이 살아 있다는 뜻이지만, 끊김 판정은 SPEC대로 하트비트로만 한다
+  switch (f.type) {
+    case MSG_HEARTBEAT:
+      last_hb = now;
+      if (!link_ok) {
+        link_ok = true;
+        send_info();
+        if (ever_linked) event(EVENT_RECONNECTED, 0);
+        ever_linked = true;
+      }
+      break;
+    case MSG_SET_MODE:
+      if (f.n >= 1 && f.payload[0] <= MODE_WALK) {
+        want = f.payload[0];
+        mode_cmds++;
+        if (want == MODE_OFF) shutdown_req = true;
+        else if (!shutdown_hard && !powering_off) shutdown_req = false;   // 앱이 건 끄기는 앱이 되돌릴 수 있다(버튼·저전압은 못 되돌린다)
+        if (act == ACT_DEBUG || act == ACT_FROZEN) {   // 고정·디버그에서 나오기: 지금 목표에서 새 자세로
+          act = ACT_HOLD;
+          pose = POSE_NONE;
+        }
+      }
+      break;
+    case MSG_WALK:
+      if (f.n >= 6) {
+        cmd[0] = clampf(0.001f * get_i16(f.payload), POL_VX_MIN, POL_VX_MAX);
+        cmd[1] = clampf(0.001f * get_i16(f.payload + 2), -POL_VY_MAX, POL_VY_MAX);
+        cmd[2] = clampf(0.001f * get_i16(f.payload + 4), -POL_WZ_MAX, POL_WZ_MAX);
+        last_walk = now;
+      }
+      break;
+    case MSG_GAZE:
+      if (f.n >= 5 && !reflex_on) gaze.set(1.745329252e-4f * get_i16(f.payload), 1.745329252e-4f * get_i16(f.payload + 2), (float)f.payload[4]);
+      break;
+    case MSG_GESTURE:
+      if (f.n >= 1) event(EVENT_GESTURE_DONE, f.payload[0]);   // 동작은 단계 4-3에서 — 지금은 바로 끝났다고 알린다
+      break;
+    case MSG_STOP:
+      if (f.n >= 1) {
+        if (f.payload[0] == 0) {
+          if (want == MODE_WALK) want = MODE_STAND;
+        } else if (act != ACT_IDLE && act != ACT_FALLEN && act != ACT_SHUTDOWN) {
+          act = ACT_FROZEN;                                   // 지금 자세 고정
+        }
+      }
+      break;
+#ifdef FW_DEV
+    case MSG_JOINT_DEBUG:
+      if (f.n >= 2 * FW_NJ && (act == ACT_HOLD || act == ACT_DEBUG || act == ACT_FROZEN)) {
+        for (int j = 0; j < FW_NJ; j++) debug_q[j] = clampf(1.745329252e-4f * get_i16(f.payload + 2 * j), JOINT_LO[j], JOINT_HI[j]);
+        act = ACT_DEBUG;
+      }
+      break;
+#endif
+    default:
+      break;
+  }
+}
+
+void Robot::feedback(float* tg) const {
+  // IMU 발목 보정(sim/stage3/scenarios.py Walker.feedback): 몸통이 앞·오른쪽으로 기울면 두 발목 피치·롤을 + 쪽으로 더해 되돌린다
+  const float dp = CFG_IMU_KP * imu.pitch() + CFG_IMU_KD * imu.w.y;
+  const float dr = CFG_IMU_KP * imu.roll() + CFG_IMU_KD * imu.w.x;
+  const float dh = CFG_IMU_HIP_KD * imu.w.x;
+  tg[J_L_ANKLE_PITCH] += dp; tg[J_R_ANKLE_PITCH] += dp;
+  tg[J_L_ANKLE_ROLL] += dr; tg[J_R_ANKLE_ROLL] += dr;
+  tg[J_L_HIP_ROLL] -= dh; tg[J_R_HIP_ROLL] -= dh;
+}
+
+bool Robot::accept(const float* tg) {
+  float q[FW_NJ];
+  for (int j = 0; j < FW_NJ; j++) q[j] = clampf(tg[j], JOINT_LO[j], JOINT_HI[j]);
+  mon_checks++;
+  const int r = mon.check(q);
+  if (r != MON_OK) {                    // 그 목표를 버리고 직전 목표를 유지(SPEC 6장)
+    mon_blocked++;
+    mon_pair = r;
+    if (now - mon_event_us >= CFG_MON_EVENT_GAP_US || mon_blocked == 1) {
+      event(EVENT_MONITOR_BLOCK, (uint16_t)(r >= 0 ? r : 0xFFFF));
+      mon_event_us = now;
+    }
+    return false;
+  }
+  for (int j = 0; j < FW_NJ; j++) target[j] = q[j];
+  return true;
+}
+
+void Robot::start_move(uint8_t pose_id, float seconds) {
+  for (int j = 0; j < FW_NJ; j++) move_from[j] = target[j];
+  move_pose = pose_id;
+  move_t = 0.0f;
+  move_T = seconds;
+  act = ACT_MOVE;
+}
+
+void Robot::power_down() {
+  servos.torque(ALL_JOINTS, false);
+  hal.flag_set(1);                      // 정상 종료 표시
+  act = ACT_IDLE;
+  pose = POSE_NONE;
+  powering_off = true;
+  off_high = true;
+  off_us = now;
+  hal.power_off(true);                  // 꺼질 때까지 High(설명서 4-5 메모 5)
+}
+
+void Robot::fall_check() {
+  if (!imu.ready || act == ACT_IDLE || fall_inhibit) return;
+  const float c = imu.cos_tilt();
+  if (!reflex_on && c < CFG_FALL_REFLEX_COS) {   // 목 반사(몸 판정보다 먼저): 서보 최대 속도로 목표를 한 번에
+    reflex_on = true;
+    reflex_us = now;
+    const V3 up = -1.0f * imu.g;                 // 몸통 좌표에서 본 위 방향
+    fall_dir = fabsf(up.x) >= fabsf(up.y) ? (up.x < 0 ? FALL_FRONT : FALL_BACK) : FALL_SIDE;
+    float pan = REFLEX_PAN[fall_dir];
+    if (REFLEX_PAN_RULE[fall_dir] == 1) pan = servos.pos[J_NECK_PAN] >= 0 ? CFG_PAN_LIMIT : -CFG_PAN_LIMIT;   // 잰 팬의 부호 쪽(0이면 왼쪽)
+    else if (REFLEX_PAN_RULE[fall_dir] == 2) pan = up.y >= 0 ? CFG_PAN_LIMIT : -CFG_PAN_LIMIT;                 // 위로 가는 옆
+    target[J_NECK_PAN] = clampf(pan, JOINT_LO[J_NECK_PAN], JOINT_HI[J_NECK_PAN]);
+    target[J_NECK_TILT] = clampf(REFLEX_TILT[fall_dir], JOINT_LO[J_NECK_TILT], JOINT_HI[J_NECK_TILT]);
+    gaze.sync(target);
+  }
+  if (act != ACT_FALLEN && c < CFG_FALL_DETECT_COS) {   // 넘어짐: 정책 정지, 몸 관절은 목표를 둔 채 Goal PWM을 낮춘다
+    act = ACT_FALLEN;
+    fall_cmds = mode_cmds;
+    servos.write_pwm(ALL_JOINTS & ~NECK_MASK, CFG_FALL_BODY_PWM);
+    event(EVENT_FALLEN, fall_dir);
+  }
+}
+
+void Robot::safety() {
+  // 하트비트
+  if (link_ok && now - last_hb > CFG_HEARTBEAT_TIMEOUT_US) {
+    link_ok = false;
+    link.forget_seq();
+  }
+  if (now - last_walk > CFG_WALK_TIMEOUT_US) cmd[0] = cmd[1] = cmd[2] = 0.0f;
+  // 폰 감지 스위치
+  phone = hal.phone_present();
+  if (phone_prev && !phone) event(EVENT_PHONE_OUT, 0);
+  phone_prev = phone;
+  // 주 전원 버튼: 켜진 직후와 누르고 있는 동안은 세지 않고, 한 번 떼어진 뒤 다시 눌린 것만 끄기 요청
+  const bool btn = hal.power_button();
+  if (!btn && now - boot_us > CFG_BUTTON_IGNORE_US) btn_armed = true;
+  if (btn && !btn_prev && btn_armed) shutdown_req = shutdown_hard = true;
+  btn_prev = btn;
+  // 배터리(서보가 잰 입력 전압의 가운데 값)
+  const float v = servos.battery_v();
+  if (v > 1.0f) {
+    const uint32_t mv = (uint32_t)(1000.0f * v);
+    if (mv < CFG_BATT_WARN_MV) {
+      if (!batt_warn_t) { batt_warn_t = true; batt_warn_us = now; }
+      if (!batt_low && now - batt_warn_us >= CFG_BATT_HOLD_US) { batt_low = true; event(EVENT_BATT_LOW, (uint16_t)mv); }
+    } else {
+      batt_warn_t = false;
+    }
+    if (mv < CFG_BATT_CUT_MV) {
+      if (!batt_cut_t) { batt_cut_t = true; batt_cut_us = now; }
+      if (!batt_cut_sent && now - batt_cut_us >= CFG_BATT_HOLD_US) { shutdown_req = shutdown_hard = batt_cut_sent = true; event(EVENT_BATT_CUT, (uint16_t)mv); }
+    } else {
+      batt_cut_t = false;
+    }
+  }
+  // 온도
+  bool any_hot = false, all_clear = true;
+  for (int j = 0; j < FW_NJ; j++) {
+    const uint32_t bit = 1u << j;
+    if (servos.temp_c[j] >= CFG_TEMP_LIMIT_C) {
+      any_hot = true;
+      if (!(hot_seen & bit)) { hot_seen |= bit; event(EVENT_HOT, SERVO_TABLE[j].id); }
+    } else if (servos.temp_c[j] < CFG_TEMP_CLEAR_C) {
+      hot_seen &= ~bit;
+    }
+    if (servos.temp_c[j] >= CFG_TEMP_CLEAR_C) all_clear = false;
+  }
+  if (any_hot) hot = true;
+  else if (all_clear) hot = false;
+  // 서보 하드웨어 오류
+  const uint32_t nf = servos.fault & ~fault_seen;
+  for (int j = 0; j < FW_NJ && nf; j++)
+    if (nf & (1u << j)) event(EVENT_SERVO_ERROR, (uint16_t)(SERVO_TABLE[j].id | (servos.hw_err[j] << 8)));
+  fault_seen |= servos.fault;
+  servos.torque_on &= ~servos.fault;    // 오류가 난 서보는 스스로 토크를 끈다
+  // 넘어짐
+  fall_check();
+  // OFF 핀: 0.5초 안에 꺼지지 않으면 내렸다가 다시 준다
+  if (powering_off && now - off_us >= CFG_OFF_RETRY_US) {
+    off_high = !off_high;
+    hal.power_off(off_high);
+    off_us = off_high ? now : now - CFG_OFF_RETRY_US + CFG_CYCLE_US;   // Low는 한 주기만
+  }
+}
+
+void Robot::control() {
+  float tg[FW_NJ];
+  for (int j = 0; j < FW_NJ; j++) tg[j] = target[j];
+  bool neck_from_gaze = !reflex_on;
+  switch (act) {
+    case ACT_IDLE:
+      neck_from_gaze = false;
+      if (shutdown_req && !powering_off) { power_down(); break; }
+      if (!powering_off && want != MODE_OFF && legs_ok() && imu.ready && imu.cos_tilt() > CFG_FALL_REFLEX_COS) {
+        // 토크를 지금 자세에서 켜고 목표 자세로 천천히
+        servos.write_pwm(ALL_JOINTS, CFG_PWM_FULL);
+        for (int j = 0; j < FW_NJ; j++) target[j] = sent[j] = clampf(servos.pos[j], JOINT_LO[j], JOINT_HI[j]);
+        servos.write_goal(target, ALL_JOINTS);          // 목표를 지금 자리로 써 둔 뒤 토크를 켠다(켜는 순간 옛 목표로 튀지 않게)
+        servos.torque(ALL_JOINTS, true);
+        gaze.sync(target);
+        reflex_on = false;
+        start_move(want == MODE_SIT ? POSE_ID_SIT : POSE_ID_STAND, CFG_RISE_S);
+      }
+      return;
+    case ACT_MOVE: {
+      move_t += DT_CTRL;
+      const float a = cos_blend(move_t / move_T);
+      const float* to = move_pose == POSE_ID_SIT ? POSE_SIT : POSE_STAND;
+      for (int j = 0; j < FW_NJ; j++) tg[j] = (1.0f - a) * move_from[j] + a * to[j];
+      feedback(tg);
+      if (move_t >= move_T) {
+        act = ACT_HOLD;
+        pose = move_pose;
+        hold_first = true;
+        cx.reset();
+      }
+      break;
+    }
+    case ACT_HOLD: {
+      if (shutdown_req) {
+        if (pose != POSE_ID_SIT) { start_move(POSE_ID_SIT, CFG_SIT_S); return; }
+        act = ACT_SHUTDOWN;
+        shut_t = 0.0f;
+        return;
+      }
+      const uint8_t wp = want == MODE_SIT ? POSE_ID_SIT : POSE_ID_STAND;
+      if (want != MODE_OFF && pose != wp) { start_move(wp, pose == POSE_NONE ? CFG_RISE_S : CFG_SIT_S); return; }
+      if (want == MODE_WALK && pose == POSE_ID_STAND && walk_allowed()) {
+        act = ACT_WALK;
+        walk.reset();
+        est.reset();
+        float junk[2];
+        imu.take_dv(junk);
+        return;
+      }
+      const float* base = pose == POSE_ID_SIT ? POSE_SIT : POSE_STAND;
+      float b = 0.0f;
+      if (pose == POSE_ID_STAND && !hold_first) {
+        b = cx.update(sent, servos.pos, DT_CTRL);
+        if (cx.event) { cx.event = false; event(EVENT_COM_LIMIT, (uint16_t)(int16_t)lroundf(1e4f * b)); }
+      }
+      hold_first = false;
+      for (int j = 0; j < FW_NJ; j++) tg[j] = base[j] + (pose == POSE_ID_STAND ? CX_DQX[j] * b : 0.0f);
+      feedback(tg);
+      break;
+    }
+    case ACT_WALK:
+    case ACT_STOPPING: {
+      const bool stop = act == ACT_STOPPING || want != MODE_WALK || !walk_allowed() || shutdown_req;
+      if (stop && act == ACT_WALK) {
+        act = ACT_STOPPING;
+        stop_t = still_t = 0.0f;
+      }
+      const float zero[3] = {0, 0, 0};
+      const float* c = stop ? zero : cmd;
+      float dv[2], want_q[POL_NAJ];
+      imu.take_dv(dv);
+      const float gyro[3] = {imu.w.x, imu.w.y, imu.w.z}, grav[3] = {imu.g.x, imu.g.y, imu.g.z};
+      est.update(servos.pos, imu.roll(), imu.pitch(), gyro, dv, cap);
+      walk.compute(c, gyro, grav, servos.pos, servos.vel, cap, want_q);
+      WalkCtl::expand(want_q, tg);
+      tg[J_NECK_PAN] = target[J_NECK_PAN];
+      tg[J_NECK_TILT] = target[J_NECK_TILT];
+      if (neck_from_gaze) {
+        gaze.step(DT_CTRL);
+        tg[J_NECK_PAN] = gaze.pos[0];
+        tg[J_NECK_TILT] = gaze.pos[1];
+      }
+      if (accept(tg)) {
+        walk.commit(c, want_q);
+      } else {                                      // 감시가 버렸다: 정책의 변화율 제한도 보낸 목표에서 잇는다
+        float kept[POL_NAJ];
+        for (int i = 0; i < POL_NAJ; i++) kept[i] = target[POL_AJ[i]];
+        walk.commit(c, kept);
+      }
+      if (act == ACT_STOPPING) {
+        stop_t += DT_CTRL;
+        const float sp = sqrtf(est.v[0] * est.v[0] + est.v[1] * est.v[1]);
+        still_t = sp < CFG_STOP_SPEED ? still_t + DT_CTRL : 0.0f;
+        if (still_t >= CFG_WALK_SETTLE_S || stop_t >= 3.0f) start_move(POSE_ID_STAND, CFG_WALK_TO_STAND_S);
+      }
+      for (int j = 0; j < FW_NJ; j++) sent[j] = target[j];
+      return;
+    }
+    case ACT_FROZEN:
+      if (shutdown_req) { act = ACT_HOLD; pose = POSE_NONE; }
+      neck_from_gaze = false;
+      break;
+    case ACT_FALLEN:
+      if (shutdown_req) { power_down(); return; }
+      // 일으켜 세운 뒤(기울기 20° 안) 새 모드 명령이 오면 지금 자세에서 다시 잡고 목표 자세로 천천히 간다
+      if (want != MODE_OFF && mode_cmds != fall_cmds && imu.cos_tilt() > 0.94f && legs_ok()) {
+        for (int j = 0; j < FW_NJ; j++) target[j] = sent[j] = clampf(servos.pos[j], JOINT_LO[j], JOINT_HI[j]);
+        servos.write_goal(target, ALL_JOINTS);
+        servos.write_pwm(ALL_JOINTS, CFG_PWM_FULL);
+        servos.torque(ALL_JOINTS, true);
+        gaze.sync(target);
+        reflex_on = false;
+        start_move(want == MODE_SIT ? POSE_ID_SIT : POSE_ID_STAND, CFG_RISE_S);
+      }
+      return;
+    case ACT_SHUTDOWN:
+      // 앉은 자세로 1초 버틴 뒤 토크를 끄고 전원을 끊는다(눕는 동작은 뒤에 넣는다)
+      shut_t += DT_CTRL;
+      for (int j = 0; j < FW_NJ; j++) tg[j] = POSE_SIT[j];
+      feedback(tg);
+      if (shut_t >= 1.0f) { power_down(); return; }
+      break;
+    case ACT_DEBUG:
+      if (shutdown_req) { act = ACT_HOLD; pose = POSE_NONE; }
+      for (int j = 0; j < FW_NJ; j++) tg[j] = debug_q[j];
+      neck_from_gaze = false;
+      break;
+    default:
+      break;
+  }
+  if (neck_from_gaze) {
+    gaze.step(DT_CTRL);
+    tg[J_NECK_PAN] = gaze.pos[0];
+    tg[J_NECK_TILT] = gaze.pos[1];
+  } else if (reflex_on) {
+    tg[J_NECK_PAN] = target[J_NECK_PAN];
+    tg[J_NECK_TILT] = target[J_NECK_TILT];
+  }
+  accept(tg);
+  for (int j = 0; j < FW_NJ; j++) sent[j] = target[j];
+}
+
+bool Robot::loop() {
+  now = hal.micros();
+  if (!started) begin();
+  if ((int32_t)(now - t_next) < 0) return false;
+  t_next += CFG_CYCLE_US;
+  if ((int32_t)(now - t_next) > 0) {   // 한 주기 넘게 늦었다
+    overruns++;
+    t_next = now + CFG_CYCLE_US;
+  }
+  cycle++;
+  servos.read_state();
+  float gy[3], ac[3];
+  if (hal.imu_read(gy, ac)) imu.update(gy, ac, DT_CYCLE);
+  now = hal.micros();
+  Frame f;
+  while (link.poll(&f)) handle(f);
+  safety();
+  if (cycle % CFG_POLICY_DIV == 0) control();
+  if (act != ACT_IDLE) servos.write_goal(target, servos.torque_on);
+  if (cycle % CFG_HEALTH_DIV == 0) {
+    servos.read_health(health_j);
+    health_j = (uint8_t)((health_j + 1) % FW_NJ);
+  }
+  if (cycle % CFG_STATE_DIV == 0) send_state();
+  if (ev_n && link_ok) {               // 이벤트는 주기마다 하나씩
+    uint8_t p[MSG_EVENT_SIZE];
+    p[0] = ev_code[0];
+    put_u16(p + 1, ev_arg[0]);
+    link.send(MSG_EVENT, p, MSG_EVENT_SIZE);
+    for (uint8_t i = 1; i < ev_n; i++) { ev_code[i - 1] = ev_code[i]; ev_arg[i - 1] = ev_arg[i]; }
+    ev_n--;
+  }
+  return true;
+}
+
+}  // namespace fw

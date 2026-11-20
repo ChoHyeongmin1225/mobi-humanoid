@@ -1,0 +1,40 @@
+# 폰 ↔ 보드 BLE 프로토콜(SPEC 6장) — 여기 한 곳에만 적고, 펌웨어의 C 헤더(firmware/gen/proto_gen.h)와 앱의 Kotlin 상수
+# (app/gen/BleProtocol.kt)를 `python -m sim.sil.gen`이 만든다.
+version: 1                        # 프레임 [ver u8][type u8][seq u16][payload], 리틀 엔디언
+gatt:
+  # SPEC에 UUID 값이 없어 단계 4-1에서 정했다(무작위 128비트, 끝 두 자리만 다름)
+  service: 7d2a0001-5c1e-4b7a-9f3d-8a6e21c4b500
+  cmd:     7d2a0002-5c1e-4b7a-9f3d-8a6e21c4b500    # 폰 → 보드, Write Without Response
+  state:   7d2a0003-5c1e-4b7a-9f3d-8a6e21c4b500    # 보드 → 폰, Notify(20 Hz)
+  event:   7d2a0004-5c1e-4b7a-9f3d-8a6e21c4b500    # 보드 → 폰, Indicate
+  info:    7d2a0005-5c1e-4b7a-9f3d-8a6e21c4b500    # 보드 → 폰, Read
+  mtu: 247
+uart:                             # XIAO ↔ OpenCR: [0xAA][0x55][len u8][프레임][crc16 u16]
+  baud: 1000000
+  sync: [0xAA, 0x55]
+  crc: {poly: 0x8005, init: 0, over: frame}     # SPEC는 'CRC-16'이라고만 한다 — 서보 버스(DYNAMIXEL 2.0)와 같은 식을 써서 코드를 하나로 둔다
+  max_frame: 64
+messages:                         # 이름: [type, 방향, payload 칸(이름:형)]
+  HEARTBEAT:   [0x01, to_board, []]
+  SET_MODE:    [0x10, to_board, [mode:u8]]
+  WALK:        [0x11, to_board, [vx:i16, vy:i16, wz:i16]]          # mm/s, mm/s, mrad/s
+  GAZE:        [0x12, to_board, [pan:i16, tilt:i16, speed:u8]]     # 0.01°(관절 각), °/s(0 = 기본 180)
+  GESTURE:     [0x13, to_board, [id:u8, side:u8, speed:u8]]        # side 0 양쪽·1 오른쪽·2 왼쪽, speed %
+  STOP:        [0x14, to_board, [level:u8]]                        # 0 걷기를 멈추고 서기, 1 지금 자세 고정
+  JOINT_DEBUG: [0x1F, to_board, [q:i16x20]]                        # 0.01°, 개발 빌드에서만. 관절 순서 = 서보 ID
+  STATE:       [0x20, to_phone, [mode:u8, flags:u16, batt_mv:u16, roll:i16, pitch:i16, neck_pan:i16, neck_tilt:i16, max_temp:u8, max_temp_id:u8]]   # 각은 0.01°
+  EVENT:       [0x21, to_phone, [code:u8, arg:u16]]
+  INFO:        [0x22, to_phone, [proto:u8, fw_major:u8, fw_minor:u8, joints:u8, gesture_hash:u16]]   # info 특성의 값(SPEC: 프로토콜·펌웨어 버전, 관절 수, 제스처 목록 해시)
+modes: {"OFF": 0, SIT: 1, STAND: 2, WALK: 3}     # OFF는 따옴표로(YAML이 거짓으로 읽는다)
+flags: {FALLEN: 0, PHONE: 1, BATT_LOW: 2, HOT: 3, SERVO_ERROR: 4, GESTURE: 5, WALKING: 6}     # 비트 번호
+events:
+  FALLEN: 1
+  BATT_LOW: 2
+  BATT_CUT: 3
+  HOT: 4                          # arg = 서보 ID
+  SERVO_ERROR: 5                  # arg = ID + (오류 비트 << 8). 부팅 대조에서 걸린 서보는 오류 비트 자리에 어긋난 항목의 주소
+  PHONE_OUT: 6
+  GESTURE_DONE: 7                 # arg = 제스처 id
+  RECONNECTED: 8
+  MONITOR_BLOCK: 9                # arg = 부품 쌍 번호
+  COM_LIMIT: 10                   # 앞뒤 무게중심 추정이 한계에 3초 넘게 붙음(params stage3.com_x_est.limit_event_s) — SPEC 표에 없어 단계 4-1에서 더한 번호

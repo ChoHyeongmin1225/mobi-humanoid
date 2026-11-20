@@ -93,7 +93,7 @@ int Servos::read_state() {
 }
 
 int Servos::write_goal(const float* q, uint32_t mask) {
-  mask &= torque_on;
+  mask &= present;
   uint8_t ids[FW_NJ], data[FW_NJ * 4], n = 0;
   for (int j = 0; j < FW_NJ; j++)
     if (mask & (1u << j)) {

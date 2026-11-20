@@ -110,6 +110,12 @@ static const float KIN_COM[KIN_NB][3] = {
 static const float EST_IMU_POS[3] = {
   -0.0298999995f, 0.0f, 0.072300002f
 };
+// IMU 장착: 기판(STEP) 좌표의 벡터를 몸통 좌표로 돌리는 행렬(행 우선) — 설계의 OpenCR 자리(cad.bought). 칩 축이 기판 축과 같은지는 단계 5에서 확인
+static const float IMU_MOUNT[9] = {
+  0.0f, 0.0f, 1.0f,
+  0.0f, -1.0f, 0.0f,
+  1.0f, 0.0f, -0.0f
+};
 static const int8_t EST_FOOT_BODY[2] = {
   14, 20
 };

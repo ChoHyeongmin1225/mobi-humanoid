@@ -1,0 +1,8 @@
+# 제스처 목록(SPEC 6장 GESTURE id). 동작(관절 궤적)은 단계 4-3에서 만든다 — 지금은 이름과 번호만.
+gestures:
+  wave:  {id: 1, ko: 흔들기}
+  point: {id: 2, ko: 가리키기}
+  hug:   {id: 3, ko: 안기}
+  bow:   {id: 4, ko: 인사}
+  nod:   {id: 5, ko: 끄덕임}
+  talk:  {id: 6, ko: 말할 때의 작은 몸짓}

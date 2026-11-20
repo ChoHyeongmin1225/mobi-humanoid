@@ -12,7 +12,7 @@ from cad import ROOT
 CORE = ROOT / "firmware" / "core"
 GEN = ROOT / "firmware" / "gen"
 OUT = ROOT / "out" / "sil"
-FLAGS = ["-O2", "-std=c++17", "-fPIC", "-shared", "-Wall", "-Wextra", "-Werror", "-fno-exceptions", "-fno-rtti", "-ffp-contract=off"]
+FLAGS = ["-O2", "-std=c++17", "-fPIC", "-shared", "-Wall", "-Wextra", "-Werror", "-fno-exceptions", "-fno-rtti", "-ffp-contract=off", "-DFW_DEV"]
 
 
 def lib_path(force: bool = False) -> Path:
