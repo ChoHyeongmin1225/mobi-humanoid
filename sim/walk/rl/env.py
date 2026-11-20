@@ -131,9 +131,10 @@ def make_env_cfg(cond="B3", foot="flat", option="R3", servo_set=None, num_envs=4
         "action_prev": ObservationTermCfg(func=mdp.prev_prev_action),
         "command": ObservationTermCfg(func=vmdp.generated_commands, params={"command_name": "twist"}),
         "phase": ObservationTermCfg(func=mdp.gait_phase),
-        "capture": ObservationTermCfg(func=mdp.capture_point, noise=Unoise(n_min=-n["capture"], n_max=n["capture"]), scale=10.0),
+        "capture": ObservationTermCfg(func=mdp.capture_point_obs, noise=Unoise(n_min=-n["capture"], n_max=n["capture"]), scale=10.0),
     }
     critic = {k: ObservationTermCfg(func=v.func, params=dict(v.params), scale=v.scale) for k, v in actor.items()}
+    critic["capture"] = ObservationTermCfg(func=mdp.capture_point, scale=10.0)        # 비평가는 치우침 없는 참값
     critic.update({
         "base_lin_vel": ObservationTermCfg(func=vmdp.builtin_sensor, params={"sensor_name": "robot/imu_lin_vel"}),
         "com_vel": ObservationTermCfg(func=mdp.com_vel_b, scale=5.0),
@@ -152,7 +153,8 @@ def make_env_cfg(cond="B3", foot="flat", option="R3", servo_set=None, num_envs=4
         "reset_joints": EventTermCfg(func=vmdp.reset_joints_by_offset, mode="reset",
                                      params={"position_range": (-0.05, 0.05), "velocity_range": (0.0, 0.0), "asset_cfg": SceneEntityCfg("robot", joint_names=(".*",))}),
         "hold_targets": EventTermCfg(func=mdp.hold_default_targets, mode="reset"),
-        "walk_state": EventTermCfg(func=mdp.reset_walk, mode="reset", params={"gyro_bias": Z["imu_bias"]["gyro"], "tilt_bias": Z["imu_bias"]["tilt"]}),
+        "walk_state": EventTermCfg(func=mdp.reset_walk, mode="reset", params={"gyro_bias": Z["imu_bias"]["gyro"], "tilt_bias": Z["imu_bias"]["tilt"],
+                                                                              "cap_bias": (0.0, 0.0) if play else tuple(float(Z.get("capture_bias_mm", {}).get(k, 0.0)) / 1000.0 for k in ("x", "y"))}),
         "servo": EventTermCfg(func=mdp.randomize_servo, mode="reset",
                               params={"strength": Z["strength"], "speed": Z["speed"], "volts": tuple(Z["volts"]), "kd": tuple(Z["kd"]), "lag": lag}),
         "foot_friction": EventTermCfg(mode="startup", func=dr.geom_friction,

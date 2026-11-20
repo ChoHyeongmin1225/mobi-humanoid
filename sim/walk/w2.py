@@ -365,6 +365,7 @@ def sweep_job(args) -> dict:
     row.update(measure(lg, r.trace) if ok else {"ok": False})
     row.update(_servo_stats(r.sim))
     row.update(_phone(lg))
+    row.update(r.monitor_row())
     if "stop" in probe:
         row["stops"] = probe["stop"].summary()
         row["self_contact_ratio"] = probe["stop"].self_contact_ratio
@@ -513,7 +514,7 @@ def robust_job(args) -> dict:
            "speeds": speeds, "wz": [round(w, 2) for w in wz], "push": {"t": round(t_push, 2), "ns": round(imp, 3), "deg": round(deg, 1)},
            "rand": {"friction": round(rand["friction"], 2), "volts": round(volts, 2), "latency_ms": round(rand["latency_s"] * 1000, 1), "backlash_deg": round(bl, 4), "gear_model": bool(bl > 0.0),
                     "strength": round(rand["strength"][next(iter(rand["strength"]))], 3)},
-           **_phone(lg), "stops": probe["stop"].summary(), "self_contact_ratio": probe["stop"].self_contact_ratio}
+           **_phone(lg), "stops": probe["stop"].summary(), "self_contact_ratio": probe["stop"].self_contact_ratio, **r.monitor_row()}
     row.update(_servo_stats(r.sim))
     segs = []
     t_end = r.fell_at if not ok else nseg * seg
@@ -555,6 +556,9 @@ def robust_table(rows) -> dict:
         rr = [r for r in rows if r["group"] == g]
         fell = [r for r in rr if r["fell"]]
         e = {"n": len(rr), "fell": len(fell), "fell_ratio": round(len(fell) / len(rr), 4)}
+        if any("monitor_blocked_ratio" in r for r in rr):         # 자기 충돌 감시를 물린 평가: 버린 목표의 비율(평균·가장 큰 실행)
+            mb = [r.get("monitor_blocked_ratio", 0.0) for r in rr]
+            e["monitor_blocked_ratio"] = [round(float(np.mean(mb)), 5), round(float(np.max(mb)), 5)]
         bins = [(0.0, 0.2), (0.2, 0.4), (0.4, 0.6), (0.6, 0.8), (0.8, 1.0), (1.0, 9.9)]
         e["fell_by_push_ns"] = {f"{a:.1f}~{b:.1f}": [sum(1 for r in rr if a <= r["push"]["ns"] < b and r["fell"]), sum(1 for r in rr if a <= r["push"]["ns"] < b)] for a, b in bins}
         seg = [s for r in rr for s in r["segments"] if s.get("ok")]
@@ -727,7 +731,7 @@ def turn_job(args) -> dict:
     rate = float((yaw[k][-1] - yaw[k][0]) / (tr[k][-1, 0] - tr[k][0, 0])) if k.sum() > 5 else float((yaw[-1] - yaw[0]) / tr[-1, 0])
     return {"run": name, "group": group(name), "vx": vx, "wz": wz, "fell": not ok, "t_180": round(float(tr[hit[0], 0]), 2) if len(hit) else None,
             "yaw_rate": round(rate, 3), "drift_m": round(float(np.hypot(tr[-1, 1] - tr[0, 1], tr[-1, 2] - tr[0, 2])), 3),
-            "self_contact_ratio": probe["stop"].self_contact_ratio}
+            "self_contact_ratio": probe["stop"].self_contact_ratio, **r.monitor_row()}
 
 
 def turn(match=None, jobs=10, trials=False, out=None):
@@ -812,7 +816,7 @@ def stop_ratio(design: dict, key: str, nm: float):
 SUM_KEYS = ("speed", "step_length_L", "step_time", "step_width", "double_support_ratio", "sway", "bob", "midstance_knee_deg", "swing_knee_peak_deg",
             "heel_strike_ratio", "toe_off_ratio", "clearance_pass", "fall_ratio", "capture_err_x", "capture_err_y", "placement_r2_x", "placement_r2_y",
             "push_ratio", "speed_margin", "cot", "cot_act", "face_w_rms_dps", "face_a_max", "trunk_roll_amp_deg", "trunk_pitch_mean_deg", "phone_n",
-            "phone_avg_n", "sat_ratio_max", "self_contact_ratio", "arm_amp_deg", "arm_amp_diff_deg", "arm_offset_deg", "arm_lr_corr", "arm_leg_corr", "arm_lag_ratio",
+            "phone_avg_n", "sat_ratio_max", "self_contact_ratio", "monitor_blocked_ratio", "arm_amp_deg", "arm_amp_diff_deg", "arm_offset_deg", "arm_lr_corr", "arm_leg_corr", "arm_lag_ratio",
             "toe_out_deg", "toe_out_diff_deg", "foot_tilt_deg", "step_len_asym", "trunk_roll_mean_deg", "face_w_roll_dps", "face_w_pitch_dps", "face_w_yaw_dps",
             "foot_flat_ratio", "foot_pitch_ic_deg", "foot_pitch_to_deg")
 BL_KEYS = ("bl_speed", "bl_midstance_knee_deg", "bl_face_w_rms_dps", "bl_cot", "bl_phone_n", "bl_phone_avg_n")     # 백래시를 넣은 판(넘어지지 않은 씨앗만)
@@ -901,7 +905,9 @@ def summary(tag: str = "", dst=None) -> dict:
         out["turn"] = {f"{g}@{v:.2f}@{w}": {"fell": sum(1 for r in rs if r["fell"]), "n": len(rs), "n_180": sum(1 for r in rs if r["t_180"] is not None),
                                             "t_180": round(float(np.mean([r["t_180"] for r in rs if r["t_180"] is not None])), 2) if any(r["t_180"] is not None for r in rs) else None,
                                             "yaw_rate": round(float(np.mean([abs(r["yaw_rate"]) for r in rs])), 3),
-                                            "self_contact_ratio": round(float(np.mean([r.get("self_contact_ratio", 0.0) for r in rs])), 4)}
+                                            "self_contact_ratio": round(float(np.mean([r.get("self_contact_ratio", 0.0) for r in rs])), 4),
+                                            **({"monitor_blocked_ratio": round(float(np.mean([r.get("monitor_blocked_ratio", 0.0) for r in rs])), 5)}
+                                               if any("monitor_blocked_ratio" in r for r in rs) else {})}
                        for (g, v, w), rs in sorted(by.items())}
     dst = Path(dst) if dst else ROOT / "docs" / "reports" / "walk_w2" / "summary.json"
     dst.parent.mkdir(parents=True, exist_ok=True)

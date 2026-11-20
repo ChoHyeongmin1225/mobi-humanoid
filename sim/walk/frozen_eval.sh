@@ -12,11 +12,12 @@ SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 NAME="$1"; PRE="$2"; JOBS="$3"; shift 3
 DST=$SRC/out/rl/_code/$NAME
 if [ ! -d "$DST" ]; then
-  mkdir -p "$DST/docs" "$DST/out/sim" && cp -r "$SRC/cad" "$SRC/params" "$SRC/sim" "$DST/" && cp -r "$SRC/docs/assembly" "$DST/docs/" \
+  mkdir -p "$DST/docs" "$DST/out/sim" && cp -r "$SRC/cad" "$SRC/params" "$SRC/sim" "$SRC/firmware" "$DST/" && cp -r "$SRC/docs/assembly" "$DST/docs/" \
     && ln -s "$SRC/out/rl" "$DST/out/rl" && ln -s "$SRC/out/reports" "$DST/out/reports" \
     && date "+%m-%d %H:%M 코드 사본 만듦 $DST ($(cd "$SRC" && git rev-parse --short HEAD), 커밋 안 한 파일 $(cd "$SRC" && git status --short | grep -vc '^??'))"
 fi
 cd "$DST" && source "$SRC/env.sh" >/dev/null 2>&1 && export PYTHONPATH="$DST"
+python -m sim.sil.build >/dev/null 2>&1 || true     # 펌웨어 코어(자기 충돌 감시를 물린 평가 WALK_MONITOR=1이 쓴다)를 일꾼들보다 먼저 빌드해 둔다
 for item in "$@"; do
   g="${item%%=*}"; m="${item#*=}"
   if [ -f "out/reports/walk_w2_summary${PRE}_${g}.json" ]; then date "+%m-%d %H:%M 이미 평가함 $g"; continue; fi
