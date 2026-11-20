@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 
 from cad import ROOT
 from sim import walk
@@ -163,6 +164,55 @@ def g1(summary=None) -> dict:
     return {"goal": {"speed": v_goal, "knee_deg_max": knee_max, "sway_mm_max": round(1000 * sway_max, 1)}, "combos": out}
 
 
+def stage4(summary: dict, group: str | None = None) -> dict:
+    """4단계 보행(가상)의 완료 기준과 정책 묶음 하나를 견준다 — 관문 G1의 기준에 사용자 결정 둘을 넣은 것(값은 params targets):
+    실제 0.30 m/s 이상(그 속도를 내는 가장 작은 명령에서 무릎·옆 흔들림을 읽는다) · 지지 중간 무릎 10° 이하 · 옆 흔들림 0.05 L 이하 · 속도 스윕 넘어짐 0 ·
+    밀고 흔든 1,000회에서 robust_push_max_ns 아래로 밀린 실행의 넘어짐 0(2026-11-20) · 걸으며 180° 방향 전환 turn_180_s_max 이하(2026-11-17).
+    반환: {"group", "seeds", "rows": [{"key", "name", "value", "limit", "ok"}], "pass", "above": 그 세기 위로 밀린 실행의 [넘어짐, 실행 수]}."""
+    C = walk.cfg()
+    T = C["targets"]
+    v_goal, knee_max, sway_max = float(T["speed"]), float(T["midstance_knee_deg_max"]), float(T["sway_L_max"]) * float(C["robot"]["leg_m"])
+    push_max, turn_max = float(T["robust_push_max_ns"]), float(T["turn_180_s_max"])
+    g = group or next(k for k in summary["groups"] if not k.startswith("B0"))
+    e, rb = summary["groups"][g], summary["robust"][g]
+    bs = e["by_speed"]
+    need = next((v for v in sorted(bs, key=float) if bs[v].get("speed") and not bs[v].get("fell") and bs[v]["speed"][0] >= v_goal), None)
+    a = bs[need] if need else None
+    under, above = [0, 0], [0, 0]
+    for k, (fell, n) in rb["fell_by_push_ns"].items():
+        lo, hi = (float(x) for x in k.split("~"))
+        assert hi <= push_max + 1e-9 or lo >= push_max - 1e-9, f"밀기 구간 {k}이 기준 {push_max} N·s에 걸친다"
+        tgt = under if hi <= push_max + 1e-9 else above
+        tgt[0] += fell
+        tgt[1] += n
+    turn = (summary.get("turn") or {}).get(f"{g}@0.15@1.2") or {}
+    sweep_fell, sweep_n = sum(x.get("fell", 0) for x in bs.values()), sum(x.get("n", 0) for x in bs.values())
+    rows = [
+        {"key": "speed", "name": f"실제 속도 {v_goal:.2f} m/s 이상", "value": None if a is None else round(a["speed"][0], 3), "limit": v_goal, "cmd": None if need is None else float(need),
+         "ok": a is not None},
+        {"key": "knee", "name": f"그때 지지 중간 무릎 {knee_max:.0f}° 이하", "value": None if a is None else round(a["midstance_knee_deg"][0], 1), "limit": knee_max,
+         "ok": bool(a and a["midstance_knee_deg"][0] <= knee_max)},
+        {"key": "sway", "name": f"그때 옆 흔들림 {1000 * sway_max:.1f} mm 이하", "value": None if a is None else round(1000 * a["sway"][0], 1), "limit": round(1000 * sway_max, 1),
+         "ok": bool(a and a["sway"][0] <= sway_max)},
+        {"key": "sweep", "name": "속도 스윕 넘어짐 0", "value": sweep_fell, "n": sweep_n, "limit": 0, "ok": sweep_fell == 0},
+        {"key": "robust", "name": f"밀고 흔든 {rb['n']:,}회에서 {push_max:g} N·s 아래로 밀린 실행의 넘어짐 0", "value": under[0], "n": under[1], "limit": 0, "ok": under[0] == 0 and under[1] > 0},
+        {"key": "turn", "name": f"걸으며 180° 방향 전환 {turn_max:g}초 이하", "value": turn.get("t_180"), "limit": turn_max, "ok": bool(turn.get("t_180") is not None and turn["t_180"] <= turn_max)},
+    ]
+    return {"group": g, "seeds": len(e.get("runs", [])), "rows": rows, "pass": all(r["ok"] for r in rows), "above": above,
+            "targets": {"speed": v_goal, "knee_deg_max": knee_max, "sway_mm_max": round(1000 * sway_max, 1), "robust_push_max_ns": push_max, "turn_180_s_max": turn_max}}
+
+
+def stage4_md(R: dict) -> str:
+    L = ["| 기준 | 값 | 판정 |", "| --- | --- | --- |"]
+    for r in R["rows"]:
+        v = "–" if r["value"] is None else (f"{r['value']}/{r['n']}" if "n" in r else f"{r['value']}")
+        if r["key"] == "speed" and r.get("cmd") is not None:
+            v += f" m/s(명령 {r['cmd']:.2f} m/s)"
+        L.append(f"| {r['name']} | {v} | {'통과' if r['ok'] else '미달'} |")
+    L.append(f"| (적기만) {R['targets']['robust_push_max_ns']:g} N·s 위로 밀린 실행의 넘어짐 | {R['above'][0]}/{R['above'][1]} | – |")
+    return "\n".join(L)
+
+
 def g1_md(G: dict) -> str:
     """관문 G1 기준 표(md)."""
     from sim.walk.report_page import FOOT_KO
@@ -186,12 +236,20 @@ def g1_md(G: dict) -> str:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("squat", "table"))
+    ap.add_argument("cmd", choices=("squat", "table", "stage4"))
     ap.add_argument("--speed", default="0.30")
     ap.add_argument("--summary", default=None)               # 평가 요약 파일(없으면 docs/reports/walk_w2/summary.json) — W3 평가를 따로 합친 요약을 줄 때
     a = ap.parse_args()
     if a.cmd == "squat":
         squat()
+    elif a.cmd == "stage4":                                      # 4단계 완료 기준과 견줌: --summary <마지막 정책의 평가 요약> → docs/reports/walk_final/criteria.json
+        R = stage4(json.loads(open(a.summary, encoding="utf-8").read()))
+        R["summary"] = Path(a.summary).name
+        dst = ROOT / "docs" / "reports" / "walk_final" / "criteria.json"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text(json.dumps(R, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(stage4_md(R))
+        print(f"[w3] 4단계 완료 기준: {'통과' if R['pass'] else '미달'} → {dst}")
     else:
         S = json.loads(open(a.summary, encoding="utf-8").read()) if a.summary else None
         T = table(S, v=a.speed)

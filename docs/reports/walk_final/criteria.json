@@ -1,0 +1,64 @@
+{
+ "group": "B5_plate_R3",
+ "seeds": 3,
+ "rows": [
+  {
+   "key": "speed",
+   "name": "실제 속도 0.30 m/s 이상",
+   "value": 0.325,
+   "limit": 0.3,
+   "cmd": 0.35,
+   "ok": true
+  },
+  {
+   "key": "knee",
+   "name": "그때 지지 중간 무릎 10° 이하",
+   "value": 0.9,
+   "limit": 10.0,
+   "ok": true
+  },
+  {
+   "key": "sway",
+   "name": "그때 옆 흔들림 8.7 mm 이하",
+   "value": 3.4,
+   "limit": 8.7,
+   "ok": true
+  },
+  {
+   "key": "sweep",
+   "name": "속도 스윕 넘어짐 0",
+   "value": 0,
+   "n": 24,
+   "limit": 0,
+   "ok": true
+  },
+  {
+   "key": "robust",
+   "name": "밀고 흔든 1,000회에서 0.8 N·s 아래로 밀린 실행의 넘어짐 0",
+   "value": 0,
+   "n": 784,
+   "limit": 0,
+   "ok": true
+  },
+  {
+   "key": "turn",
+   "name": "걸으며 180° 방향 전환 4초 이하",
+   "value": 3.76,
+   "limit": 4.0,
+   "ok": true
+  }
+ ],
+ "pass": true,
+ "above": [
+  1,
+  216
+ ],
+ "targets": {
+  "speed": 0.3,
+  "knee_deg_max": 10.0,
+  "sway_mm_max": 8.7,
+  "robust_push_max_ns": 0.8,
+  "turn_180_s_max": 4.0
+ },
+ "summary": "walk_w2_summary_asb_B5_plate_R3.json"
+}

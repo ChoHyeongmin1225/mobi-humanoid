@@ -5,6 +5,8 @@ import re
 
 import pytest
 
+from sim import walk
+from sim.walk import w3
 from sim.walk import w3_report as W
 
 
@@ -126,6 +128,33 @@ def test_w3_summary_files_agree_with_each_other():
     top = E["effects"]["top"]
     assert top["cells"] == 18 and top["df"] == 24 and len(top["contrasts"]) == 5
     assert all(p.get("rms_hip_pitch") is not None and p.get("top_ext") is not None for p in P.values())      # 관절 값이 모든 정책에 있다(w3_joints를 w3_report보다 먼저 돌렸다)
+
+
+def test_stage4_criteria_of_the_final_policy():
+    """4단계 보행(가상)의 완료 기준(관문 G1 기준 + 사용자 결정: 0.8 N·s 아래로 밀린 실행의 넘어짐 0 · 180° 전환 4초)과 마지막 정책의 대조 —
+    docs/reports/walk_final/criteria.json(python -m sim.walk.w3 stage4 --summary <평가 요약>)이 params의 기준 값으로 만든 것이고 모두 통과다."""
+    C = walk.cfg()["targets"]
+    R = json.loads((w3.ROOT / "docs" / "reports" / "walk_final" / "criteria.json").read_text(encoding="utf-8"))
+    assert (C["robust_push_max_ns"], C["turn_180_s_max"]) == (0.8, 4.0)                  # 사용자 결정 2026-11-20 · 2026-11-17
+    assert R["targets"]["robust_push_max_ns"] == C["robust_push_max_ns"] and R["targets"]["turn_180_s_max"] == C["turn_180_s_max"]
+    assert R["targets"]["speed"] == C["speed"] and R["targets"]["knee_deg_max"] == C["midstance_knee_deg_max"]
+    assert [r["key"] for r in R["rows"]] == ["speed", "knee", "sway", "sweep", "robust", "turn"]
+    assert R["pass"] and all(r["ok"] for r in R["rows"]) and R["seeds"] == 3
+    rb = next(r for r in R["rows"] if r["key"] == "robust")
+    assert rb["value"] == 0 and rb["n"] + R["above"][1] == 1000
+
+
+def test_stage4_criteria_reads_the_push_bins():
+    """밀기 세기 구간에서 기준 아래·위를 가른다. 구간이 기준에 걸치면 멈춘다."""
+    bs = {"0.35": {"speed": [0.32, 0.0], "midstance_knee_deg": [2.0, 0.0], "sway": [0.004, 0.0], "fell": 0, "n": 3}}
+    S = {"groups": {"X": {"runs": ["a"], "by_speed": bs}}, "turn": {"X@0.15@1.2": {"t_180": 3.9}},
+         "robust": {"X": {"n": 10, "fell_by_push_ns": {"0.0~0.4": [0, 4], "0.4~0.8": [1, 3], "0.8~1.0": [2, 3]}}}}
+    R = w3.stage4(S)
+    rb = next(r for r in R["rows"] if r["key"] == "robust")
+    assert (rb["value"], rb["n"], rb["ok"]) == (1, 7, False) and R["above"] == [2, 3] and not R["pass"]
+    S["robust"]["X"]["fell_by_push_ns"] = {"0.0~0.5": [0, 5], "0.5~1.0": [0, 5]}
+    with pytest.raises(AssertionError):
+        w3.stage4(S)
 
 
 def test_result_page_w3_values_come_from_the_committed_files():
