@@ -21,6 +21,8 @@ python -m sim.sil.build          # out/sil/libfw.so (g++)
 python -m pytest -q tests/test_sil_core.py tests/test_sil_bus.py tests/test_sil_robot.py tests/test_servo_config.py
 python -m sim.sil.falls          # 넘어짐 묶음 344번을 펌웨어로
 python -m sim.sil.eval robust    # 무작위 1,000회를 펌웨어로
+python -m bench.phone_tool --sil stand wait:5 walk:0.2 wait:5 stop     # 폰 대신 명령을 보내는 PC 시험 도구(실물은 --port /dev/ttyACM0)
+python -m bench.servo_config --dry-run --joint l_knee                   # 서보 설정 스크립트
 ```
 
 ## 보드에 올리기(단계 5 — 아직 컴파일해 보지 않았다)

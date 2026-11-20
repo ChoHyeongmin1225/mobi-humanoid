@@ -47,12 +47,17 @@ struct HalOpenCR : fw::Hal {
     return true;
   }
 
+  // 폰 명령은 BLE 브리지(UART2)와 USB 시리얼(PC 시험 도구 bench/phone_tool.py) 두 곳에서 같은 틀로 받고, 상태는 두 곳에 같이 낸다
   uint16_t link_read(uint8_t* p, uint16_t n) override {
     uint16_t k = 0;
     while (k < n && Serial4.available()) p[k++] = (uint8_t)Serial4.read();
+    while (k < n && Serial.available()) p[k++] = (uint8_t)Serial.read();
     return k;
   }
-  void link_write(const uint8_t* p, uint16_t n) override { Serial4.write(p, n); }
+  void link_write(const uint8_t* p, uint16_t n) override {
+    Serial4.write(p, n);
+    if (Serial) Serial.write(p, n);
+  }
 
   bool phone_present() override { return digitalRead(PIN_PHONE_SWITCH) == LOW; }   // 스위치가 닫히면(폰이 누르면) GND
   bool power_button() override { return digitalRead(PIN_BUTTON_SENSE) == LOW; }    // 누르는 동안 다이오드 한 개 전압(Low)
@@ -76,6 +81,7 @@ void setup() {
   pinMode(BDPIN_DXL_PWR_EN, OUTPUT);
   digitalWrite(BDPIN_DXL_PWR_EN, HIGH);       // 서보 전원
   Serial4.begin(PROTO_UART_BAUD);
+  Serial.begin(PROTO_UART_BAUD);                // USB 시리얼(속도 값은 뜻이 없다)
   imuDev.begin();
   delay(300);                                 // 서보가 켜질 때까지
 }

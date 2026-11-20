@@ -291,3 +291,16 @@ def test_shutdown_lies_down_softer_than_torque_off_collapse():
     assert not lie["reflex"] and not lie["fallen_event"] and lie["up_z"] < 0.2           # 넘어짐 반사 없이 누웠다
     assert lie["peak_n"] < 0.8 * min(col["peak_n"], colp["peak_n"]) and lie["avg10_n"] < 0.8 * min(col["avg10_n"], colp["avg10_n"]), (lie, col, colp)
     assert lie["phone_n"] == 0.0
+
+
+@pytest.mark.slow
+def test_pc_phone_tool_drives_the_firmware():
+    """PC 시험 도구(bench/phone_tool.py)의 명령 줄로 펌웨어를 움직인다: 서기 → 걷기 → 시선 → 멈춤. 마지막 STATE가 서기 모드이고 목이 명령한 쪽을 본다."""
+    from bench import phone_tool
+    lines = []
+    out = phone_tool.run(["stand", "wait:5", "walk:0.2", "wait:4", "gaze:30:-10", "wait:1", "stop", "wait:4"], sil=True, log=lines.append)
+    st = out["states"][-1]
+    assert st["mode"] == 2 and not st["flags"] & _flag("FALLEN") and out["info"]["joints"] == 20
+    assert st["neck_pan"] == pytest.approx(30.0, abs=1.5) and st["neck_tilt"] == pytest.approx(-10.0, abs=1.5)
+    assert any(x["mode"] == 3 for x in out["states"]) and [e["name"] for e in out["events"]] == []
+    assert any(l.startswith("> walk:0.2") for l in lines) and any("모드 보행" in l for l in lines)
