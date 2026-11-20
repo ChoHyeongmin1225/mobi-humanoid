@@ -924,13 +924,13 @@ footer code { font-family: var(--mono); font-size: .8rem }
 </section>
 
 <section class="block" id="decide">
-  <header><h2>정할 것</h2><p>여기까지의 결과로 사용자가 정할 일곱 가지였다. <b>11-20에 여섯 가지가 정해졌고 하나(밀기 세기)가 남았다.</b></p></header>
+  <header><h2>정할 것</h2><p>여기까지의 결과로 사용자가 정할 일곱 가지였다. <b>11-20에 모두 정해졌다.</b></p></header>
   <div class="scroll"><table class="txt">
     <thead><tr><th scope="col">정할 것</th><th scope="col">안</th><th scope="col">결정(11-20)</th></tr></thead>
     <tbody>
       <tr><th scope="row">1. 굴림 발을 그대로 둘지</th><td>가: 굴림 발 그대로 · 나: 평발로 되돌림. 굴림 발은 빠르고(0.33 · 0.30 m/s) 싸고(이동 비용 2.7 · 3.8) 발목 서보가 한도 안이다. 대신 서 있는 여유가 절반이고, 걷다가 뒤로 밀릴 때 약하고, 발판에 서포트가 선다.</td><td class="verdict"><span class="tag done">정함</span> 가 — 굴림 발 그대로.</td></tr>
       <tr><th scope="row">2. 뒤꿈치 바깥 띠</th><td>가: 그대로(발 길이 100 mm, 띠 끝 살 1 mm) · 나: 없앤다(발 길이 95.5 mm). 걸을 때 닿지 않는 자리다. 사양서의 발 길이가 바뀐다.</td><td class="verdict"><span class="tag done">정함</span> 가 — 그대로(발 길이 100 mm).</td></tr>
-      <tr><th scope="row">3. '넘어짐 0'에서 뺄 밀기 세기</th><td>밀고 흔든 1,000회의 넘어짐은 모두 세게 밀린 실행에서 나온다. 어디부터 '세게'로 볼지 정하면 4단계의 완료 기준에 넣는다.</td><td class="verdict"><span class="tag running">남음</span> 0.8 N·s 아래로 밀린 실행에서는 0번이다. 세기를 정하면 완료 기준에 넣는다.</td></tr>
+      <tr><th scope="row">3. '넘어짐 0'에서 뺄 밀기 세기</th><td>밀고 흔든 1,000회의 넘어짐은 모두 세게 밀린 실행에서 나온다. 어디부터 '세게'로 볼지 정하면 4단계의 완료 기준에 넣는다.</td><td class="verdict"><span class="tag done">정함</span> 0.8 N·s — 그 아래로 밀린 실행의 넘어짐 0을 완료 기준으로 한다(지금 0/784). 배울 때 가장 센 밀기이고, 로봇의 속도가 한순간에 0.30 m/s 바뀌는 세기다.</td></tr>
       <tr><th scope="row">4. 기준선 걸음의 앞뒤 추정 목표</th><td>가: 0 mm(지금) · 나: +2 mm. 나는 옆걸음 57 → 61벌 · 제자리 돌기 51 → 60벌로 오르고 보행 0.15 m/s는 59 → 55벌로 내린다.</td><td class="verdict">가 — 0 mm 그대로.</td></tr>
       <tr><th scope="row">5. 4단계 정책의 조건</th><td>가: 기본 · 나: 돌기 추종을 키운 것(180° 전환 3.25초, 발목 피치 서보 1.22배, 서서 밀릴 때 0.78 N·s).</td><td class="verdict"><span class="tag done">정함</span> 가 — 기본 조건.</td></tr>
       <tr><th scope="row">6. 발열 벌점을 더 볼지</th><td>가: 여기서 접는다 · 나: 벌점을 관절마다 연속 한도 기준으로 다시 짜서 한 번 더 배운다(2시간쯤).</td><td class="verdict"><span class="tag done">정함</span> 가 — 여기서 접는다.</td></tr>
@@ -967,7 +967,7 @@ footer code { font-family: var(--mono); font-size: .8rem }
       <li><b>굴림 발판 (끝)</b> 평가한 굴림 발바닥을 지금 발판에 만들 수 있는 모양으로 다시 정하고 발판 CAD를 그렸다. 서 있는 자세와 정지턱 두 곳을 그에 맞춰 고쳤다.</li>
       <li><b>마지막 정책 (끝)</b> 설계 발판으로 다시 배운 기본 조건이 관문 G1의 기준을 모두 넘는다.</li>
       <li><b>뒷받침 실험 둘 (끝)</b> 보상 묶음을 하나씩, 발바닥 치수를 하나씩 바꿔 다시 배웠다.</li>
-      <li><b>정할 것 (사용자)</b> 위 <a href="#decide">정할 것</a> 가운데 남은 하나 — '넘어짐 0'에서 뺄 밀기 세기.</li>
+      <li><b>정할 것 (끝, 11-20)</b> 위 <a href="#decide">정할 것</a>의 일곱 가지가 정해졌다. 마지막 정책은 4단계 보행(가상)의 완료 기준 여섯을 모두 넘는다.</li>
       <li><b>5단계 (사용자)</b> 발판 출력과 패드 붙이기, 조립, 서보 발열 벤치 시험.</li>
     </ul>
   </div>
