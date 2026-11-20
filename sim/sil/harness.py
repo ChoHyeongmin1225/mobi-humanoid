@@ -34,8 +34,12 @@ EVENT = {int(v): k for k, v in PROTO["events"].items()}
 
 
 class SimPlant:
-    def __init__(self, sim, fw_joints, imu_pos, mount, tilt_bias=(0.0, 0.0), gyro_bias=(0.0, 0.0, 0.0), accel_bias=(0.0, 0.0, 0.0)):
-        """sim: WalkSim(자세를 놓은 뒤). tilt_bias: IMU가 몸통에 (roll, pitch) rad만큼 기울어 붙은 것으로 — 펌웨어가 아는 기울기가 그만큼 어긋난다."""
+    def __init__(self, sim, fw_joints, imu_pos, mount, tilt_bias=(0.0, 0.0), gyro_bias=(0.0, 0.0, 0.0), accel_bias=(0.0, 0.0, 0.0), servo_delay_s=0.0,
+                 imu_noise_deg=0.0, seed=0, hand=True):
+        """sim: WalkSim(자세를 놓은 뒤). tilt_bias: IMU가 몸통에 (roll, pitch) rad만큼 기울어 붙은 것으로 — 펌웨어가 아는 기울기가 그만큼 어긋난다.
+        servo_delay_s: 서보가 새 목표를 받은 뒤 따르기 시작할 때까지의 지연(버스·계산 시간은 따로 흐른다 — 평가의 무작위 지연과 맞출 때).
+        imu_noise_deg: IMU 잡음(3단계 게이트의 값 — 각속도에 그만큼의 rad/s, 가속도계에 그 기울기만큼의 g).
+        hand: 처음에는 사람이 몸통을 잡고 있다(자리·자세를 지키는 무른 되먹임 힘) — 펌웨어가 일어서서 버티기 시작하면 Sil.run이 놓는다(release_hand)."""
         self.sim = sim
         self.idx = np.array([sim.joints.index(j) for j in fw_joints])
         sim.policy_dt = sim.dt                               # step_policy 한 번 = 물리 한 걸음
@@ -58,6 +62,12 @@ class SimPlant:
         self._n = 0
         self._v_prev = self._imu_vel()
         self._qt = None
+        self.delay = float(servo_delay_s)
+        self.noise = math.radians(float(imu_noise_deg))
+        self.rng = np.random.default_rng(int(seed))
+        self.hand_on = bool(hand)
+        self._hand = (sim.d.xpos[self.root].copy(), sim.d.xquat[self.root].copy(), float(sim.m.body_subtreemass[self.root]) * GRAV)
+        self._due = []                                       # [(시각, 관절, 목표)] — 지연된 목표
         self.on_step = None                                  # 물리 걸음마다 on_step(sim)
 
     def _imu_vel(self):
@@ -67,6 +77,18 @@ class SimPlant:
 
     def _step(self):
         sim = self.sim
+        while self._due and self._due[0][0] <= sim.d.time + 1e-12:
+            _t, i, v = self._due.pop(0)
+            sim.target[i] = v
+        if self.hand_on:                                     # 잡고 있는 손: 몸통의 자리와 자세를 무르게 지킨다(무게의 일부를 받친다)
+            d_ = sim.d
+            p0, q0, _mg = self._hand
+            vel, w = np.zeros(6), np.zeros(3)
+            mujoco.mj_objectVelocity(sim.m, d_, mujoco.mjtObj.mjOBJ_BODY, self.root, vel, 0)
+            mujoco.mju_subQuat(w, q0, d_.xquat[self.root])
+            R_ = d_.xmat[self.root].reshape(3, 3)
+            d_.xfrc_applied[self.root, :3] = 300.0 * (p0 - d_.xpos[self.root]) - 20.0 * vel[3:]
+            d_.xfrc_applied[self.root, 3:] = R_ @ (10.0 * w) - 0.5 * vel[:3]
         sim.step_policy(False)
         d = sim.d
         R = d.xmat[self.root].reshape(3, 3)
@@ -91,7 +113,11 @@ class SimPlant:
     def set_goal(self, j, rad):
         if not self.held[j]:
             i = self.idx[j]
-            self.sim.target[i] = min(max(rad, self.sim.lo[i]), self.sim.hi[i])
+            v = min(max(rad, self.sim.lo[i]), self.sim.hi[i])
+            if self.delay > 0:
+                self._due.append((self.sim.d.time + self.delay, i, v))
+            else:
+                self.sim.target[i] = v
         self._goal = getattr(self, "_goal", {})
         self._goal[j] = rad
 
@@ -109,8 +135,15 @@ class SimPlant:
         self.pwm[j] = frac
         self._drive(j)
 
+    def release_hand(self):
+        """몸통을 잡은 손을 놓는다."""
+        if self.hand_on:
+            self.hand_on = False
+            self.sim.d.xfrc_applied[self.root, :] = 0.0
+
     def release(self):
         """손을 뗀다(펌웨어가 토크를 켜지 않았어도) — 전원이 꺼진 로봇처럼."""
+        self.release_hand()
         self.held[:] = False
         for j in range(len(self.idx)):
             self._drive(j)
@@ -127,6 +160,9 @@ class SimPlant:
             return None
         g = self.to_board @ (self._gyr / self._n) + self.gyro_bias
         a = self.to_board @ (self._acc / self._n) + self.accel_bias
+        if self.noise:
+            g = g + self.rng.normal(0.0, self.noise, 3)
+            a = a + self.rng.normal(0.0, self.noise * GRAV, 3)
         self._acc[:] = 0.0
         self._gyr[:] = 0.0
         self._n = 0
@@ -210,7 +246,7 @@ class Phone:
 
 
 class Sil:
-    def __init__(self, sim=None, pose=None, rand=None, volts=None, servo_set=None, xml_path=None, backlash_deg=0.0, compute_us=1500.0, imu=None, configured=True):
+    def __init__(self, sim=None, pose=None, rand=None, volts=None, servo_set=None, xml_path=None, backlash_deg=0.0, compute_us=1500.0, imu=None, configured=True, hand=True):
         """sim을 주지 않으면 1호기 R3의 보행 시뮬(WalkSim — 판정 모델, 서보 값 묶음 servo_set)을 만들고 pose(기본 서기 자세, deg)로 세운다."""
         from sim import walk
         from sim.walk import w2
@@ -228,7 +264,7 @@ class Sil:
             mujoco.mj_setConst(sim.m, sim.d)
             sim.set_pose(pose or sc.stand_pose(P))
         self.sim = sim
-        self.plant = SimPlant(sim, J, imu_pos(), gen.imu_mount(), **(imu or {}))
+        self.plant = SimPlant(sim, J, imu_pos(), gen.imu_mount(), hand=hand, **(imu or {}))
         self.bus = SimBus(gen.servo_table(), gen.SERVO_COMMON, plant=self.plant, configured=configured)
         self.bus.compute_us = float(compute_us)
         self.board = Board(self.bus)
@@ -258,6 +294,14 @@ class Sil:
         while self.bus.t < t_end:
             self.phone.tick(self.bus.t)
             if L.fw_robot_loop():
+                if self.plant.hand_on:                        # 펌웨어가 일어서서 버티기 시작하면(서기·앉기 자세) 0.5초 뒤 손을 놓는다
+                    u = (C.c_uint32 * 32)()
+                    f = (C.c_float * 48)()
+                    L.fw_robot_state(u, f)
+                    if ACT[u[0]] == "HOLD":
+                        self._hold_t = getattr(self, "_hold_t", self.bus.t)
+                        if self.bus.t - self._hold_t >= 0.5:
+                            self.plant.release_hand()
                 if on_cycle is not None:
                     on_cycle(self)
                 if until is not None and until(self):

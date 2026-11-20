@@ -69,6 +69,8 @@ struct Robot {
   uint8_t move_pose = POSE_NONE;
   bool hold_first = true;
   float stop_t = 0.0f, still_t = 0.0f, shut_t = 0.0f;
+  int8_t shut_k = -1;             // 끄기 동작의 자세 열쇠 번호(−1 = 아직)
+  float shut_from[FW_NJ];
   float cmd[3] = {0, 0, 0};       // 받은 속도 명령(자른 것)
   float cap[4] = {0, 0, 0, 0};
   float debug_q[FW_NJ];

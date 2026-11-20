@@ -115,7 +115,7 @@ def test_safety_battery_warning_then_cutoff_powers_down():
     s.run(4.0)
     assert "BATT_CUT" in s.phone.event_names() and s.state()["act"] in ("STOPPING", "MOVE", "HOLD", "SHUTDOWN")
     s.phone.set_mode("WALK")                                   # 저전압 끄기는 앱이 되돌릴 수 없다
-    s.run(8.0)
+    s.run(24.0)                                                # 멈춤 걸음 → 서기 → 앉기 3초 → 눕는 동작 12초 → 토크 끔
     st = s.state()
     assert st["act"] == "IDLE" and st["torque_on"] == 0 and st["powering_off"] and s.board.flag == 1
     assert s.board.off_log and s.board.off_log[0][1] is True
@@ -137,7 +137,7 @@ def test_safety_power_button_rules_and_app_shutdown():
     s.board.button = True
     s.run(0.1)
     s.board.button = False
-    s.run(6.0)
+    s.run(17.5)                                                # 앉기 3초 + 눕는 동작 12초 + 0.5초
     st = s.state()
     assert st["act"] == "IDLE" and st["torque_on"] == 0 and st["powering_off"] and s.board.flag == 1
     highs = [t for t, h in s.board.off_log if h]
@@ -147,8 +147,12 @@ def test_safety_power_button_rules_and_app_shutdown():
     s.phone.set_mode("OFF")
     s.run(1.0)
     assert s.state()["act"] == "MOVE" and s.state()["mode"] == 1       # 앉는 중
-    s.run(5.0)
-    assert s.state()["act"] == "IDLE" and s.board.off_pin is not None and s.board.off_log
+    s.run(4.0)
+    assert s.state()["act"] == "SHUTDOWN"                              # 눕는 동작
+    s.phone.set_mode("STAND")                                          # 앱이 건 끄기는 눕기 전까지만 되돌릴 수 있다 — 눕기 시작한 뒤에는 끝까지 간다
+    s.run(13.0)
+    assert s.state()["act"] == "IDLE" and s.state()["torque_on"] == 0 and s.board.off_log and s.board.flag == 1
+    assert "FALLEN" not in s.phone.event_names()                       # 일부러 눕는 동안 넘어짐 반사는 켜지지 않는다
 
 
 @pytest.mark.slow
@@ -275,3 +279,15 @@ def test_lifted_and_tilted_by_hand_does_not_trigger_the_reflex():
         assert r["acts"] == (["HOLD"] if mode == "STAND" else ["WALK", "MOVE", "HOLD"])
     r = lift_run_sil("pitch+", 200.0, "STAND")
     assert r["reflex"] and r["fallen"]
+
+
+@pytest.mark.slow
+def test_shutdown_lies_down_softer_than_torque_off_collapse():
+    """끄기 동작(앉기 → 팔을 뒤로·고개 숙임 → 깊이 앉기 → 뒤로 넘김 → 다리 펴기 → 토크 끔)의 바닥 충격이 앉은 자세에서 토크를 끈 무너짐보다 작다
+    (SPEC 11장 4-1). 발 밖의 몸이 바닥에서 받는 힘의 꼭대기와 10 ms 평균으로 견준다. 이름값 + 무작위 24벌은 `python -m sim.sil.falls --shutdown`."""
+    from sim.sil.falls import shutdown_run_sil
+    lie, col, colp = shutdown_run_sil("lie"), shutdown_run_sil("collapse"), shutdown_run_sil("collapse_push")
+    assert lie["ready"] and lie["act"] == "IDLE" and lie["torque_on"] == 0 and lie["off_pin"] and lie["flag"] == 1
+    assert not lie["reflex"] and not lie["fallen_event"] and lie["up_z"] < 0.2           # 넘어짐 반사 없이 누웠다
+    assert lie["peak_n"] < 0.8 * min(col["peak_n"], colp["peak_n"]) and lie["avg10_n"] < 0.8 * min(col["avg10_n"], colp["avg10_n"]), (lie, col, colp)
+    assert lie["phone_n"] == 0.0

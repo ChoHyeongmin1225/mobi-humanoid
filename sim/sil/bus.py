@@ -247,6 +247,10 @@ class SimBus:
             if not (s.get(52) <= g <= s.get(48)):
                 return ERR_LIMIT
         s.mem[addr:addr + n] = data
+        if addr <= 7 < addr + n and s.get(7) != s.id:                        # ID를 바꿨다 — 그 뒤로는 새 ID로 답한다
+            self.servos.pop(s.id, None)
+            s.id = s.get(7)
+            self.servos[s.id] = s
         if addr <= 64 < addr + n:
             self._drive(s)
         if addr <= 100 < addr + n:
@@ -266,3 +270,10 @@ class SimBus:
         s = self.servos[sid]
         s.put(70, bits); s.put(64, 0)
         self.plant.set_torque(s.joint, False)
+
+
+def factory_bus(row: dict) -> SimBus:
+    """공장에서 나온 그대로의 서보 하나(ID 1 · 57,600 bps · 그 관절의 모델)만 꽂은 버스 — 서보 설정 스크립트의 --dry-run과 시험용."""
+    bus = SimBus([{**row, "id": 1}], {}, configured=False, baud=57600)
+    bus.servos[1].joint = 0
+    return bus

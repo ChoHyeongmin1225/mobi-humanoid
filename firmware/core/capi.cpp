@@ -1,3 +1,4 @@
+#ifndef ARDUINO   // 보드(아두이노) 빌드에는 넣지 않는다
 // PC 시험(SIL)용 C 인터페이스 — 파이썬(ctypes)이 코어의 계산을 하나씩 불러 파이썬 기준 구현과 대조한다.
 #include "estimator.h"
 #include "kin.h"
@@ -156,3 +157,4 @@ void fw_robot_state(uint32_t* u, float* f) {
 uint16_t fw_frame_pack(uint8_t* out, uint8_t type, uint16_t seq, const uint8_t* payload, uint8_t n) { return frame_pack(out, type, seq, payload, n); }
 
 }  // extern "C"
+#endif  // ARDUINO

@@ -291,6 +291,17 @@ def config_header() -> str:
                     f"{sd}_shoulder_roll": float(sp.shoulder_roll) * (1 if sd == "l" else -1)})
     sf = P.safety.fall
     assert str(sf.center_rule) == "pan_sign" and str(sf.speed) == "servo_max"
+    deep = P.stage21_poses.sit_deep
+    k0, k1 = C["shutdown"]["keys"][0], C["shutdown"]["keys"][1]
+    assert (k0[0], k0[1], k0[2]) == (float(sp.hip_pitch), float(sp.knee), float(sp.ankle_pitch)), "끄기 동작의 첫 열쇠는 앉은 자세(params safety.shutdown_pose)에서 팔·고개만"
+    assert (k1[0], k1[1], k1[2]) == (float(deep.l_hip_pitch), float(deep.l_knee), float(deep.l_ankle_pitch)), "둘째 열쇠는 깊이 앉기(params stage21_poses.sit_deep)"
+    shut = []
+    for h, kn, an, shp, tilt, T, fb in C["shutdown"]["keys"]:
+        q = dict(S["pose"])
+        for sd in ("l", "r"):
+            q.update({f"{sd}_hip_pitch": float(h), f"{sd}_knee": float(kn), f"{sd}_ankle_pitch": float(an), f"{sd}_shoulder_pitch": float(shp)})
+        q["neck_tilt"] = float(tilt)
+        shut.append(([rad(q[j]) for j in J], float(T), bool(fb)))
     rule = {"current_side": 1, "up_side": 2}
     rf = [dict(sf.reflex[k]) for k in ("front", "back", "side")]
     g, cx, gz = P.stage3.gait, P.stage3.com_x_est, P.neck.gaze
@@ -308,6 +319,7 @@ def config_header() -> str:
            f"#define CFG_FALL_RATE_MIN {ff(C['fall']['rate_min_rad_s'])}\n#define CFG_FALL_RATE_N {int(round(C['fall']['rate_hold_s'] * C['cycle_hz']))}\n"
            f"#define CFG_RELAX_REST_RATE {ff(C['fall']['relax']['rest_rad_s'])}\n#define CFG_RELAX_REST_S {ff(C['fall']['relax']['rest_s'])}\n"
            f"#define CFG_RELAX_MIN_US {us(C['fall']['relax']['min_s'])}\n#define CFG_RELAX_MAX_US {us(C['fall']['relax']['max_s'])}\n",
+           f"#define PIN_POWER_OFF {int(C['pins']['power_off'])}\n#define PIN_BUTTON_SENSE {int(C['pins']['button_sense'])}\n#define PIN_PHONE_SWITCH {int(C['pins']['phone_switch'])}\n",
            "\n// 관절 색인(서보 ID − 1)\n", "".join(f"#define J_{j.upper()} {i}\n" for i, j in enumerate(J)),
            "\n// 넘어짐(params safety.fall): 몸통이 판정 각을 넘으면 정책 정지·몸 관절 Goal PWM, 목 반사는 그보다 먼저. 반사 자세는 앞·뒤·옆 순서\n",
            f"#define CFG_FALL_DETECT_COS {ff(math.cos(rad(float(sf.detect_deg))))}     // cos {float(sf.detect_deg):g}°\n"
@@ -321,6 +333,10 @@ def config_header() -> str:
            f"\n// 시선(params neck.gaze): 사다리꼴 속도 한계\n#define CFG_GAZE_V {ff(rad(float(gz.v_max_dps)))}\n#define CFG_GAZE_A {ff(rad(float(gz.a_max_dps2)))}\n",
            "\n// 자세(rad): 서기(= 정책의 기본 자세), 앉기(= 끄기 자세 params safety.shutdown_pose)\n",
            arr("POSE_STAND", stand, dims="[20]"), arr("POSE_SIT", [rad(sit[j]) for j in J], dims="[20]"),
+           "\n// 끄기 동작의 자세 열쇠(firmware/config.yaml shutdown): 앉은 자세 다음에 차례로\n",
+           f"#define SHUT_N {len(shut)}\n#define SHUT_INHIBIT_FROM {int(C['shutdown']['inhibit_from'])}\n#define CFG_SHUT_SETTLE_S {ff(C['shutdown']['settle_s'])}\n",
+           arr("SHUT_Q", [q for q, _t, _f in shut], dims="[SHUT_N][20]"), arr("SHUT_T", [t for _q, t, _f in shut], dims="[SHUT_N]"),
+           arr("SHUT_FB", [int(f) for _q, _t, f in shut], "uint8_t", 16, "[SHUT_N]"),
            "\n// 서기 제어(sim/stage3/scenarios.py): IMU 발목 보정 이득, 앞뒤 무게중심 추정(params stage3.com_x_est)\n",
            f"#define CFG_IMU_KP {ff(g.imu_kp)}\n#define CFG_IMU_KD {ff(g.imu_kd)}\n#define CFG_IMU_HIP_KD {ff(g.get('imu_hip_kd', 0.0))}\n",
            f"#define CFG_CX_ENABLED {int(bool(cx.enabled))}\n#define CFG_CX_KI {ff(cx.ki)}\n#define CFG_CX_TAU {ff(cx.tau_f)}\n#define CFG_CX_MAX {ff(float(cx.max_mm) / 1000)}\n"
@@ -367,7 +383,7 @@ def proto_header() -> str:
     out += [f"#define GESTURE_{k.upper()} {v['id']}\n" for k, v in S["gestures"].items()]
     for k in ("service", "cmd", "state", "event", "info"):
         out.append(f'#define BLE_UUID_{k.upper()} "{Y["gatt"][k]}"\n')
-    out.append(f"#define BLE_MTU {int(Y['gatt']['mtu'])}\n")
+    out.append(f"#define BLE_MTU {int(Y['gatt']['mtu'])}\n#define BLE_NAME_PREFIX \"{Y['gatt']['name_prefix']}\"\n")
     return "".join(out)
 
 

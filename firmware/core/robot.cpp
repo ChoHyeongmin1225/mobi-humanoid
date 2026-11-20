@@ -162,7 +162,7 @@ void Robot::handle(const Frame& f) {
         want = f.payload[0];
         mode_cmds++;
         if (want == MODE_OFF) shutdown_req = true;
-        else if (!shutdown_hard && !powering_off) shutdown_req = false;   // 앱이 건 끄기는 앱이 되돌릴 수 있다(버튼·저전압은 못 되돌린다)
+        else if (!shutdown_hard && !powering_off && act != ACT_SHUTDOWN) shutdown_req = false;   // 앱이 건 끄기는 눕기 전까지 앱이 되돌릴 수 있다(버튼·저전압은 못 되돌린다)
         if ((act == ACT_DEBUG || act == ACT_FROZEN) && imu.cos_tilt() > CFG_FALL_REFLEX_COS) {   // 고정·디버그에서 나오기: 지금 목표에서 새 자세로(바로 서 있을 때만)
           act = ACT_HOLD;
           pose = POSE_NONE;
@@ -247,6 +247,8 @@ void Robot::power_down() {
   hal.flag_set(1);                      // 정상 종료 표시
   act = ACT_IDLE;
   pose = POSE_NONE;
+  shut_k = -1;
+  fall_inhibit = false;
   powering_off = true;
   off_high = true;
   off_us = now;
@@ -415,6 +417,8 @@ void Robot::control() {
         if (pose != POSE_ID_SIT) { start_move(POSE_ID_SIT, CFG_SIT_S); return; }
         act = ACT_SHUTDOWN;
         shut_t = 0.0f;
+        shut_k = 0;
+        for (int j = 0; j < FW_NJ; j++) shut_from[j] = target[j];
         return;
       }
       const uint8_t wp = want == MODE_SIT ? POSE_ID_SIT : POSE_ID_STAND;
@@ -498,13 +502,26 @@ void Robot::control() {
         start_move(want == MODE_SIT ? POSE_ID_SIT : POSE_ID_STAND, CFG_RISE_S);
       }
       return;
-    case ACT_SHUTDOWN:
-      // 앉은 자세로 1초 버틴 뒤 토크를 끄고 전원을 끊는다(눕는 동작은 뒤에 넣는다)
+    case ACT_SHUTDOWN: {
+      // 끄기 동작: 앉은 자세에서 자세 열쇠를 차례로(깊이 앉기 → 팔 뒤로·고개 숙임 → 뒤로 넘김 → 다리 펴기) 따라간 뒤 토크를 끄고 전원을 끊는다.
+      // 뒤로 넘기는 열쇠부터는 넘어짐 판정을 끈다. 목도 열쇠가 정한다(시선 명령은 받지 않는다)
+      neck_from_gaze = false;
       shut_t += DT_CTRL;
-      for (int j = 0; j < FW_NJ; j++) tg[j] = POSE_SIT[j];
-      feedback(tg);
-      if (shut_t >= 1.0f) { power_down(); return; }
+      if (shut_k >= SHUT_N) {
+        if (shut_t >= CFG_SHUT_SETTLE_S) { fall_inhibit = false; power_down(); return; }
+        break;
+      }
+      if (shut_k >= SHUT_INHIBIT_FROM) fall_inhibit = true;
+      const float a = cos_blend(shut_t / SHUT_T[shut_k]);
+      for (int j = 0; j < FW_NJ; j++) tg[j] = (1.0f - a) * shut_from[j] + a * SHUT_Q[shut_k][j];
+      if (SHUT_FB[shut_k]) feedback(tg);
+      if (shut_t >= SHUT_T[shut_k]) {
+        for (int j = 0; j < FW_NJ; j++) shut_from[j] = SHUT_Q[shut_k][j];
+        shut_k++;
+        shut_t = 0.0f;
+      }
       break;
+    }
     case ACT_DEBUG:
       if (shutdown_req) { act = ACT_HOLD; pose = POSE_NONE; }
       for (int j = 0; j < FW_NJ; j++) tg[j] = debug_q[j];
