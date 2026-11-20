@@ -64,6 +64,7 @@ float ComX::update(const float* cmd, const float* q, float dt) {
 // ---------------------------------------------------------------- 로봇
 Robot::Robot(Hal& h) : hal(h), bus(h), servos(bus), link(h) {
   for (int j = 0; j < FW_NJ; j++) target[j] = sent[j] = move_from[j] = debug_q[j] = POSE_STAND[j];
+  for (int k = 0; k < 64; k++) rate_hist[k] = 0.0f;
 }
 
 void Robot::event(uint8_t code, uint16_t arg) {
@@ -162,7 +163,7 @@ void Robot::handle(const Frame& f) {
         mode_cmds++;
         if (want == MODE_OFF) shutdown_req = true;
         else if (!shutdown_hard && !powering_off) shutdown_req = false;   // 앱이 건 끄기는 앱이 되돌릴 수 있다(버튼·저전압은 못 되돌린다)
-        if (act == ACT_DEBUG || act == ACT_FROZEN) {   // 고정·디버그에서 나오기: 지금 목표에서 새 자세로
+        if ((act == ACT_DEBUG || act == ACT_FROZEN) && imu.cos_tilt() > CFG_FALL_REFLEX_COS) {   // 고정·디버그에서 나오기: 지금 목표에서 새 자세로(바로 서 있을 때만)
           act = ACT_HOLD;
           pose = POSE_NONE;
         }
@@ -205,6 +206,7 @@ void Robot::handle(const Frame& f) {
 }
 
 void Robot::feedback(float* tg) const {
+  if (tilted_slow) return;   // 들려서 기운 동안에는 보정하지 않는다(발목이 기울기만큼 꺾인 채 내려놓이면 넘어진다)
   // IMU 발목 보정(sim/stage3/scenarios.py Walker.feedback): 몸통이 앞·오른쪽으로 기울면 두 발목 피치·롤을 + 쪽으로 더해 되돌린다
   const float dp = CFG_IMU_KP * imu.pitch() + CFG_IMU_KD * imu.w.y;
   const float dr = CFG_IMU_KP * imu.roll() + CFG_IMU_KD * imu.w.x;
@@ -252,8 +254,43 @@ void Robot::power_down() {
 }
 
 void Robot::fall_check() {
+  // 기우는 각속도(롤·피치)의 지난 0.5초 최대 — 넘어짐은 빠르게 기울고, 손으로 들어 기울이는 것은 느리다
+  rate_hist[rate_i] = sqrtf(imu.w.x * imu.w.x + imu.w.y * imu.w.y);
+  rate_i = (uint8_t)((rate_i + 1) % CFG_FALL_RATE_N);
+  rate_peak = 0.0f;
+  for (int k = 0; k < CFG_FALL_RATE_N; k++)
+    if (rate_hist[k] > rate_peak) rate_peak = rate_hist[k];
   if (!imu.ready || act == ACT_IDLE || fall_inhibit) return;
   const float c = imu.cos_tilt();
+  const bool fast = rate_peak >= CFG_FALL_RATE_MIN;   // 느리게 기운 것(손으로 들어 기울임)은 넘어짐으로 보지 않는다
+  if (act == ACT_FALLEN) {                             // 반사 뒤 목 힘 빼기: 몸이 멎으면 목도 몸 관절과 같은 Goal PWM으로
+    const float wn = sqrtf(imu.w.x * imu.w.x + imu.w.y * imu.w.y + imu.w.z * imu.w.z);
+    rest_s = wn < CFG_RELAX_REST_RATE ? rest_s + DT_CYCLE : 0.0f;
+    const uint32_t since = now - reflex_us;
+    if (!neck_relaxed && ((since >= CFG_RELAX_MIN_US && rest_s >= CFG_RELAX_REST_S) || since >= CFG_RELAX_MAX_US)) {
+      // 목표를 지금 각도로 바꿔 바닥을 미는 힘만 없앤다(Goal PWM은 그대로 — 낮추면 머리가 굴러 화면이 바닥을 향하는 일이 344번 중 2번 있었다)
+      neck_relaxed = true;
+      target[J_NECK_PAN] = clampf(servos.pos[J_NECK_PAN], JOINT_LO[J_NECK_PAN], JOINT_HI[J_NECK_PAN]);
+      target[J_NECK_TILT] = clampf(servos.pos[J_NECK_TILT], JOINT_LO[J_NECK_TILT], JOINT_HI[J_NECK_TILT]);
+      gaze.sync(target);
+    }
+    return;
+  }
+  if (tilted_slow) {                                   // 들린 채 기울어 있다: 다시 바로 서면(30° 안으로 0.5초) 푼다
+    upright_s = c > 0.866f ? upright_s + DT_CYCLE : 0.0f;
+    if (upright_s >= 0.5f) tilted_slow = false;
+  }
+  if (!fast) {
+    if (c < CFG_FALL_DETECT_COS && !tilted_slow) {     // 느리게 기울었다(손으로 들어 기울임): 반사 없이 걷기를 멈추고 깨끗한 자세(IMU 보정 없이)로 둔다
+      tilted_slow = true;
+      upright_s = 0.0f;
+      if (act == ACT_WALK || act == ACT_STOPPING) {
+        want = MODE_STAND;                             // 내려놓은 뒤 저절로 다시 걷지 않는다
+        start_move(POSE_ID_STAND, 0.5f);
+      }
+    }
+    return;
+  }
   if (!reflex_on && c < CFG_FALL_REFLEX_COS) {   // 목 반사(몸 판정보다 먼저): 서보 최대 속도로 목표를 한 번에
     reflex_on = true;
     reflex_us = now;
@@ -268,6 +305,9 @@ void Robot::fall_check() {
   }
   if (act != ACT_FALLEN && c < CFG_FALL_DETECT_COS) {   // 넘어짐: 정책 정지, 몸 관절은 목표를 둔 채 Goal PWM을 낮춘다
     act = ACT_FALLEN;
+    rest_s = 0.0f;
+    neck_relaxed = tilted_slow = false;
+    if (!reflex_on) reflex_us = now;
     fall_cmds = mode_cmds;
     servos.write_pwm(ALL_JOINTS & ~NECK_MASK, CFG_FALL_BODY_PWM);
     event(EVENT_FALLEN, fall_dir);
@@ -379,7 +419,7 @@ void Robot::control() {
       }
       const uint8_t wp = want == MODE_SIT ? POSE_ID_SIT : POSE_ID_STAND;
       if (want != MODE_OFF && pose != wp) { start_move(wp, pose == POSE_NONE ? CFG_RISE_S : CFG_SIT_S); return; }
-      if (want == MODE_WALK && pose == POSE_ID_STAND && walk_allowed()) {
+      if (want == MODE_WALK && pose == POSE_ID_STAND && walk_allowed() && !tilted_slow) {
         act = ACT_WALK;
         walk.reset();
         est.reset();
@@ -389,7 +429,9 @@ void Robot::control() {
       }
       const float* base = pose == POSE_ID_SIT ? POSE_SIT : POSE_STAND;
       float b = 0.0f;
-      if (pose == POSE_ID_STAND && !hold_first) {
+      if (pose == POSE_ID_STAND && tilted_slow) {
+        b = cx.b;                                    // 들려 있는 동안에는 앞뒤 추정을 멈춘다(값은 지킨다)
+      } else if (pose == POSE_ID_STAND && !hold_first) {
         b = cx.update(sent, servos.pos, DT_CTRL);
         if (cx.event) { cx.event = false; event(EVENT_COM_LIMIT, (uint16_t)(int16_t)lroundf(1e4f * b)); }
       }
@@ -449,7 +491,7 @@ void Robot::control() {
         servos.write_pwm(ALL_JOINTS, CFG_PWM_FULL);
         servos.torque(ALL_JOINTS, true);
         gaze.sync(target);
-        reflex_on = false;
+        reflex_on = neck_relaxed = false;
         start_move(want == MODE_SIT ? POSE_ID_SIT : POSE_ID_STAND, CFG_RISE_S);
       }
       return;

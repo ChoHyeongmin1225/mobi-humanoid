@@ -83,6 +83,11 @@ struct Robot {
   bool btn_prev = false, btn_armed = false;
   // 넘어짐
   bool reflex_on = false, fall_inhibit = false;
+  float rate_peak = 0.0f;         // 지난 CFG_FALL_RATE_HOLD_S 동안 기우는 각속도(롤·피치)의 최대(rad/s)
+  float rate_hist[64];
+  uint8_t rate_i = 0;
+  bool neck_relaxed = false, tilted_slow = false;   // 반사 뒤 목 힘을 뺐다 / 느리게 기울어(들림) 반사 없이 멈춰 있다
+  float rest_s = 0.0f, upright_s = 0.0f;
   uint8_t fall_dir = FALL_FRONT;
   uint32_t reflex_us = 0;
   // 감시

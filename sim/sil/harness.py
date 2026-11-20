@@ -240,15 +240,15 @@ class Sil:
         self.log = []                                         # run(record=...)이 주기마다 적은 것
 
     def state(self) -> dict:
-        u, f = (C.c_uint32 * 25)(), (C.c_float * 40)()
+        u, f = (C.c_uint32 * 32)(), (C.c_float * 48)()
         self.core.L.fw_robot_state(u, f)
         f = np.array(f[:])
         return {"act": ACT[u[0]], "pose": int(u[1]), "want": int(u[2]), "mode": int(u[3]), "flags": int(u[4]), "cycle": int(u[5]), "overruns": int(u[6]),
                 "mon_blocked": int(u[7]), "mon_checks": int(u[8]), "mon_pair": int(u[9]) - 2, "reflex": bool(u[10]), "fall_dir": ("front", "back", "side")[u[11]],
                 "present": int(u[12]), "config_bad": int(u[13]), "fault": int(u[14]), "torque_on": int(u[15]), "link_ok": bool(u[16]), "powering_off": bool(u[17]),
-                "bus": {"tx": int(u[18]), "rx": int(u[19]), "timeout": int(u[20]), "crc": int(u[21])}, "link": {"rx": int(u[22]), "bad": int(u[23]), "old": int(u[24])},
+                "bus": {"tx": int(u[18]), "rx": int(u[19]), "timeout": int(u[20]), "crc": int(u[21])}, "link": {"rx": int(u[22]), "bad": int(u[23]), "old": int(u[24])}, "neck_relaxed": bool(u[25]), "tilted_slow": bool(u[26]),
                 "target": f[0:20].copy(), "cap": f[20:24].copy(), "v": f[24:26].copy(), "cx_b": float(f[26]), "roll": float(f[27]), "pitch": float(f[28]),
-                "cos_tilt": float(f[29]), "g": f[30:33].copy(), "phase": float(f[33]), "cmd": f[34:37].copy(), "battery_v": float(f[37]), "w_left": float(f[38])}
+                "cos_tilt": float(f[29]), "g": f[30:33].copy(), "phase": float(f[33]), "cmd": f[34:37].copy(), "battery_v": float(f[37]), "w_left": float(f[38]), "gyro": f[39:42].copy(), "fmag": float(f[42]), "rate_peak": float(f[43])}
 
     def run(self, seconds: float, on_cycle=None, until=None):
         """seconds 동안 굴린다. on_cycle(self)는 펌웨어 주기마다, until(self) → True면 멈춘다. → 실제로 굴린 시간."""
