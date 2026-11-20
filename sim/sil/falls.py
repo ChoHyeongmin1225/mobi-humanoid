@@ -204,6 +204,125 @@ def lifts(jobs=6, log=print) -> list:
     return rows
 
 
+class Impact:
+    """물리 걸음마다: 발 밖의 몸이 바닥에서 받는 힘의 합(N) — 1 ms 꼭대기와 10 ms 평균의 최대, 몸체별 꼭대기, 폰이 닿았는가."""
+
+    def __init__(self, sim):
+        from sim.stage3 import head36 as h36
+        m = sim.m
+        self.floor = m.geom("floor").id
+        self.phone = m.geom(h36.PHONE_GEOM).id
+        self.foot = {m.body(f"{sd}_foot").id for sd in ("l", "r")}
+        self.f6 = np.zeros(6)
+        self.buf, self.peak, self.avg10, self.by, self.phone_peak, self.on = [], 0.0, 0.0, {}, 0.0, False
+
+    def __call__(self, sim):
+        if not self.on:
+            return
+        m, d = sim.m, sim.d
+        tot = 0.0
+        for i in range(d.ncon):
+            c = d.contact[i]
+            if self.floor not in (c.geom1, c.geom2):
+                continue
+            g = c.geom2 if c.geom1 == self.floor else c.geom1
+            b = int(m.geom_bodyid[g])
+            if b in self.foot:
+                continue
+            mujoco.mj_contactForce(m, d, i, self.f6)
+            f = float(self.f6[0])
+            tot += f
+            self.by[m.body(b).name] = max(self.by.get(m.body(b).name, 0.0), f)
+            if g == self.phone:
+                self.phone_peak = max(self.phone_peak, f)
+        self.peak = max(self.peak, tot)
+        self.buf.append(tot)
+        if len(self.buf) > 10:
+            self.buf.pop(0)
+        self.avg10 = max(self.avg10, sum(self.buf) / 10.0)
+
+    def summary(self) -> dict:
+        return {"peak_n": round(self.peak, 1), "avg10_n": round(self.avg10, 1), "phone_n": round(self.phone_peak, 1),
+                "bodies": [(k, round(v, 1)) for k, v in sorted(self.by.items(), key=lambda kv: -kv[1])[:4]]}
+
+
+def shutdown_run_sil(kind="lie", case=None) -> dict:
+    """끄기 동작의 바닥 충격(SPEC 11장 4-1: '끄기 동작에서 바닥에 닿는 충격이 토크 끈 무너짐보다 작음'). 모델은 넘어짐 시험과 같다(모든 부품 상자가 바닥과 닿는다).
+    kind: lie = 펌웨어의 끄기 순서(앉기 → 눕는 동작 → 토크 끔), collapse = 앉은 자세에서 바로 토크 끔(3.6의 끄기 자세 무너짐), collapse_push = 거기에 뒤로 0.3 m/s.
+    case: 3단계 게이트의 무작위 벌(없으면 이름값)."""
+    from sim.sil.harness import Sil
+    from sim.stage3 import gate31 as g31
+    from sim.stage3 import head36 as h36
+    from sim.stage3 import scenarios as sc
+    from sim.walk.servo import WalkSim
+    P = load()
+    rand = None
+    if case is not None:
+        rand = dict(case)
+        rand["com_mm"] = np.array(case["com_mm"])
+    opt = g31.resolve(P, h36.OPTION)
+    sim = WalkSim(opt["variant"], P, rand, volts=float(P.actuation.judge_voltage), kinds=opt["kinds"], xml_path=h36.fall_xml(P), servo_set="spec")
+    sim.set_pose(sc.stand_pose(P))
+    s = Sil(sim=sim)
+    imp = Impact(sim)
+    s.plant.on_step = imp
+    s.run(0.3)
+    s.phone.set_mode("SIT" if kind != "lie" else "STAND")
+    s.run(5.0)
+    ok0 = s.state()["act"] == "HOLD" and not sim.fallen()
+    imp.on = True
+    seen = {"reflex": False, "fallen": False}
+
+    def cyc(s_):
+        x = s_.state()
+        seen["reflex"] |= x["reflex"]
+        seen["fallen"] |= x["act"] == "FALLEN"
+    if kind == "lie":
+        s.phone.set_mode("OFF")
+        s.run(3.5 + 12.5 + 0.5 + 3.0, on_cycle=cyc)             # 앉기 3초 + 자세 열쇠 12.5초 + 0.5초 + 토크 끈 뒤 3초
+    else:
+        s.plant.release()
+        for j in range(20):                                    # 전원이 끊긴 것처럼: 토크 없음
+            s.plant.torque[j] = False
+            s.plant._drive(j)
+        if kind == "collapse_push":
+            sim.d.qvel[0] -= 0.3
+        s.plant.advance_to(s.bus.t + 3.0)
+    x = s.state()
+    R = sim.d.xmat[sim.m.body("base_link").id].reshape(3, 3)
+    return {"kind": kind, "ready": bool(ok0), **imp.summary(), "up_z": round(float(R[2, 2]), 2), "act": x["act"], "torque_on": x["torque_on"], "off_pin": bool(s.board.off_log),
+            "flag": s.board.flag, "reflex": seen["reflex"], "fallen_event": seen["fallen"], "mon_blocked": x["mon_blocked"], "events": sorted(set(s.phone.event_names()))}
+
+
+def _shutdown_job(args):
+    return shutdown_run_sil(*args)
+
+
+def shutdowns(n=24, jobs=6, log=print) -> dict:
+    """끄기 동작과 무너짐 둘을 이름값 + 무작위 n벌에서."""
+    from sim.stage3.gate import random_cases
+    P = load()
+    cases = [None] + random_cases(P, n, int(P.stage3.random.seed))
+    todo = [(k, c) for c in cases for k in ("lie", "collapse", "collapse_push")]
+    with mp.get_context("spawn").Pool(jobs, maxtasksperchild=6) as pool:
+        rows = pool.map(_shutdown_job, todo, chunksize=1)
+    by = {k: [r for r in rows if r["kind"] == k] for k in ("lie", "collapse", "collapse_push")}
+    out = {"n": len(cases)}
+    for k in by:
+        pk, av = np.array([r["peak_n"] for r in by[k]]), np.array([r["avg10_n"] for r in by[k]])
+        out[k] = {"peak_median": round(float(np.median(pk)), 1), "peak_max": round(float(pk.max()), 1), "avg10_median": round(float(np.median(av)), 1), "avg10_max": round(float(av.max()), 1),
+                  "phone_touch": sum(r["phone_n"] > 0 for r in by[k]), "lying": sum(r["up_z"] < 0.2 for r in by[k])}
+    out["lie_not_smaller"] = sum(a["peak_n"] >= min(b["peak_n"], c["peak_n"]) for a, b, c in zip(by["lie"], by["collapse"], by["collapse_push"]))
+    out["lie_avg10_not_smaller"] = sum(a["avg10_n"] >= min(b["avg10_n"], c["avg10_n"]) for a, b, c in zip(by["lie"], by["collapse"], by["collapse_push"]))
+    out["lie_reflex"] = sum(r["reflex"] or r["fallen_event"] for r in by["lie"])
+    out["lie_done"] = sum(r["act"] == "IDLE" and r["torque_on"] == 0 and r["off_pin"] and r["flag"] == 1 for r in by["lie"])
+    out["lie_mon_blocked_max"] = max(r["mon_blocked"] for r in by["lie"])
+    out["rows"] = rows
+    (OUT.parent / "stage41_shutdown.json").write_text(json.dumps(out, ensure_ascii=False, default=float), encoding="utf-8")
+    log({k: v for k, v in out.items() if k != "rows"})
+    return out
+
+
 def _job(args):
     name, case = args
     P = load()
@@ -261,9 +380,12 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--lifts", action="store_true")
+    ap.add_argument("--shutdown", action="store_true")
     ap.add_argument("--jobs", type=int, default=6)
     a = ap.parse_args()
-    if a.lifts:
+    if a.shutdown:
+        shutdowns(jobs=a.jobs)
+    elif a.lifts:
         lifts(a.jobs)
     else:
         run(a.quick, a.jobs)

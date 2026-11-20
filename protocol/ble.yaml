@@ -9,6 +9,7 @@ gatt:
   event:   7d2a0004-5c1e-4b7a-9f3d-8a6e21c4b500    # 보드 → 폰, Indicate
   info:    7d2a0005-5c1e-4b7a-9f3d-8a6e21c4b500    # 보드 → 폰, Read
   mtu: 247
+  name_prefix: PhoneHumanoid       # 광고 이름 = <이 값>-<MAC 끝 4자리>. SPEC의 '<프로젝트명>' 자리 — 이름이 정해지면 바꾼다
 uart:                             # XIAO ↔ OpenCR: [0xAA][0x55][len u8][프레임][crc16 u16]
   baud: 1000000
   sync: [0xAA, 0x55]
