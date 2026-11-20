@@ -84,6 +84,8 @@ class Walk:
         self.gyro_bias = torch.zeros(n, 3, device=dev)                        # IMU 치우침(다시 시작할 때마다 뽑는다)
         self.tilt_bias = torch.zeros(n, 3, device=dev)
         self.cap_bias = torch.zeros(n, 2, device=dev)                         # 포획점 관측의 일정한 치우침(m, 몸통이 보는 쪽 x·y — 다시 시작할 때마다 뽑는다)
+        self.stop_s = float(env.cfg.walk.get("stop_s", 0.0))                  # 멈춤 걸음: 서기 명령이 온 뒤에도 이만큼은 걸음 박자를 이어 간다(제자리에서 발을 모으게)
+        self.stop_left = torch.zeros(n, device=dev)
         # 팔 흔들기 보상이 쓰는 값: 어깨 피치·고관절 피치(왼·오른)와 그 가운데 자리(천천히 고른 값), 세로 각운동량의 고른 값
         self.arm = torch.tensor([names.index("l_shoulder_pitch"), names.index("r_shoulder_pitch")], device=dev)
         self.hip = torch.tensor([names.index("l_hip_pitch"), names.index("r_hip_pitch")], device=dev)
@@ -143,6 +145,7 @@ class Walk:
         self.gyro_bias[env_ids] = (torch.rand(n, 3, device=dev) * 2 - 1) * gyro_bias
         self.tilt_bias[env_ids, :2] = (torch.rand(n, 2, device=dev) * 2 - 1) * tilt_bias
         self.cap_bias[env_ids] = (torch.rand(n, 2, device=dev) * 2 - 1) * torch.tensor([float(cap_bias[0]), float(cap_bias[1])], device=dev)
+        self.stop_left[env_ids] = 0.0
 
     def update(self, env):
         if self.step == env.common_step_counter:
@@ -151,6 +154,9 @@ class Walk:
         cmd = env.command_manager.get_command("twist")
         gs = gait_speed(cmd)
         self.moving = gs > STAND_CMD
+        if self.stop_s > 0:                                                   # 멈춤 걸음(단계 4-1): 걷다가 서기 명령이 오면 stop_s 동안 더 디딘다
+            self.stop_left = torch.where(self.moving, torch.full_like(gs, self.stop_s), (self.stop_left - env.step_dt).clamp(min=0.0))
+            self.moving = self.moving | (self.stop_left > 0)
         if self.ref is not None:
             self.T = torch.full_like(gs, self.ref["T"])                       # 조건 B1: 참조 동작의 걸음 시간 그대로
         else:
@@ -471,6 +477,21 @@ def stand_still(env, command_name: str = "twist") -> torch.Tensor:
     """서기 명령일 때 관절 속도² — 제자리에서 흔들지 않게."""
     still = (~walk(env).moving).float()
     return still * (policy_joint_vel(env) ** 2).mean(dim=1)
+
+
+def stand_pose(env) -> torch.Tensor:
+    """서 있을 때(멈춤 걸음이 끝난 뒤) 정책 관절이 기본 자세(= 서기 자세)에서 벗어난 정도² — 멈추면 서기 자세로 돌아오게(단계 4-1: 펌웨어가 걷기에서
+    서기·앉기·끄기 순서로 넘어가려면 두 발이 모인 서기 자세여야 한다. 이 항이 없던 정책은 두 발이 앞뒤로 30~58 mm 엇갈리고 몸통이 10° 숙은 채 멈췄다)."""
+    still = (~walk(env).moving).float()
+    return still * (policy_joint_pos(env) ** 2).mean(dim=1)
+
+
+def stand_stagger(env) -> torch.Tensor:
+    """서 있을 때 두 발바닥의 앞뒤 엇갈림(m, 몸통이 보는 쪽 기준 절댓값)."""
+    w = walk(env)
+    a = env.scene["robot"]
+    d = a.data.site_pos_w[:, w.site["l"], :2] - a.data.site_pos_w[:, w.site["r"], :2]
+    return (~w.moving).float() * _yaw_frame(env, d)[:, 0].abs()
 
 
 def gait_clock(env, swing: float = 0.2, by_load: float = 0.5) -> torch.Tensor:

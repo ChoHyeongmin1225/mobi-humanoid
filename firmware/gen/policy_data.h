@@ -13,6 +13,7 @@
 #define POL_PERIOD_RANGE 0.200000003f
 #define POL_WZ_ARM 0.100000001f
 #define POL_STAND_CMD 0.0299999993f
+#define POL_STOP_S 0.0f              // 멈춤 걸음: 서기 명령 뒤에도 걸음 박자를 이어 가는 시간(s)
 #define POL_LEG_M 0.172999993f
 #define POL_HUMAN_A 2.29999995f
 #define POL_HUMAN_B 0.300000012f

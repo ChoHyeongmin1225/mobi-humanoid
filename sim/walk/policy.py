@@ -162,6 +162,7 @@ class Runner:
         self.a2 = np.zeros(self.n_act)
         self.goal = self.default[self.aj].copy()           # 지난 위치 목표(변화율 제한의 기준)
         self.phase = 0.0
+        self.stop_left = 0.0
         self.mon_n = self.mon_hit = 0
         self.mon_last = None
         if self.est is not None:
@@ -193,7 +194,11 @@ class Runner:
         sim.step_policy(True)
         self.a2, self.a1 = self.a1, act
         gs = float(np.linalg.norm(cmd[:2])) + float(sp.get("wz_arm", 0.1)) * abs(float(cmd[2]))      # 걸음 박자에 쓰는 속도
-        if gs > float(sp.get("stand_cmd", 0.03)):
+        stepping = gs > float(sp.get("stand_cmd", 0.03))
+        if float(sp.get("stop_s", 0.0)) > 0:                    # 멈춤 걸음: 서기 명령이 온 뒤에도 stop_s 동안은 걸음 박자를 이어 간다(학습 환경과 같게)
+            self.stop_left = float(sp["stop_s"]) if stepping else max(0.0, self.stop_left - sim.policy_dt)
+            stepping = stepping or self.stop_left > 0
+        if stepping:
             ps = 1.0 + float(sp.get("period_range", 0.0)) * math.tanh(float(act[nj])) if len(act) > nj else 1.0
             self.T = step_time(gs, sp["leg_m"], sp["human"]) * ps if self.ref is None else self.ref["T"]
             self.phase = (self.phase + sim.policy_dt / (2.0 * self.T)) % 1.0

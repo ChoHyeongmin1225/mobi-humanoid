@@ -30,6 +30,7 @@ void WalkCtl::reset() {
   for (int i = 0; i < POL_NACT; i++) a1[i] = a2[i] = 0.0f;
   for (int i = 0; i < POL_NAJ; i++) goal[i] = POL_DEFAULT[POL_AJ[i]];
   phase = 0.0f;
+  stop_left = 0.0f;
   T = step_time(0.0f);
 }
 
@@ -63,7 +64,12 @@ void WalkCtl::compute(const float* cmd, const float* gyro, const float* grav, co
 void WalkCtl::commit(const float* cmd, const float* accepted) {
   for (int i = 0; i < POL_NAJ; i++) goal[i] = accepted[i];
   const float gs = sqrtf(cmd[0] * cmd[0] + cmd[1] * cmd[1]) + POL_WZ_ARM * fabsf(cmd[2]);  // 걸음 박자에 쓰는 속도
-  if (gs > POL_STAND_CMD) {
+  bool stepping = gs > POL_STAND_CMD;
+  if (POL_STOP_S > 0.0f) {   // 멈춤 걸음: 서기 명령이 온 뒤에도 이만큼은 걸음 박자를 이어 간다(제자리에서 발을 모은다)
+    stop_left = stepping ? POL_STOP_S : (stop_left > POL_DT ? stop_left - POL_DT : 0.0f);
+    stepping = stepping || stop_left > 0.0f;
+  }
+  if (stepping) {
     const float ps = 1.0f + POL_PERIOD_RANGE * tanhf(a1[POL_NAJ]);
     T = step_time(gs) * ps;
     phase += POL_DT / (2.0f * T);
