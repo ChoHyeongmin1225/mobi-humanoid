@@ -471,9 +471,12 @@ void Robot::control() {
       }
       if (act == ACT_STOPPING) {
         stop_t += DT_CTRL;
+        // 서기 자세로 넘어가는 때: 정책의 멈춤 걸음이 끝났고(걸음 박자가 멎음) 두 발이 다 닿아 있고(발바닥 높이 차 3 mm 안) 속도가 잦아든 채로 이어질 때.
+        // 멈춤 걸음 도중(한 발이 떠 있을 때) 넘기면 뒤로 넘어간다(시뮬에서 36번 중 1번)
         const float sp = sqrtf(est.v[0] * est.v[0] + est.v[1] * est.v[1]);
-        still_t = sp < CFG_STOP_SPEED ? still_t + DT_CTRL : 0.0f;
-        if (still_t >= CFG_WALK_SETTLE_S || stop_t >= 3.0f) start_move(POSE_ID_STAND, CFG_WALK_TO_STAND_S);
+        const bool settled = walk.stop_left <= 0.0f && fabsf(est.foot_dz) < 0.003f && sp < CFG_STOP_SPEED;
+        still_t = settled ? still_t + DT_CTRL : 0.0f;
+        if (still_t >= CFG_WALK_SETTLE_S || stop_t >= 4.0f) start_move(POSE_ID_STAND, CFG_WALK_TO_STAND_S);
       }
       for (int j = 0; j < FW_NJ; j++) sent[j] = target[j];
       return;
