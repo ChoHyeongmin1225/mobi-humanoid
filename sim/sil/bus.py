@@ -105,6 +105,7 @@ class SimBus:
         self.rx = []                     # 펌웨어가 읽을 바이트 [(도착 시각, 값)]
         self.inbuf = bytearray()
         self.log = []                    # (시각, 명령, ID) — 시험용
+        self.compute_us = 0.0            # 펌웨어의 계산 시간(상태를 읽은 뒤 목표를 쓰기까지) — 목표 쓰기(Sync Write 116) 앞에 이만큼 시계를 보낸다
         self.bytes_tx = self.bytes_rx = 0
 
     # ------------------------------------------------------------ 펌웨어 쪽(HAL)
@@ -181,7 +182,8 @@ class SimBus:
         return [s] if s is not None and s.alive else []
 
     def _handle(self, sid, inst, p):
-        self.log.append((self.t, inst, sid))
+        if len(self.log) < 4096:
+            self.log.append((self.t, inst, sid))
         live = [s for s in self._targets(sid) if BAUD.get(s.get(8)) == self.baud]
         if inst == 0x01:                                                    # PING
             for s in live[:1] if sid != 0xFE else live:
@@ -205,6 +207,9 @@ class SimBus:
                 self._reply(s, 0)
         elif inst == 0x83 and len(p) >= 4:                                  # SYNC WRITE
             addr, n = p[0] | (p[1] << 8), p[2] | (p[3] << 8)
+            if addr == 116 and self.compute_us:
+                self.t += self.compute_us * 1e-6
+                self.plant.advance_to(self.t)
             for k in range(4, len(p) - n, n + 1):
                 s = self.servos.get(p[k])
                 if s is not None and s.alive and BAUD.get(s.get(8)) == self.baud:

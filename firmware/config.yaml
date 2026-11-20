@@ -1,0 +1,29 @@
+# 펌웨어 값 가운데 params/robot.yaml에 없는 것 — SPEC 6장 표의 숫자와 단계 4-1에서 정한 것.
+# `python -m sim.sil.gen`이 params(safety·neck.gaze·stage3)와 합쳐 firmware/gen/config_data.h로 만든다.
+cycle_hz: 100                     # 서보 버스 주기(SPEC 6장: Sync Read·Sync Write 100 Hz)
+policy_div: 2                     # 제어 계산(보행 정책·자세 목표)은 두 주기에 한 번 = 50 Hz
+state_div: 5                      # STATE 프레임 20 Hz
+health_div: 5                     # 전압·온도는 20 Hz로 서보 하나씩 → 서보마다 1 Hz
+heartbeat_timeout_s: 0.5          # 하트비트가 이만큼 끊기면 걷기를 멈추고 선 자세
+walk_timeout_s: 0.5               # WALK 명령이 이만큼 없으면 0으로 본다
+battery:
+  warn_v: 10.2                    # 셀당 3.4 V — 경고(EVENT 2)
+  cut_v: 10.0                     # 1호기 R3는 무릎이 XC430이라 10.0 V(XL430 무릎이면 9.6 V) — 끄기 순서 뒤 전원 끊기(EVENT 3)
+  hold_s: 2.0                     # 이만큼 이어서 낮아야 한다(걷는 동안의 순간 전압 강하로 꺼지지 않게)
+temp:
+  limit_c: 60                     # 서보 온도 — 걷기를 멈춘다(EVENT 4). 서보 자체 차단은 72 °C(EEPROM Temperature Limit)
+  clear_c: 55                     # 이 아래로 내려가면 다시 걸을 수 있다
+button:
+  ignore_boot_s: 2.0              # 켜진 직후 이만큼은 버튼을 끄기 요청으로 세지 않는다(설명서 4-5 메모 2)
+  off_retry_s: 0.5                # OFF를 High로 두고 이만큼 안에 안 꺼지면 내렸다가 다시 준다(메모 5)
+imu:
+  att_tau_s: 1.0                  # 기울기 필터: 자이로 적분을 가속도계 방향으로 당기는 시간
+  accel_gate: 0.25                # 가속도계 크기가 1 g에서 이 비율 넘게 벗어나면 그 주기는 당기지 않는다
+motion:
+  sit_s: 3.0                      # 선 자세 ↔ 앉은 자세(3.6 끄기 자세 시험과 같게 3초)
+  rise_s: 3.0                     # 토크를 켠 자리에서 목표 자세까지
+  walk_to_stand_s: 0.6            # 걷기를 멈춘 뒤 정책 목표에서 선 자세로 옮기는 시간
+  stop_speed: 0.05                # 걷기를 멈출 때: 명령을 0으로 한 뒤 무게중심 속도가 이 아래(m/s)로 walk_settle_s 이어지면 선 자세로
+  walk_settle_s: 0.4
+monitor:
+  event_gap_s: 0.5                # EVENT 9(감시가 목표를 버림)를 이 간격보다 자주 보내지 않는다

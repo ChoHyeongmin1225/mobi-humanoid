@@ -57,6 +57,14 @@ def nominal_model():
     return mujoco.MjModel.from_xml_path(str(w2.judge_xml(w2.base_name())))
 
 
+def imu_mount(P=None) -> np.ndarray:
+    """기판(STEP) 좌표 → 몸통 좌표 회전(3×3): 열 = 기판 x·y·z 축이 몸통에서 가리키는 방향."""
+    from cad import bought
+    from sim import walk
+    row = bought.placement_row(bought.locations(P or walk.robot_params())["opencr"])
+    return np.stack([np.asarray(row[k], float) for k in ("x", "y", "z")], axis=1)
+
+
 def model_header(P=None) -> str:
     import mujoco
     from sim import walk
@@ -102,6 +110,8 @@ def model_header(P=None) -> str:
            f"#define EST_OMEGA {ff(om)}               // 포획점의 ω = sqrt(g ÷ 무게중심 높이 {spec['com_h']} m) — 정책이 배운 값\n",
            f"#define EST_STANCE_SIGMA {ff(float(E['stance_sigma_mm']) / 1000.0)}\n#define EST_STANCE_SIGMA_V {ff(E['stance_sigma_v'])}\n#define EST_VEL_TAU {ff(E['vel_tau_s'])}\n",
            arr("EST_IMU_POS", imu_pos(), dims="[3]"),
+           "// IMU 장착: 기판(STEP) 좌표의 벡터를 몸통 좌표로 돌리는 행렬(행 우선) — 설계의 OpenCR 자리(cad.bought). 칩 축이 기판 축과 같은지는 단계 5에서 확인\n",
+           arr("IMU_MOUNT", imu_mount(P), per_line=3, dims="[9]"),
            arr("EST_FOOT_BODY", [idx[m.body(f"{s}_foot").id] for s in ("l", "r")], "int8_t", 2, "[2]"),
            arr("EST_SOLE_SITE", [m.site_pos[m.site(f"{s}_foot__sole").id] for s in ("l", "r")], per_line=3, dims="[2][3]"),
            f"#define EST_NPTS {pts.shape[1]}\n", arr("EST_SOLE_PTS", pts, per_line=3, dims="[2][EST_NPTS][3]")]
@@ -119,6 +129,8 @@ def policy_header() -> str:
             ["action", len(spec["action_joints"]) + 1, 1.0], ["action_prev", len(spec["action_joints"]) + 1, 1.0], ["command", 3, 1.0], ["phase", 2, 1.0], ["capture", 4, 10.0]]
     assert obs == want, "관측 구성이 firmware/core/policy.cpp가 아는 것과 다르다"
     assert spec["activation"] == "elu" and spec["layers"] == 4 and not spec.get("ref")
+    c = walk.cfg()["rl"]["command"]
+    cmdr = {"vx": [float(c["stages"][-1]["vx"][0]), float(c["stages"][-1]["vx"][1])], "vy": float(c["vy"][1]), "wz": float(c["stages"][-1]["wz"])}
     n_obs, hid, n_act = z["W0"].shape[1], z["W0"].shape[0], z["W3"].shape[0]
     assert z["W1"].shape == (hid, hid) and z["W2"].shape == (hid, hid) and z["W3"].shape == (n_act, hid) and n_obs == sum(o[1] for o in obs)
     out = [HEAD, "#pragma once\n#include <stdint.h>\n", f"// 정책: {spec['run']} ({spec['cond']} · {spec['foot']} · {spec['option']})\n",
@@ -127,6 +139,8 @@ def policy_header() -> str:
            "          // 한 주기에 목표가 바뀌는 한도(rad)\n",
            f"#define POL_PERIOD_RANGE {ff(spec['period_range'])}\n#define POL_WZ_ARM {ff(spec['wz_arm'])}\n#define POL_STAND_CMD {ff(spec['stand_cmd'])}\n",
            f"#define POL_LEG_M {ff(spec['leg_m'])}\n#define POL_HUMAN_A {ff(spec['human']['a'])}\n#define POL_HUMAN_B {ff(spec['human']['b'])}\n",
+           f"// 배운 명령 범위(params/walk.yaml rl.command 마지막 단계) — 펌웨어가 WALK 명령을 이 범위로 자른다\n"
+           f"#define POL_VX_MIN {ff(cmdr['vx'][0])}\n#define POL_VX_MAX {ff(cmdr['vx'][1])}\n#define POL_VY_MAX {ff(cmdr['vy'])}\n#define POL_WZ_MAX {ff(cmdr['wz'])}\n",
            arr("POL_PJ", [J.index(j) for j in spec["policy_joints"]], "int8_t", 20, "[POL_NPJ]"),
            arr("POL_AJ", [J.index(j) for j in spec["action_joints"]], "int8_t", 20, "[POL_NAJ]"),
            arr("POL_DEFAULT", [spec["default_pose"][j] for j in J], dims="[FW_NJ]"),
@@ -233,6 +247,141 @@ def servo_header() -> str:
     return "".join(out)
 
 
+def stand_constants(P=None) -> dict:
+    """서기 제어(sim/stage3/scenarios.py stand — 3.3·3.4 게이트의 것)가 쓰는 값: 서기 자세, 계획 무게중심을 1 m 옮길 때의 관절 각 변화(역운동학 기울기),
+    이름값 로봇이 서 있을 때의 관절 하중(목표 − 엔코더), 발목 피치 서보의 위치 이득, 무게. 게이트와 같은 모델·전압으로 낸다."""
+    from cad.params import load
+    from sim.stage3 import gate31 as g31
+    from sim.stage3 import scenarios as sc
+    from sim.stage3.servo import Sim
+    P = P or load()
+    opt = g31.resolve(P, "R3")
+    kw = {"volts": float(P.actuation.judge_voltage), "kinds": opt["kinds"], "gear": opt["gear"]}
+    sim = Sim(opt["variant"], P, None, **kw)
+    st = sc.stand_pose(P)
+    sim.set_pose(st)
+    w = sc.Walker(sim, P, knee=P.stance.stand_knee_deg)
+    sc.settle(sim, P, 1.0)
+    J = sim.joints
+    c0 = w.origin + w.c_off
+    o0, _ = w.ik_pose(c0, w.feet0)
+    o1, _ = w.ik_pose(c0 + np.array([0.001, 0.0]), w.feet0)
+    ff = sc._nominal_hold(P, opt["variant"], kw, st, w.kp_n)
+    return {"pose": {j: float(st.get(j, 0.0)) for j in J}, "dqx": {j: float((o1.get(j, 0.0) - o0.get(j, 0.0)) / 0.001) for j in J},
+            "ff": {j: float(ff[i]) for i, j in enumerate(J)}, "kp": {j: float(w.kp_n[i]) for i, j in enumerate(J)}, "mg": float(w.cx.mg)}
+
+
+def config_header() -> str:
+    """firmware/config.yaml + params(safety·neck.gaze·stage3.gait·com_x_est) + 서기 제어 값 → config_data.h."""
+    import yaml
+    from cad.params import load
+    P = load()
+    C = yaml.safe_load((ROOT / "firmware" / "config.yaml").read_text(encoding="utf-8"))
+    J = joint_order()
+    S = stand_constants(P)
+    spec = json.loads((DATA / "policy.json").read_text(encoding="utf-8"))
+    rad = math.radians
+    stand = [rad(S["pose"][j]) for j in J]
+    assert np.allclose(stand, [spec["default_pose"][j] for j in J], atol=1e-6), "서기 자세와 정책의 기본 자세가 다르다 — 걷기와 서기 사이를 그대로 넘나들 수 없다"
+    sp = P.safety.shutdown_pose
+    sit = dict(S["pose"])
+    for sd in ("l", "r"):
+        sit.update({f"{sd}_hip_pitch": float(sp.hip_pitch), f"{sd}_knee": float(sp.knee), f"{sd}_ankle_pitch": float(sp.ankle_pitch),
+                    f"{sd}_shoulder_roll": float(sp.shoulder_roll) * (1 if sd == "l" else -1)})
+    sf = P.safety.fall
+    assert str(sf.center_rule) == "pan_sign" and str(sf.speed) == "servo_max"
+    rule = {"current_side": 1, "up_side": 2}
+    rf = [dict(sf.reflex[k]) for k in ("front", "back", "side")]
+    g, cx, gz = P.stage3.gait, P.stage3.com_x_est, P.neck.gaze
+    us = lambda sec: f"{int(round(float(sec) * 1e6))}u"
+    out = [HEAD, "#pragma once\n#include <stdint.h>\n",
+           "// 주기·시간(firmware/config.yaml)\n",
+           f"#define CFG_CYCLE_US {us(1.0 / C['cycle_hz'])}\n#define CFG_POLICY_DIV {int(C['policy_div'])}\n#define CFG_STATE_DIV {int(C['state_div'])}\n#define CFG_HEALTH_DIV {int(C['health_div'])}\n",
+           f"#define CFG_HEARTBEAT_TIMEOUT_US {us(C['heartbeat_timeout_s'])}\n#define CFG_WALK_TIMEOUT_US {us(C['walk_timeout_s'])}\n",
+           f"#define CFG_BATT_WARN_MV {int(round(C['battery']['warn_v'] * 1000))}\n#define CFG_BATT_CUT_MV {int(round(C['battery']['cut_v'] * 1000))}\n#define CFG_BATT_HOLD_US {us(C['battery']['hold_s'])}\n",
+           f"#define CFG_TEMP_LIMIT_C {int(C['temp']['limit_c'])}\n#define CFG_TEMP_CLEAR_C {int(C['temp']['clear_c'])}\n",
+           f"#define CFG_BUTTON_IGNORE_US {us(C['button']['ignore_boot_s'])}\n#define CFG_OFF_RETRY_US {us(C['button']['off_retry_s'])}\n",
+           f"#define CFG_IMU_ATT_TAU {ff(C['imu']['att_tau_s'])}\n#define CFG_IMU_ACCEL_GATE {ff(C['imu']['accel_gate'])}\n",
+           f"#define CFG_SIT_S {ff(C['motion']['sit_s'])}\n#define CFG_RISE_S {ff(C['motion']['rise_s'])}\n#define CFG_WALK_TO_STAND_S {ff(C['motion']['walk_to_stand_s'])}\n"
+           f"#define CFG_STOP_SPEED {ff(C['motion']['stop_speed'])}\n#define CFG_WALK_SETTLE_S {ff(C['motion']['walk_settle_s'])}\n#define CFG_MON_EVENT_GAP_US {us(C['monitor']['event_gap_s'])}\n",
+           "\n// 관절 색인(서보 ID − 1)\n", "".join(f"#define J_{j.upper()} {i}\n" for i, j in enumerate(J)),
+           "\n// 넘어짐(params safety.fall): 몸통이 판정 각을 넘으면 정책 정지·몸 관절 Goal PWM, 목 반사는 그보다 먼저. 반사 자세는 앞·뒤·옆 순서\n",
+           f"#define CFG_FALL_DETECT_COS {ff(math.cos(rad(float(sf.detect_deg))))}     // cos {float(sf.detect_deg):g}°\n"
+           f"#define CFG_FALL_REFLEX_COS {ff(math.cos(rad(float(sf.neck_reflex_tilt))))}     // cos {float(sf.neck_reflex_tilt):g}°\n"
+           f"#define CFG_FALL_BODY_PWM {int(sf.body_pwm)}\n#define CFG_PWM_FULL {int(P.actuators.pwm_full)}\n#define CFG_FALL_CENTER {ff(rad(float(sf.center_deg)))}\n"
+           f"#define CFG_PAN_LIMIT {ff(rad(float(P.joint_ranges.neck_pan[1])))}\n",
+           "// 팬 규칙: 0 = 적힌 값, 1 = 지금 돌린 쪽 끝(정면 근처면 잰 팬의 부호 쪽, 0이면 왼쪽), 2 = 위로 가는 옆\n",
+           arr("REFLEX_PAN_RULE", [rule.get(r["neck_pan"], 0) if isinstance(r["neck_pan"], str) else 0 for r in rf], "uint8_t", 3, "[3]"),
+           arr("REFLEX_PAN", [0.0 if isinstance(r["neck_pan"], str) else rad(float(r["neck_pan"])) for r in rf], dims="[3]"),
+           arr("REFLEX_TILT", [rad(float(r["neck_tilt"])) for r in rf], dims="[3]"),
+           f"\n// 시선(params neck.gaze): 사다리꼴 속도 한계\n#define CFG_GAZE_V {ff(rad(float(gz.v_max_dps)))}\n#define CFG_GAZE_A {ff(rad(float(gz.a_max_dps2)))}\n",
+           "\n// 자세(rad): 서기(= 정책의 기본 자세), 앉기(= 끄기 자세 params safety.shutdown_pose)\n",
+           arr("POSE_STAND", stand, dims="[20]"), arr("POSE_SIT", [rad(sit[j]) for j in J], dims="[20]"),
+           "\n// 서기 제어(sim/stage3/scenarios.py): IMU 발목 보정 이득, 앞뒤 무게중심 추정(params stage3.com_x_est)\n",
+           f"#define CFG_IMU_KP {ff(g.imu_kp)}\n#define CFG_IMU_KD {ff(g.imu_kd)}\n#define CFG_IMU_HIP_KD {ff(g.get('imu_hip_kd', 0.0))}\n",
+           f"#define CFG_CX_ENABLED {int(bool(cx.enabled))}\n#define CFG_CX_KI {ff(cx.ki)}\n#define CFG_CX_TAU {ff(cx.tau_f)}\n#define CFG_CX_MAX {ff(float(cx.max_mm) / 1000)}\n"
+           f"#define CFG_CX_TARGET {ff(float(cx.get('target_mm', 0.0)) / 1000)}\n#define CFG_CX_EVENT_S {ff(cx.get('limit_event_s', 3.0))}\n#define CFG_CX_MG {ff(S['mg'])}\n",
+           f"#define CFG_CX_KP {ff(S['kp']['l_ankle_pitch'])}              // 발목 피치 서보의 위치 이득(N·m/rad) — 하중 = 이득 × (목표 − 엔코더)\n",
+           "// 계획 무게중심을 앞으로 1 m 옮길 때의 관절 각 변화(rad/m), 이름값 로봇이 서 있을 때의 발목 피치 하중(목표 − 엔코더, rad: 왼·오른)\n",
+           arr("CX_DQX", [rad(S["dqx"][j]) for j in J], dims="[20]"),
+           arr("CX_FF", [rad(S["ff"]["l_ankle_pitch"]), rad(S["ff"]["r_ankle_pitch"])], dims="[2]")]
+    assert S["kp"]["l_ankle_pitch"] == S["kp"]["r_ankle_pitch"]
+    return "".join(out)
+
+
+def proto_spec() -> dict:
+    import yaml
+    Y = yaml.safe_load((ROOT / "protocol" / "ble.yaml").read_text(encoding="utf-8"))
+    G = yaml.safe_load((ROOT / "protocol" / "gestures.yaml").read_text(encoding="utf-8"))["gestures"]
+    size = {"u8": 1, "i8": 1, "u16": 2, "i16": 2}
+    msgs = {}
+    for name, (typ, direction, fields) in Y["messages"].items():
+        fl = []
+        for f in fields:
+            n, t = f.split(":")
+            cnt = 1
+            if "x" in t:
+                t, cnt = t.split("x")
+            fl.append((n, t, int(cnt)))
+        msgs[name] = {"type": int(typ), "dir": direction, "fields": fl, "size": sum(size[t] * c for _n, t, c in fl)}
+    import zlib
+    ghash = zlib.crc32(json.dumps({k: v["id"] for k, v in sorted(G.items())}, sort_keys=True).encode()) & 0xFFFF
+    return {"Y": Y, "gestures": G, "messages": msgs, "gesture_hash": ghash}
+
+
+def proto_header() -> str:
+    S = proto_spec()
+    Y = S["Y"]
+    out = [HEAD, "#pragma once\n#include <stdint.h>\n", "// 폰 ↔ 보드 프로토콜(protocol/ble.yaml·gestures.yaml)\n",
+           f"#define PROTO_VERSION {int(Y['version'])}\n#define PROTO_UART_BAUD {int(Y['uart']['baud'])}u\n#define PROTO_SYNC0 0x{int(Y['uart']['sync'][0]):02X}\n"
+           f"#define PROTO_SYNC1 0x{int(Y['uart']['sync'][1]):02X}\n#define PROTO_MAX_FRAME {int(Y['uart']['max_frame'])}\n#define PROTO_GESTURE_HASH 0x{S['gesture_hash']:04X}\n"]
+    for name, m in S["messages"].items():
+        out.append(f"#define MSG_{name} 0x{m['type']:02X}\n#define MSG_{name}_SIZE {m['size']}\n")
+    out += [f"#define MODE_{k} {v}\n" for k, v in Y["modes"].items()]
+    out += [f"#define FLAG_{k} (1u << {v})\n" for k, v in Y["flags"].items()]
+    out += [f"#define EVENT_{k} {v}\n" for k, v in Y["events"].items()]
+    out += [f"#define GESTURE_{k.upper()} {v['id']}\n" for k, v in S["gestures"].items()]
+    for k in ("service", "cmd", "state", "event", "info"):
+        out.append(f'#define BLE_UUID_{k.upper()} "{Y["gatt"][k]}"\n')
+    out.append(f"#define BLE_MTU {int(Y['gatt']['mtu'])}\n")
+    return "".join(out)
+
+
+def kotlin_constants() -> str:
+    S = proto_spec()
+    Y = S["Y"]
+    L = ["// 생성 파일 — 손으로 고치지 않는다. `python -m sim.sil.gen`이 protocol/ble.yaml·gestures.yaml에서 만든다.", "package gen", "",
+         "object BleProtocol {", f"    const val VERSION = {int(Y['version'])}", f"    const val MTU = {int(Y['gatt']['mtu'])}", f"    const val GESTURE_HASH = 0x{S['gesture_hash']:04X}"]
+    L += [f'    const val UUID_{k.upper()} = "{Y["gatt"][k]}"' for k in ("service", "cmd", "state", "event", "info")]
+    for name, m in S["messages"].items():
+        L += [f"    const val MSG_{name} = 0x{m['type']:02X}", f"    const val MSG_{name}_SIZE = {m['size']}"]
+    L += [f"    const val MODE_{k} = {v}" for k, v in Y["modes"].items()]
+    L += [f"    const val FLAG_{k} = 1 shl {v}" for k, v in Y["flags"].items()]
+    L += [f"    const val EVENT_{k} = {v}" for k, v in Y["events"].items()]
+    L += [f"    const val GESTURE_{k.upper()} = {v['id']}" for k, v in S["gestures"].items()]
+    return "\n".join(L + ["}", ""])
+
+
 def import_policy(run) -> None:
     """학습한 정책(out/rl/<실행>)을 저장소의 firmware/data로 가져온다."""
     run = Path(run)
@@ -243,7 +392,8 @@ def import_policy(run) -> None:
 
 
 def headers() -> dict:
-    return {"model_data.h": model_header(), "policy_data.h": policy_header(), "monitor_data.h": monitor_header(), "servo_data.h": servo_header()}
+    return {"model_data.h": model_header(), "policy_data.h": policy_header(), "monitor_data.h": monitor_header(), "servo_data.h": servo_header(),
+            "config_data.h": config_header(), "proto_gen.h": proto_header()}
 
 
 def write_all() -> None:
@@ -251,6 +401,9 @@ def write_all() -> None:
     for name, text in headers().items():
         (GEN / name).write_text(text, encoding="utf-8")
         print(f"{name}: {len(text) / 1000:.0f} kB")
+    kt = ROOT / "app" / "gen" / "BleProtocol.kt"
+    kt.parent.mkdir(parents=True, exist_ok=True)
+    kt.write_text(kotlin_constants(), encoding="utf-8")
 
 
 if __name__ == "__main__":

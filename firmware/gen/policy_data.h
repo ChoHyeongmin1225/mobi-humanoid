@@ -16,6 +16,11 @@
 #define POL_LEG_M 0.172999993f
 #define POL_HUMAN_A 2.29999995f
 #define POL_HUMAN_B 0.300000012f
+// 배운 명령 범위(params/walk.yaml rl.command 마지막 단계) — 펌웨어가 WALK 명령을 이 범위로 자른다
+#define POL_VX_MIN 0.0f
+#define POL_VX_MAX 0.449999988f
+#define POL_VY_MAX 0.0299999993f
+#define POL_WZ_MAX 1.20000005f
 static const int8_t POL_PJ[POL_NPJ] = {
   5, 2, 14, 15, 16, 17, 18, 19, 8, 9, 10, 11, 12, 13
 };
