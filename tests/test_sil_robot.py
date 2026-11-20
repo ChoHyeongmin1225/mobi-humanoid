@@ -236,3 +236,42 @@ def test_safety_boot_mismatch_keeps_torque_off():
     s.phone.set_mode("STAND")
     s.run(2.0)
     assert s.state()["act"] == "IDLE" and s.state()["torque_on"] == 0
+
+
+# ---------------------------------------------------------------- 넘어짐 반사(펌웨어가 판단)와 들어 올림
+@pytest.mark.slow
+def test_fall_reflex_by_firmware_keeps_screen_off_the_floor():
+    """넘어짐 시험 묶음(3.6과 같은 모델·밀기·관찰)에서 판단은 펌웨어가 한다: 방향마다 두 번씩 — 화면이 먼저 닿지 않고, 목 반사가 참값 50°보다
+    늦지 않게(20 ms 안) 켜지고, 방향이 참값과 같고, 몸 관절 Goal PWM이 100으로 내려가고, 몸이 멎으면 목의 힘을 뺀다(목표 = 그때 각도, PWM 그대로).
+    네 묶음 344번 전체는 `python -m sim.sil.falls`."""
+    from cad.params import load
+    from sim.sil.falls import fall_run_sil
+    from sim.stage3 import head36 as h36
+    P = load()
+    cs = h36.fall_cases(P)
+    for c in [cs[0], cs[3], cs[10], cs[14], cs[20], cs[23], cs[30], cs[36]]:
+        r = fall_run_sil(P, c)
+        fw = r["fw"]
+        assert r["stood"] and r["fell"], c
+        assert not r["screen_first"] and not r["screen_first_spec"] and not r["screen_any_spec"], (c, r["phone_hits"])
+        assert fw["dir"] == r["detect_dir"] and fw["reflex_dt"] is not None and fw["reflex_dt"] < 0.02 and 0.0 <= fw["fallen_dt"] < 0.05, fw
+        assert fw["act"] == "FALLEN" and "FALLEN" in fw["events"]
+        assert fw["body_pwm"] == pytest.approx(100 / 885, abs=1e-3) and fw["neck_pwm"] == 1.0
+        assert 0.5 <= fw["relax_after_reflex"] <= 2.6 and max(fw["neck_ratio_after_relax"]["mean"]) < 0.5, fw
+        want = {"front": -50.0, "back": 20.0, "side": 0.0}[r["detect_dir"]]
+        assert r["reflex_goal"][1] == pytest.approx(want, abs=0.1) and abs(r["reflex_goal"][0]) == pytest.approx(0.0 if r["detect_dir"] == "back" else 90.0, abs=0.1)
+
+
+@pytest.mark.slow
+def test_lifted_and_tilted_by_hand_does_not_trigger_the_reflex():
+    """들어 올렸을 때 막기: 손으로 들어 60°/s로 90°까지 기울였다가 되돌려 내려놓는다(서 있을 때 앞으로, 걷는 중에 옆으로) — 목 반사·넘어짐 판정이
+    켜지지 않고, 걷던 로봇은 걷기를 멈추며, 내려놓으면 서 있다. 200°/s로 젖히면 넘어짐으로 본다(기우는 각속도 1.5 rad/s가 경계)."""
+    from sim.sil.falls import lift_run_sil
+    for axis, mode in (("pitch+", "STAND"), ("roll-", "WALK")):
+        r = lift_run_sil(axis, 60.0, mode)
+        assert not r["reflex"] and not r["fallen"] and r["held"] and r["tilt_max_deg"] > 80, r
+        assert r["rate_peak_max"] < 1.5 and "FALLEN" not in r["events"] and r["body_pwm_min"] == 1.0
+        assert r["after_down"] == "HOLD" and r["end"] == "HOLD" and not r["end_fallen_sim"], r
+        assert r["acts"] == (["HOLD"] if mode == "STAND" else ["WALK", "MOVE", "HOLD"])
+    r = lift_run_sil("pitch+", 200.0, "STAND")
+    assert r["reflex"] and r["fallen"]

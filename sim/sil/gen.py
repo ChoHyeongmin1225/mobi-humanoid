@@ -305,6 +305,9 @@ def config_header() -> str:
            f"#define CFG_IMU_ATT_TAU {ff(C['imu']['att_tau_s'])}\n#define CFG_IMU_ACCEL_GATE {ff(C['imu']['accel_gate'])}\n",
            f"#define CFG_SIT_S {ff(C['motion']['sit_s'])}\n#define CFG_RISE_S {ff(C['motion']['rise_s'])}\n#define CFG_WALK_TO_STAND_S {ff(C['motion']['walk_to_stand_s'])}\n"
            f"#define CFG_STOP_SPEED {ff(C['motion']['stop_speed'])}\n#define CFG_WALK_SETTLE_S {ff(C['motion']['walk_settle_s'])}\n#define CFG_MON_EVENT_GAP_US {us(C['monitor']['event_gap_s'])}\n",
+           f"#define CFG_FALL_RATE_MIN {ff(C['fall']['rate_min_rad_s'])}\n#define CFG_FALL_RATE_N {int(round(C['fall']['rate_hold_s'] * C['cycle_hz']))}\n"
+           f"#define CFG_RELAX_REST_RATE {ff(C['fall']['relax']['rest_rad_s'])}\n#define CFG_RELAX_REST_S {ff(C['fall']['relax']['rest_s'])}\n"
+           f"#define CFG_RELAX_MIN_US {us(C['fall']['relax']['min_s'])}\n#define CFG_RELAX_MAX_US {us(C['fall']['relax']['max_s'])}\n",
            "\n// 관절 색인(서보 ID − 1)\n", "".join(f"#define J_{j.upper()} {i}\n" for i, j in enumerate(J)),
            "\n// 넘어짐(params safety.fall): 몸통이 판정 각을 넘으면 정책 정지·몸 관절 Goal PWM, 목 반사는 그보다 먼저. 반사 자세는 앞·뒤·옆 순서\n",
            f"#define CFG_FALL_DETECT_COS {ff(math.cos(rad(float(sf.detect_deg))))}     // cos {float(sf.detect_deg):g}°\n"
