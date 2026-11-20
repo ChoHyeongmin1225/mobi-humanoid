@@ -453,7 +453,7 @@ def track_yaw(env, std: float, command_name: str = "twist") -> torch.Tensor:
 
 
 def self_contact(env, sensor_name: str = "leg_contact") -> torch.Tensor:
-    """왼다리와 오른다리가 닿아 있는가(0 또는 1)."""
+    """왼다리와 오른다리가 닿아 있는가(0 또는 1). 다리 형상을 부풀린 학습 모델(rl.leg_margin_mm)에서는 실제 부품이 그 여유 안으로 다가온 것이다."""
     hit = (env.scene[sensor_name].data.found > 0).reshape(env.num_envs, -1).any(dim=1).float()
     env.extras["log"]["Metrics/self_contact"] = hit.mean()
     return hit

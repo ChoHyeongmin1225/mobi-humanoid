@@ -10,6 +10,8 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
+import zlib
 from pathlib import Path
 
 import mujoco
@@ -35,7 +37,11 @@ class Runner:
     """정책 + WalkSim. 서보 묶음·전압·모델 파일(학습용 또는 판정 모델)을 바꿔 가며 같은 정책을 잰다."""
 
     def __init__(self, run, servo_set=None, volts=None, xml_path=None, rand=None, backlash_deg=0.0, option=None, hip_roll_scale=None, speed_limit=None,
-                 target_margin=None):
+                 target_margin=None, estimator=None):
+        """estimator: None이면 정책 입력의 포획점 칸을 시뮬 참값으로 준다(학습·지금까지의 평가와 같다). 사전(빈 사전도 된다)이면 실물처럼
+        추정기(sim.walk.estimator.CapEstimator — 서보 관절 각 + IMU)로 낸다. 열쇠: att_bias_deg (roll, pitch) = IMU 기울기의 치우침(°),
+        imu_bias = 무작위 실행마다 IMU 치우침을 뽑는다(randomize.imu_bias의 범위), imu_obs = 자이로·중력 방향 칸도 그 IMU 값으로(기본 True),
+        capture = "truth"면 포획점 칸만 참값으로 둔다(IMU 치우침만의 영향을 볼 때), 그 밖은 추정기 값(stance_sigma_mm·stance_sigma_v·vel_tau_s)."""
         self.pol = Policy(run)
         sp = self.spec = self.pol.spec
         P = walk.robot_params()
@@ -87,6 +93,21 @@ class Runner:
         self.sole = {s: m.site(f"{s}_foot__sole").id for s in ("l", "r")}
         self.jac = np.zeros((3, m.nv))
         self.om = math.sqrt(GRAV / float(sp.get("com_h", 0.205)))
+        if estimator is None and os.environ.get("WALK_ESTIMATOR"):       # 평가 묶음(sim.walk.w2)을 추정기로 돌릴 때: WALK_ESTIMATOR='{"imu_bias": true}'
+            estimator = json.loads(os.environ["WALK_ESTIMATOR"])
+        self.est, self.est_cfg = None, dict(estimator or {})
+        self.imu_b = np.zeros(5)                             # IMU 치우침(roll, pitch rad · 자이로 rad/s 3)
+        if estimator is not None:
+            from sim.walk.estimator import CapEstimator
+            self.est = CapEstimator(sp["foot"], self.om, sim.policy_dt, list(sim.joints), self.est_cfg)
+            b = self.est_cfg.get("att_bias_deg")
+            if b is not None:
+                self.imu_b[:2] = np.radians(b)
+            elif self.est_cfg.get("imu_bias") and rand:      # 무작위 실행: 실행마다 상수 치우침을 뽑는다(학습 때와 같은 범위 — randomize.imu_bias)
+                Z = C["randomize"]["imu_bias"]
+                g = np.random.default_rng(zlib.crc32(json.dumps(rand, sort_keys=True, default=str).encode()))     # 실행마다 같은 값(파이썬 hash는 프로세스마다 다르다)
+                self.imu_b[:2] = g.uniform(-Z["tilt"], Z["tilt"], 2)
+                self.imu_b[2:] = g.uniform(-Z["gyro"], Z["gyro"], 3)
         self.ref = None                                     # 조건 B1: ZMP 참조 동작 표(행동은 참조 자세에 더하는 잔차, 걸음 시간은 참조의 것)
         if sp.get("ref"):
             z = np.load(Path(run) / sp["ref"])
@@ -115,6 +136,8 @@ class Runner:
         self.a2 = np.zeros(self.n_act)
         self.goal = self.default[self.aj].copy()           # 지난 위치 목표(변화율 제한의 기준)
         self.phase = 0.0
+        if self.est is not None:
+            self.est.reset()
 
     def step(self, cmd, act=None):
         """정책 한 걸음(20 ms): 관측 → 행동 → 위치 목표(변화율 제한) → 물리 → 위상. act를 주면 정책 대신 그 행동을 쓴다(대조용)."""
@@ -160,6 +183,16 @@ class Runner:
             v = xi - d.site_xpos[self.sole[side]][:2]
             cap += [c * v[0] + s * v[1], -s * v[0] + c * v[1]]
         p = 2 * math.pi * self.phase
+        self.cap_true = np.array(cap)
+        if self.est is not None:                               # 실물처럼: 서보가 읽은 관절 각과 IMU만으로
+            roll, pitch, w = sim.imu()
+            roll, pitch, w = roll + self.imu_b[0], pitch + self.imu_b[1], w + self.imu_b[2:]
+            est = self.est.update(sim.joint_angles(), roll, pitch, w)
+            if self.est_cfg.get("capture") != "truth":
+                cap = est
+            if self.est_cfg.get("imu_obs", True):
+                gyro = w
+                grav = np.array([math.sin(pitch), -math.cos(pitch) * math.sin(roll), -math.cos(pitch) * math.cos(roll)])      # 몸통 좌표에서 본 아래 방향
         return np.concatenate([gyro, grav, q[self.pj], 0.1 * qd[self.pj], self.a1, self.a2, cmd, [math.sin(p), math.cos(p)], 10.0 * np.array(cap)])
 
     def run(self, vx=0.2, vy=0.0, wz=0.0, seconds=12.0, every=None, phone=False, on_start=None, ramp_s=1.0, cmd_fn=None, stop_when_fallen=True):

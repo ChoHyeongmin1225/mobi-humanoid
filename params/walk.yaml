@@ -140,6 +140,11 @@ servo_model:                      # W1 서보 모델(sim.walk.servo) — 값 묶
         # 마른 마찰 × 159.59/245.22, kd × (토크 비 ÷ 속도 비)
         XC430W150: {tau_cap: 1.21, w_cap: 1.83, w_max: 10.66, tau_wmax: 0.157, tau_brake: 1.65, damping: 0.0030, armature: 0.00186, frictionloss: 0.0091, kd: 0.094}
 
+estimator:                        # 단계 4-1 포획점 입력 추정기(sim/walk/estimator.py — 실물에서 '포획점에서 두 발까지'를 서보 관절 각 + IMU로 낸다)
+  stance_sigma_mm: 1.5            # 디딘 발 고르기: 두 발의 가장 낮은 점 높이 차가 이 폭 안이면 섞는다
+  stance_sigma_v: 0.10            # 〃: 그 발로 구한 속도가 지금까지의 속도와 이만큼(m/s) 넘게 어긋나면 디딘 발이 아니다(휘두르는 발이 새어 들지 않게). 0이면 높이만
+  vel_tau_s: 0.04                 # 무게중심 속도를 고르는 시간(s). 정책은 이 입력이 60 ms 늦어도 걷는다
+
 randomize:                        # W2 무작위화(문서 'MuJoCo RL 설계' 표)
   mass: 0.10                      # 질량 ±10%
   com_mm: 5                       # 무게중심 ±5 mm
@@ -266,6 +271,9 @@ rl:                               # W2 학습 환경(문서 'MuJoCo RL 설계').
     soleg: {x_heel: -0.020, x_toe: 0.019, heel_r: 0.027, toe_r: 0.052, toe_end: 0.039, tip_h: 0.016, strip_h: 0.006, strip_h_end: 0.007}   # 발 앞쪽 10 mm 짧게(평평한 구간 39, 호 끝 39 — 그 앞은 닿지 않게 16 mm 띄움)
     soleh: {x_heel: -0.020, x_toe: 0.039, heel_r: 0.027, toe_r: 0.052, toe_end: 0.059, tip_h: 0.006, strip_h: 0.006, strip_h_end: 0.007}   # 발 앞쪽 10 mm 길게(평평한 구간 59, 호 끝 59 = 앞 받침판 바로 뒤)
   # ↓ 학습 설정(sim/walk/rl/env.py — .venv-rl의 mjlab)
+  leg_margin_mm: 0.0              # 단계 4-1: 학습용 모델의 다리 자기충돌 형상을 부풀리는 여유(mm — 면마다 절반씩). 0 = 없음(지금까지의 모든 조건).
+                                  #   배운 걸음의 목표 자세가 자기 충돌 감시(부품 상자끼리 5 mm)에 14~27% 걸려서, 실제 부품이 이만큼 떨어져 있을 때 닿은 것으로(self_contact 벌점)
+                                  #   배우게 한다 — 묶음 clear
   episode_s: 20.0
   action_scale: 0.35              # 행동 1 = 기본 자세에서 0.35 rad(20°)
   action_rate_limit: 6.0          # 위치 목표의 변화율 한계(rad/s, 문서 '행동 … 변화율 제한') — 서보 무부하 속도(10.2 V에서 5.5~6.4) 근처. 한 걸음(20 ms)에 0.12 rad

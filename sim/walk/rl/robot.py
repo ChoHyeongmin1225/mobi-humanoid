@@ -114,10 +114,25 @@ def actuator_cfgs(option="R3", servo_set="sysid", speed_limit=True, delay=(0, 0)
     return tuple(out)
 
 
-def robot_cfg(foot="flat", option="R3", servo_set="sysid", speed_limit=True, delay=(0, 0), hip_roll_scale=1.0) -> EntityCfg:
+def robot_cfg(foot="flat", option="R3", servo_set="sysid", speed_limit=True, delay=(0, 0), hip_roll_scale=1.0, leg_margin=0.0) -> EntityCfg:
+    """leg_margin(m) > 0: 학습용 모델의 다리 자기충돌 형상(l_col_…·r_col_…)을 면마다 그 절반씩 부풀린다 — 실제 부품이 그 거리만큼 떨어져 있을 때
+    부풀린 형상끼리 닿는다(닿으면 self_contact 벌점). 자기 충돌 감시의 여유(목표 자세에서 부품 상자끼리 5 mm)를 지키는 걸음을 배우게 한다(단계 4-1).
+    접촉 여유(geom margin)는 학습 엔진(MuJoCo Warp)이 MULTICCD와 같이 쓰지 못해 형상을 키우는 쪽으로 했다. 평가(판정 모델)는 실제 형상 그대로다."""
     path = MJCF / f"robot_walk_{foot}.xml"
     init = EntityCfg.InitialStateCfg(pos=(0.0, 0.0, TABLE["stand_height"] + 0.003), joint_pos=dict(TABLE["default_pose"]), joint_vel={".*": 0.0})
-    return EntityCfg(init_state=init, spec_fn=lambda: mujoco.MjSpec.from_file(str(path)),
+
+    def spec():
+        s = mujoco.MjSpec.from_file(str(path))
+        if leg_margin > 0:
+            for g in s.geoms:
+                if g.name.startswith(("l_col_", "r_col_")):
+                    n = {mujoco.mjtGeom.mjGEOM_BOX: 3, mujoco.mjtGeom.mjGEOM_SPHERE: 1}.get(g.type, 2)      # 상자는 반 길이 셋, 원기둥·캡슐은 반지름·반 길이
+                    sz = list(g.size)
+                    for i in range(n):
+                        sz[i] += 0.5 * float(leg_margin)
+                    g.size = sz
+        return s
+    return EntityCfg(init_state=init, spec_fn=spec,
                      articulation=EntityArticulationInfoCfg(actuators=actuator_cfgs(option, servo_set, speed_limit, delay, hip_roll_scale),
                                                             soft_joint_pos_limit_factor=0.95))
 
