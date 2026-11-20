@@ -73,6 +73,7 @@ void CapEstimator::update(const float* q, float roll, float pitch, const float* 
     v[k] = vi[k] + rel[k];
   }
   w_left = wl;
+  foot_dz = hs[0] - hs[1];
   first = false;
   const float xi[2] = {kin.com.x + v[0] / om, kin.com.y + v[1] / om};
   for (int s = 0; s < 2; s++) {

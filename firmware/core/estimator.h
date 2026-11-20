@@ -14,6 +14,7 @@ struct CapEstimator {
   float vi[2];               // IMU 자리의 속도(몸이 보는 쪽 기준)
   float v[2];                // 무게중심 속도
   float w_left = 0.5f;       // 디딘 발 가중(왼발) — 살펴보기용
+  float foot_dz = 0.0f;      // 두 발바닥의 가장 낮은 점의 높이 차(왼 − 오른, m) — 두 발이 다 닿아 있는지 볼 때
   Kin kin;
 
   CapEstimator();
