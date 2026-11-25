@@ -23,8 +23,11 @@
 #define CFG_STOP_SPEED 0.0500000007f
 #define CFG_WALK_SETTLE_S 0.400000006f
 #define CFG_MON_EVENT_GAP_US 500000u
+// 넘어짐 반사의 나머지 값(params safety.fall.lift_inhibit·after_reflex — 단계 4-1에서 정함)
 #define CFG_FALL_RATE_MIN 1.5f
 #define CFG_FALL_RATE_N 50
+#define CFG_LIFT_UPRIGHT_COS 0.866025388f
+#define CFG_LIFT_UPRIGHT_S 0.5f
 #define CFG_RELAX_REST_RATE 0.5f
 #define CFG_RELAX_REST_S 0.300000012f
 #define CFG_RELAX_MIN_US 500000u
@@ -89,7 +92,7 @@ static const float POSE_SIT[20] = {
   -0.69813168f, 1.30899692f, -0.610865235f, 0.0f
 };
 
-// 끄기 동작의 자세 열쇠(firmware/config.yaml shutdown): 앉은 자세 다음에 차례로
+// 끄기 동작의 자세 열쇠(params safety.shutdown_motion): 앉은 자세 다음에 차례로
 #define SHUT_N 6
 #define SHUT_INHIBIT_FROM 0
 #define CFG_SHUT_SETTLE_S 0.5f

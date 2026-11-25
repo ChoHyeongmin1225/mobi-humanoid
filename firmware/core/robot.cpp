@@ -278,9 +278,9 @@ void Robot::fall_check() {
     }
     return;
   }
-  if (tilted_slow) {                                   // 들린 채 기울어 있다: 다시 바로 서면(30° 안으로 0.5초) 푼다
-    upright_s = c > 0.866f ? upright_s + DT_CYCLE : 0.0f;
-    if (upright_s >= 0.5f) tilted_slow = false;
+  if (tilted_slow) {                                   // 들린 채 기울어 있다: 다시 바로 서면(params lift_inhibit.upright_deg 안으로 upright_s) 푼다
+    upright_s = c > CFG_LIFT_UPRIGHT_COS ? upright_s + DT_CYCLE : 0.0f;
+    if (upright_s >= CFG_LIFT_UPRIGHT_S) tilted_slow = false;
   }
   if (!fast) {
     if (c < CFG_FALL_DETECT_COS && !tilted_slow) {     // 느리게 기울었다(손으로 들어 기울임): 반사 없이 걷기를 멈추고 깨끗한 자세(IMU 보정 없이)로 둔다

@@ -1,5 +1,6 @@
 """단계 4-1 펌웨어 코어(firmware/core — C++)의 계산을 파이썬 기준 구현과 대조한다: 정운동학·무게중심(MuJoCo), 포획점 추정기
 (sim/walk/estimator.py), 정책 신경망과 그 앞뒤(sim/walk/policy_net.py·policy.py). 코어는 float(32비트)라 허용 오차를 둔다."""
+import re
 import json
 import math
 
@@ -212,3 +213,25 @@ def test_monitor_matches_python_reference(core):
     q = default.copy()
     q[J.index("l_knee")] = hi[J.index("l_knee")] + 1.0
     assert core.monitor_check(np.radians(q))[0] == -2          # 범위 밖
+
+
+def test_ble_name_and_moved_values_come_from_params():
+    """BLE 광고 이름의 프로젝트명 = params project.name(사용자 2026-11-25 'Mobi'). 넘어짐 반사의 나머지 값과 끄기 동작은 params safety에서 헤더로 간다(v0.19)."""
+    import yaml
+
+    from cad.params import load
+    from sim.sil import gen
+    P = load()
+    Y = yaml.safe_load((gen.ROOT / "protocol/ble.yaml").read_text(encoding="utf-8"))
+    assert Y["gatt"]["name_prefix"] == str(P.project.name) == "Mobi"
+    head = (gen.ROOT / "firmware/gen/config_data.h").read_text(encoding="utf-8")
+    proto = (gen.ROOT / "firmware/gen/proto_gen.h").read_text(encoding="utf-8")
+    assert '#define BLE_NAME_PREFIX "Mobi"' in proto
+    li, ar, sm = P.safety.fall.lift_inhibit, P.safety.fall.after_reflex, P.safety.shutdown_motion
+    val = lambda name: float(re.search(rf"#define {name} ([-0-9.e]+)f?\b", head).group(1))
+    assert val("CFG_FALL_RATE_MIN") == pytest.approx(float(li.rate_min_rad_s)) and val("CFG_LIFT_UPRIGHT_S") == pytest.approx(float(li.upright_s))
+    assert val("CFG_RELAX_REST_RATE") == pytest.approx(float(ar.rest_rad_s)) and val("CFG_RELAX_REST_S") == pytest.approx(float(ar.rest_s))
+    assert f"#define SHUT_N {len(sm['keys'])}" in head and f"#define SHUT_INHIBIT_FROM {int(sm.inhibit_from)}" in head
+    assert f"#define CFG_RELAX_MAX_US {int(round(float(ar.max_s) * 1e6))}u" in head and f"#define CFG_RELAX_MIN_US {int(round(float(ar.min_s) * 1e6))}u" in head
+    C = yaml.safe_load((gen.ROOT / "firmware/config.yaml").read_text(encoding="utf-8"))
+    assert "fall" not in C and "shutdown" not in C                      # 옮긴 값이 두 곳에 있지 않다
