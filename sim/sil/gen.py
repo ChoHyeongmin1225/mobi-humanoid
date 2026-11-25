@@ -396,7 +396,8 @@ def kotlin_constants() -> str:
     S = proto_spec()
     Y = S["Y"]
     L = ["// 생성 파일 — 손으로 고치지 않는다. `python -m sim.sil.gen`이 protocol/ble.yaml·gestures.yaml에서 만든다.", "package gen", "",
-         "object BleProtocol {", f"    const val VERSION = {int(Y['version'])}", f"    const val MTU = {int(Y['gatt']['mtu'])}", f"    const val GESTURE_HASH = 0x{S['gesture_hash']:04X}"]
+         "object BleProtocol {", f"    const val VERSION = {int(Y['version'])}", f"    const val MTU = {int(Y['gatt']['mtu'])}", f"    const val NAME_PREFIX = \"{Y['gatt']['name_prefix']}\"",
+         f"    const val GESTURE_HASH = 0x{S['gesture_hash']:04X}"]
     L += [f'    const val UUID_{k.upper()} = "{Y["gatt"][k]}"' for k in ("service", "cmd", "state", "event", "info")]
     for name, m in S["messages"].items():
         L += [f"    const val MSG_{name} = 0x{m['type']:02X}", f"    const val MSG_{name}_SIZE = {m['size']}"]
