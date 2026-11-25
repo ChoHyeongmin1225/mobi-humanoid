@@ -71,6 +71,13 @@ SKELETON = ('<!doctype html><html><head><meta charset=utf8><meta name=viewport c
 NOTE = {"l_foot": "발판을 베드에. 안쪽 앞·뒤 모서리의 둥글림은 붙이는 형상의 원기둥으로 만든다."}     # 개발용 메모를 페이지 글로 고친 것
 
 
+def spec_version() -> str:
+    """SPEC.md 첫 줄의 판 번호('v1.18') — 손으로 적지 않는다."""
+    import re
+    m = re.search(r"설계서 (v[0-9.]+)", (ROOT / "SPEC.md").read_text(encoding="utf-8").splitlines()[0])
+    return m.group(1) if m else "?"
+
+
 def _r(v, n=3):
     if isinstance(v, (list, tuple, np.ndarray)):
         return [_r(x, n) for x in v]
@@ -434,7 +441,7 @@ def build(log=print) -> dict:
     dirty = bool(subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT, capture_output=True, text=True).stdout.strip())
     tc = C.get("tool_classes", {})
     robot_json = {
-        "meta": {"commit": commit + ("+수정" if dirty else ""), "date": time.strftime("%Y-%m-%d"), "spec": "v1.17", "params": str(P.version),
+        "meta": {"commit": commit + ("+수정" if dirty else ""), "date": time.strftime("%Y-%m-%d"), "spec": spec_version(), "params": str(P.version),
                  "non_servo_g": M["non_servo_g"], "non_servo_limit_g": M["non_servo_limit_g"], "total_r3_g": M["total_r3_g"],
                  "prints_g": M["prints_g"], "screws_n": len(inv), "steps_n": len(steps), "tool_classes": {TOOL_KO.get(k, k): v for k, v in tc.items()},
                  "problems": len(C.get("problems", []))},

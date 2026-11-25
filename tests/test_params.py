@@ -21,21 +21,16 @@ SPEC_KEYS = {
     "safety.fall.detect_tilt": "safety.fall.detect_deg",
     "safety.fall.reflex_speed": "safety.fall.speed",
     "foot.heel_notch": "foot_parts.heel_notch",        # SPEC v1.14 4장 주석(저장소 v0.13 키)
+    "foot.rocker": "foot_parts.rocker",                # SPEC v1.18(굴림 발판 — 저장소 v0.18 키)
 }
 
 # SPEC 4장 블록과 일부러 다르게 둔 값(경로: 이유). 단계에서 값을 바꾸면 여기와 보고서에 적는다.
 SPEC_DEVIATIONS = {
-    "leg.axis_offsets": "SPEC은 TBD — 단계 2.1 E에서 CAD 프레임으로 잼(사용자 지시). tests/test_ik.py가 CAD와 대조",
-    "poses.squat": "SPEC v1.12은 TBD(3.7에서 다시 찾음) — 3.7에서 SPEC의 조건(감시 막음 0, ±2° 9자세 막힘 0)을 넘는 것 가운데 둘째로 낮은 값"
-                   "(가장 낮은 발목 −34°는 균형 고관절 여유가 3.2°뿐 — docs/DECISIONS.md 스스로 정한 것 32)",
-    "poses.sit_deep": "SPEC v1.12은 TBD — 3.7에서 SPEC 방법(감시가 막지 않는 가장 낮은 자세)으로 찾은 값(stage21_poses.sit_deep)",
     "safety.fall.rules": "같은 규칙을 저장소는 관절 목표로 적는다(safety.fall.reflex: 앞 current_side·−50, 뒤 0·+20, 옆 up_side·0)",
-    "project.name": "SPEC은 TBD — 사용자 2026-11-25 'Mobi'(BLE 광고 이름의 프로젝트명)",
-    "safety.fall.after_reflex": "SPEC은 TBD(단계 4-1에서 정함) — 펌웨어로 돌린 넘어짐 344번으로 정한 값(v0.19, docs/DECISIONS.md 스스로 정한 것 126 · 사용자 2026-11-25 '옮겨')",
-    "safety.fall.lift_inhibit": "SPEC은 TBD(단계 4-1에서 정함) — 넘어짐 344번의 기우는 각속도와 들어 올림 16번으로 정한 값(v0.19, 126)",
     "foot.heel_notch.inner_to": "같은 자리를 저장소는 수로 적는다(foot_parts.heel_notch.y_out 19.5 = 롤 축에서 바깥으로 19.5)",
     "foot.heel_notch.pad_trim": "저장소는 depth − foot_parts.pad_inset(4.5 − 3.0 = 1.5)으로 계산한다(cad/parts/leg.py _heel_notch, 테스트가 대조)",
-}   # v0.8: 골반 아래 32.5·요 차 24는 SPEC v1.4가 받아들여 더는 예외가 아니다. v0.9(SPEC v1.9): 질량 상한 1,465·2,674는
+}   # SPEC v1.18(2026-11-26)이 저장소 값을 받아들여 더는 예외가 아닌 것: leg.axis_offsets, poses.squat, poses.sit_deep, project.name, safety.fall.after_reflex·lift_inhibit.
+    # v0.8: 골반 아래 32.5·요 차 24는 SPEC v1.4가 받아들여 더는 예외가 아니다. v0.9(SPEC v1.9): 질량 상한 1,465·2,674는
     #   SPEC이 받아들여 더는 예외가 아니다
 
 
@@ -199,6 +194,11 @@ def _node(root, path):
     return node
 
 
+def _seq(x):
+    """목록을 겹친 것까지 튜플로(YAML은 list, 로더는 tuple)."""
+    return tuple(_seq(i) for i in x) if isinstance(x, (list, tuple)) else x
+
+
 def _diff(spec, ours, path="", root=None):
     """SPEC 블록의 모든 끝값이 params에 같은 값으로 있는지(키 이름이 다른 것은 SPEC_KEYS로). 다른 경로 목록."""
     root = ours if root is None else root
@@ -214,7 +214,7 @@ def _diff(spec, ours, path="", root=None):
             elif isinstance(v, str) and v.strip().upper() == "TBD":
                 if not is_tbd(alias):
                     out.append(f"{p}: SPEC은 TBD")
-            elif (tuple(v) != tuple(alias)) if isinstance(v, list) else (v != alias):
+            elif (_seq(v) != _seq(alias)) if isinstance(v, list) else (v != alias):
                 out.append(f"{p}: {v} ≠ {alias}")
         elif isinstance(v, dict):
             out += _diff(v, ours[k], p, root)
@@ -222,7 +222,7 @@ def _diff(spec, ours, path="", root=None):
             if not is_tbd(ours[k]):
                 out.append(f"{p}: SPEC은 TBD")
         elif isinstance(v, list):
-            if tuple(v) != tuple(ours[k]):
+            if _seq(v) != _seq(ours[k]):
                 out.append(f"{p}: {v} ≠ {ours[k]}")
         elif v != ours[k]:
             out.append(f"{p}: {v} ≠ {ours[k]}")

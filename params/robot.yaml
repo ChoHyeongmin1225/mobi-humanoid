@@ -443,7 +443,7 @@ safety:                           # v0.11 보드 안전 동작 값(SPEC 6장 표
                                   #   나중에라도 닿음 0, 목 팬 서보 순간 비 1.24 → 0.06. Goal PWM을 100으로 낮추는 방식은 344번 중 2번 머리가 굴러 화면이 바닥을 향해 버렸다
     lift_inhibit: {rate_min_rad_s: 1.5, rate_hold_s: 0.5, upright_deg: 30, upright_s: 0.5}
                                   # v0.19(단계 4-1, 126): 들어 올렸을 때 막기 — 목 반사·넘어짐 판정은 지난 rate_hold_s 동안 기우는 각속도(롤·피치)가 rate_min_rad_s를 넘은 적이 있을 때만
-                                  #   건다(넘어짐 344번의 반사 순간 2.94~5.42 rad/s). 느리게 판정 각을 넘으면 반사 없이 걷기를 멈추고 서기 자세로 두며(IMU 발목 보정·앞뒤 추정 멈춤)
+                                  #   건다(넘어짐 344번의 반사 순간 2.99~5.41 rad/s — docs/reports/stage41/summary.json). 느리게 판정 각을 넘으면 반사 없이 걷기를 멈추고 서기 자세로 두며(IMU 발목 보정·앞뒤 추정 멈춤)
                                   #   upright_deg 안으로 upright_s 돌아오면 푼다. 손으로 들어 30·60°/s로 기울인 16번 반사 0. 한계: 86°/s보다 빠르게 젖히면 넘어짐으로 본다
   shutdown_pose: {hip_pitch: -40, knee: 75, ankle_pitch: -35, shoulder_roll: 0, arms: down}   # 끄기 명령·저전압 정지(SPEC 6장): 이 자세로 간 뒤 토크를 끈다.
                                   #   두 다리 같게, 몸통 똑바로(세 피치 합 0), 팔 내림(어깨 롤 0), 나머지 관절은 서기 자세. v0.11 3.6 답 4. SPEC v1.12 poses.shutdown
