@@ -273,7 +273,7 @@ def stand_constants(P=None) -> dict:
 
 
 def config_header() -> str:
-    """firmware/config.yaml + params(safety·neck.gaze·stage3.gait·com_x_est) + 서기 제어 값 → config_data.h."""
+    """firmware/config.yaml + params(safety — 넘어짐 반사·끄기 동작 포함, neck.gaze, stage3.gait·com_x_est) + 서기 제어 값 → config_data.h."""
     import yaml
     from cad.params import load
     P = load()
@@ -292,11 +292,14 @@ def config_header() -> str:
     sf = P.safety.fall
     assert str(sf.center_rule) == "pan_sign" and str(sf.speed) == "servo_max"
     deep = P.stage21_poses.sit_deep
-    k0, k1 = C["shutdown"]["keys"][0], C["shutdown"]["keys"][1]
+    li, ar, sm = sf.lift_inhibit, sf.after_reflex, P.safety.shutdown_motion
+    assert str(ar.mode) == "hold_present" and int(round(float(li.rate_hold_s) * C["cycle_hz"])) <= 64
+    keys = [list(k) for k in sm["keys"]]
+    k0, k1 = keys[0], keys[1]
     assert (k0[0], k0[1], k0[2]) == (float(sp.hip_pitch), float(sp.knee), float(sp.ankle_pitch)), "끄기 동작의 첫 열쇠는 앉은 자세(params safety.shutdown_pose)에서 팔·고개만"
     assert (k1[0], k1[1], k1[2]) == (float(deep.l_hip_pitch), float(deep.l_knee), float(deep.l_ankle_pitch)), "둘째 열쇠는 깊이 앉기(params stage21_poses.sit_deep)"
     shut = []
-    for h, kn, an, shp, tilt, T, fb in C["shutdown"]["keys"]:
+    for h, kn, an, shp, tilt, T, fb in keys:
         q = dict(S["pose"])
         for sd in ("l", "r"):
             q.update({f"{sd}_hip_pitch": float(h), f"{sd}_knee": float(kn), f"{sd}_ankle_pitch": float(an), f"{sd}_shoulder_pitch": float(shp)})
@@ -316,9 +319,11 @@ def config_header() -> str:
            f"#define CFG_IMU_ATT_TAU {ff(C['imu']['att_tau_s'])}\n#define CFG_IMU_ACCEL_GATE {ff(C['imu']['accel_gate'])}\n",
            f"#define CFG_SIT_S {ff(C['motion']['sit_s'])}\n#define CFG_RISE_S {ff(C['motion']['rise_s'])}\n#define CFG_WALK_TO_STAND_S {ff(C['motion']['walk_to_stand_s'])}\n"
            f"#define CFG_STOP_SPEED {ff(C['motion']['stop_speed'])}\n#define CFG_WALK_SETTLE_S {ff(C['motion']['walk_settle_s'])}\n#define CFG_MON_EVENT_GAP_US {us(C['monitor']['event_gap_s'])}\n",
-           f"#define CFG_FALL_RATE_MIN {ff(C['fall']['rate_min_rad_s'])}\n#define CFG_FALL_RATE_N {int(round(C['fall']['rate_hold_s'] * C['cycle_hz']))}\n"
-           f"#define CFG_RELAX_REST_RATE {ff(C['fall']['relax']['rest_rad_s'])}\n#define CFG_RELAX_REST_S {ff(C['fall']['relax']['rest_s'])}\n"
-           f"#define CFG_RELAX_MIN_US {us(C['fall']['relax']['min_s'])}\n#define CFG_RELAX_MAX_US {us(C['fall']['relax']['max_s'])}\n",
+           "// 넘어짐 반사의 나머지 값(params safety.fall.lift_inhibit·after_reflex — 단계 4-1에서 정함)\n",
+           f"#define CFG_FALL_RATE_MIN {ff(li.rate_min_rad_s)}\n#define CFG_FALL_RATE_N {int(round(float(li.rate_hold_s) * C['cycle_hz']))}\n"
+           f"#define CFG_LIFT_UPRIGHT_COS {ff(math.cos(rad(float(li.upright_deg))))}\n#define CFG_LIFT_UPRIGHT_S {ff(li.upright_s)}\n"
+           f"#define CFG_RELAX_REST_RATE {ff(ar.rest_rad_s)}\n#define CFG_RELAX_REST_S {ff(ar.rest_s)}\n"
+           f"#define CFG_RELAX_MIN_US {us(ar.min_s)}\n#define CFG_RELAX_MAX_US {us(ar.max_s)}\n",
            f"#define PIN_POWER_OFF {int(C['pins']['power_off'])}\n#define PIN_BUTTON_SENSE {int(C['pins']['button_sense'])}\n#define PIN_PHONE_SWITCH {int(C['pins']['phone_switch'])}\n",
            "\n// 관절 색인(서보 ID − 1)\n", "".join(f"#define J_{j.upper()} {i}\n" for i, j in enumerate(J)),
            "\n// 넘어짐(params safety.fall): 몸통이 판정 각을 넘으면 정책 정지·몸 관절 Goal PWM, 목 반사는 그보다 먼저. 반사 자세는 앞·뒤·옆 순서\n",
@@ -333,8 +338,8 @@ def config_header() -> str:
            f"\n// 시선(params neck.gaze): 사다리꼴 속도 한계\n#define CFG_GAZE_V {ff(rad(float(gz.v_max_dps)))}\n#define CFG_GAZE_A {ff(rad(float(gz.a_max_dps2)))}\n",
            "\n// 자세(rad): 서기(= 정책의 기본 자세), 앉기(= 끄기 자세 params safety.shutdown_pose)\n",
            arr("POSE_STAND", stand, dims="[20]"), arr("POSE_SIT", [rad(sit[j]) for j in J], dims="[20]"),
-           "\n// 끄기 동작의 자세 열쇠(firmware/config.yaml shutdown): 앉은 자세 다음에 차례로\n",
-           f"#define SHUT_N {len(shut)}\n#define SHUT_INHIBIT_FROM {int(C['shutdown']['inhibit_from'])}\n#define CFG_SHUT_SETTLE_S {ff(C['shutdown']['settle_s'])}\n",
+           "\n// 끄기 동작의 자세 열쇠(params safety.shutdown_motion): 앉은 자세 다음에 차례로\n",
+           f"#define SHUT_N {len(shut)}\n#define SHUT_INHIBIT_FROM {int(sm.inhibit_from)}\n#define CFG_SHUT_SETTLE_S {ff(sm.settle_s)}\n",
            arr("SHUT_Q", [q for q, _t, _f in shut], dims="[SHUT_N][20]"), arr("SHUT_T", [t for _q, t, _f in shut], dims="[SHUT_N]"),
            arr("SHUT_FB", [int(f) for _q, _t, f in shut], "uint8_t", 16, "[SHUT_N]"),
            "\n// 서기 제어(sim/stage3/scenarios.py): IMU 발목 보정 이득, 앞뒤 무게중심 추정(params stage3.com_x_est)\n",

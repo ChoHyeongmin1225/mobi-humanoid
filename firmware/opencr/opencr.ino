@@ -1,29 +1,47 @@
 // OpenCR 1.0 펌웨어 — 하드웨어와 맞닿는 얇은 층(HAL)만 여기 있고, 제어는 모두 펌웨어 코어(src/core — PC의 SIL에서 시험한 그 코드)가 한다.
-//   서보 버스: OpenCR의 DYNAMIXEL TTL 포트(Serial3, 방향 핀) 2 Mbps      IMU: 보드의 MPU9250/ICM-20648(OpenCR IMU 라이브러리의 원시값)
-//   BLE 브리지: UART2(Serial4) 1 Mbps                                    스위치·버튼·OFF 핀: GPIO(firmware/config.yaml pins — 배선할 때 확인)
-// 빌드: Arduino IDE(보드 'OpenCR Board'). 이 PC에는 컴파일러가 없어 컴파일·실물 확인은 단계 5(스케치 README의 확인 목록).
+//   서보 버스: OpenCR의 DYNAMIXEL TTL 포트(Serial3, 방향은 drv_dxl_tx_enable) 2 Mbps   IMU: 보드의 MPU9250/ICM-20648(OpenCR IMU 라이브러리)
+//   BLE 브리지: UART2(Serial4) 1 Mbps + USB 시리얼(PC 시험 도구)            스위치·버튼·OFF 핀: GPIO(firmware/config.yaml pins — 배선할 때 확인)
+// 빌드: Arduino IDE(보드 'OpenCR Board') 또는 `bash firmware/build_sketches.sh`(arduino-cli, 보드 패키지 OpenCR 1.5.3으로 컴파일 확인 — 2026-11-26).
+// 실물 확인은 단계 5(firmware/README.md의 확인 목록). 켜고 1초쯤은 로봇을 가만히 둔다 — IMU 라이브러리가 그동안 자이로 영점을 잰다.
 #include <EEPROM.h>
 #include <IMU.h>
 
 #include "src/core/robot.h"
 #include "src/gen/config_data.h"
 
+extern "C" int32_t CDC_Itf_Write(uint8_t* p_buf, uint32_t length);   // 보드 패키지의 USB 쓰기(기다리지 않는다: 못 쓰면 0, 안 붙었으면 -1)
+
 static cIMU imuDev;
 static float gyroSum[3], accSum[3];
 static uint16_t imuN = 0;
 
-// IMU 원시값의 눈금(OpenCR IMU 라이브러리: 자이로 ±2000 °/s = 16.4 LSB/(°/s), 가속도계 ±2 g = 16384 LSB/g) — 단계 5에서 확인
+// IMU 값의 눈금 — OpenCR IMU 라이브러리(보드 패키지 1.5.3의 MPU9250.cpp·ICM20648.cpp)가 두 칩 모두 자이로 ±2000 °/s(16.4 LSB/(°/s)),
+// 가속도계 ±2 g(16384 LSB/g)로 놓는다. 칩 안 저역 통과는 자이로 41~51 Hz, 가속도계 50 Hz(지연 몇 ms — 단계 5에서 걸음으로 확인).
 static const float GYRO_LSB = (1.0f / 16.4f) * 0.01745329252f;   // → rad/s
 static const float ACC_LSB = 9.81f / 16384.0f;                    // → m/s²
+static const uint32_t IMU_HZ = 1000;
+
+// IMU를 1 ms마다 읽어 모은다(가속도계의 속도 변화를 놓치지 않게). loop()와 서보 버스 응답을 기다리는 동안 부른다.
+//   자이로 = gyroData: 라이브러리가 켤 때 잰 영점을 뺀 값(영점을 빼지 않은 gyroRaw는 칩마다 몇 °/s 치우쳐 기울기 추정이 몇 도 어긋난다)
+//   가속도계 = accRaw: 원시값(라이브러리의 가속도계 보정은 쓰지 않는다)
+//   칩의 축 → 기판(STEP) 축: 같은 방향이라고 놓았다(단계 5에서 확인 — 다르면 여기서 부호·순서를 바꾼다)
+static void pollImu() {
+  if (!imuDev.update()) return;               // 새 값이 없으면 0
+  for (int i = 0; i < 3; i++) {
+    gyroSum[i] += imuDev.gyroData[i] * GYRO_LSB;
+    accSum[i] += imuDev.accRaw[i] * ACC_LSB;
+  }
+  imuN++;
+}
 
 struct HalOpenCR : fw::Hal {
   uint32_t micros() override { return ::micros(); }
 
   void bus_write(const uint8_t* p, uint16_t n) override {
-    digitalWrite(BDPIN_DXL_DIR, HIGH);        // 반이중: 보내는 동안만 High
+    drv_dxl_tx_enable(TRUE);                  // 반이중: 보내는 동안만 송신 쪽(보드 패키지의 DynamixelSDK 포트 코드와 같은 순서)
     Serial3.write(p, n);
-    Serial3.flush();
-    digitalWrite(BDPIN_DXL_DIR, LOW);
+    Serial3.flush();                          // 쓰기는 기다리지 않는 방식이라 다 나갈 때까지 기다린 뒤 방향을 돌린다
+    drv_dxl_tx_enable(FALSE);
   }
   uint16_t bus_read(uint8_t* p, uint16_t n, uint32_t timeout_us) override {
     const uint32_t t0 = ::micros();
@@ -31,6 +49,7 @@ struct HalOpenCR : fw::Hal {
     while (k < n) {
       if (Serial3.available()) p[k++] = (uint8_t)Serial3.read();
       else if (::micros() - t0 > timeout_us) break;
+      else pollImu();                         // 기다리는 동안에도 IMU를 모은다(받는 쪽은 인터럽트 버퍼 2048바이트라 놓치지 않는다)
     }
     return k;
   }
@@ -56,7 +75,8 @@ struct HalOpenCR : fw::Hal {
   }
   void link_write(const uint8_t* p, uint16_t n) override {
     Serial4.write(p, n);
-    if (Serial) Serial.write(p, n);
+    // USB: Serial.write는 PC가 읽지 않으면 100 ms까지 기다려 제어 주기를 멈춘다 — 기다리지 않는 쓰기를 쓰고, 자리가 없으면 그 프레임은 버린다
+    if (Serial) CDC_Itf_Write((uint8_t*)p, n);
   }
 
   bool phone_present() override { return digitalRead(PIN_PHONE_SWITCH) == LOW; }   // 스위치가 닫히면(폰이 누르면) GND
@@ -76,28 +96,16 @@ void setup() {
   digitalWrite(PIN_POWER_OFF, LOW);           // 가장 먼저 OFF 핀을 Low로(설명서 4-5 메모 4)
   pinMode(PIN_BUTTON_SENSE, INPUT_PULLUP);
   pinMode(PIN_PHONE_SWITCH, INPUT_PULLUP);
-  pinMode(BDPIN_DXL_DIR, OUTPUT);
-  digitalWrite(BDPIN_DXL_DIR, LOW);
+  drv_dxl_tx_enable(FALSE);                   // 서보 버스는 받는 쪽으로
   pinMode(BDPIN_DXL_PWR_EN, OUTPUT);
-  digitalWrite(BDPIN_DXL_PWR_EN, HIGH);       // 서보 전원
+  digitalWrite(BDPIN_DXL_PWR_EN, HIGH);       // OpenCR의 DYNAMIXEL 포트 전원 스위치
   Serial4.begin(PROTO_UART_BAUD);
-  Serial.begin(PROTO_UART_BAUD);                // USB 시리얼(속도 값은 뜻이 없다)
-  imuDev.begin();
+  Serial.begin(PROTO_UART_BAUD);              // USB 시리얼(속도 값은 뜻이 없다)
+  imuDev.begin(IMU_HZ);                       // 자이로 영점을 잰다(512번 = 0.5초쯤, 길어야 5초) — 그동안 로봇을 가만히 둔다
   delay(300);                                 // 서보가 켜질 때까지
 }
 
 void loop() {
-  static uint32_t tImu = 0;
-  const uint32_t now = ::micros();
-  if (now - tImu >= 1000) {                   // IMU는 1 ms마다 읽어 평균을 낸다(가속도계의 속도 변화를 놓치지 않게)
-    tImu = now;
-    imuDev.update();
-    // 칩의 축 → 기판(STEP) 축: 같은 방향이라고 놓았다(단계 5에서 확인 — 다르면 여기서 부호·순서를 바꾼다)
-    for (int i = 0; i < 3; i++) {
-      gyroSum[i] += imuDev.gyroRaw[i] * GYRO_LSB;
-      accSum[i] += imuDev.accRaw[i] * ACC_LSB;
-    }
-    imuN++;
-  }
+  pollImu();
   robot.loop();
 }

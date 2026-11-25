@@ -61,4 +61,4 @@
 #define BLE_UUID_EVENT "7d2a0004-5c1e-4b7a-9f3d-8a6e21c4b500"
 #define BLE_UUID_INFO "7d2a0005-5c1e-4b7a-9f3d-8a6e21c4b500"
 #define BLE_MTU 247
-#define BLE_NAME_PREFIX "PhoneHumanoid"
+#define BLE_NAME_PREFIX "Mobi"

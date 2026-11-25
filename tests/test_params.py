@@ -7,13 +7,10 @@ from cad.params import ParamsError, TBDError, is_tbd, load
 
 # 지금 TBD로 남은 항목(SPEC 12장). 하나를 정하거나 새로 TBD를 만들면 이 목록도 같이 고친다.
 EXPECTED_TBD = {
-    "project.name",
     "phone.outline_with_case",       # SPEC v1.9: 1호기 케이스 실측 전
     "phone.mass_with_case",
     "phone.front_camera_offset",     # 앱 설정값(폰마다)
-    "safety.fall.after_reflex",      # SPEC v1.12: 반사 뒤 목 힘 빼기(단계 4-1)
-    "safety.fall.lift_inhibit",      # SPEC v1.12: 들어 올렸을 때·몸짓에서 잘못 켜지지 않게(단계 4-1)
-}
+}                                    # project.name(Mobi, 사용자)과 safety.fall.after_reflex·lift_inhibit(단계 4-1)은 v0.19에서 정해졌다
 
 # SPEC 4장 블록 키 → 저장소 키(SPEC v1.12 주석 '키 이름은 저장소 v0.11을 따른다'). 값은 그대로 대조한다.
 SPEC_KEYS = {
@@ -33,6 +30,9 @@ SPEC_DEVIATIONS = {
                    "(가장 낮은 발목 −34°는 균형 고관절 여유가 3.2°뿐 — docs/DECISIONS.md 스스로 정한 것 32)",
     "poses.sit_deep": "SPEC v1.12은 TBD — 3.7에서 SPEC 방법(감시가 막지 않는 가장 낮은 자세)으로 찾은 값(stage21_poses.sit_deep)",
     "safety.fall.rules": "같은 규칙을 저장소는 관절 목표로 적는다(safety.fall.reflex: 앞 current_side·−50, 뒤 0·+20, 옆 up_side·0)",
+    "project.name": "SPEC은 TBD — 사용자 2026-11-25 'Mobi'(BLE 광고 이름의 프로젝트명)",
+    "safety.fall.after_reflex": "SPEC은 TBD(단계 4-1에서 정함) — 펌웨어로 돌린 넘어짐 344번으로 정한 값(v0.19, docs/DECISIONS.md 스스로 정한 것 126 · 사용자 2026-11-25 '옮겨')",
+    "safety.fall.lift_inhibit": "SPEC은 TBD(단계 4-1에서 정함) — 넘어짐 344번의 기우는 각속도와 들어 올림 16번으로 정한 값(v0.19, 126)",
     "foot.heel_notch.inner_to": "같은 자리를 저장소는 수로 적는다(foot_parts.heel_notch.y_out 19.5 = 롤 축에서 바깥으로 19.5)",
     "foot.heel_notch.pad_trim": "저장소는 depth − foot_parts.pad_inset(4.5 − 3.0 = 1.5)으로 계산한다(cad/parts/leg.py _heel_notch, 테스트가 대조)",
 }   # v0.8: 골반 아래 32.5·요 차 24는 SPEC v1.4가 받아들여 더는 예외가 아니다. v0.9(SPEC v1.9): 질량 상한 1,465·2,674는
