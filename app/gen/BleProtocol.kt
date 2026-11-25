@@ -4,6 +4,7 @@ package gen
 object BleProtocol {
     const val VERSION = 1
     const val MTU = 247
+    const val NAME_PREFIX = "Mobi"
     const val GESTURE_HASH = 0xAB7C
     const val UUID_SERVICE = "7d2a0001-5c1e-4b7a-9f3d-8a6e21c4b500"
     const val UUID_CMD = "7d2a0002-5c1e-4b7a-9f3d-8a6e21c4b500"
