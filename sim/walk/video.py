@@ -205,8 +205,9 @@ def record_b0(vx: float, seconds: float, servo_set: str = "sysid") -> tuple:
 
 
 # ---------------------------------------------------------------- 그리기
-def render(rows, path: Path, title: str, sub: str, foot: str = "flat", vx_cmd: float | None = None) -> dict:
-    """프레임들을 두 방향(옆·비스듬히 앞)으로 그려 mp4와 표지 그림(가운데 프레임)을 쓴다. → {속도, 길이}."""
+def render(rows, path: Path, title: str, sub: str, foot: str = "flat", vx_cmd: float | None = None, notes: list | None = None, poster_at: float | None = None) -> dict:
+    """프레임들을 두 방향(옆·비스듬히 앞)으로 그려 mp4와 표지 그림(가운데 프레임)을 쓴다. → {속도, 길이}.
+    notes = [(시각, 글)]을 주면 아래 띠 둘째 줄에 속도 대신 그 시각까지의 마지막 글을 쓴다(단계 4-1 영상 — 펌웨어 상태가 바뀌는 때). poster_at = 표지로 쓸 시각(없으면 가운데)."""
     import imageio_ffmpeg
     from PIL import Image, ImageDraw
     from cad import scene
@@ -249,13 +250,17 @@ def render(rows, path: Path, title: str, sub: str, foot: str = "flat", vx_cmd: f
         k0 = max(0, n - FPS)
         v_now = float(np.hypot(*(q[:2] - rows[k0][1][:2])) / max(t - rows[k0][0], 1e-6)) if n > 5 else 0.0
         dr.text((16, H + 5), f"{title} — {sub}", font=f_big, fill=(20, 20, 20))
-        dr.text((16, H + 30), f"{t:4.1f} s · 지금 속도 {v_now:.2f} m/s" + (f" · 명령 {vx_cmd:.2f} m/s" if vx_cmd is not None else ""), font=f_small, fill=(70, 70, 70))
+        if notes is not None:
+            now = [x for tt, x in notes if tt <= t + 1e-9]
+            dr.text((16, H + 30), f"{t:4.1f} s · " + (now[-1] if now else ""), font=f_small, fill=(70, 70, 70))
+        else:
+            dr.text((16, H + 30), f"{t:4.1f} s · 지금 속도 {v_now:.2f} m/s" + (f" · 명령 {vx_cmd:.2f} m/s" if vx_cmd is not None else ""), font=f_small, fill=(70, 70, 70))
         for i, (_cam, label) in enumerate(cams):
             dr.text((i * W // 2 + W // 2 - 14 - dr.textlength(label, font=f_small), H - 26), label, font=f_small, fill=(90, 90, 90))
         dr.line((W // 2, 0, W // 2, H), fill=(205, 205, 205), width=2)
         rgb = img.convert("RGB")
         proc.stdin.write(np.asarray(rgb).tobytes())
-        if n == half:
+        if poster is None and (n == half if poster_at is None else t >= poster_at):
             poster = rgb
     proc.stdin.close()
     proc.wait()

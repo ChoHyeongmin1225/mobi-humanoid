@@ -34,6 +34,8 @@ EVENT = {int(v): k for k, v in PROTO["events"].items()}
 
 
 class SimPlant:
+    tap = None                                               # 물리 걸음마다 tap(sim) — 영상 찍을 때만 건다(sim.sil.video)
+
     def __init__(self, sim, fw_joints, imu_pos, mount, tilt_bias=(0.0, 0.0), gyro_bias=(0.0, 0.0, 0.0), accel_bias=(0.0, 0.0, 0.0), servo_delay_s=0.0,
                  imu_noise_deg=0.0, seed=0, hand=True):
         """sim: WalkSim(자세를 놓은 뒤). tilt_bias: IMU가 몸통에 (roll, pitch) rad만큼 기울어 붙은 것으로 — 펌웨어가 아는 기울기가 그만큼 어긋난다.
@@ -99,6 +101,8 @@ class SimPlant:
         self._v_prev = v
         if self.on_step is not None:
             self.on_step(sim)
+        if SimPlant.tap is not None:                         # 영상용(sim.sil.video) — 시나리오의 on_step과 따로 돈다
+            SimPlant.tap(sim)
 
     def advance_to(self, t: float):
         d = self.sim.d
@@ -246,6 +250,8 @@ class Phone:
 
 
 class Sil:
+    cycle_tap = None                                         # 펌웨어 주기마다 cycle_tap(sil) — 영상 찍을 때만 건다
+
     def __init__(self, sim=None, pose=None, rand=None, volts=None, servo_set=None, xml_path=None, backlash_deg=0.0, compute_us=1500.0, imu=None, configured=True, hand=True):
         """sim을 주지 않으면 1호기 R3의 보행 시뮬(WalkSim — 판정 모델, 서보 값 묶음 servo_set)을 만들고 pose(기본 서기 자세, deg)로 세운다."""
         from sim import walk
@@ -302,6 +308,8 @@ class Sil:
                         self._hold_t = getattr(self, "_hold_t", self.bus.t)
                         if self.bus.t - self._hold_t >= 0.5:
                             self.plant.release_hand()
+                if Sil.cycle_tap is not None:                 # 영상용: 펌웨어 주기마다 상태가 바뀌는 때를 적는다
+                    Sil.cycle_tap(self)
                 if on_cycle is not None:
                     on_cycle(self)
                 if until is not None and until(self):
