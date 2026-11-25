@@ -101,17 +101,28 @@ def _video(c: dict, caption: str) -> str:
     fell = ' <span class="tag bad">넘어짐</span>' if c.get("fell") else ""
     return (f'<figure class="clip"><video controls preload="none" playsinline muted loop poster="vid/{esc(c["poster"])}" src="vid/{esc(c["file"])}"></video>'
             f'<figcaption><span class="dot {COND_COLOR.get(c.get("cond"), "base")}"></span><b>{esc(caption)}</b>{fell}'
-            + ("" if c.get("wz") else f'<span class="num">명령 {c["vx"]:.2f} → 실제 {c["speed"]:.2f} m/s</span>') + "</figcaption></figure>")   # 도는 영상의 '실제 속도'(끝점까지 곧은 거리)는 뜻이 없어 뺀다
+            + ("" if c.get("wz") or c.get("stage") == "4-1" else f'<span class="num">명령 {c["vx"]:.2f} → 실제 {c["speed"]:.2f} m/s</span>') + "</figcaption></figure>")   # 도는 영상의 '실제 속도'(끝점까지 곧은 거리)는 뜻이 없어 뺀다
 
 
 def _videos_html(clips: list) -> str:
     if not clips:
         return '<p class="empty">영상은 학습이 끝나는 대로 올린다.</p>'
+    s41 = sorted((c for c in clips if c.get("stage") == "4-1"), key=lambda c: c.get("order", 0))      # 단계 4-1(sim.sil.video) — 펌웨어가 움직인 시뮬과 정책 앞뒤
+    clips = [c for c in clips if c.get("stage") != "4-1"]
     prog = [c for c in clips if c.get("iter")]
     main = [c for c in clips if not c.get("iter")]
     order = {"B0": 0, "B1": 1, "B2": 2, "B3": 3, "B4": 4, "B5": 5}
     main.sort(key=lambda c: (order.get(c.get("cond"), 9), c.get("foot", ""), "try" in c["name"], bool(c.get("wz")), c["vx"]))
     parts = []
+    if s41:
+        fw = [c for c in s41 if c["scene"].startswith("fw_")]
+        pol = [c for c in s41 if c["scene"].startswith("pol_")]
+        parts.append('<h3>단계 4-1 — 펌웨어가 움직인 시뮬(SIL)</h3>'
+                     '<p class="note">판단과 서보 통신을 펌웨어 코드가 한 것이다. 아래 띠 둘째 줄에 펌웨어 상태가 바뀌는 때를 적었다. 끄기 동작은 2배속이다.</p>'
+                     '<div class="clips">' + "".join(_video(c, c.get("caption") or c["title"]) for c in fw) + "</div>")
+        parts.append('<h3>단계 4-1 — 정책을 다시 배우기 전과 뒤</h3>'
+                     '<p class="note">11-19의 마지막 정책(다시 배우기 전)과 펌웨어에 올린 정책(다시 배운 뒤)을 같은 조건으로 걸린 것이다. 위 둘은 정책이 보는 포획점을 앞으로 10 mm 틀어 준 것, 아래 둘은 걷다가 멈추라고 한 것이다.</p>'
+                     '<div class="clips">' + "".join(_video(c, c.get("caption") or c["title"]) for c in pol) + "</div>")
     groups = {}
     for c in main:
         trial = bool(re.search(r"_try\d", c["name"]))

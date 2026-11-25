@@ -270,8 +270,15 @@ footer code { font-family: var(--mono); font-size: .8rem }
     <li class="sub"><a href="#step-final"><span class="code">정책</span> 마지막 정책</a></li>
     <li class="sub"><a href="#step-split"><span class="code">실험 ①</span> 보상 하나씩</a></li>
     <li class="sub"><a href="#step-sole"><span class="code">실험 ②</span> 발바닥 치수</a></li>
+    <li class="grp" aria-hidden="true">단계 4-1</li>
+    <li><a href="#fw">실물에 올릴 채비</a></li>
+    <li class="sub"><a href="#step-fwpol"><span class="code">정책</span> 다시 배움</a></li>
+    <li class="sub"><a href="#step-fwsil"><span class="code">SIL</span> 펌웨어를 시뮬에</a></li>
+    <li class="sub"><a href="#step-fwsafe"><span class="code">안전</span> 넘어짐 · 끄기</a></li>
+    <li class="sub"><a href="#step-fwboard"><span class="code">보드</span> 스케치 컴파일</a></li>
     <li class="grp" aria-hidden="true">지금</li>
     <li><a href="#decide">정할 것</a></li>
+    <li class="sub"><a href="#decide2">단계 4-1 뒤</a></li>
     <li><a href="#next">위험과 남은 일</a></li>
   </ol>
 </nav>
@@ -298,6 +305,7 @@ footer code { font-family: var(--mono); font-size: .8rem }
     <li><b>하드웨어 18조합 모두 속도·무릎·옆 흔들림 기준을 넘는다</b><span>서보를 바꿔도 빨라지지 않고(−0.005 m/s), 굴림 발이 가장 빠르고(+0.076 m/s) 가장 싸다(이동 비용 −23%). 밀고 흔든 1,000회에서 한 번도 넘어지지 않은 조합은 없고, 어느 조합이든 다리 서보가 연속 토크 한도(가정값)를 넘는다.</span></li>
     <li><b>만들 수 있는 굴림 발판으로도 같은 걸음이 나온다</b><span>평가한 굴림 발은 지금 발판에 그대로 만들 수 없는 이상 모양이었다. 만들 수 있는 모양으로 발판을 그리고 다시 배운 마지막 정책은 명령 0.35 m/s에 {{fin.v035_3}} m/s로 걷고 관문 G1의 기준을 모두 넘는다. 발목 피치 서보는 연속 한도 안으로 들어온다.</span></li>
     <li><b>굴림 발에는 대가가 있다</b><span>가만히 설 수 있는 구간이 발 길이 100 mm에서 평평한 49 mm로 줄고, 걷다가 뒤로 밀릴 때 버티는 값이 평발보다 낮다. 서 있는 자세와 정지턱 두 곳을 그에 맞춰 고쳤다.</span></li>
+    <li><b>실물에 올릴 채비를 가상으로 마쳤다(단계 4-1)</b><span>마지막 정책은 그대로는 실물에 올릴 수 없는 문제 셋이 있어 다시 배웠다. 보드에서 돌 <span class="t" data-t="fw">펌웨어</span>를 쓰고 시뮬에 붙여(<span class="t" data-t="sil">SIL</span>) 같은 평가를 했다 — 무작위 1,000회에서 0.8 N·s 아래로 밀린 784번 넘어짐 0, 넘어짐 344번에서 화면이 먼저 닿음 0. 두 보드의 스케치는 컴파일까지 확인했다. <a href="#fw">단계 4-1</a></span></li>
     <li><b>곧은 무릎은 보상에서, 낙하와 낮은 발목 부하는 굴림 면에서 온다</b><span>보상 묶음을 하나씩만 켜고, 발바닥 치수를 하나씩만 바꿔 다시 배운 실험 둘의 결과다. 굴림 면이 있느냐가 크고 반지름과 길이의 값은 작다.</span></li>
   </ul>
 </section>
@@ -329,6 +337,10 @@ footer code { font-family: var(--mono); font-size: .8rem }
       <div id="g-push"><dt>밀림 회복<small>N·s</small></dt><dd>걷는 중에 밀어도 넘어지지 않고 버티는 가장 큰 충격량. N·s는 힘 × 시간이다(10 N으로 0.1초 밀면 1 N·s).</dd></div>
       <div id="g-stop"><dt>정지턱</dt><dd>관절이 범위 밖으로 가지 못하게 막는 출력물의 턱. 걷다가 여기에 부딪히면 부품과 폰에 충격이 간다.</dd></div>
       <div id="g-foot"><dt>평발 · 굴림 발</dt><dd>평발은 지금 발(100 × 60 mm, 평평한 발바닥). 굴림 발은 뒤꿈치와 앞꿈치를 둥글린 후보 발바닥이다.</dd></div>
+      <div id="g-fw"><dt>펌웨어</dt><dd>로봇의 보드(OpenCR)에서 도는 프로그램. 서보와 IMU를 읽고, 정책을 돌려 관절 목표를 보내고, 넘어짐·배터리·과열 같은 안전 동작을 맡는다.</dd></div>
+      <div id="g-sil"><dt>SIL<small>software in the loop</small></dt><dd>보드에 올릴 코드를 PC에서 그대로 돌려 시뮬레이션의 로봇을 움직이게 하는 시험. 서보와는 실제와 같은 통신 패킷으로만 주고받게 해, 실물 없이도 코드의 잘못을 찾는다.</dd></div>
+      <div id="g-mon"><dt>자기 충돌 감시</dt><dd>보낼 관절 목표대로 갔을 때 부품끼리 5 mm 안으로 들어오면 그 목표를 버리고 앞의 목표를 지키는 펌웨어의 안전 장치.</dd></div>
+      <div id="g-reflex"><dt>넘어짐 반사</dt><dd>몸통이 45° 넘게 기울면 목을 가장 빠르게 돌려 폰 화면이 바닥에 먼저 닿지 않게 하는 동작. 50°를 넘으면 걷기를 멈추고 몸 관절의 힘을 낮춘다.</dd></div>
       <div id="g-servo"><dt>사양서 값 · 실물 값 서보</dt><dd>서보 모델에 넣는 값 두 벌. 사양서 값은 데이터시트에서, 실물 값은 같은 서보를 다른 연구가 실물로 맞춘 공개 값에서 왔다. 학습과 평가는 실물 값을 쓴다.</dd></div>
     </dl></div>
   </div>
@@ -923,6 +935,129 @@ footer code { font-family: var(--mono); font-size: .8rem }
   </article>
 </section>
 
+<section class="block" id="fw">
+  <header><h2>단계 4-1 — 실물에 올릴 채비</h2><p>배운 정책을 보드에서 돌 코드(<span class="t" data-t="fw">펌웨어</span>)로 옮기고, 그 코드가 시뮬의 로봇을 움직이게 해 실물 전에 확인했다(11-20~26). 출력과 조립 전이라 모두 가상의 값이다. 보고서는 <code>docs/reports/stage41.md</code>.</p></header>
+  {{md:stage41#0:1|txt}}
+
+  <article class="step" id="step-fwpol">
+    <header><span class="badge"><span class="dot c-b5"></span>정책</span><h3>실물에 올리려고 정책을 다시 배웠다</h3><span class="wh">단계 4-1 · 11-20</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>11-19의 마지막 정책은 시뮬의 참값을 보고 걸었다. 실물에서는 센서로 추정한 값을 봐야 하고, 사양서의 안전 장치(<span class="t" data-t="mon">자기 충돌 감시</span>)가 켜져 있고, 걷다가 서기로 넘어가야 한다. 그 셋을 물려 보니 그대로는 올릴 수 없었다.</p></div>
+      <div class="part"><h4>어떻게 설계했나</h4>
+        <div class="scroll"><table class="txt facs">
+          <thead><tr><th scope="col">드러난 문제</th><th scope="col">배울 때 더한 것</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">추정 값의 치우침</th><td><span class="t" data-t="cp">포획점</span>을 다리 관절 각과 IMU로 추정하면 일정하게 ±9.5 mm쯤 어긋난다. 앞으로 10 mm만 어긋나도 명령 0.20 m/s에 0.09 m/s로 걷고 세 번에 한 번 넘어졌다. → 정책이 보는 포획점에 앞뒤 ±15 mm · 좌우 ±10 mm의 치우침을 넣어 배운다.</td></tr>
+            <tr><th scope="row">감시가 목표를 막음</th><td>두 발이 1~5 mm로 스쳐 지나가, 감시가 목표의 14~27%를 버렸다. → 배우는 모델의 다리를 10 mm 부풀려 두 발 사이를 띄운다.</td></tr>
+            <tr><th scope="row">엇갈린 채 멈춤</th><td>멈추라고 하면 두 발이 앞뒤로 30~58 mm 엇갈린 채 섰고, 서기 자세로 넘기면 12번에 4번 넘어졌다. → 멈춤 명령 뒤 1.2초(두 걸음) 동안 발을 모으는 걸음을 배운다.</td></tr>
+          </tbody>
+        </table></div>
+        <p>그 밖의 조건(B5, 설계 발판, 서보 R3)은 마지막 정책과 같다. <span class="t" data-t="seed">씨앗</span> 3개로 배웠다.</p>
+      </div>
+    </div>
+    <div class="part"><h4>결과</h4>
+      <p>추정기, IMU 치우침(±1°), 자기 충돌 감시를 모두 물린 평가다. 맨 오른쪽 열은 11-19의 마지막 정책을 참값 입력으로 잰 것이다.</p>
+      {{md:stage41#3-1:1}}
+      <ul>
+        <li><b>세 씨앗 가운데 씨앗 2를 올렸다.</b> 기준 여섯을 모두 넘는다. 세 씨앗 평균으로는 180° 방향 전환이 4.05초로 기준에 0.05초 못 미친다(사용자가 11-25에 이대로 가기로 정했다).</li>
+        <li><b>치우침에 둔해졌다.</b> 포획점을 ±15 mm 틀어 줘도 걷는 속도가 거의 그대로다.</li>
+        <li><b>감시가 버리는 목표는 평균 0.14%</b>가 됐다(가장 많이 버린 실행 2.9%).</li>
+        <li><b>멈춰 서기는 80번 모두 섰다.</b> 대신 멈추라는 명령 뒤 서기 자세로 넘어가기 시작할 때까지 1.6초 넘게 걸린다.</li>
+      </ul>
+    </div>
+    <div class="part"><h4>영상으로 확인</h4>
+      <p>같은 조건으로 걸린 다시 배우기 전(11-19의 마지막 정책)과 뒤(올린 정책)다. 앞의 둘은 명령 0.20 m/s에서 정책이 보는 포획점을 앞으로 10 mm 틀어 준 것이다 — 8초 동안 전은 0.51 m, 뒤는 1.38 m를 간다. 뒤의 둘은 0.30 m/s로 걷다가 멈추라고 한 것이다 — 전은 두 발이 엇갈린 채 서고, 뒤는 두 걸음 더 디뎌 발을 모은다.</p>
+      <div class="clips">
+      {{clip:S41_pol_bias_before|치우침 10 mm · 전}}
+      {{clip:S41_pol_bias_after|치우침 10 mm · 뒤}}
+      {{clip:S41_pol_stop_before|멈춤 · 전}}
+      {{clip:S41_pol_stop_after|멈춤 · 뒤}}
+      </div>
+    </div>
+  </article>
+
+  <article class="step" id="step-fwsil">
+    <header><span class="badge"><span class="dot c-b5"></span>SIL</span><h3>펌웨어를 시뮬에 붙였다</h3><span class="wh">단계 4-1 · 11-20</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>보드에 올릴 제어 코드를 하드웨어와 떼어 쓰고, 같은 코드를 PC에서 돌려 시뮬의 로봇을 움직이게 했다(<span class="t" data-t="sil">SIL</span>). 걷기 평가와 서기 게이트를 이 코드로 다시 돌려, 파이썬으로 평가한 것과 같은 결과가 나오는지 봤다.</p></div>
+      <div class="part"><h4>어떻게 설계했나</h4>
+        <ul>
+          <li>코어는 C++ 2,000줄쯤이다. 서보 통신(DYNAMIXEL Protocol 2.0), IMU 기울기 필터, 포획점 추정기, 정책(입력 73칸 · 128칸 세 층), 자기 충돌 감시(상자 169개 · 쌍 1,881개), 폰과의 프레임, 안전 동작이 들어 있다.</li>
+          <li>시뮬 쪽은 가짜 서보 버스다. 서보마다 제어 표를 두고 실제와 같은 패킷으로만 답한다. 통신 속도와 응답 지연까지 흉내 내 한 주기(10 ms)에 버스가 3.2 ms를 쓴다.</li>
+          <li>서 있을 때는 3단계의 정해진 제어, 걸을 때는 정책이다. 걷기에서 서기로는 멈춤 걸음이 끝나고 두 발이 닿고 속도가 잦아든 뒤에 넘긴다.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="part"><h4>결과</h4>
+      {{md:stage41#3-2:1|txt}}
+      <ul>
+        <li><b>넘어짐과 방향 전환은 같은 수준이다.</b> <span class="t" data-t="robust">무작위 1,000회</span>에서 걷다가 4번 넘어졌고, 0.8 N·s 아래로 밀린 784번에서는 0번이다.</li>
+        <li><b>걷는 속도는 펌웨어 쪽이 2~8% 빠르다.</b> 버스와 계산에 걸리는 지연(4 ms쯤)의 몫이 크다. 파이썬 평가에 같은 지연을 넣으면 0.342 → 0.353 m/s가 된다.</li>
+        <li><b>서기 게이트도 같다.</b> 무작위 64벌과 이름값 65번 모두 섰고, 앞뒤 무게중심 추정 값의 차이는 RMS 0.36 mm다.</li>
+        <li><b>일어설 때는 잡아 줘야 한다.</b> 토크를 켜고 서기 자세로 가는 3초 동안은 균형 제어가 약하다. 잡아 주지 않은 첫 1,000회에서 한 번 그 사이에 넘어졌다.</li>
+      </ul>
+      <details class="tbl"><summary>서기 게이트 대조</summary>{{md:stage41#3-3:1}}</details>
+    </div>
+    <div class="part"><h4>영상으로 확인</h4>
+      <p>펌웨어가 서보 패킷을 주고받으며 시뮬의 로봇을 움직인 것이다. 아래 띠 둘째 줄에 펌웨어 상태가 바뀌는 때를 적었다.</p>
+      <div class="clips">
+      {{clip:S41_fw_walk|걷기 0.30 m/s → 멈춤 → 서기}}
+      {{clip:S41_fw_turn}}
+      </div>
+    </div>
+  </article>
+
+  <article class="step" id="step-fwsafe">
+    <header><span class="badge"><span class="dot c-b5"></span>안전</span><h3>넘어짐 반사 · 들어 올림 · 끄기 동작</h3><span class="wh">단계 4-1 · 11-20</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>사양서가 '단계 4-1에서 정한다'고 남겨 둔 것이 셋 있었다. <span class="t" data-t="reflex">넘어짐 반사</span> 뒤에 목의 힘을 어떻게 뺄지, 손으로 들어 올렸을 때 반사가 잘못 켜지지 않게 할 조건, 그리고 끌 때 뒤로 눕는 동작이다.</p></div>
+      <div class="part"><h4>어떻게 설계했나</h4>
+        <ul>
+          <li><b>목 힘 빼기</b> — 넘어진 뒤 몸이 멎으면 목의 목표를 그때의 각도로 바꾼다. 서보의 힘 한도를 낮추는 방식은 머리가 굴러 344번에 2번 화면이 바닥을 향했다.</li>
+          <li><b>들어 올림</b> — 반사와 넘어짐 판정은 기우는 각속도가 1.5 rad/s를 넘었을 때만 건다(넘어질 때는 3.0~5.4 rad/s다). 느리게 기울면 걷기를 멈추고 서기 자세로 둔다.</li>
+          <li><b>끄기</b> — 앉기 → 팔을 뒤로 뻗고 고개 숙임 → 깊이 앉기 → 발목을 펴 뒤로 넘김(아래팔이 먼저 닿는다) → 다리 펴기 → 토크 끔. 눕는 동안에는 넘어짐 판정을 끈다.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="part"><h4>결과</h4>
+      <div class="scroll"><table class="txt">
+        <thead><tr><th scope="col">시험</th><th scope="col">결과</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">넘어짐 344번(펌웨어가 판단)</th><td>화면이 먼저 닿음 0, 나중에라도 닿음 0. 목 반사는 참값으로 50°를 넘는 순간보다 가운데 값으로 11 ms 먼저 켜진다. 힘을 뺀 뒤 목 팬 서보의 부하는 순간 한도의 1.24배 → 0.06배.</td></tr>
+          <tr><th scope="row">손으로 들어 기울임 16번</th><td>30 · 60°/s로 90°까지: 반사 0, 내려놓은 뒤 모두 섰다. 200°/s로 젖힌 2번은 반사가 켜졌다 — 86°/s보다 빠르면 넘어짐으로 본다.</td></tr>
+          <tr><th scope="row">끄기 동작 25조건</th><td>바닥 충격의 꼭대기(가운데 값) 134 N. 앉은 자세에서 토크만 끄면 255 N, 뒤로 밀리며 꺼지면 284 N. 25조건 모두 눕는 쪽이 작다.</td></tr>
+          <tr><th scope="row">안전 동작 표의 조건 아홉</th><td>하트비트 끊김, 넘어짐, 배터리 부족·차단, 과열, 서보 오류, 폰 빠짐, 끄기 명령, 감시 막음, 부팅 때 서보 설정 불일치를 시뮬에서 하나씩 일으켜 표대로 움직이는지 봤다.</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">한 발 서기와 몸짓(인사)에서 반사가 잘못 켜지지 않는지는 몸짓을 만드는 4-3에서 본다.</p>
+    </div>
+    <div class="part"><h4>영상으로 확인</h4>
+      <p>앞과 뒤로 넘어질 때의 목 반사, 손으로 들어 천천히 기울였을 때, 끄기 동작(2배속)과 견줄 것(토크만 끔)이다.</p>
+      <div class="clips">
+      {{clip:S41_fw_fall_front|앞으로 넘어짐}}
+      {{clip:S41_fw_fall_back|뒤로 넘어짐}}
+      {{clip:S41_fw_lift|들어 올려 천천히 기울임}}
+      {{clip:S41_fw_shutdown}}
+      {{clip:S41_fw_collapse}}
+      </div>
+    </div>
+  </article>
+
+  <article class="step" id="step-fwboard">
+    <header><span class="badge"><span class="dot c-b5"></span>보드</span><h3>보드에 올릴 스케치를 컴파일했다</h3><span class="wh">단계 4-1 · 11-26</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>보드 둘(OpenCR, 폰과 잇는 XIAO ESP32S3)에 올릴 스케치는 하드웨어와 맞닿는 얇은 층뿐이고 제어는 위의 코어가 한다. 처음에는 컴파일해 보지 않고 썼다. 11-26에 컴파일 도구와 보드 패키지를 받아 확인했다. 보드에 올려 본 적은 아직 없다.</p></div>
+      <div class="part"><h4>결과</h4>
+        {{md:stage41#4-8:1|txt facs}}
+      </div>
+    </div>
+    <div class="part"><h4>컴파일하면서 고친 것</h4>
+      <p>첫 판은 다섯 군데가 보드 패키지와 맞지 않았다. 보드 패키지의 코드를 읽어 고쳤다.</p>
+      {{md:stage41#4-8:2|txt}}
+    </div>
+  </article>
+</section>
+
 <section class="block" id="decide">
   <header><h2>정할 것</h2><p>여기까지의 결과로 사용자가 정할 일곱 가지였다. <b>11-20에 모두 정해졌다.</b></p></header>
   <div class="scroll"><table class="txt">
@@ -939,6 +1074,21 @@ footer code { font-family: var(--mono); font-size: .8rem }
   </table></div>
 </section>
 
+<section class="block" id="decide2">
+  <header><h2>정할 것 — 단계 4-1 뒤</h2><p>단계 4-1을 마치고 물은 여섯 가지다. <b>11-25에 모두 정해졌다.</b> 위 표의 5번(4단계 정책)과 7번(사양서)은 이 답으로 바뀌었다.</p></header>
+  <div class="scroll"><table class="txt">
+    <thead><tr><th scope="col">정할 것</th><th scope="col">안</th><th scope="col">결정(11-25)</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">1. 4단계 정책</th><td>가: 다시 배운 정책(씨앗 2) 그대로 · 나: 180° 방향 전환을 세 씨앗 평균으로도 4초 안에 넣게 한 번 더 배움 · 다: 11-20의 기본 조건으로 되돌림(문제 셋이 남는다).</td><td class="verdict"><span class="tag done">정함</span> 가 — 그대로.</td></tr>
+      <tr><th scope="row">2. 스케치 컴파일 확인</th><td>가: 조립할 때 Mac에서 · 나: 이 PC에 도구를 받아 지금.</td><td class="verdict"><span class="tag done">정함</span> 나 — 받아서 확인했다. 고친 곳 다섯.</td></tr>
+      <tr><th scope="row">3. 프로젝트 이름</th><td>BLE 광고 이름 '프로젝트명-XXXX'의 프로젝트명. 임시 이름을 쓰고 있었다.</td><td class="verdict"><span class="tag done">정함</span> Mobi — 광고 이름 Mobi-XXXX.</td></tr>
+      <tr><th scope="row">4. 넘어짐 반사의 두 값과 끄기 동작 값</th><td>펌웨어 설정 파일에만 있었다. 로봇의 값 파일(params)과 사양서로 옮길지.</td><td class="verdict"><span class="tag done">정함</span> 옮겼다. 사양서도 v1.18로 올렸다(굴림 발판 · 서기 자세 · 4단계 보행 정의 · 단계 4-1).</td></tr>
+      <tr><th scope="row">5. 이 단계를 보행 페이지에</th><td>두 페이지에 단계 4-1을 넣을지.</td><td class="verdict"><span class="tag done">정함</span> 올렸다(이 판).</td></tr>
+      <tr><th scope="row">6. main에 합치기</th><td>보행 연구와 단계 4-1은 따로 떼어 둔 브랜치에만 있었다.</td><td class="verdict"><span class="tag done">정함</span> 합쳤다.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
 <section class="block" id="next">
   <header><h2>위험과 남은 일</h2><p>배운 걸음에서 새로 드러난 것과, 이 결과가 아직 말해 주지 못하는 것이다.</p></header>
   <ul class="risks">
@@ -949,6 +1099,9 @@ footer code { font-family: var(--mono); font-size: .8rem }
     <li><b>서보 기어의 유격을 넣으면 넘어짐이 는다</b><span>본 묶음에서 넘어진 44번 가운데 28번이 기어 유격을 넣은 실행이다. 기어의 실제 값은 잰 적이 없어 얼마나 믿을지는 실물로 재야 안다.</span></li>
     <li><b>배운 걸음은 다리 서보의 연속 토크 한도를 넘는다</b><span>하드웨어 18조합 어느 것이든 고관절 피치·무릎·발목 피치 서보의 토크(RMS)가 한도의 1.1~2.3배다. 설계 발판의 마지막 정책에서는 발목 피치가 0.95배로 내려오고 고관절 피치 1.74배 · 무릎 1.20배가 남는다. 한도는 스톨의 20%로 둔 가정값이라, 오래 걸을 때 서보가 달아오르는지는 실물 발열 시험으로 봐야 한다.</span></li>
     <li><b>굴림 발판은 서 있는 여유가 좁다</b><span>가만히 설 수 있는 구간이 49 mm라, 정해진 동작이 버티는 무게중심 오차의 폭이 27 → 13 mm로 준다. 실물의 무게중심이 모델과 얼마나 다른지는 조립한 뒤에 잰다.</span></li>
+    <li><b>보드에 올려 본 적이 없다</b><span>펌웨어는 시뮬에서만 돌았고 스케치는 컴파일까지만 확인했다. 서보 통신 오류율, 한 주기 계산 시간(보드는 PC보다 수십 배 느리다), IMU 칩의 축 방향과 칩 안 저역 통과의 지연, BLE 본딩과 지연은 실물로만 답이 나온다.</span></li>
+    <li><b>무게중심이 10 mm 넘게 어긋나면 배운 범위를 넘는다</b><span>정책은 포획점 추정의 치우침을 앞뒤 ±15 mm까지 배웠다. 시뮬의 추정 치우침은 ±9.5 mm다. 조립한 뒤 무게중심을 재서 확인한다.</span></li>
+    <li><b>손으로 빠르게 젖히면 넘어짐으로 본다</b><span>86°/s보다 빠르게 기울이면 반사가 켜진다. 걷는 중에 들어 올리면 50° 기울 때까지 다리가 계속 움직인다. 일어서는 3초 동안은 몸통을 잡아 줘야 한다.</span></li>
     <li><b>아직 가상의 값이다</b><span>굴림 발판은 CAD까지 그렸지만 출력해 본 적은 없다. 서보와 기어의 값은 실물로 맞춘 것이 아니다. 실물 시험은 5단계에서 한다.</span></li>
   </ul>
   <div class="part">

@@ -230,6 +230,7 @@ C++ 2,000줄(힙·예외·OS 없음, float). 생성 헤더는 설계 자료에�
 | 넘어짐 묶음 · 들어 올림 · 끄기 충격 | `python -m sim.sil.falls` · `--lifts` · `--shutdown` |
 | 무작위 1,000회 · 스윕(펌웨어) | `python -m sim.sil.eval robust` · `sweep` |
 | 서기 게이트 대조 | `python -m sim.sil.gate` |
+| 영상(펌웨어가 움직인 시뮬 · 정책 앞뒤, 11편) | `python -m sim.sil.video` → `out/walk_report/vid/S41_*.mp4`(두 보행 페이지가 가져간다) |
 | 스케치 컴파일(도구가 있을 때) | `bash firmware/build_sketches.sh` — 받는 법은 `firmware/README.md` |
 | 서보 설정 · PC 시험 도구 | `python -m bench.servo_config --dry-run --joint l_knee` · `python -m bench.phone_tool --sil stand wait:5 walk:0.2 wait:5 stop` |
 | 정책 바꾸기 | `python -m sim.sil.gen policy out/rl/<실행>` 뒤 빌드·시험 |

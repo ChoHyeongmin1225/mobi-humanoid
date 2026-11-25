@@ -338,6 +338,9 @@ TABLES["all"] = [(a, LABEL[a], 0.10 if a.startswith("b0") else 0.30) for a in ("
 def clip(name: str, caption: str | None = None) -> str:
     """찍어 둔 영상 하나의 <figure>. 영상 파일과 포스터는 build가 out/walk_result/vid로 복사한다."""
     d = json.loads((VID / f"{name}.json").read_text(encoding="utf-8"))
+    if d.get("stage") == "4-1":                               # 단계 4-1 영상(sim.sil.video): 속도 칸 없이 설명만
+        return (f'<figure class="clip" data-clip="{html.escape(name)}"><video controls preload="none" playsinline muted loop poster="vid/{html.escape(d["poster"])}" src="vid/{html.escape(d["file"])}"></video>'
+                f'<figcaption><span class="dot c-b5"></span><b>{html.escape(caption or d.get("caption") or d["title"])}</b></figcaption></figure>')
     cap = caption or f"명령 {d['vx']:.2f} m/s"
     mf = re.fullmatch(r"(flat|rocker|toe)(\d+)?", str(d.get("foot") or ""))
     if mf:
