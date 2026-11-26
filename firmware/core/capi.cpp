@@ -139,6 +139,7 @@ uint32_t fw_robot_next_us() { return g_robot->started ? g_robot->t_next : 0; }
 //    12 답한 서보, 13 설정 다른 서보, 14 오류 서보, 15 토크 켜진 서보, 16 폰 연결, 17 끄는 중, 18 버스 보낸 수, 19 받은 수, 20 시간 넘김, 21 CRC 틀림, 22 프레임 받은 수, 23 틀린 프레임, 24 오래된 seq
 // f: 0~19 목표, 20~23 포획점 4칸, 24·25 추정 무게중심 속도, 26 앞뒤 추정 b, 27 roll, 28 pitch, 29 cos(기울기), 30~32 중력 방향, 33 걸음 위상, 34~36 명령, 37 배터리 V, 38 디딘 발 가중,
 //    39~41 몸통 각속도, 42 가속도계 크기, 43 지난 0.5초의 기우는 각속도 최대
+//    44 몸짓의 몸통 숙임(rad).  u: 27 돌고 있는 몸짓 id(0 = 없음), 28 열쇠 번호, 29 그만두고 돌아가는 중, 30 side
 void fw_robot_state(uint32_t* u, float* f) {
   Robot& r = *g_robot;
   u[0] = r.act; u[1] = r.pose; u[2] = r.want; u[3] = r.mode(); u[4] = r.flags(); u[5] = r.cycle; u[6] = r.overruns; u[7] = r.mon_blocked; u[8] = r.mon_checks;
@@ -146,12 +147,14 @@ void fw_robot_state(uint32_t* u, float* f) {
   u[15] = r.servos.torque_on; u[16] = r.link_ok; u[17] = r.powering_off; u[18] = r.bus.n_tx; u[19] = r.bus.n_rx; u[20] = r.bus.n_timeout; u[21] = r.bus.n_crc;
   u[22] = r.link.n_rx; u[23] = r.link.n_bad; u[24] = r.link.n_old;
   u[25] = r.neck_relaxed; u[26] = r.tilted_slow;
+  u[27] = r.gest.id; u[28] = r.gest.key; u[29] = r.gest.aborting; u[30] = r.gest.side;
   for (int j = 0; j < FW_NJ; j++) f[j] = r.target[j];
   for (int k = 0; k < 4; k++) f[20 + k] = r.cap[k];
   f[24] = r.est.v[0]; f[25] = r.est.v[1]; f[26] = r.cx.b; f[27] = r.imu.roll(); f[28] = r.imu.pitch(); f[29] = r.imu.cos_tilt();
   f[30] = r.imu.g.x; f[31] = r.imu.g.y; f[32] = r.imu.g.z; f[33] = r.walk.phase; f[34] = r.cmd[0]; f[35] = r.cmd[1]; f[36] = r.cmd[2];
   f[37] = r.servos.battery_v(); f[38] = r.est.w_left;
   f[39] = r.imu.w.x; f[40] = r.imu.w.y; f[41] = r.imu.w.z; f[42] = r.imu.fmag; f[43] = r.rate_peak;
+  f[44] = r.gest.id ? r.gest.cur[GV_LEAN] : 0.0f;
 }
 // 프레임 만들기(폰 쪽 시험 도구가 같은 코드를 쓴다)
 uint16_t fw_frame_pack(uint8_t* out, uint8_t type, uint16_t seq, const uint8_t* payload, uint8_t n) { return frame_pack(out, type, seq, payload, n); }

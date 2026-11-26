@@ -29,6 +29,8 @@ SPEC_DEVIATIONS = {
     "safety.fall.rules": "같은 규칙을 저장소는 관절 목표로 적는다(safety.fall.reflex: 앞 current_side·−50, 뒤 0·+20, 옆 up_side·0)",
     "foot.heel_notch.inner_to": "같은 자리를 저장소는 수로 적는다(foot_parts.heel_notch.y_out 19.5 = 롤 축에서 바깥으로 19.5)",
     "foot.heel_notch.pad_trim": "저장소는 depth − foot_parts.pad_inset(4.5 − 3.0 = 1.5)으로 계산한다(cad/parts/leg.py _heel_notch, 테스트가 대조)",
+    "safety.shutdown_motion.keys": "단계 4-3에서 끝부분을 다듬었다(v0.20, 스스로 정한 것 134): SPEC v1.18의 마지막 열쇠(다리를 펴며 팔을 거둠 3초) 대신 받친 두 팔을 옆으로 벌려 "
+                                   "몸통을 내려놓는 열쇠 넷 — 팔이 빠지며 몸통이 떨어지던 것(폰 하중 3.8 N)이 없어진다. 앞의 다섯 열쇠는 SPEC 그대로",
 }   # SPEC v1.18(2026-11-26)이 저장소 값을 받아들여 더는 예외가 아닌 것: leg.axis_offsets, poses.squat, poses.sit_deep, project.name, safety.fall.after_reflex·lift_inhibit.
     # v0.8: 골반 아래 32.5·요 차 24는 SPEC v1.4가 받아들여 더는 예외가 아니다. v0.9(SPEC v1.9): 질량 상한 1,465·2,674는
     #   SPEC이 받아들여 더는 예외가 아니다

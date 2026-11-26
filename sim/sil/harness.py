@@ -31,6 +31,8 @@ ACT = ("IDLE", "MOVE", "HOLD", "WALK", "STOPPING", "FROZEN", "FALLEN", "SHUTDOWN
 PROTO = yaml.safe_load((ROOT / "protocol" / "ble.yaml").read_text(encoding="utf-8"))
 MSG = {k: int(v[0]) for k, v in PROTO["messages"].items()}
 EVENT = {int(v): k for k, v in PROTO["events"].items()}
+GESTURE = {k: int(v["id"]) for k, v in yaml.safe_load((ROOT / "protocol" / "gestures.yaml").read_text(encoding="utf-8"))["gestures"].items()}
+GEST_RESULT = tuple(k.lower() for k, _v in sorted(PROTO["gesture_results"].items(), key=lambda kv: kv[1]))      # EVENT GESTURE_DONE arg의 윗바이트 — done · refused · aborted
 
 
 class SimPlant:
@@ -71,6 +73,7 @@ class SimPlant:
         self._hand = (sim.d.xpos[self.root].copy(), sim.d.xquat[self.root].copy(), float(sim.m.body_subtreemass[self.root]) * GRAV)
         self._due = []                                       # [(시각, 관절, 목표)] — 지연된 목표
         self.on_step = None                                  # 물리 걸음마다 on_step(sim)
+        self.record = False                                  # True면 물리 걸음마다 서보 토크·각을 적는다(sim.torques() — 토크 게이트 계산용)
 
     def _imu_vel(self):
         d = self.sim.d
@@ -91,7 +94,7 @@ class SimPlant:
             R_ = d_.xmat[self.root].reshape(3, 3)
             d_.xfrc_applied[self.root, :3] = 300.0 * (p0 - d_.xpos[self.root]) - 20.0 * vel[3:]
             d_.xfrc_applied[self.root, 3:] = R_ @ (10.0 * w) - 0.5 * vel[:3]
-        sim.step_policy(False)
+        sim.step_policy(self.record)
         d = sim.d
         R = d.xmat[self.root].reshape(3, 3)
         v = self._imu_vel()
@@ -202,6 +205,14 @@ class Phone:
     def gaze(self, pan_deg, tilt_deg, speed_dps=0):
         self.send("GAZE", int(round(pan_deg * 100)).to_bytes(2, "little", signed=True) + int(round(tilt_deg * 100)).to_bytes(2, "little", signed=True) + bytes([int(speed_dps)]))
 
+    def gesture(self, name, side=0, speed=0):
+        """몸짓: name = protocol/gestures.yaml의 이름(또는 번호), side 0 두 팔 · 1 오른팔 · 2 왼팔, speed %(0 = 100)."""
+        self.send("GESTURE", bytes([GESTURE[name] if isinstance(name, str) else int(name), int(side), int(speed)]))
+
+    def gesture_results(self):
+        """받은 GESTURE_DONE을 [(시각, 번호, 'done'·'refused'·'aborted')]로."""
+        return [(e["t"], e["arg"] & 0xFF, GEST_RESULT[min(e["arg"] >> 8, 2)]) for e in self.events if e["name"] == "GESTURE_DONE"]
+
     def stop(self, level=0):
         self.send("STOP", bytes([level]))
 
@@ -289,6 +300,7 @@ class Sil:
                 "mon_blocked": int(u[7]), "mon_checks": int(u[8]), "mon_pair": int(u[9]) - 2, "reflex": bool(u[10]), "fall_dir": ("front", "back", "side")[u[11]],
                 "present": int(u[12]), "config_bad": int(u[13]), "fault": int(u[14]), "torque_on": int(u[15]), "link_ok": bool(u[16]), "powering_off": bool(u[17]),
                 "bus": {"tx": int(u[18]), "rx": int(u[19]), "timeout": int(u[20]), "crc": int(u[21])}, "link": {"rx": int(u[22]), "bad": int(u[23]), "old": int(u[24])}, "neck_relaxed": bool(u[25]), "tilted_slow": bool(u[26]),
+                "gesture": int(u[27]), "gesture_key": int(u[28]), "gesture_aborting": bool(u[29]), "gesture_side": int(u[30]), "gesture_lean": float(f[44]),
                 "target": f[0:20].copy(), "cap": f[20:24].copy(), "v": f[24:26].copy(), "cx_b": float(f[26]), "roll": float(f[27]), "pitch": float(f[28]),
                 "cos_tilt": float(f[29]), "g": f[30:33].copy(), "phase": float(f[33]), "cmd": f[34:37].copy(), "battery_v": float(f[37]), "w_left": float(f[38]), "gyro": f[39:42].copy(), "fmag": float(f[42]), "rate_peak": float(f[43])}
 

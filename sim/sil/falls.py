@@ -21,8 +21,9 @@ from cad.params import load
 OUT = ROOT / "out" / "reports" / "stage41_falls.json"
 
 
-def fall_run_sil(P, case, after_s=None, lift=None):
-    """한 번 넘어뜨리기(펌웨어가 판단). case = head36.fall_cases의 한 줄. → 결과 사전(head36.fall_run의 것 + 펌웨어 쪽 시각)."""
+def fall_run_sil(P, case, after_s=None, lift=None, gesture=None):
+    """한 번 넘어뜨리기(펌웨어가 판단). case = head36.fall_cases의 한 줄. → 결과 사전(head36.fall_run의 것 + 펌웨어 쪽 시각).
+    gesture = (이름, side, 속도 %, 몸짓을 시작하고 밀 때까지의 시간 s): 몸짓 도중에 민다(단계 4-3)."""
     from sim.sil.harness import Sil
     from sim.stage3 import gate31 as g31
     from sim.stage3 import head36 as h36
@@ -76,17 +77,29 @@ def fall_run_sil(P, case, after_s=None, lift=None):
     s.phone.gaze(case["pan"], case["tilt"])                       # 고개를 돌리고 선다
     s.run(float(f.settle_s) + 1.0, on_cycle=on_cycle)
     stood = s.state()["act"] == "HOLD" and st["t_det"] is None
+    gest_at = None
+    if gesture is not None:
+        s.phone.gesture(gesture[0], gesture[1], gesture[2])
+        s.run(float(gesture[3]), on_cycle=on_cycle)
+        xg = s.state()
+        gest_at = {"id": xg["gesture"], "key": xg["gesture_key"], "lean_deg": round(math.degrees(xg["gesture_lean"]), 1), "tilt_deg": round(math.degrees(math.acos(max(-1.0, min(1.0, xg["cos_tilt"])))), 1)}
     a = math.radians(case["angle_deg"])
     R0 = d.xmat[b].reshape(3, 3)
-    st["F"] = R0 @ np.array([math.cos(a), math.sin(a), 0.0]) * case["impulse_ns"] / float(f.push_s)
-    st["t_end"] = float(d.time) + float(f.push_s)
+    push_s = float(case.get("push_s", f.push_s))                        # 기본 0.1초에 몰아서. 길게 주면 약한 힘으로 천천히 민다(단계 4-3 — 숙인 채 천천히 넘어감)
+    if gesture is None:
+        st["F"] = R0 @ np.array([math.cos(a), math.sin(a), 0.0]) * case["impulse_ns"] / push_s      # 몸통 좌표의 방향(3.6·4-1 묶음과 같게)
+    else:
+        yaw = math.atan2(R0[1, 0], R0[0, 0])                            # 몸짓 도중에는 수평으로 민다(인사로 숙이고 있으면 몸통 앞이 바닥을 향한다)
+        st["F"] = np.array([math.cos(yaw + a), math.sin(yaw + a), 0.0]) * case["impulse_ns"] / push_s
+    st["t_end"] = float(d.time) + push_s
     t_push = float(d.time)
     after = float(f.after_s if after_s is None else after_s) + 2.0      # 목 힘을 뺀 뒤 가라앉은 모습까지 본다(3.6은 판정 뒤 2초)
-    s.run(3.0 + after, on_cycle=on_cycle, until=lambda s_: st["t_det"] is not None and d.time - st["t_det"] >= after)
+    s.run(3.0 + push_s + after, on_cycle=on_cycle, until=lambda s_: st["t_det"] is not None and d.time - st["t_det"] >= after)
     hits = watch.phone_hits
     Rph = d.geom_xmat[watch.phone].reshape(3, 3)
     x = s.state()
-    return {"case": case, "stood": bool(stood), "fell": st["t_det"] is not None, "detect_dir": st["dir"], "phone_hits": hits[:4], "phone_first": hits[0][1] if hits else None,
+    return {"case": case, "gesture": None if gesture is None else list(gesture), "gesture_at_push": gest_at, "gesture_results": [g[2] for g in s.phone.gesture_results()],
+            "stood": bool(stood), "fell": st["t_det"] is not None, "detect_dir": st["dir"], "phone_hits": hits[:4], "phone_first": hits[0][1] if hits else None,
             "screen_first": bool(hits and hits[0][1] == "screen"), "screen_first_spec": bool(watch.spec_hits and watch.spec_hits[0][1]),
             "screen_any_spec": any(h for _, h, _ in watch.spec_hits), "screen_down_end": round(float(-Rph[2, 0]), 3),
             "first_bodies": sorted(watch.first_body.items(), key=lambda kv: kv[1])[:4], "at_first_contact": watch.at_first, "at_phone_contact": watch.at_phone,
@@ -184,7 +197,7 @@ def lift_run_sil(axis="pitch+", rate_dps=60.0, mode="STAND", height=0.08, angle_
     s.run(5.0, on_cycle=cyc)
     x = s.state()
     return {"axis": axis, "rate_dps": rate_dps, "mode": mode, "reflex": log["reflex"], "fallen": log["fallen"], "held": log["frozen"], "tilt_max_deg": round(log["tilt_max"], 1),
-            "rate_peak_max": round(log["rate_max"], 2), "acts": log["acts"], "after_down": after_down, "end": x["act"], "end_fallen_sim": bool(sim.fallen()),
+            "rate_peak_max": round(log["rate_max"], 2), "acts": log["acts"], "after_down": after_down, "end": x["act"], "end_fallen_sim": bool(sim.fallen()), "reflex_end": bool(x["reflex"]),
             "events": s.phone.event_names(), "body_pwm_min": float(np.min(s.plant.pwm[2:])), "torque_on": x["torque_on"]}
 
 
@@ -268,18 +281,32 @@ def shutdown_run_sil(kind="lie", case=None) -> dict:
     s.plant.on_step = imp
     s.run(0.3)
     s.phone.set_mode("SIT" if kind != "lie" else "STAND")
-    s.run(5.0)
+    s.run(3.0)
+    s.plant.record = kind == "lie"                             # 끄기 동작의 토크 게이트(단계 4-3)용 — 서기 2초를 기준으로
+    t_a = float(sim.d.time)
+    s.run(2.0)
+    t_b = float(sim.d.time)
     ok0 = s.state()["act"] == "HOLD" and not sim.fallen()
     imp.on = True
-    seen = {"reflex": False, "fallen": False}
+    seen = {"reflex": False, "fallen": False, "t_off": None}
 
     def cyc(s_):
         x = s_.state()
         seen["reflex"] |= x["reflex"]
         seen["fallen"] |= x["act"] == "FALLEN"
+        if seen["t_off"] is None and x["torque_on"] == 0:
+            seen["t_off"] = float(sim.d.time)
+    gate = None
     if kind == "lie":
         s.phone.set_mode("OFF")
-        s.run(3.5 + 12.5 + 0.5 + 3.0, on_cycle=cyc)             # 앉기 3초 + 자세 열쇠 12.5초 + 0.5초 + 토크 끈 뒤 3초
+        sm = P.safety.shutdown_motion
+        s.run(3.5 + sum(float(k[5]) for k in sm["keys"]) + float(sm.settle_s) + 3.0, on_cycle=cyc)      # 앉기 3초 + 자세 열쇠(v0.20: 16.5초) + 0.5초 + 토크 끈 뒤 3초
+        if seen["t_off"] is not None:
+            from sim.sil.gestures import short_gate
+            g = short_gate(sim, (t_a, t_b), (t_b, seen["t_off"]), float(P.stage3.motions32.short_window_s))
+            top = sorted(g["joints"].items(), key=lambda kv: -max(kv[1]["peak_ratio"], kv[1]["rms_ratio"]))[:3]
+            gate = {"worst": g["worst"], "worst_joint": g["worst_joint"], "worst_kind": g["worst_kind"], "pass": g["pass"], "seconds": g["duration_s"],
+                    "top": [(k, v["peak_ratio"], v["rms_ratio"]) for k, v in top]}
     else:
         s.plant.release()
         for j in range(20):                                    # 전원이 끊긴 것처럼: 토크 없음
@@ -291,7 +318,7 @@ def shutdown_run_sil(kind="lie", case=None) -> dict:
     x = s.state()
     R = sim.d.xmat[sim.m.body("base_link").id].reshape(3, 3)
     return {"kind": kind, "ready": bool(ok0), **imp.summary(), "up_z": round(float(R[2, 2]), 2), "act": x["act"], "torque_on": x["torque_on"], "off_pin": bool(s.board.off_log),
-            "flag": s.board.flag, "reflex": seen["reflex"], "fallen_event": seen["fallen"], "mon_blocked": x["mon_blocked"], "events": sorted(set(s.phone.event_names()))}
+            "flag": s.board.flag, "reflex": seen["reflex"], "fallen_event": seen["fallen"], "mon_blocked": x["mon_blocked"], "events": sorted(set(s.phone.event_names())), "gate": gate}
 
 
 def _shutdown_job(args):
@@ -317,6 +344,11 @@ def shutdowns(n=24, jobs=6, log=print) -> dict:
     out["lie_reflex"] = sum(r["reflex"] or r["fallen_event"] for r in by["lie"])
     out["lie_done"] = sum(r["act"] == "IDLE" and r["torque_on"] == 0 and r["off_pin"] and r["flag"] == 1 for r in by["lie"])
     out["lie_mon_blocked_max"] = max(r["mon_blocked"] for r in by["lie"])
+    gs = [r["gate"] for r in by["lie"] if r.get("gate")]
+    if gs:                                                     # 끄기 동작의 토크: 순간 최대 ÷ 순간 한도, 그 동작 한 번 + 서기로 채운 1분 창 RMS ÷ 연속 한도(짧은 동작 게이트와 같은 계산)
+        w = np.array([g["worst"] for g in gs])
+        out["lie_gate"] = {"n": len(gs), "pass": sum(bool(g["pass"]) for g in gs), "worst_nominal": gs[0]["worst"], "worst_joint_nominal": gs[0]["worst_joint"], "worst_kind_nominal": gs[0]["worst_kind"],
+                           "worst_median": round(float(np.median(w)), 3), "worst_max": round(float(w.max()), 3), "top_nominal": gs[0]["top"]}
     out["rows"] = rows
     (OUT.parent / "stage41_shutdown.json").write_text(json.dumps(out, ensure_ascii=False, default=float), encoding="utf-8")
     log({k: v for k, v in out.items() if k != "rows"})

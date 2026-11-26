@@ -16,30 +16,82 @@ void Gaze::set(float pan, float tilt, float speed_dps) {
 }
 
 void Gaze::step(float dt) {
-  const float a = CFG_GAZE_A;
+  // 사다리꼴 속도(파이썬 기준: sim/sil/gaze.py profile_step). 주기마다 '남은 거리 안에서 멈출 수 있는 가장 큰 속도'까지만 올린다 —
+  // 4-1의 식(멈출 거리에 들어오면 줄이기)은 계단 크기에 따라 목표를 지나쳐 ±2.4°로 끝없이 오갔다(30.00° 같은 값에서. 스스로 정한 것 133)
+  const float a = CFG_GAZE_A, adt = a * dt, h = 0.5f * adt;
   for (int k = 0; k < 2; k++) {
-    const float x = pos[k], u = vel[k], g = goal[k];
-    const float e = g - x;
-    if (fabsf(e) < 1e-9f && fabsf(u) < 1e-9f) {
-      pos[k] = g;
+    const float e = goal[k] - pos[k];
+    const float s = e >= 0.0f ? 1.0f : -1.0f;
+    const float d = fabsf(e);
+    const float v = vel[k] * s;                        // 목표 쪽 속도(음수면 멀어지는 중)
+    if (v >= 0.0f && v <= adt * 1.0001f && d <= 0.5f * v * dt + 1e-9f) {   // 이번 주기 안에 감속 한도 안에서 멈춰 닿는다
+      pos[k] = goal[k];
+      vel[k] = 0.0f;
       continue;
     }
-    const float s = fabsf(e) > 1e-12f ? (e > 0 ? 1.0f : -1.0f) : (u > 0 ? -1.0f : 1.0f);
-    const float stop = u * u / (2.0f * a);
-    float un;
-    if (u * s > 0 && fabsf(e) <= stop + fabsf(u) * dt) {   // 멈출 때
-      un = u - s * a * dt;
-      if (un * s < 0) un = 0.0f;
-    } else {
-      un = clampf(u + s * a * dt, -vmax, vmax);
-    }
-    float xn = x + 0.5f * (u + un) * dt;
-    if ((g - xn) * s < 0 || (fabsf(g - xn) < a * dt * dt && fabsf(un) < a * dt)) {   // 지나치거나 거의 닿으면 목표에 붙인다
-      xn = g;
-      un = 0.0f;
-    }
-    pos[k] = xn;
-    vel[k] = un;
+    const float arg = h * h + 2.0f * a * (d - 0.5f * v * dt);
+    const float cap = arg > 0.0f ? sqrtf(arg) - h : 0.0f;                   // 이 속도까지는 남은 거리 안에서 멈출 수 있다
+    float vn = v + adt;
+    if (vn > vmax) vn = vmax;
+    if (vn > cap) vn = cap;
+    if (vn < v - adt) vn = v - adt;                    // 감속 한도 — 목표가 갑자기 가까워졌거나 속도 상한이 내려갔으면 한도 안에서 줄인다(지나치면 돌아온다)
+    pos[k] += s * 0.5f * (v + vn) * dt;
+    vel[k] = s * vn;
+  }
+}
+
+// ---------------------------------------------------------------- 몸짓
+void Gesture::start(uint8_t move_i, uint8_t side_, uint8_t speed) {
+  move = move_i;
+  id = GEST_MOVE[move_i].id;
+  side = side_ > 2 ? 0 : side_;
+  key = 0;
+  aborting = false;
+  t = blocked_s = lean_rate = 0.0f;
+  const float pct = speed == 0 ? 100.0f : clampf((float)speed, (float)GEST_SPEED_MIN, (float)GEST_SPEED_MAX);   // 0은 100%
+  scale = 100.0f / pct;
+  for (int i = 0; i < GEST_NV; i++) from[i] = cur[i] = ok[i] = GEST_BASE[i];
+}
+
+void Gesture::abort() {
+  if (!id || aborting) return;
+  aborting = true;
+  t = blocked_s = 0.0f;
+  for (int i = 0; i < GEST_NV; i++) from[i] = ok[i];   // 감시를 지난 마지막 값에서 서기 자세의 값으로
+}
+
+bool Gesture::step(float dt) {
+  const GestMove& m = GEST_MOVE[move];
+  const float* to = aborting ? GEST_BASE : GEST_KEY[m.first + key];
+  const float T = aborting ? GEST_ABORT_S : GEST_T[m.first + key] * scale;
+  t += dt;
+  const float a = cos_blend(t / T);
+  const float lean0 = cur[GV_LEAN];
+  for (int i = 0; i < GEST_NV; i++) cur[i] = (1.0f - a) * from[i] + a * to[i];
+  lean_rate = (cur[GV_LEAN] - lean0) / dt;
+  if (t < T - 1e-4f) return false;       // 더해 온 시간의 반올림 오차로 한 주기 늦지 않게
+  if (aborting || key + 1 >= m.n) return true;
+  for (int i = 0; i < GEST_NV; i++) from[i] = to[i];
+  key++;
+  t = 0.0f;
+  return false;
+}
+
+void Gesture::apply(float* tg) const {
+  const uint8_t f = GEST_MOVE[move].flags;
+  const float* r = cur + GV_ARM_R;
+  const float* l = cur + GV_ARM_L;
+  if (side == 2) {                       // 왼팔만: 오른팔의 것을 좌우로 뒤집어(롤·팔꿈치의 부호가 반대)
+    if (f & GEST_FLAG_RIGHT) { tg[J_L_SHOULDER_PITCH] = r[0]; tg[J_L_SHOULDER_ROLL] = -r[1]; tg[J_L_ELBOW] = -r[2]; }
+  } else {
+    if (f & GEST_FLAG_RIGHT) { tg[J_R_SHOULDER_PITCH] = r[0]; tg[J_R_SHOULDER_ROLL] = r[1]; tg[J_R_ELBOW] = r[2]; }
+    if (side == 0 && (f & GEST_FLAG_LEFT)) { tg[J_L_SHOULDER_PITCH] = l[0]; tg[J_L_SHOULDER_ROLL] = l[1]; tg[J_L_ELBOW] = l[2]; }
+  }
+  if (f & GEST_FLAG_LEGS) {              // 몸통 숙임 + 무게중심을 서기와 같게 두는 발목 보정: 발목을 편 만큼 고관절을 더 굽힌다
+    const float ank = cur[side == 0 ? GV_ANKLE_BOTH : GV_ANKLE_ONE];
+    const float hip = -(cur[GV_LEAN] + ank);
+    tg[J_L_HIP_PITCH] += hip; tg[J_R_HIP_PITCH] += hip;
+    tg[J_L_ANKLE_PITCH] += ank; tg[J_R_ANKLE_PITCH] += ank;
   }
 }
 
@@ -97,6 +149,7 @@ uint16_t Robot::flags() const {
   if (hot) f |= FLAG_HOT;
   if (servos.fault | servos.config_bad | (ALL_JOINTS & ~servos.present)) f |= FLAG_SERVO_ERROR;
   if (act == ACT_WALK || act == ACT_STOPPING) f |= FLAG_WALKING;
+  if (gest.id) f |= FLAG_GESTURE;
   return f;
 }
 
@@ -181,12 +234,13 @@ void Robot::handle(const Frame& f) {
       if (f.n >= 5 && !reflex_on) gaze.set(1.745329252e-4f * get_i16(f.payload), 1.745329252e-4f * get_i16(f.payload + 2), (float)f.payload[4]);
       break;
     case MSG_GESTURE:
-      if (f.n >= 1) event(EVENT_GESTURE_DONE, f.payload[0]);   // 동작은 단계 4-3에서 — 지금은 바로 끝났다고 알린다
+      if (f.n >= 1) gesture_request(f.payload[0], f.n >= 2 ? f.payload[1] : 0, f.n >= 3 ? f.payload[2] : 0);
       break;
     case MSG_STOP:
       if (f.n >= 1) {
         if (f.payload[0] == 0) {
           if (want == MODE_WALK) want = MODE_STAND;
+          gest.abort();                                       // 몸짓도 그만두고 서기 자세로
         } else if (act != ACT_IDLE && act != ACT_FALLEN && act != ACT_SHUTDOWN) {
           act = ACT_FROZEN;                                   // 지금 자세 고정
         }
@@ -208,8 +262,15 @@ void Robot::handle(const Frame& f) {
 void Robot::feedback(float* tg) const {
   if (tilted_slow) return;   // 들려서 기운 동안에는 보정하지 않는다(발목이 기울기만큼 꺾인 채 내려놓이면 넘어진다)
   // IMU 발목 보정(sim/stage3/scenarios.py Walker.feedback): 몸통이 앞·오른쪽으로 기울면 두 발목 피치·롤을 + 쪽으로 더해 되돌린다
-  const float dp = CFG_IMU_KP * imu.pitch() + CFG_IMU_KD * imu.w.y;
-  const float dr = CFG_IMU_KP * imu.roll() + CFG_IMU_KD * imu.w.x;
+  // 몸짓으로 몸통을 숙이는 동안에는 그 숙임(과 그 변화율)을 기준으로 삼는다 — 일부러 숙인 것을 되돌리려 들지 않게
+  const bool lean = gest.body();
+  float dp = CFG_IMU_KP * (imu.pitch() - (lean ? gest.cur[GV_LEAN] : 0.0f)) + CFG_IMU_KD * (imu.w.y - (lean ? gest.lean_rate : 0.0f));
+  float dr = CFG_IMU_KP * imu.roll() + CFG_IMU_KD * imu.w.x;
+  if (act == ACT_SHUTDOWN && CFG_SHUT_FB_MAX > 0.0f) {
+    // 끄기 동작: 깊이 앉으면 몸이 뒤로 넘어가기 시작하는데, 보정이 그것을 되돌리려고 발목을 끝없이 당기면 목표가 자기 충돌 감시에 걸린다(정강이–발판) — 한도를 둔다
+    dp = clampf(dp, -CFG_SHUT_FB_MAX, CFG_SHUT_FB_MAX);
+    dr = clampf(dr, -CFG_SHUT_FB_MAX, CFG_SHUT_FB_MAX);
+  }
   const float dh = CFG_IMU_HIP_KD * imu.w.x;
   tg[J_L_ANKLE_PITCH] += dp; tg[J_R_ANKLE_PITCH] += dp;
   tg[J_L_ANKLE_ROLL] += dr; tg[J_R_ANKLE_ROLL] += dr;
@@ -232,6 +293,60 @@ bool Robot::accept(const float* tg) {
   }
   for (int j = 0; j < FW_NJ; j++) target[j] = q[j];
   return true;
+}
+
+void Robot::gesture_request(uint8_t id, uint8_t side, uint8_t speed) {
+  int mi = -1;
+  for (int i = 0; i < GEST_N; i++)
+    if (GEST_MOVE[i].id == id) mi = i;
+  bool can = mi >= 0 && !gest.id && !reflex_on && !shutdown_req;   // 모르는 번호, 다른 몸짓이 도는 중, 넘어지는 중, 끄는 중이면 받지 않는다
+  if (can) {
+    if (GEST_MOVE[mi].flags & (GEST_FLAG_RIGHT | GEST_FLAG_LEFT | GEST_FLAG_LEGS))   // 팔·몸통을 쓰는 몸짓: 서서 버티는 동안에만
+      can = act == ACT_HOLD && pose == POSE_ID_STAND && want == MODE_STAND && link_ok && phone && !hot && !tilted_slow;
+    else                                                                             // 고개만: 목이 시선을 따르는 동안이면
+      can = act == ACT_HOLD || act == ACT_WALK || act == ACT_STOPPING || act == ACT_MOVE;
+  }
+  if (!can) {
+    event(EVENT_GESTURE_DONE, (uint16_t)(id | (GEST_REFUSED << 8)));
+    return;
+  }
+  gest.start((uint8_t)mi, side, speed);
+}
+
+void Robot::gesture_end(uint8_t result) {
+  event(EVENT_GESTURE_DONE, (uint16_t)(gest.id | (result << 8)));
+  gest.id = 0;
+}
+
+void Robot::gesture_checked(bool accepted) {
+  if (!gest.id) return;
+  if (accepted) {
+    for (int i = 0; i < GEST_NV; i++) gest.ok[i] = gest.cur[i];
+    gest.blocked_s = 0.0f;
+    return;
+  }
+  // 자기 충돌 감시가 목표를 버렸다: 몸짓을 그만두고 마지막으로 받아들여진 값에서 서기 자세로 돌아간다.
+  // 돌아가는 길까지 막히면 그 자리에서 기다리다가(2초) 자세를 고정한다 — 막힌 곳을 건너뛰어 서기 자세로 튀지 않게
+  if (!gest.aborting) {
+    gest.abort();
+    return;
+  }
+  gest.t -= DT_CTRL;
+  gest.blocked_s += DT_CTRL;
+  if (gest.blocked_s >= 2.0f) {
+    gesture_end(GEST_ABORTED);
+    if (act == ACT_HOLD) act = ACT_FROZEN;
+  }
+}
+
+void Robot::neck_target(float* tg) {
+  gaze.step(DT_CTRL);
+  tg[J_NECK_PAN] = gaze.pos[0];
+  tg[J_NECK_TILT] = gaze.pos[1];
+  if (gest.id) {                        // 몸짓이 시선에 더하는 값(끄덕임·인사)
+    tg[J_NECK_PAN] += gest.pan();
+    tg[J_NECK_TILT] += gest.tilt();
+  }
 }
 
 void Robot::start_move(uint8_t pose_id, float seconds) {
@@ -264,7 +379,9 @@ void Robot::fall_check() {
     if (rate_hist[k] > rate_peak) rate_peak = rate_hist[k];
   if (!imu.ready || act == ACT_IDLE || fall_inhibit) return;
   const float c = imu.cos_tilt();
-  const bool fast = rate_peak >= CFG_FALL_RATE_MIN;   // 느리게 기운 것(손으로 들어 기울임)은 넘어짐으로 보지 않는다
+  // 느리게 기운 것(손으로 들어 기울임)은 넘어짐으로 보지 않는다. 다만 몸짓으로 몸통을 숙이고 있는 동안(인사)에는 각속도를 따지지 않는다 — 숙인 채
+  // 살짝 밀리면 판정 각까지 남은 각이 작아 천천히 넘어간다. 목 반사가 이미 켜졌으면 끝까지 넘어짐으로 본다
+  const bool fast = rate_peak >= CFG_FALL_RATE_MIN || reflex_on || (gest.body() && gest.cur[GV_LEAN] > CFG_FALL_LEAN_MIN);
   if (act == ACT_FALLEN) {                             // 반사 뒤 목 힘 빼기: 몸이 멎으면 목도 몸 관절과 같은 Goal PWM으로
     const float wn = sqrtf(imu.w.x * imu.w.x + imu.w.y * imu.w.y + imu.w.z * imu.w.z);
     rest_s = wn < CFG_RELAX_REST_RATE ? rest_s + DT_CYCLE : 0.0f;
@@ -278,9 +395,18 @@ void Robot::fall_check() {
     }
     return;
   }
-  if (tilted_slow) {                                   // 들린 채 기울어 있다: 다시 바로 서면(params lift_inhibit.upright_deg 안으로 upright_s) 푼다
+  if (tilted_slow || reflex_on) {                      // 들린 채 기울어 있다 / 목 반사가 켜졌는데 넘어지지 않았다: 다시 바로 서면(params lift_inhibit.upright_deg 안으로 upright_s) 푼다
     upright_s = c > CFG_LIFT_UPRIGHT_COS ? upright_s + DT_CYCLE : 0.0f;
-    if (upright_s >= CFG_LIFT_UPRIGHT_S) tilted_slow = false;
+    if (upright_s >= CFG_LIFT_UPRIGHT_S) {
+      tilted_slow = false;
+      if (reflex_on) {                                 // 목을 다시 시선에 맡긴다(지금 자리에서 시선 목표로 사다리꼴로 돌아간다)
+        reflex_on = false;
+        const float goal[2] = {gaze.goal[0], gaze.goal[1]};
+        gaze.sync(target);
+        gaze.goal[0] = goal[0];
+        gaze.goal[1] = goal[1];
+      }
+    }
   }
   if (!fast) {
     if (c < CFG_FALL_DETECT_COS && !tilted_slow) {     // 느리게 기울었다(손으로 들어 기울임): 반사 없이 걷기를 멈추고 깨끗한 자세(IMU 보정 없이)로 둔다
@@ -295,6 +421,7 @@ void Robot::fall_check() {
   }
   if (!reflex_on && c < CFG_FALL_REFLEX_COS) {   // 목 반사(몸 판정보다 먼저): 서보 최대 속도로 목표를 한 번에
     reflex_on = true;
+    upright_s = 0.0f;
     reflex_us = now;
     const V3 up = -1.0f * imu.g;                 // 몸통 좌표에서 본 위 방향
     fall_dir = fabsf(up.x) >= fabsf(up.y) ? (up.x < 0 ? FALL_FRONT : FALL_BACK) : FALL_SIDE;
@@ -383,6 +510,12 @@ void Robot::control() {
   float tg[FW_NJ];
   for (int j = 0; j < FW_NJ; j++) tg[j] = target[j];
   bool neck_from_gaze = !reflex_on;
+  if (gest.id) {
+    // 몸짓 한 주기. 팔·몸통을 쓰는 몸짓은 서서 버티는 동안에만, 고개만 쓰는 몸짓은 목이 시선을 따르는 동안에만 돈다 — 아니게 되면 그 자리에서 그만둔다
+    const bool can = gest.body() ? (act == ACT_HOLD && pose == POSE_ID_STAND) : (act == ACT_HOLD || act == ACT_WALK || act == ACT_STOPPING || act == ACT_MOVE);
+    if (!can || reflex_on) gesture_end(GEST_ABORTED);
+    else if (gest.step(DT_CTRL)) gesture_end(gest.aborting ? GEST_ABORTED : GEST_DONE);
+  }
   switch (act) {
     case ACT_IDLE:
       neck_from_gaze = false;
@@ -413,34 +546,42 @@ void Robot::control() {
       break;
     }
     case ACT_HOLD: {
-      if (shutdown_req) {
-        if (pose != POSE_ID_SIT) { start_move(POSE_ID_SIT, CFG_SIT_S); return; }
-        act = ACT_SHUTDOWN;
-        shut_t = 0.0f;
-        shut_k = 0;
-        for (int j = 0; j < FW_NJ; j++) shut_from[j] = target[j];
-        return;
-      }
+      const bool body = gest.body();
       const uint8_t wp = want == MODE_SIT ? POSE_ID_SIT : POSE_ID_STAND;
-      if (want != MODE_OFF && pose != wp) { start_move(wp, pose == POSE_NONE ? CFG_RISE_S : CFG_SIT_S); return; }
-      if (want == MODE_WALK && pose == POSE_ID_STAND && walk_allowed() && !tilted_slow) {
-        act = ACT_WALK;
-        walk.reset();
-        est.reset();
-        float junk[2];
-        imu.take_dv(junk);
-        return;
+      if (body) {
+        // 팔·몸통을 쓰는 몸짓 도중에 꺼야 하거나 자세를 바꾸거나 걸어야 하면 먼저 서기 자세로 돌아간다(그 뒤에 넘어간다).
+        // 폰 연결이 끊기거나 폰이 빠지거나 서보가 뜨겁거나 들려서 기울어도 그만둔다
+        if (shutdown_req || (want != MODE_OFF && pose != wp) || want == MODE_WALK || !link_ok || !phone || hot || tilted_slow) gest.abort();
+      } else {
+        if (shutdown_req) {
+          if (pose != POSE_ID_SIT) { start_move(POSE_ID_SIT, CFG_SIT_S); return; }
+          act = ACT_SHUTDOWN;
+          shut_t = 0.0f;
+          shut_k = 0;
+          for (int j = 0; j < FW_NJ; j++) shut_from[j] = target[j];
+          return;
+        }
+        if (want != MODE_OFF && pose != wp) { start_move(wp, pose == POSE_NONE ? CFG_RISE_S : CFG_SIT_S); return; }
+        if (want == MODE_WALK && pose == POSE_ID_STAND && walk_allowed() && !tilted_slow) {
+          act = ACT_WALK;
+          walk.reset();
+          est.reset();
+          float junk[2];
+          imu.take_dv(junk);
+          return;
+        }
       }
       const float* base = pose == POSE_ID_SIT ? POSE_SIT : POSE_STAND;
       float b = 0.0f;
-      if (pose == POSE_ID_STAND && tilted_slow) {
-        b = cx.b;                                    // 들려 있는 동안에는 앞뒤 추정을 멈춘다(값은 지킨다)
+      if (pose == POSE_ID_STAND && (tilted_slow || body)) {
+        b = cx.b;                                    // 들려 있는 동안과 몸짓 동안에는 앞뒤 추정을 멈춘다(값은 지킨다)
       } else if (pose == POSE_ID_STAND && !hold_first) {
         b = cx.update(sent, servos.pos, DT_CTRL);
         if (cx.event) { cx.event = false; event(EVENT_COM_LIMIT, (uint16_t)(int16_t)lroundf(1e4f * b)); }
       }
       hold_first = false;
       for (int j = 0; j < FW_NJ; j++) tg[j] = base[j] + (pose == POSE_ID_STAND ? CX_DQX[j] * b : 0.0f);
+      if (body) gest.apply(tg);
       feedback(tg);
       break;
     }
@@ -461,12 +602,10 @@ void Robot::control() {
       WalkCtl::expand(want_q, tg);
       tg[J_NECK_PAN] = target[J_NECK_PAN];
       tg[J_NECK_TILT] = target[J_NECK_TILT];
-      if (neck_from_gaze) {
-        gaze.step(DT_CTRL);
-        tg[J_NECK_PAN] = gaze.pos[0];
-        tg[J_NECK_TILT] = gaze.pos[1];
-      }
-      if (accept(tg)) {
+      if (neck_from_gaze) neck_target(tg);
+      const bool passed = accept(tg);
+      gesture_checked(passed);
+      if (passed) {
         walk.commit(c, want_q);
       } else {                                      // 감시가 버렸다: 정책의 변화율 제한도 보낸 목표에서 잇는다
         float kept[POL_NAJ];
@@ -531,14 +670,12 @@ void Robot::control() {
       break;
   }
   if (neck_from_gaze) {
-    gaze.step(DT_CTRL);
-    tg[J_NECK_PAN] = gaze.pos[0];
-    tg[J_NECK_TILT] = gaze.pos[1];
+    neck_target(tg);
   } else if (reflex_on) {
     tg[J_NECK_PAN] = target[J_NECK_PAN];
     tg[J_NECK_TILT] = target[J_NECK_TILT];
   }
-  accept(tg);
+  gesture_checked(accept(tg));
   for (int j = 0; j < FW_NJ; j++) sent[j] = target[j];
 }
 
