@@ -214,3 +214,23 @@ def test_live_server_is_driven_by_the_pc_phone_tool_and_by_behavior_json():
     finally:
         p.terminate()
         p.wait(timeout=10)
+
+
+# ---------------------------------------------------------------- 보고서 페이지
+def test_report_page_fills_every_slot_from_the_stage_summary():
+    """몸짓·트윈 보고서 페이지(sim.twin.page): 원고의 자리가 모두 채워지고, 숫자가 단계 요약에서 오고, 쓰는 그림·영상 대본이 저장소에 있다."""
+    from sim.twin import page
+    from sim.twin.twin import SCRIPTS
+    S = page.summary()
+    html_, clips, imgs = page.fill()
+    assert "{{" not in html_                                                                             # 남은 자리 없음
+    assert f'{sum(p["samples"] for p in S["gestures"]["paths"]):,}' in html_ and f'{S["gesture_falls"]["total"]["n"]}번 밀어' in html_
+    assert len(clips) == len(set(clips)) == 10 and all((SCRIPTS / f"{c}.yaml").exists() for c in clips)
+    assert imgs and all((page.FIG / f).exists() for f in imgs)
+    data = json.loads(html_.split('<script type="application/json" id="data">')[1].split("</script>")[0])["profile"]
+    old, new, goal = data["old"], data["new"], data["goal"]
+    assert len(old) == len(new) == len(data["t"]) and goal == S["gaze"]["profile"]["old"]["firmware_float32_example_deg"]
+    assert new[-1] == goal and max(new) <= goal + 1e-3 and data["settle_s"] < 0.3                       # 새 식: 지나치지 않고 멎는다
+    assert abs((data["hi"] - data["lo"]) - S["gaze"]["profile"]["old"]["ripple_deg"]) < 1e-3 and data["period_s"] == 0.16   # 옛 식: 요약에 적힌 폭으로 오간다
+    with pytest.raises(AssertionError):                                                                 # 원고가 모르는 숫자를 쓰면 멈춘다
+        page.fill("<p>{{n:no_such_number}}</p>")

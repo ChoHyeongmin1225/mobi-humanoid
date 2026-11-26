@@ -46,6 +46,7 @@ bash firmware/build_sketches.sh          # 두 보드 스케치 컴파일(도구
 python -m sim.sil.gestures --quick      # 몸짓 여섯을 펌웨어로(감시·토크·균형)
 python -m sim.twin.twin demo            # 디지털 트윈 대본 → out/twin/demo.mp4(얼굴이 보이는 영상)
 python -m sim.twin.server               # 실시간 트윈 — python -m bench.phone_tool --tcp 127.0.0.1:47600 stand wait:5 gesture:wave:1
+python -m sim.twin.page                 # 몸짓·트윈 보고서 페이지 → out/twin_page/(원고 web/twin/index.html)
 ```
 
 ## 구조
@@ -66,7 +67,7 @@ sim/twin/             디지털 트윈: 얼굴, 폰 앱 흉내(행동 JSON → �
 firmware/             펌웨어 코어(core/, C++) · 생성 헤더(gen/) · 정책(data/) · 스케치(opencr/, ble_bridge/)
 protocol/             BLE 프로토콜(ble.yaml)·제스처 목록 — 펌웨어 헤더와 앱 상수(app/gen)가 여기서 나온다
 bench/                서보 설정 스크립트, PC 시험 도구(폰 대신 명령 보내기)
-web/                  페이지 원본(보행 결과 보고서)
+web/                  페이지 원본(조립·설계도, 보행 결과 보고서, 몸짓·트윈 보고서)
 docs/reports/         단계 보고서와 그림        docs/assembly/  조립 설명서        docs/DECISIONS.md  결정 기록
 out/                  다시 만들면 생기는 산출물(커밋 안 함)
 tests/                pytest
