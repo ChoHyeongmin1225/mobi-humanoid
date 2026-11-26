@@ -222,20 +222,21 @@ def images() -> dict:
     dst = OUT / "img"
     dst.mkdir(parents=True, exist_ok=True)
     out = {}
-    for src in sorted((DOC / "img").glob("*.png")):
+    for name, src in [(p.stem, p) for p in sorted((DOC / "img").glob("*.png"))] + list(EXTRA_IMG.items()):
         im = Image.open(src).convert("RGB")
         w, h = im.size
         s = min(1.0, 1400.0 / max(w, h))
         if s < 1.0:
             im = im.resize((round(w * s), round(h * s)), Image.LANCZOS)
-        im.save(dst / f"{src.stem}.webp", "WEBP", quality=82, method=6)
-        out[src.stem] = [im.size[0], im.size[1]]
+        im.save(dst / f"{name}.webp", "WEBP", quality=82, method=6)
+        out[name] = [im.size[0], im.size[1]]
     return out
 
 
 # ---------------------------------------------------------------- 글(조립 설명서 · BOM · 출력 목록 · 펌웨어 README)
 
 DOC_LINKS = {"bom.md": "#buy", "print_list.md": "#prints"}     # 페이지에 실린 문서로 가는 링크는 그 탭으로
+EXTRA_IMG = {"battery_pack": ROOT / "docs" / "reports" / "stage21" / "battery_pack.png"}     # 설명서 그림 폴더 밖에서 싣는 그림: 배터리 팩 주문 그림(python -m cad.battery_drawing)
 MANUAL = ("prep", "servo", "asm", "wiring", "real", "care", "bringup")     # 조립 설명서의 장에서 온 절(글 속의 '4-2장' 같은 번호가 가리키는 곳)
 _ROW = re.compile(r"^(\s*)(-|\d+\.) (.*)$")
 _SEP = re.compile(r"^\|\s*:?-{3,}")
@@ -252,7 +253,7 @@ def _relink(s: str, base: Path) -> str:
         if url in DOC_LINKS:
             return f"[{text}]({DOC_LINKS[url]})"
         path = Path(os.path.normpath(base / url)).relative_to(ROOT).as_posix()
-        return f"{text}(저장소 `{path}`)"
+        return f"저장소 `{path}`" if "/" in text or text.endswith(".md") else f"{text}(저장소 `{path}`)"      # 글이 이미 경로면 한 번만 적는다
     return _LINK.sub(sub, s)
 
 
@@ -413,6 +414,9 @@ def docs() -> dict:
         "bom": _finish("bom", bom[1:], 1), "prints_head": _finish("prints", prn[1:k], 1), "prints_tail": _finish("printnote", prn[k + 1:], 1),
         "fw": _finish("fw", _cut(fw, 2, "보드에 올리기")), "moves": _finish("moves", _cut(fw, 2, "몸짓")),
     }
+    k = next(i for i, b in enumerate(out["bom"]) if b["t"] == "table" and any(plain(r[0]).startswith("배터리 팩") for r in b["rows"]))
+    out["bom"].insert(k + 1, {"t": "img", "name": "battery_pack",                # 팩 업체에 보내는 한 장 — BOM에는 파일 이름만 있다
+                              "alt": "배터리 팩 주문 그림: 팩 업체에 보내는 한 장(최대 외형, BMS 자리, 출력선과 XT30 — 저장소 docs/reports/stage21/battery_pack.pdf와 같은 그림)"})
     need = {"prep": "prep", "servo": "servo", "wiring": "hub", "real": "real", "bringup": "bringup", "bom": "buy", "fw": "fw"}
     for sec, ns in need.items():                                         # 문서 모양이 바뀌어 표시 줄이 사라지면 여기서 멈춘다
         assert any(b.get("ck") == ns for b in out[sec]), f"'{sec}' 절에 따라 하며 표시할 줄({ns})이 없다 — 문서 모양이 바뀌었다"
