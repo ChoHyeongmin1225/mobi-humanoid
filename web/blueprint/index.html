@@ -1,11 +1,11 @@
 <title>폰 얼굴 휴머노이드 조립·설계도</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="폰 얼굴 휴머노이드 1호기의 3D 모델, 관절·서보 기준 좌표, 출력 부품 17종의 치수 도면(형상 요소마다 좌표), 조립 52단계, 배선과 부품 목록">
+<meta name="description" content="폰 얼굴 휴머노이드 Mobi 1호기의 3D 모델, 관절·서보 기준 좌표, 출력 부품 17종의 치수 도면, 구매·출력 목록, 서보 설정, 조립 52단계, 배선, 펌웨어 올리기와 첫 전원, 실물 확인 목록">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
-/* Layout: 도면첩 — 위에 고정 탭(3D 모델·설계 기준·부품 도면·조립·배선·목록), 탭마다 왼쪽은 그림(3D·도면), 오른쪽·아래는 숫자 표. 개발 기록 페이지와 같은 글꼴·바탕색을 쓴다 */
+/* Layout: 도면첩 — 위에 고정 탭(3D 모델·설계 기준·부품 도면·구매·준비·조립·배선·펌웨어·확인), 탭마다 왼쪽은 그림(3D·도면), 오른쪽·아래는 숫자 표와 설명서 글. 개발 기록 페이지와 같은 글꼴·바탕색을 쓴다 */
 :root {
   --bg: #f3f5f6; --surface: #ffffff; --surface-2: #e9edef; --ink: #16191c; --ink-2: #464c54; --ink-3: #6c737c;
   --rule: #d9dddf; --rule-strong: #b9bfc3;
@@ -202,11 +202,73 @@ svg .halo { paint-order: stroke; stroke: var(--sheet); stroke-width: calc(var(--
 .co.parts { border-color: var(--hot); background: var(--hot-wash); }
 .co ul { list-style: none; padding: 0; display: grid; gap: 0.15rem; }
 .co li { display: flex; gap: 0.5rem; justify-content: space-between; align-items: baseline; }
+.co ul.plain { list-style: disc; padding-left: 1.2em; display: block; }
+.co ul.plain li { display: list-item; }
+.co ul.plain li + li { margin-top: 0.2rem; }
 .co li span.q { font-family: var(--f-mono); color: var(--ink-2); white-space: nowrap; }
 details > summary { cursor: pointer; color: var(--ink-2); font-size: var(--step--1); }
 .grid2 { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); align-items: start; }
 footer.end { margin-top: 2.5rem; padding-top: 0.9rem; border-top: 1px solid var(--rule); font-size: var(--step--1); color: var(--ink-3); display: grid; gap: 0.3rem; }
 .err { border: 1px solid var(--cut); background: var(--cut-wash); border-radius: 8px; padding: 0.7rem 0.9rem; }
+
+/* 글(조립 설명서 · 목록 · 펌웨어 메모) */
+.doc { display: grid; gap: 0.7rem; min-width: 0; }
+.doc > p, .doc > ul, .doc > ol { max-width: 58rem; }
+.doc > h3 { font-size: var(--step-1); font-weight: 600; margin-top: 0.8rem; padding-top: 0.9rem; border-top: 1px solid var(--rule); }
+.doc > h3:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.doc > h4 { font-size: var(--step-0); font-weight: 600; }
+.doc li + li { margin-top: 0.25rem; }
+.doc li > ul { margin-top: 0.25rem; }
+.doc td, .doc th { min-width: 4.5rem; }
+.doc td.nw { white-space: nowrap; }
+@media (min-width: 641px) {
+  .doc table.wide td:first-child, .doc table.wide th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); }
+  .doc table.wide th:first-child { z-index: 2; background: var(--surface-2); }
+  .doc table.wide:not(.ck) td:first-child, .doc table.wide:not(.ck) th:first-child { box-shadow: 1px 0 0 var(--rule); }
+  .doc table.wide.ck td:nth-child(2), .doc table.wide.ck th:nth-child(2) { position: sticky; left: 2.2rem; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 var(--rule); }
+  .doc table.wide.ck th:nth-child(2) { z-index: 2; background: var(--surface-2); }
+}
+@media (max-width: 640px) {      /* 폰: 칸이 넷 넘는 표는 줄마다 카드로(첫 칸이 제목, 긴 값은 한 줄씩, 짧은 값은 옆으로 나란히) */
+  table.cards { min-width: 0 !important; display: block; }
+  table.cards thead { display: none; }
+  table.cards tbody { display: block; }
+  table.cards tr { display: flex; flex-wrap: wrap; align-items: flex-start; padding: 0.65rem 0.7rem; border-bottom: 1px solid var(--rule); }
+  table.cards tr:last-child { border-bottom: 0; }
+  table.cards td, table.cards td.n, table.cards td.r { display: block; order: 2; flex: 1 1 100%; border: 0; padding: 0; min-width: 0; white-space: normal; text-align: left; }
+  table.cards td.ckc { order: 0; flex: 0 0 1.7rem; width: auto; }
+  table.cards td.ckc .ckbox { margin: 0.2rem 0 0; }
+  table.cards td.lead { order: 1; flex: 1 1 calc(100% - 1.7rem); font-family: var(--f-display); font-weight: 600; font-size: var(--step-0); }
+  table.cards:not(.ck) td.lead { flex-basis: 100%; }
+  table.cards.ck td:not(.ckc):not(.lead) { margin-left: 1.7rem; flex-basis: calc(100% - 1.7rem); }
+  table.cards td.nw:not(.lead), table.cards.ck td.nw:not(.lead) { flex: 0 0 auto; white-space: nowrap; }
+  table.cards:not(.ck) td.nw:not(.lead) { margin-right: 1.4rem; }
+  table.cards td[data-label]::before { content: attr(data-label); display: block; margin-top: 0.35rem; font-family: var(--f-display); font-weight: 600; font-size: 0.6875rem; color: var(--ink-3); }
+  table.cards td.lead::before { content: attr(data-pre); display: inline; margin: 0; font-size: inherit; color: inherit; }
+  table.cards td.empty { display: none; }
+}
+.codebox { position: relative; min-width: 0; max-width: 58rem; }
+.codebox pre { margin: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 0.7rem 4.2rem 0.7rem 0.85rem; overflow-x: auto; font-family: var(--f-mono); font-size: 0.78rem; line-height: 1.6; white-space: pre; }
+.codebox .btn { position: absolute; right: 0.45rem; top: 0.45rem; }
+.sec[id], .doc h3[id] { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--bar-h) + 3rem); }
+a.steplink { font-family: var(--f-mono); font-size: 0.92em; text-decoration: none; border-bottom: 1px dotted currentColor; }
+/* 순서 길잡이 */
+.road { list-style: none; padding: 0; display: grid; gap: 0.5rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) { .road { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .road { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.road a { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.15rem 0.7rem; align-content: start; height: 100%; text-decoration: none; color: inherit; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 0.7rem 0.8rem; }
+.road a:hover { border-color: var(--ink-3); }
+.road .rn { grid-row: span 3; width: 2rem; height: 2rem; border-radius: 6px; background: var(--ink); color: var(--bg); display: grid; place-items: center; font-family: var(--f-display); font-weight: 700; }
+.road b { font-family: var(--f-display); font-weight: 600; font-size: var(--step-0); }
+.road .rd { font-size: var(--step--1); color: var(--ink-2); }
+.road .rp { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; align-items: center; margin-top: 0.3rem; }
+.prog { height: 4px; background: var(--surface-2); border-radius: 2px; overflow: hidden; }
+.prog i { display: block; height: 100%; width: 0; background: var(--accent); }
+.road .rc { font-family: var(--f-mono); font-size: 0.6875rem; color: var(--ink-3); }
+.stepdone { display: flex; gap: 0.5rem; align-items: center; font-size: var(--step--1); cursor: pointer; border: 1px solid var(--rule-strong); border-radius: 8px; padding: 0.45rem 0.7rem; background: var(--surface); }
+.stepdone .ckbox { margin: 0; }
+.stepdone.done { border-color: var(--good); }
+.strip button.done b::after { content: " ✓"; color: var(--good); }
+.strip button[aria-current="true"].done b::after { color: inherit; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 </style>
 
@@ -217,9 +279,12 @@ footer.end { margin-top: 2.5rem; padding-top: 0.9rem; border-top: 1px solid var(
       <a href="#model">3D 모델</a>
       <a href="#datum">설계 기준</a>
       <a href="#parts">부품 도면</a>
-      <a href="#assembly">조립 설명서</a>
-      <a href="#wiring">배선 · 전원</a>
-      <a href="#lists">출력 · 나사 목록</a>
+      <a href="#buy">구매 · 출력</a>
+      <a href="#prep">준비</a>
+      <a href="#assembly">조립</a>
+      <a href="#wiring">배선</a>
+      <a href="#firmware">펌웨어 · 첫 전원</a>
+      <a href="#check">확인 · 주의</a>
     </nav>
   </div>
 </header>
@@ -242,7 +307,8 @@ footer.end { margin-top: 2.5rem; padding-top: 0.9rem; border-top: 1px solid var(
     </aside>
   </div>
   <dl class="facts" id="model-facts"></dl>
-  <p class="lead">이 페이지는 저장소의 CAD(build123d)에서 뽑은 값만 쓴다. 출력·조립 전의 가상 설계이고, 실물로 맞춰 본 것은 없다. <b>부품 도면</b> 탭에는 부품마다 형상 요소(상자·원기둥·구멍)의 좌표와 치수가 있어 그대로 따라 그릴 수 있고, <b>설계 기준</b> 탭에는 좌표 원점과 관절 축·서보 자리가 있다.</p>
+  <div class="sec" id="road-box"></div>
+  <p class="lead">이 페이지는 저장소의 CAD(build123d)와 조립 설명서에서 뽑은 값만 쓴다. 출력 · 구매 · 조립 전의 가상 설계이고, 실물로 맞춰 본 것은 없다. <b>부품 도면</b> 탭에는 부품마다 형상 요소(상자 · 원기둥 · 구멍)의 좌표와 치수가 있어 그대로 따라 그릴 수 있고, <b>설계 기준</b> 탭에는 좌표 원점과 관절 축 · 서보 자리가 있다.</p>
 </section>
 
 <!-- 설계 기준 -->
@@ -309,7 +375,13 @@ footer.end { margin-top: 2.5rem; padding-top: 0.9rem; border-top: 1px solid var(
   </div>
 </section>
 
-<!-- 조립 설명서 -->
+<!-- 구매 · 출력 -->
+<section class="view" id="view-buy" hidden></section>
+
+<!-- 준비 · 서보 설정(설명서 1 · 2장) -->
+<section class="view" id="view-prep" hidden></section>
+
+<!-- 조립 설명서(설명서 3장) -->
 <section class="view" id="view-assembly" hidden>
   <div class="asm">
     <article class="asm-text" id="asm-text"></article>
@@ -321,11 +393,14 @@ footer.end { margin-top: 2.5rem; padding-top: 0.9rem; border-top: 1px solid var(
   <div class="strip" id="asm-strip" aria-label="조립 단계"></div>
 </section>
 
-<!-- 배선 -->
+<!-- 배선 · 전원(설명서 4장) -->
 <section class="view" id="view-wiring" hidden></section>
 
-<!-- 목록 -->
-<section class="view" id="view-lists" hidden></section>
+<!-- 펌웨어 · 첫 전원(설명서 7장 + 펌웨어 README) -->
+<section class="view" id="view-firmware" hidden></section>
+
+<!-- 확인 · 주의(설명서 5 · 6장) -->
+<section class="view" id="view-check" hidden></section>
 
 <footer class="end" id="foot"></footer>
 </main>
@@ -373,6 +448,98 @@ function table(head, rows, cls = []) {
 }
 const JK = {};                                   // 관절 이름 → 한글
 const jko = (j) => JK[j] || j;
+
+// ───────────────────────────── 따라 하며 표시하기(이 브라우저에만 남는다)
+const CK = {
+  m: {}, subs: [],
+  load() { try { const s = localStorage.getItem('bp-checks'); this.m = s ? (JSON.parse(s) || {}) : {}; } catch (e) { this.m = {}; } },
+  has(k) { return this.m[k] === 1; },
+  save() { try { localStorage.setItem('bp-checks', JSON.stringify(this.m)); } catch (e) { /* 저장이 막힌 브라우저에서는 보는 동안만 남는다 */ } },
+  set(k, on) { if (on) this.m[k] = 1; else delete this.m[k]; this.save(); this.subs.forEach(f => f(k)); },
+  clear() { this.m = {}; this.save(); this.subs.forEach(f => f(null)); },
+};
+const TOT = {};                                  // 표시 묶음 이름 → 열쇠 목록(지금 판에 있는 줄만 센다)
+const STEP_IDS = new Set();
+const doneOf = (...ns) => { let a = 0, n = 0; for (const s of ns) for (const k of TOT[s] || []) { n++; if (CK.has(k)) a++; } return [a, n]; };
+function ckBox(key, label) {
+  const b = h('input', { type: 'checkbox', class: 'ckbox', 'aria-label': label || '끝냄 표시', 'data-ck': key });
+  b.checked = CK.has(key);
+  b.addEventListener('change', () => CK.set(key, b.checked));
+  return b;
+}
+CK.subs.push((k) => {                            // 표시가 바뀌면 같은 열쇠의 칸 · 줄, 길잡이의 수, 조립 띠를 맞춘다
+  for (const b of $$('input[data-ck]')) {
+    if (k && b.dataset.ck !== k) continue;
+    b.checked = CK.has(b.dataset.ck);
+    const row = b.closest('tr, li, .stepdone'); if (row) row.classList.toggle('done', b.checked);
+  }
+  roadUpdate(); stripMarks();
+});
+
+// ───────────────────────────── 글 그리기: 조립 설명서 · BOM · 펌웨어 메모(robot.json의 doc — cad/blueprint.py md_blocks)
+function stepLinks(s) {                          // 글 속의 조립 단계 이름(L1 · B3 · T12 · H1)을 그 단계로 가는 링크로
+  const out = [], re = /(^|[^A-Za-z0-9_\-\/.])([LBTH]\d{1,2})(?![A-Za-z0-9_\-])/g; let i = 0, m;
+  while ((m = re.exec(s))) {
+    if (!STEP_IDS.has(m[2])) continue;
+    const at = m.index + m[1].length;
+    if (at > i) out.push(s.slice(i, at));
+    out.push(h('a', { href: '#s-' + m[2], class: 'steplink' }, m[2]));
+    i = at + m[2].length;
+  }
+  if (i < s.length) out.push(s.slice(i));
+  return out;
+}
+function inline(s) {                             // **굵게** · `코드` · [글](주소)만 꾸미고 나머지는 글자 그대로
+  const out = [], re = /\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)/g; let i = 0, m;
+  while ((m = re.exec(s))) {
+    if (m.index > i) out.push(...stepLinks(s.slice(i, m.index)));
+    if (m[1] != null) out.push(h('b', {}, inline(m[1])));
+    else if (m[2] != null) out.push(h('code', {}, m[2]));
+    else out.push(h('a', /^https?:/.test(m[4]) ? { href: m[4], target: '_blank', rel: 'noopener' } : { href: m[4] }, m[3]));
+    i = re.lastIndex;
+  }
+  if (i < s.length) out.push(...stepLinks(s.slice(i)));
+  return out;
+}
+function codeBox(text) {
+  const pre = h('pre', {}, text), btn = h('button', { class: 'btn', type: 'button' }, '복사');
+  btn.addEventListener('click', () => {
+    const ok = () => { btn.textContent = '복사됨'; setTimeout(() => { btn.textContent = '복사'; }, 1500); };
+    const pick = () => { const r = document.createRange(); r.selectNodeContents(pre); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); btn.textContent = '골랐음'; setTimeout(() => { btn.textContent = '복사'; }, 1500); };
+    try { navigator.clipboard.writeText(text).then(ok, pick); } catch (e) { pick(); }
+  });
+  return h('div', { class: 'codebox' }, pre, btn);
+}
+function docList(b) {
+  const sub = (it) => it.sub ? h('ul', {}, it.sub.map(s => h('li', {}, inline(s)))) : null;
+  if (!b.keys) return h(b.t, {}, b.items.map(it => h('li', {}, inline(it.s), sub(it))));
+  return h('ol', { class: 'ck' }, b.items.map((it, i) => h('li', { class: CK.has(b.keys[i]) ? 'done' : '' },
+    ckBox(b.keys[i], `${i + 1}번 끝냄 표시`), h('span', { class: 'no' }, (i + 1) + '.'), h('div', { class: 'body' }, inline(it.s), sub(it)))));
+}
+const strip = (c) => c.replace(/\*\*|`/g, '').replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1');      // 꾸밈을 뗀 글자
+const short = (c) => { const s = strip(c); return s.length <= 12 || (!/\s/.test(s) && s.length <= 30); };
+function docTable(b) {
+  const ck = !!b.keys, tb = h('tbody'), labels = b.head.map(strip), pre = { ID: 'ID ', '#': '#' }[b.head[0]] || '';
+  b.rows.forEach((r, i) => tb.append(h('tr', { class: ck && CK.has(b.keys[i]) ? 'done' : '' },
+    ck ? h('td', { class: 'ckc' }, ckBox(b.keys[i], '이 줄 끝냄 표시')) : null,
+    r.map((c, j) => h('td', { class: (short(c) ? 'nw' : '') + (j === 0 ? ' lead' : '') + (/^[–\-]?$/.test(c) ? ' empty' : ''), 'data-label': labels[j], 'data-pre': j === 0 ? pre : null }, inline(c))))));
+  const wide = b.head.length >= 5;
+  const tab = h('table', { class: (wide ? 'wide' : '') + (ck ? ' ck' : '') + (b.head.length >= 4 ? ' cards' : '') }, h('thead', {}, h('tr', {}, ck ? h('th', { class: 'ckc' }, '✓') : null, b.head.map(c => h('th', {}, inline(c))))), tb);
+  if (wide) tab.style.minWidth = Math.min(84, b.head.length * 9.5) + 'rem';
+  return h('div', { class: 'table-wrap' }, tab);
+}
+function renderDoc(blocks) {
+  const box = h('div', { class: 'doc' });
+  for (const b of blocks) {
+    if (b.t === 'h') box.append(h(b.n <= 3 ? 'h3' : 'h4', { id: b.id }, inline(b.s)));
+    else if (b.t === 'p') box.append(h('p', {}, inline(b.s)));
+    else if (b.t === 'ul' || b.t === 'ol') box.append(docList(b));
+    else if (b.t === 'table') box.append(docTable(b));
+    else if (b.t === 'img') box.append(fig(b.name, b.alt, b.alt));
+    else if (b.t === 'code') box.append(codeBox(b.s));
+  }
+  return box;
+}
 
 // ───────────────────────────── 3D: 메시와 화면
 const GEO = new Map();
@@ -1190,38 +1357,57 @@ function asmShow(k, replay = false) {
   $('#asm-prev').disabled = k < 0; $('#asm-next').disabled = k >= R.steps.length - 1;
 }
 function asmText() {
-  const R = D.robot, box = $('#asm-text'); box.innerHTML = '';
+  const R = D.robot, G = R.doc, box = $('#asm-text'); box.innerHTML = '';
+  const dot = { class: 'plain' };
   if (AS.k < 0) {
     const m = R.meta;
-    box.append(h('div', { class: 'asm-head' }, h('div', { class: 'badge' }, '준비'), h('span', { class: 'kicker' }, `조립 ${m.steps_n}단계 · 나사 ${m.screws_n}개`), h('h2', {}, '조립하기 전에')),
+    box.append(h('div', { class: 'asm-head' }, h('div', { class: 'badge' }, '준비'), h('span', { class: 'kicker' }, `3장 · 조립 ${m.steps_n}단계 · 나사 ${m.screws_n}개`), h('h2', {}, '조립하기 전에')),
       h('p', {}, '작은 묶음을 먼저 만들고(발 → 발목 → 정강이 → 다리, 팔, 몸통 뒤 반쪽, 머리) 마지막에 몸통에서 합친다. 왼쪽(L)을 만든 뒤 오른쪽(R)은 같은 순서를 거울로 따라 한다.'),
-      h('div', { class: 'co' }, h('h4', {}, '지켜야 하는 순서'), h('ul', { style: 'list-style:disc;padding-left:1.2em' },
-        ['케이블은 아이들러 쪽 링크를 달기 전에 서보에 꽂는다. 커넥터 덮개가 링크에 가려진다.', '서보는 조립 전에 하나씩 ID와 한계를 넣고, 혼을 영점(2048)에 맞춘다(배선 · 전원 탭의 서보 설정 표).',
-          '몸통에서는 전원 허브를 서보보다 먼저 단다. 허브 받침과 서보 뒷면 사이 틈이 0.5 mm다.', '첫 출력물인 허벅지 하나를 서보에 끼워 끼움 홈과 U자 안쪽 폭을 확인한 뒤 나머지를 뽑는다.'].map(t => h('li', {}, t)))),
+      ...G.asm.map(b => h('p', { class: 'small' }, inline(b.s))),
+      h('p', { class: 'small' }, inline(G.check_line)),
+      h('div', { class: 'co parts' }, h('h4', {}, '먼저 끝내 둘 것'), h('ul', dot,
+        h('li', {}, h('a', { href: '#c1' }, '1장 준비'), '의 미리 해 둘 일 여덟 가지(인서트, 나사 자리, 케이블 자르기, 끼움 확인)'),
+        h('li', {}, h('a', { href: '#c2' }, '2장 서보 설정'), ' — 서보 20개에 ID · 방향 · 한계를 넣고 몸체에 ID를 적는다'),
+        h('li', {}, h('a', { href: '#c4-2' }, '4-2 전원 허브'), ' 납땜과 테스터 확인, ', h('a', { href: '#c4-3' }, '4-3 스위치 모듈'), ' 배선'),
+        h('li', {}, h('a', { href: '#c7-2' }, '7-2 스케치 올리기'), ' — XIAO는 허브에 꽂기 전에(T12 전), OpenCR은 뒤 반쪽에 달기 전이 편하다'))),
+      h('div', { class: 'co' }, h('h4', {}, '지켜야 하는 순서'), h('ul', dot,
+        ['케이블은 아이들러 쪽 링크를 달기 전에 서보에 꽂는다. 커넥터 덮개가 링크에 가려진다.', '혼은 영점(위치 2048, 혼 표시 = 케이스 표시)에 둔 채 조립한다.',
+          '몸통에서는 전원 허브를 서보보다 먼저 단다. 허브 받침과 서보 뒷면 사이 틈이 0.5 mm다.', '서보 면에는 표에 적힌 길이의 나사만 쓴다. 긴 나사는 서보를 망가뜨린다.'].map(s => h('li', {}, s)))),
       h('div', { class: 'co' }, h('h4', {}, '나사(전체)'), h('ul', {}, R.screw_specs.map(s => h('li', {}, h('span', {}, s.spec), h('span', { class: 'q' }, '× ' + s.n))))),
       h('div', { class: 'co' }, h('h4', {}, '부속'), h('ul', {}, R.extras.map(s => h('li', {}, h('span', {}, s.name), h('span', { class: 'q' }, '× ' + s.n))))),
-      h('p', { class: 'small mute' }, `공구: 정밀 십자 드라이버(#0 · #1), ㄱ자 오프셋 드라이버(${m.tool_classes['ㄱ자(오프셋) 드라이버'] || 0}개 자리), 인두(인서트 11개 · 만능기판), 니퍼, 케이블 압착기.`));
+      h('p', { class: 'small mute' }, '공구는 ', h('a', { href: '#c1' }, '1장 준비'), `에 있다(ㄱ자 오프셋 드라이버로 조이는 나사 ${m.tool_classes['ㄱ자(오프셋) 드라이버'] || 0}개). 단계마다 끝냄 표시를 하면 아래 띠와 3D 모델 탭의 길잡이에 남는다.`));
     return;
   }
-  const st = R.steps[AS.k];
-  const partRow = (n) => { const it = R.inst.find(x => x.name === n); const pn = it && it.kind === 'print' ? (it.mirror ? it.mesh : it.name) : null;
-    return h('li', {}, h('span', {}, it ? it.ko : n), pn ? h('a', { class: 'q', href: '#p-' + pn.replaceAll('_', '-') }, '도면') : h('span', { class: 'q' }, it && it.model ? it.model : '')); };
+  const st = R.steps[AS.k], key = 'step|' + st.id;
+  const inst = (n) => R.inst.find(x => x.name === n);
+  const servoNote = (it) => { const j = it.joint && R.joints.find(x => x.joint === it.joint); return j ? `ID ${j.id} · ${j.model}` : (it.model || ''); };
+  const partRow = (n) => { const it = inst(n); const pn = it && it.kind === 'print' ? (it.mirror ? it.mesh : it.name) : null;
+    return h('li', {}, h('span', {}, it ? it.ko : n), pn ? h('a', { class: 'q', href: '#p-' + pn.replaceAll('_', '-') }, '도면') : h('span', { class: 'q' }, it ? servoNote(it) : '')); };
   box.append(h('div', { class: 'asm-head' }, h('div', { class: 'badge' }, st.id), h('span', { class: 'kicker' }, `${AS.k + 1} / ${R.steps.length} · ${st.sub_title}` + (st.mirror ? ' · 왼쪽의 거울' : '')), h('h2', {}, stepTitle(st))),
-    h('p', {}, st.text));
+    h('p', {}, inline(st.text)));
   if (st.add.length || st.join.length) box.append(h('div', { class: 'co parts' }, h('h4', {}, '이번 단계에 들어오는 것'), h('ul', {}, st.add.map(partRow),
     st.join.map(j => h('li', {}, h('span', {}, '앞에서 만든 묶음: ' + ((R.steps.find(x => x.sub === j) || {}).sub_title || j)))))));
   if (st.screws.length || st.extra.length) box.append(h('div', { class: 'co' }, h('h4', {}, '나사 · 부속'), h('ul', {},
     st.screws.map(s => h('li', {}, h('span', {}, s.spec, ' ', h('span', { class: 'mute' }, '· ' + s.tool)), h('span', { class: 'q' }, '× ' + s.n))),
     st.extra.map(s => h('li', {}, h('span', {}, s.name), h('span', { class: 'q' }, '× ' + s.n))))));
   const notes = [];
+  if (st.mirror) notes.push('글은 왼쪽 것이다. 오른쪽은 좌우만 바꿔 같은 순서로 하고, 서보는 위에 적힌 오른쪽 ID를 쓴다.');
   if (st.dir) notes.push(`넣는 방향: ${dirWords(st.dir)} · 약 ${num(st.travel, 0)} mm 밀어 넣는다.`);
   const pt = poseText(st.pose); if (pt) notes.push(`이 단계의 관절 각: ${pt}.`);
   if (st.tool_pose) notes.push(`나사를 조일 때 자세: ${poseText(st.tool_pose)}.`);
-  if (st.tool_poses) for (const [key, q] of Object.entries(st.tool_poses)) notes.push(`나사 묶음 '${key.split('<-').pop().trim()}'을 조일 때: ${poseText(q) || '영점'}.`);
-  if (notes.length) box.append(h('ul', { class: 'small', style: 'display:grid;gap:0.2rem' }, notes.map(t => h('li', {}, t))));
+  if (st.tool_poses) for (const [k2, q] of Object.entries(st.tool_poses)) notes.push(`나사 묶음 '${k2.split('<-').pop().trim()}'을 조일 때: ${poseText(q) || '영점'}.`);
+  if (st.min_free != null) notes.push(`가장 좁은 드라이버 길: 나사 머리 뒤로 곧게 ${num(st.min_free, 0)} mm.`);
+  if (notes.length) box.append(h('ul', { class: 'small', style: 'display:grid;gap:0.2rem' }, notes.map(s => h('li', {}, s))));
+  box.append(h('label', { class: 'stepdone' + (CK.has(key) ? ' done' : '') }, ckBox(key, st.id + ' 단계 끝냄 표시'), h('span', {}, `${st.id} 단계 끝냄`)));
   if (st.img) { const sz = R.images['step_' + st.img] || [900, 800];
     box.append(h('details', {}, h('summary', {}, '설명서 그림' + (st.mirror ? '(왼쪽 것 — 오른쪽은 거울)' : '')), h('figure', { style: 'margin-top:0.5rem' }, h('div', { class: 'frame' }, h('img', { src: `img/step_${st.img}.webp`, width: sz[0], height: sz[1], alt: `${st.id} 단계 그림: 주황색 부품을 넣는 방향 반대로 빼 놓은 모습`, loading: 'lazy' }))))); }
+  const same = R.steps.filter(x => x.sub === st.sub);                  // 이 묶음을 시작하기 전에 책상에 꺼내 둘 것
+  const sum = (rows) => { const mm = new Map(); for (const [k2, n] of rows) mm.set(k2, (mm.get(k2) || 0) + n); return [...mm]; };
+  const parts = [...new Set(same.flatMap(x => x.add))], scr = sum(same.flatMap(x => x.screws.map(s => [s.spec, s.n]))), ext = sum(same.flatMap(x => x.extra.map(s => [s.name, s.n])));
+  box.append(h('details', {}, h('summary', {}, `이 묶음 전체에 필요한 것 — ${st.sub_title}(${same[0].id} ~ ${same[same.length - 1].id})`),
+    h('div', { class: 'co', style: 'margin-top:0.5rem' }, h('ul', {}, parts.map(partRow), scr.map(([s, n]) => h('li', {}, h('span', {}, s), h('span', { class: 'q' }, '× ' + n))), ext.map(([s, n]) => h('li', {}, h('span', {}, s), h('span', { class: 'q' }, '× ' + n)))))));
 }
+function stripMarks() { for (const b of $$('#asm-strip button[data-id]')) b.classList.toggle('done', CK.has('step|' + b.dataset.id)); }
 function initAssembly() {
   const R = D.robot, v = AS.v = new Viewer($('#asm-stage'));
   addRobot(v); v.recolor = asmColors;
@@ -1233,7 +1419,8 @@ function initAssembly() {
   const strip = $('#asm-strip');
   strip.append(h('button', { 'data-k': -1, onclick: () => go(-1) }, h('b', {}, '준비'), h('span', {}, '나사 · 순서')));
   let last = null;
-  R.steps.forEach((st, i) => { strip.append(h('button', { 'data-k': i, class: st.sub !== last ? 'first' : '', title: st.sub_title, onclick: () => go(i) }, h('b', {}, st.id), h('span', {}, stepTitle(st)))); last = st.sub; });
+  R.steps.forEach((st, i) => { strip.append(h('button', { 'data-k': i, 'data-id': st.id, class: st.sub !== last ? 'first' : '', title: st.sub_title, onclick: () => go(i) }, h('b', {}, st.id), h('span', {}, stepTitle(st)))); last = st.sub; });
+  stripMarks();
   const go = (k) => { location.hash = k < 0 ? 'assembly' : 's-' + R.steps[k].id; };
   AS.go = go;
   $('#asm-prev').addEventListener('click', () => go(AS.k - 1));
@@ -1247,62 +1434,111 @@ function initAssembly() {
   });
 }
 
-// ───────────────────────────── 탭 5 · 6: 배선, 목록
+// ───────────────────────────── 글 탭: 구매 · 출력, 준비 · 서보 설정, 배선 · 전원, 펌웨어 · 첫 전원, 확인 · 주의
 function fig(name, alt, cap) { const sz = D.robot.images[name] || [1400, 900];
   return h('figure', {}, h('div', { class: 'frame' }, h('img', { src: `img/${name}.webp`, width: sz[0], height: sz[1], alt, loading: 'lazy' })), h('figcaption', {}, cap)); }
-function initWiring() {
-  const R = D.robot, H = R.hub.data, box = $('#view-wiring');
-  const rc = (q) => q ? `[${q[0]}, ${q[1]}]` : '–', path = (p) => p.map(rc).join(' → ');
-  box.append(h('div', { class: 'sec' }, h('h2', {}, '배선 · 전원'),
-    h('p', { class: 'lead' }, '전원은 주문 기판 없이 간다. 배터리 → 퓨즈 15 A → 스위치 모듈(Pololu #2813) → 손납땜 만능기판 허브와 OpenCR. 충전 모듈은 퓨즈 뒤, 스위치 앞에 붙는다. 서보 버스는 허브의 포트 7개에서 가지로 나간다.'),
-    fig('wiring', '배터리, 퓨즈, 스위치 모듈, 만능기판 허브, OpenCR, 서보 가지를 잇는 배선도', '배선도. 굵은 선은 16 AWG 전원선, 가는 선은 신호선이다.')),
-    h('div', { class: 'sec' }, h('h3', {}, `전원 허브: 만능기판 ${R.hub.n[0]} × ${R.hub.n[1]} 구멍`),
-      h('p', { class: 'lead small' }, `구멍 간격 ${num(R.hub.grid)} mm, 기판 ${num(R.hub.n[0] * R.hub.grid, 1)} × ${num(R.hub.n[1] * R.hub.grid, 1)} × ${num(R.hub.t)} mm. 자리는 [열, 행]으로 적고, 부품 면을 뒤에서 본 방향이다. 포트 핀은 1 GND · 2 VDD · 3 DATA(행 ${H.rows.GND} · ${H.rows.VDD} · ${H.rows.DATA}).`),
-      fig('hub_layout', '만능기판 허브의 부품 면과 납땜 면 배치도', '배치도(왼쪽 부품 면, 오른쪽 납땜 면).'),
-      h('div', { class: 'grid2' },
-        h('div', { class: 'table-wrap' }, table(['포트', '열', '가는 곳'], H.ports.map(p => [p.id, p.col, p.to]), ['n', 'r n', ''])),
-        h('div', { class: 'table-wrap' }, table(['부품', '무엇', '구멍'], H.parts.map(p => [p.id, p.name, (p.holes || []).length ? `${rc(p.holes[0])} ~ ${rc(p.holes[p.holes.length - 1])}` : '']), ['n', '', 'n']))),
-      h('div', { class: 'table-wrap' }, table(['선', '굵기', '길', '메모'], [
-        ...H.bus.map(b => [`${b.net} 버스`, `${b.awg} AWG`, path(b.path), b.note]),
-        ...H.wires.map(w => [w.net, '가는 선', path(w.path), w.note || '']),
-        ...H.leads.map(l => [`${l.id} ${l.net}`, `${typeof l.awg === 'number' ? l.awg + ' AWG · ' : (l.awg ? l.awg + ' · ' : '')}${l.len} mm${l.color && l.color !== '–' ? ' · ' + l.color : ''}`, l.at ? rc(l.at) : '기판 밖', l.to])], ['n', 'n', 'n', ''])),
-      h('div', { class: 'grid2' },
-        h('div', { class: 'callout' }, h('h4', {}, '납땜 순서'), h('ol', { class: 'small' }, H.solder_order.map(t => h('li', {}, t)))),
-        h('div', { class: 'callout note' }, h('h4', {}, '테스터로 확인할 것'), h('ol', { class: 'small' }, H.checks.map(t => h('li', {}, t)))))),
-    h('div', { class: 'sec' }, h('h3', {}, '스위치 모듈과 강제 끄기 구멍'),
-      fig('force_off', '몸통 뒤벽의 강제 끄기 구멍 자리와 단면', '모듈은 뒤벽 안쪽에 나일론 M2 2개로 단다. 주 버튼이 듣지 않을 때 클립 끝으로 구멍 속 기판 버튼을 누른다. 마지막 수단은 윗덮개를 열고 XT30을 뽑는 것이다.')),
-    h('div', { class: 'sec' }, h('h3', {}, '서보 케이블(잘라 만드는 길이)'),
-      h('div', { class: 'table-wrap' }, table(['가지', '구간', '필요 길이 mm', '자르는 길이 mm', '지나는 관절'], R.cables.map(c => [c.branch, c.name, num(c.need, 1), num(c.cut, 0), c.joints.map(jko).join(', ') || '–']), ['n', '', 'r n', 'r n', '']))),
-    h('div', { class: 'sec' }, h('h3', {}, '서보 설정 표'),
-      h('p', { class: 'lead small' }, '조립 전에 서보를 하나씩 연결해 넣는다. 공통: Baud Rate 2 Mbps, Return Delay Time 10, Temperature Limit 72. 위치 한계는 관절 범위를 서보 값으로 옮긴 것이다(2048 = 0°, 0.088°/값).'),
-      h('div', { class: 'table-wrap' }, table(['ID', '관절', '서보', '버스 가지', '방향(Drive Mode 0번 비트)', '운전 모드', '위치 한계', '전류 제한'],
-        [...R.joints].sort((a, b) => a.id - b.id).map(j => [j.id, j.ko, j.model, j.branch, j.reverse ? '1(반대)' : '0(정방향)', j.mode === 5 ? '5(전류 기반 위치)' : `${j.mode}(위치)`, `${j.min} ~ ${j.max}`, j.current || '–']), ['r n', '', 'n', '', 'n', 'n', 'n', 'n']))));
-}
-function initLists() {
-  const R = D.robot, box = $('#view-lists');
+const CHAPTERS = "글에 나오는 '4-2장' 같은 번호는 이 페이지 제목의 번호와 같다: 1 · 2장은 준비, 3장은 조립, 4장은 배선, 5 · 6장은 확인 · 주의, 7장은 펌웨어 · 첫 전원 탭에 있다. 'SPEC 몇 장'은 저장소의 설계서를 가리킨다.";
+function initBuy() {
+  const R = D.robot, G = R.doc, box = $('#view-buy');
   const mins = R.parts.reduce((a, p) => a + p.print.minutes * p.qty, 0), grams = R.parts.reduce((a, p) => a + p.print.g * p.qty, 0);
   const models = {}; R.joints.forEach(j => { models[j.model] = (models[j.model] || 0) + 1; });
-  box.append(h('div', { class: 'sec' }, h('h2', {}, '출력 목록'),
-    h('p', { class: 'lead' }, `출력 부품 ${R.parts.reduce((a, p) => a + p.qty, 0)}개(${R.parts.length}종), 약 ${num(mins / 60, 0)}시간, 필라멘트 ${num(grams, 0)} g. PLA 짙은 회색 한 가지, 노즐 0.4 · 층 0.2 mm, 외벽 4줄 · 위아래 5층, 채움 40%(아래팔만 25%). 순서는 끼움을 먼저 확인할 것부터다.`),
-    h('div', { class: 'table-wrap' }, table(['순서', '부품', '수량', '출력 방향', '베드 위 크기 mm', '서포트', '채움', '시간(개당)', '질량 g(개당)', '도면'],
-      R.parts.map(p => [p.order, p.ko, p.qty, p.print.up_ko, p.print.size.map(v => num(v, 0)).join(' × '), p.print.support_mm2 > 0 ? `${num(p.print.support_mm2, 0)} mm²` : '없음', p.print.infill + '%', p.print.time, num(p.print.g, 2),
-        h('a', { href: '#p-' + p.name.replaceAll('_', '-') }, '보기')]), ['r n', '', 'r n', '', 'n', '', 'r n', 'n', 'r n', '']))),
+  const cls = ['r n', '', 'r n', '', 'n', '', 'r n', 'n', 'r n', '', ''];
+  const phead = ['순서', '부품', '수량', '출력 방향', '베드 위 크기 mm', '서포트', '채움', '시간(개당)', '질량 g(개당)', '메모', '도면'];
+  const prow = (p) => { const k = 'print|' + p.name;
+    return h('tr', { class: CK.has(k) ? 'done' : '' }, h('td', { class: 'ckc' }, ckBox(k, p.ko + ' 뽑음 표시')),
+      [p.order, p.ko, p.qty, p.print.up_ko, p.print.size.map(v => num(v, 0)).join(' × '), p.print.support_mm2 > 0 ? `${num(p.print.support_mm2, 0)} mm²` : '없음', p.print.infill + '%', p.print.time, num(p.print.g, 2), p.note || '',
+        h('a', { href: '#p-' + p.name.replaceAll('_', '-') }, '보기')].map((c, i) => h('td', { class: cls[i] + (i === 1 ? ' lead' : '') + ([0, 2, 4, 5, 6, 7, 8, 10].includes(i) ? ' nw' : ''), 'data-label': phead[i] }, c))); };
+  const ptab = h('table', { class: 'cards ck', style: 'min-width:64rem' }, h('thead', {}, h('tr', {}, h('th', { class: 'ckc' }, '✓'), phead.map(c => h('th', {}, c)))), h('tbody', {}, R.parts.map(prow)));
+  box.append(
+    h('div', { class: 'sec' }, h('h2', {}, '구매 목록'),
+      h('p', { class: 'lead' }, '살 것 전부다. 줄 앞의 칸에 산 것을 표시해 두면 이 브라우저에 남는다. 서보 면에 들어가는 나사는 표의 길이만 쓴다 — 더 긴 나사는 서보를 망가뜨린다.'),
+      renderDoc(G.bom)),
+    h('div', { class: 'sec', id: 'prints' }, h('h2', {}, '출력 목록'),
+      h('p', { class: 'lead' }, `출력 부품 ${R.parts.reduce((a, p) => a + p.qty, 0)}개(${R.parts.length}종), 약 ${num(mins / 60, 0)}시간, 필라멘트 ${num(grams, 0)} g. 수량이 2인 부품은 표의 왼쪽 것과 좌우 거울을 하나씩 뽑는다.`),
+      renderDoc(G.prints_head), h('div', { class: 'table-wrap' }, ptab), renderDoc(G.prints_tail)),
     h('div', { class: 'grid2' },
-      h('div', { class: 'sec' }, h('h3', {}, `나사 ${R.meta.screws_n}개`), h('div', { class: 'table-wrap' }, table(['규격', '수량'], R.screw_specs.map(s => [s.spec, s.n]), ['', 'r n'])),
-        h('p', { class: 'small mute' }, '서보에 들어 있는 나사(둥근머리 태핑 M2.6×5)는 따로 사지 않는다. 단계마다 쓰는 수는 조립 설명서 탭에 있다.')),
-      h('div', { class: 'sec' }, h('h3', {}, '부속 · 서보'), h('div', { class: 'table-wrap' }, table(['무엇', '수량'], [...Object.entries(models).map(([k, n]) => ['서보 ' + k, n]), ...R.extras.map(s => [s.name, s.n])], ['', 'r n'])))));
+      h('div', { class: 'sec' }, h('h3', {}, `나사 ${R.meta.screws_n}개(CAD의 구멍에서 센 수)`), h('div', { class: 'table-wrap' }, table(['규격', '쓰는 수'], R.screw_specs.map(s => [s.spec, s.n]), ['', 'r n'])),
+        h('p', { class: 'small mute' }, '여분을 더한 살 수량은 위 구매 목록의 3절에 있다. 서보에 들어 있는 나사(둥근머리 태핑 M2.6×5)는 따로 사지 않는다. 단계마다 쓰는 수는 조립 탭에 있다.')),
+      h('div', { class: 'sec' }, h('h3', {}, '서보 · 부속(쓰는 수)'), h('div', { class: 'table-wrap' }, table(['무엇', '수량'], [...Object.entries(models).map(([k, n]) => ['서보 ' + k, n]), ...R.extras.map(s => [s.name, s.n])], ['', 'r n'])))));
+}
+function initPrep() {
+  const G = D.robot.doc, box = $('#view-prep');
+  box.append(
+    h('div', { class: 'sec', id: 'c1' }, h('h2', {}, '1. 준비'),
+      h('p', { class: 'lead' }, '조립을 시작하기 전에 책상에서 끝내 둘 일이다. 미리 해 둘 일은 끝낸 것을 표시해 둘 수 있다.'), renderDoc(G.prep)),
+    h('div', { class: 'sec', id: 'c2' }, h('h2', {}, '2. 서보 설정 표'), renderDoc(G.servo),
+      h('p', { class: 'small mute' }, '줄 앞의 칸은 설정을 끝내고 몸체에 ID를 적은 서보 표시다. 설정하는 명령은 ', h('a', { href: '#c7-3' }, '7-3 서보 설정'), '에 있다.')),
+    h('p', { class: 'small mute', style: 'max-width:58rem' }, CHAPTERS));
+}
+function initWiring() {
+  const G = D.robot.doc, box = $('#view-wiring');
+  box.append(h('div', { class: 'sec', id: 'c4' }, h('h2', {}, '4. 배선 · 전원'), renderDoc(G.wiring)), h('p', { class: 'small mute', style: 'max-width:58rem' }, CHAPTERS));
+}
+function initFirmware() {
+  const G = D.robot.doc, box = $('#view-firmware');
+  box.append(
+    h('div', { class: 'sec', id: 'c7' }, h('h2', {}, '7. 펌웨어 올리기와 첫 전원'), renderDoc(G.bringup)),
+    h('div', { class: 'sec', id: 'fwnote' }, h('h2', {}, '보드에 올리기: 컴파일 도구, 확인한 사실, 확인 목록'),
+      h('p', { class: 'lead' }, '저장소 firmware/README.md의 같은 절이다. 맨 아래 확인 목록 12가지는 실물로만 답이 나온다.'), renderDoc(G.fw)),
+    h('div', { class: 'sec', id: 'moves' }, h('h2', {}, '몸짓 · 시선 · 끄기 동작의 약속'),
+      h('p', { class: 'lead' }, '다 조립한 로봇이 명령을 받았을 때 하는 일이다(단계 4-3, 시뮬레이션에서 확인한 것).'), renderDoc(G.moves)),
+    h('p', { class: 'small mute', style: 'max-width:58rem' }, CHAPTERS));
+}
+function initCheck() {
+  const G = D.robot.doc, box = $('#view-check');
+  box.append(
+    h('div', { class: 'callout warn', style: 'max-width:58rem' }, h('h4', {}, '전원을 넣기 전에'), h('p', { class: 'small' }, '아래 ', h('a', { href: '#c6' }, '6장 취급 주의'), '를 먼저 읽는다. 전원이 꺼진 채 다리를 깊이 접지 않기, 표에 적힌 길이의 나사만 쓰기, 충전은 전원을 끈 채로만.')),
+    h('div', { class: 'sec', id: 'c5' }, h('h2', {}, '5. 실물 확인 항목'), renderDoc(G.real)),
+    h('div', { class: 'sec', id: 'c6' }, h('h2', {}, '6. 취급 주의'), renderDoc(G.care)),
+    h('p', { class: 'small mute', style: 'max-width:58rem' }, CHAPTERS));
+}
+
+// ───────────────────────────── 순서 길잡이(3D 모델 탭 아래)
+function roadmap() {
+  const R = D.robot, m = R.meta, n = R.parts.reduce((a, p) => a + p.qty, 0), hrs = Math.round(R.parts.reduce((a, p) => a + p.print.minutes * p.qty, 0) / 60);
+  const items = [
+    ['사기', '#buy', 'buy', `서보 ${R.joints.length}개와 여분, 보드, 배터리, 나사, 전선. ROBOTIS 서보는 준비기간이 길어 가장 먼저 주문한다.`],
+    ['뽑기', '#prints', 'print', `출력 부품 ${n}개(${R.parts.length}종), 약 ${hrs}시간. 허벅지 하나를 먼저 뽑아 서보에 끼워 본 뒤 나머지를 뽑는다.`],
+    ['서보 설정', '#c2', 'servo', '서보를 하나씩 꽂아 ID · 방향 · 위치 한계를 넣고 몸체에 ID를 적는다(2장 표, 명령은 7-3).'],
+    ['책상에서 미리', '#c1', 'prep,hub,hubtest', '인서트, 나사 자리, 케이블 자르기(1장). 전원 허브 납땜과 테스터 확인(4-2), 스위치 모듈 배선(4-3).'],
+    ['조립', '#assembly', 'step', `${m.steps_n}단계, 나사 ${m.screws_n}개. 발에서 다리까지, 팔, 몸통 뒤 반쪽, 머리를 따로 만든 뒤 몸통에서 합친다.`],
+    ['펌웨어 · 첫 전원', '#c7', 'bringup', '스케치 둘을 올리고(XIAO는 허브에 꽂기 전에), 눕힌 채 켜서 통신 · 기울기 · 관절 방향을 본 뒤 일으켜 세운다(7장).'],
+    ['실물 확인', '#c5', 'real,fw', '가상 설계로는 답이 나오지 않는 것들. 전원을 넣기 전에 취급 주의(6장)부터 읽는다.'],
+  ];
+  const reset = h('button', { class: 'btn', type: 'button' }, '표시 모두 지우기');
+  let armed = 0;
+  reset.addEventListener('click', () => {
+    if (!armed) { reset.textContent = '한 번 더 누르면 지운다'; armed = setTimeout(() => { armed = 0; reset.textContent = '표시 모두 지우기'; }, 4000); return; }
+    clearTimeout(armed); armed = 0; reset.textContent = '표시 모두 지우기'; CK.clear();
+  });
+  $('#road-box').append(h('h2', {}, '조립까지 가는 순서'),
+    h('p', { class: 'lead' }, '이 페이지만 보고 사고, 뽑고, 조립하고, 처음 켤 수 있게 순서대로 묶었다. 칸마다 끝낸 수가 나온다 — 표시는 이 브라우저에만 남는다.'),
+    h('ol', { class: 'road' }, items.map(([name, href, ns, text], i) => h('li', {}, h('a', { href }, h('span', { class: 'rn' }, String(i + 1)), h('b', {}, name), h('span', { class: 'rd' }, text),
+      h('span', { class: 'rp', 'data-ns': ns }, h('span', { class: 'prog' }, h('i')), h('span', { class: 'rc' })))))),
+    h('div', { class: 'tools' }, reset, h('span', { class: 'mute' }, CHAPTERS)));
+  roadUpdate();
+}
+function roadUpdate() {
+  for (const el of $$('.rp')) { const [a, n] = doneOf(...el.dataset.ns.split(',')); $('.prog i', el).style.width = (n ? 100 * a / n : 0) + '%'; $('.rc', el).textContent = `${a} / ${n}`; }
 }
 
 // ───────────────────────────── 길잡이
-const ROUTES = ['model', 'datum', 'parts', 'assembly', 'wiring', 'lists'];
+const ROUTES = ['model', 'datum', 'parts', 'buy', 'prep', 'assembly', 'wiring', 'firmware', 'check'];
+const CHAP = { 1: 'prep', 2: 'prep', 3: 'assembly', 4: 'wiring', 5: 'check', 6: 'check', 7: 'firmware' };     // 설명서의 장 → 탭
+const ALIAS = { lists: 'buy', prints: 'buy', fwnote: 'firmware', moves: 'firmware' };
+const INIT = { buy: initBuy, prep: initPrep, wiring: initWiring, firmware: initFirmware, check: initCheck };
 const ready = {};
+let shown = null;
 async function route() {
-  let hsh = (location.hash || '#model').slice(1), view = hsh, part = null, step = null;
+  let hsh = (location.hash || '#model').slice(1), view = hsh, part = null, step = null, anchor = null;
   if (hsh.startsWith('p-')) { view = 'parts'; part = hsh.slice(2).replaceAll('-', '_'); }
   else if (hsh.startsWith('s-')) { view = 'assembly'; step = hsh.slice(2); }
+  else if (/^c\d(-\d+)?$/.test(hsh)) { view = CHAP[hsh[1]] || 'model'; anchor = hsh; }
+  else if (ALIAS[hsh]) { view = ALIAS[hsh]; anchor = hsh === 'lists' ? null : hsh; }
   if (!ROUTES.includes(view)) view = 'model';
   for (const r of ROUTES) $('#view-' + r).hidden = r !== view;
   $$('.tabs a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + view ? 'page' : 'false'));
+  const cur = $('.tabs a[aria-current="page"]'); if (cur && shown !== view) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
   try {
     if (view === 'model' && !ready.model) { ready.model = true; initModel(); }
     if (view === 'datum' && !ready.datum) { ready.datum = true; await initDatum(); }
@@ -1316,21 +1552,28 @@ async function route() {
       const k = step ? D.robot.steps.findIndex(s => s.id === step) : -1;
       asmShow(step && k >= 0 ? k : (step ? AS.k : -1));
     }
-    if (view === 'wiring' && !ready.wiring) { ready.wiring = true; initWiring(); }
-    if (view === 'lists' && !ready.lists) { ready.lists = true; initLists(); }
+    if (INIT[view] && !ready[view]) { ready[view] = true; INIT[view](); }
   } catch (err) { fail(err); }
   for (const v of VIEWERS) { v.resize(); v.dirty = true; }
+  const el = anchor && document.getElementById(anchor);
+  if (el) el.scrollIntoView({ block: 'start' }); else if (shown !== view) window.scrollTo(0, 0);
+  shown = view;
 }
 function fail(err) { const b = $('#boot-err'); b.hidden = false; b.textContent = '페이지 자료를 읽지 못했다: ' + (err && err.message ? err.message : err); console.error(err); }
 (async function boot() {
   try {
+    CK.load();
     [D.robot, D.mesh] = await Promise.all([getJSON('data/robot.json'), getJSON('data/meshes.json')]);
     for (const j of D.robot.joints) JK[j.joint] = j.ko;
+    for (const st of D.robot.steps) STEP_IDS.add(st.id);
+    for (const sec of Object.values(D.robot.doc)) if (Array.isArray(sec)) for (const b of sec) if (b.keys) (TOT[b.ck] ||= []).push(...b.keys);
+    TOT.step = D.robot.steps.map(st => 'step|' + st.id); TOT.print = D.robot.parts.map(p => 'print|' + p.name);
     const m = D.robot.meta;
-    $('#meta-line').textContent = `1호기 · 설계서 ${m.spec} · params v${m.params} · 저장소 ${m.commit} · ${m.date}`;
-    $('#foot').append(h('p', {}, `기준: 저장소 커밋 ${m.commit}(${m.date}), 설계서 SPEC.md ${m.spec}, params v${m.params}. 모든 숫자는 저장소의 CAD와 params에서 뽑았다(python -m cad.blueprint).`),
+    $('#meta-line').textContent = `${m.name ? m.name + ' ' : ''}1호기 · 설계서 ${m.spec} · params v${m.params} · 저장소 ${m.commit} · ${m.date}`;
+    roadmap();
+    $('#foot').append(h('p', {}, `기준: 저장소 커밋 ${m.commit}(${m.date}), 설계서 SPEC.md ${m.spec}, params v${m.params}. 숫자는 저장소의 CAD와 params에서, 글은 조립 설명서(docs/assembly) · BOM · 펌웨어 README에서 뽑았다(python -m cad.blueprint).`),
       h('p', {}, '설계 과정과 시뮬 결과는 ', h('a', { href: 'claude.ai 페이지 주소 생략', target: '_blank', rel: 'noopener' }, '개발 기록 페이지'), '에 있다.'),
-      h('p', {}, '출력 · 구매 · 조립 전의 가상 설계다. 끼움 여유, 인서트, 납땜, 케이블 길이는 실물에서 확인한다(조립 설명서의 실물 확인 항목). 서보 모양은 ROBOTIS 공식 STEP과 0.1 mm 안으로 맞춘 모델이고, XM430과 스위치 모듈은 공식 STEP이다.'));
+      h('p', {}, '출력 · 구매 · 조립 전의 가상 설계다. 끼움 여유, 인서트, 납땜, 케이블 길이, 펌웨어 올리기는 실물에서 확인한다(확인 · 주의 탭). 서보 모양은 ROBOTIS 공식 STEP과 0.1 mm 안으로 맞춘 모델이고, XM430과 스위치 모듈은 공식 STEP이다.'));
     requestAnimationFrame(loop);
     window.addEventListener('hashchange', route);
     await route();
