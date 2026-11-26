@@ -1,0 +1,498 @@
+<title>몸짓·트윈 보고서</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 배치: 왼쪽에 붙어 다니는 차례(좁은 화면에서는 위의 가로 띠), 오른쪽에 본문. 구역마다 영상이 먼저, 그다음 무엇을 했고 어떻게 나왔는지.
+   보행 결과 보고서와 같은 색·글꼴 체계다. 색은 그림의 두 선(새 식·옛 식)과 상태 표시에만 쓴다. */
+:root {
+  --bg: #f4f6f9; --surface: #ffffff; --paper: #fcfcfb; --ink: #131820; --sub: #465062; --mute: #5f6b7e; --line: #d9dee7; --line-soft: #e8ecf2;
+  --accent: #2460c4; --accent-soft: #e4edfb; --ok: #19794f; --ok-soft: #e2f4ec; --run: #8a5700; --run-soft: #fbf0d9; --bad: #b83227; --bad-soft: #fbe9e7;
+  --s1: #2a78d6; --s2: #eb6834; --grid: #e4e7ed; --axis: #9aa3b2; --screen: #dfe3ea;
+  --display: "IBM Plex Sans KR", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --body: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1116; --surface: #161a21; --paper: #1a1a19; --ink: #e7eaf0; --sub: #a9b2c2; --mute: #8e98aa; --line: #2a303b; --line-soft: #1f242d;
+  --accent: #86b2ff; --accent-soft: #18263d; --ok: #5fd3a0; --ok-soft: #12301f; --run: #f0bd5e; --run-soft: #33270f; --bad: #ff8a7d; --bad-soft: #3a1c19;
+  --s1: #3987e5; --s2: #d95926; --grid: #262b33; --axis: #5d6675; --screen: #222833; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0e1116; --surface: #161a21; --paper: #1a1a19; --ink: #e7eaf0; --sub: #a9b2c2; --mute: #8e98aa; --line: #2a303b; --line-soft: #1f242d;
+  --accent: #86b2ff; --accent-soft: #18263d; --ok: #5fd3a0; --ok-soft: #12301f; --run: #f0bd5e; --run-soft: #33270f; --bad: #ff8a7d; --bad-soft: #3a1c19;
+  --s1: #3987e5; --s2: #d95926; --grid: #262b33; --axis: #5d6675; --screen: #222833; color-scheme: dark }
+* { box-sizing: border-box }
+html { scroll-behavior: smooth }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.75; padding-block: 2rem 4rem; word-break: keep-all; overflow-wrap: break-word;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg) }
+h1, h2, h3, h4 { font-family: var(--display); font-weight: 600; text-wrap: balance; margin: 0; letter-spacing: -0.01em }
+h1 { font-size: 2.1rem; line-height: 1.25 }
+h2 { font-size: 1.4rem; line-height: 1.35 }
+h3 { font-size: 1.1rem; line-height: 1.4 }
+h4 { font-size: .98rem }
+p, ul, ol, dl, figure, pre { margin: 0 }
+ul, ol { padding-left: 1.15rem }
+li + li { margin-top: .35rem }
+a { color: var(--accent) }
+code { font-family: var(--mono); font-size: .88em }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums }
+.eyebrow { font-family: var(--mono); font-size: .78rem; color: var(--mute); letter-spacing: .05em }
+
+.page { max-width: 76rem; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.6rem }
+.top { display: flex; flex-direction: column; gap: .7rem; max-width: 50rem }
+.lede { color: var(--sub); font-size: 1.02rem }
+.meta { display: flex; flex-wrap: wrap; gap: .4rem .9rem; align-items: center; color: var(--sub); font-size: .86rem }
+.tag { display: inline-block; font-size: .76rem; font-weight: 500; padding: .08rem .6rem; border-radius: 999px; white-space: nowrap; background: var(--accent-soft); color: var(--accent) }
+.tag.done { background: var(--ok-soft); color: var(--ok) } .tag.hold { background: var(--run-soft); color: var(--run) }
+
+/* 차례: 좁은 화면 = 위에 붙는 가로 띠, 넓은 화면 = 왼쪽에 붙는 세로 줄 */
+.rail { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line);
+  margin-left: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); margin-right: calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+  padding: .55rem max(16px, env(safe-area-inset-right, 0px)) .55rem max(16px, env(safe-area-inset-left, 0px)); overflow-x: auto; scrollbar-width: thin }
+.rail ol { list-style: none; margin: 0; padding: 0; display: flex; gap: .35rem; white-space: nowrap }
+.rail li { margin: 0 }
+.rail a { display: inline-flex; align-items: center; gap: .4rem; padding: .22rem .7rem; border-radius: 999px; font-size: .84rem; color: var(--sub); text-decoration: none; border: 1px solid var(--line); background: var(--surface) }
+.rail a:hover { color: var(--ink); border-color: var(--axis) }
+.rail a[aria-current="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink) }
+.main { display: flex; flex-direction: column; gap: 3.2rem; min-width: 0 }
+@media (min-width: 62rem) {
+  .page { grid-template-columns: 11.5rem minmax(0, 1fr); column-gap: 2.6rem }
+  .top { grid-column: 1 / -1 }
+  .rail { top: calc(env(safe-area-inset-top, 0px) + 1.2rem); align-self: start; margin: 0; padding: 0; border: 0; background: none; overflow: visible }
+  .rail ol { flex-direction: column; gap: .1rem; white-space: normal }
+  .rail a { display: flex; border: 0; background: none; border-radius: 6px; padding: .22rem .65rem; border-left: 2px solid transparent }
+  .rail a:hover { background: var(--line-soft) }
+  .rail a[aria-current="true"] { background: var(--surface); color: var(--ink); border-left-color: var(--ink); font-weight: 500; border-radius: 0 6px 6px 0 }
+}
+section { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 4rem) }
+@media (min-width: 62rem) { section { scroll-margin-top: 1.2rem } }
+section.block { display: flex; flex-direction: column; gap: 1.2rem }
+section.block > header { display: flex; flex-direction: column; gap: .3rem; padding-bottom: .6rem; border-bottom: 1px solid var(--line) }
+section.block > header p { color: var(--sub); font-size: .93rem; max-width: 46rem }
+.read { max-width: 46rem; display: flex; flex-direction: column; gap: .7rem }
+.read p, .read li { color: var(--sub) }
+.read b { color: var(--ink); font-weight: 500 }
+.note { color: var(--mute); font-size: .86rem; max-width: 46rem }
+.shot img { display: block; width: 100%; max-width: 56rem; height: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface) }
+.shot .strip { overflow-x: auto; max-width: 56rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface) }
+.shot .strip img { min-width: 44rem; max-width: none; border: 0; border-radius: 0 }
+.shot figcaption { color: var(--mute); font-size: .84rem; margin-top: .4rem; max-width: 46rem }
+
+/* 영상 */
+.clip { display: flex; flex-direction: column; gap: .35rem; min-width: 0 }
+.clip video { width: 100%; aspect-ratio: 1280 / 616; border-radius: 8px; background: var(--screen); border: 1px solid var(--line); display: block }
+.clip figcaption { font-size: .84rem; color: var(--sub) }
+.clip figcaption b { color: var(--ink); font-weight: 500; margin-right: .4rem }
+.clip.big { max-width: 60rem }
+.clips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: 1.2rem 1.4rem }
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1.2rem 1.6rem; align-items: start }
+
+/* 표 */
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface) }
+table { border-collapse: collapse; width: 100%; font-size: .88rem }
+th, td { padding: .5rem .8rem; text-align: right; border-bottom: 1px solid var(--line-soft); vertical-align: top }
+thead th { font-weight: 500; color: var(--sub); font-size: .8rem; line-height: 1.35; border-bottom: 1px solid var(--line); vertical-align: bottom }
+thead th small { display: block; font-weight: 400; color: var(--mute); font-size: .74rem }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0 }
+th:first-child, td:first-child { text-align: left }
+tbody th { font-weight: 500; white-space: nowrap }
+td { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap }
+td small { display: block; font-family: var(--body); font-size: .76rem; color: var(--mute); white-space: normal }
+table.txt td { font-family: var(--body); white-space: normal; text-align: left; color: var(--sub) }
+table.txt { min-width: 36rem }
+table.txt th { white-space: normal; text-align: left }
+table.txt tbody th { min-width: 8rem }
+table.txt td b { color: var(--ink); font-weight: 500 }
+td b { color: var(--ink); font-weight: 700 }
+tbody th small { display: block; font-weight: 400; color: var(--mute); font-size: .74rem; white-space: normal }
+tr.sum th, tr.sum td { font-weight: 700; color: var(--ink) }
+
+/* 한눈에 */
+.take { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.2rem 2rem; list-style: none; padding: 0 }
+.take li { margin: 0; padding-left: .9rem; border-left: 2px solid var(--ink) }
+.take b { display: block; font-family: var(--display); font-weight: 600; margin-bottom: .15rem }
+.take span { color: var(--sub); font-size: .92rem }
+
+/* 흐름(순서가 있는 것) */
+.flow { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .8rem; counter-reset: flow }
+.flow li { margin: 0; counter-increment: flow; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); display: flex; flex-direction: column; gap: .15rem }
+.flow li::before { content: counter(flow); font-family: var(--mono); font-size: .76rem; color: var(--mute) }
+.flow b { font-family: var(--display); font-weight: 600; font-size: .95rem }
+.flow span { color: var(--sub); font-size: .84rem; line-height: 1.55 }
+pre.code { font-family: var(--mono); font-size: .82rem; line-height: 1.6; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: .8rem 1rem; overflow-x: auto; color: var(--ink) }
+.risks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.1rem 2.4rem; list-style: none; padding: 0 }
+.risks li { margin: 0; padding-left: .9rem; border-left: 2px solid var(--line) }
+.risks b { display: block; font-family: var(--display); font-weight: 600 }
+.risks span { color: var(--sub); font-size: .92rem }
+.terms { columns: 2 21rem; column-gap: 2.4rem }
+.terms > div { break-inside: avoid; padding: .6rem 0; border-bottom: 1px solid var(--line-soft) }
+.terms dt { font-weight: 700; font-size: .95rem }
+.terms dd { margin: .1rem 0 0; color: var(--sub); font-size: .9rem; line-height: 1.65 }
+
+/* 그림: 시선 프로파일 */
+.viz { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1rem .8rem; display: flex; flex-direction: column; gap: .7rem; min-width: 0; max-width: 56rem }
+.viz h3 { font-size: 1rem }
+.viz .sub { color: var(--sub); font-size: .86rem; margin-top: -.3rem }
+.plot { position: relative; min-width: 0 }
+.plot svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y }
+.plot text { font-family: var(--body); font-size: 11.5px; fill: var(--sub) }
+.plot text.k { fill: var(--ink); font-weight: 500 }
+.plot .grid { stroke: var(--grid); stroke-width: 1; fill: none }
+.plot .axis { stroke: var(--axis); stroke-width: 1; fill: none }
+.plot .ln { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.plot .pt { stroke: var(--paper); stroke-width: 2 }
+.plot .cross { stroke: var(--axis); stroke-width: 1 }
+.plot .s1 { stroke: var(--s1) } .plot .s2 { stroke: var(--s2) } .plot .f1 { fill: var(--s1) } .plot .f2 { fill: var(--s2) }
+.tip { position: absolute; z-index: 6; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: .45rem .65rem; font-size: .8rem; line-height: 1.5; box-shadow: 0 4px 18px rgba(0, 0, 0, .14); white-space: nowrap }
+.tip b { font-family: var(--display) }
+.tip .row { display: flex; align-items: center; gap: .4rem } .tip .row .num { margin-left: auto; padding-left: .9rem }
+.tip i, .legend i { width: 1.1rem; height: 0; border-top: 2.5px solid; display: inline-block }
+.legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .82rem; color: var(--sub); list-style: none; padding: 0 }
+.legend li { margin: 0; display: inline-flex; align-items: center; gap: .4rem }
+.b1 { border-color: var(--s1) } .b2 { border-color: var(--s2) }
+details.tbl summary { cursor: pointer; font-size: .84rem; color: var(--sub); width: fit-content }
+details.tbl .scroll { margin-top: .6rem }
+</style>
+
+<div class="page">
+  <header class="top">
+    <span class="eyebrow">Mobi · 폰을 얼굴로 쓰는 휴머노이드 · 단계 4-3</span>
+    <h1>몸짓·트윈 보고서</h1>
+    <p class="lede">몸짓 여섯을 만들어 펌웨어에 넣었고, 폰 화면에 얼굴을 띄운 시뮬 로봇이 앱이 보낼 것과 같은 명령으로 움직입니다. 모두 시뮬레이션에서 한 일입니다. 실물은 아직 만들지 않았습니다.</p>
+    <div class="meta"><span class="num">2026-11-26</span><span class="tag done">완료 기준 셋 통과</span><span class="tag done">테스트 354개 통과</span><span class="tag">가상으로 하는 단계는 여기까지</span></div>
+  </header>
+
+  <nav class="rail" aria-label="차례">
+    <ol>
+      <li><a href="#demo">한눈에</a></li>
+      <li><a href="#gestures">몸짓 여섯</a></li>
+      <li><a href="#falls">몸짓 중 넘어짐</a></li>
+      <li><a href="#gaze">시선</a></li>
+      <li><a href="#shutdown">끄기 동작</a></li>
+      <li><a href="#twin">디지털 트윈</a></li>
+      <li><a href="#check">앞 단계 확인</a></li>
+      <li><a href="#risks">실물에서 볼 것</a></li>
+      <li><a href="#decide">정한 것</a></li>
+      <li><a href="#terms">말 풀이</a></li>
+    </ol>
+  </nav>
+
+  <main class="main">
+    <section class="block" id="demo">
+      <header>
+        <h2>한눈에</h2>
+        <p>사람을 눈으로 따라 보고, 인사말을 하며 손을 흔들고, 걸어가 안아 주고, 인사한 뒤 눕고 꺼지기까지 65초입니다. 왼쪽은 뒤에서 본 장면이고 오른쪽은 얼굴 쪽에서 가까이 본 것입니다. 아래 띠의 둘째 줄은 폰이 보드에 보낸 명령입니다.</p>
+      </header>
+      {{clip:demo|big|만남|행동 JSON이 폰 앱 흉내를 거쳐 얼굴과 명령이 되고, 펌웨어가 시뮬 로봇을 움직입니다}}
+      <ul class="take">
+        <li><b>몸짓 여섯이 펌웨어에서 돕니다</b><span>부품끼리 닿을 자세라 버려진 목표 0. 무작위 조건 {{n:rand_n}}벌에서 넘어짐 0. 서보 토크는 가장 클 때 한도의 {{n:rand_worst_pct}}%입니다.</span></li>
+        <li><b>몸짓 도중에 넘어져도 화면을 지킵니다</b><span>{{n:fall_n}}번 밀어 {{n:fall_fell}}번 넘어졌고, 화면이 먼저 바닥에 닿은 경우는 0입니다.</span></li>
+        <li><b>앞 단계에서 넘어온 문제 셋을 고쳤습니다</b><span>어떤 각도에서 고개가 떨던 것, 인사 중에 넘어지면 반사가 안 켜질 수 있던 것, 끄는 동작 끝에 몸통이 떨어지던 것.</span></li>
+        <li><b>트윈이 앱과 같은 명령으로 움직입니다</b><span>행동 JSON과 PC 시험 도구 둘 다로 확인했습니다. 실시간 서버에 앱이 붙을 자리가 있습니다.</span></li>
+      </ul>
+    </section>
+
+    <section class="block" id="gestures">
+      <header>
+        <h2>몸짓 여섯</h2>
+        <p>흔들기, 가리키기, 안기, 인사, 끄덕임, 말할 때의 작은 몸짓입니다. 앞 단계까지는 번호만 있고 동작이 없었습니다. 자세 몇 개를 정해 두고 그 사이를 부드럽게 잇는 방식입니다.</p>
+      </header>
+      <div class="clips">
+        {{clip:gesture_wave||흔들기|오른팔, 이어서 두 팔. 위팔을 옆으로 150° 들고 팔꿈치로 세 번}}
+        {{clip:gesture_point||가리키기|오른팔, 이어서 왼팔(속도 150%). 앞으로 수평, 2초 버팀}}
+        {{clip:gesture_hug||안기|두 팔을 벌려 앞으로 뻗고 팔꿈치를 접어 감쌈}}
+        {{clip:gesture_bow||인사|몸통 25°, 고개 15°. 이어서 속도 50%}}
+        {{clip:gesture_nod||끄덕임|고개만 씁니다. 옆을 보는 채로도 됩니다}}
+        {{clip:gesture_talk||말할 때|말하는 동안 폰 앱이 저절로 넣습니다}}
+      </div>
+      <div class="read">
+        <p><b>균형.</b> 두 팔을 앞으로 뻗으면 무게중심이 7 mm 앞으로 갑니다. 이 로봇이 서서 버티는 오차는 ±6 mm라 그대로는 모자랍니다. 그래서 자세마다 발목을 조금 펴고 그만큼 고관절을 굽혀 몸을 뒤로 옮깁니다(안기 3.6°, 인사 15°). 값은 설계 모델로 미리 풀어 펌웨어 표에 넣습니다.</p>
+        <p><b>길 검사.</b> 시선은 몸짓과 따로 움직이므로, 몸짓의 모든 순간에 고개 자세 91가지를 넣어 부품끼리 닿는지 봤습니다. {{n:path_n}}자세에서 걸린 곳 0. 어느 순간에 그만둬도 서기 자세로 돌아가는 길 {{n:abort_n}}자세에서도 0입니다.</p>
+      </div>
+      <figure class="shot"><img src="img/gestures.jpg" alt="몸짓 여섯의 가장 뻗은 자세를 앞과 옆에서 본 그림" loading="lazy" width="1680" height="1410">
+        <figcaption>가장 뻗은 순간의 목표 자세. 옆에서 보면 안기와 인사에서 몸을 뒤로 옮긴 것이 보입니다.</figcaption></figure>
+
+      <h3>약속</h3>
+      <div class="scroll"><table class="txt">
+        <thead><tr><th>무엇</th><th>어떻게</th></tr></thead>
+        <tbody>
+          <tr><th>받는 때</th><td>팔이나 몸통을 쓰는 몸짓은 <b>서서 버티는 동안에만</b> 받습니다(걷는 동안에는 걷는 쪽이 어깨를 씁니다). 끄덕임은 앉아서도 걸으면서도 됩니다.</td></tr>
+          <tr><th>쓰는 팔 · 속도</th><td>두 팔, 오른팔, 왼팔 가운데 고릅니다. 속도는 50~150%입니다.</td></tr>
+          <tr><th>끝 알림</th><td>끝나면 폰에 알립니다. 끝까지 했는지, 받지 않았는지, 도중에 그만뒀는지를 같이 알립니다.</td></tr>
+          <tr><th>그만두는 때</th><td>멈춤, 걷기·앉기·끄기 명령, 폰 연결 끊김, 폰 빠짐, 서보 과열이면 1초에 걸쳐 서기 자세로 돌아간 뒤 다음 일을 합니다. 다른 몸짓이 도는 중에 온 몸짓은 받지 않습니다.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>결과</h3>
+      <div class="scroll"><table>
+        <thead><tr><th>몸짓</th><th>걸리는 시간<small>속도 100%</small></th><th>토크 비<small>속도 50 · 100 · 150%</small></th><th>무작위 조건<small>가장 큰 토크 비</small></th><th>넘어짐<small>무작위 128번 가운데</small></th><th>몸통 기울기<small>가장 큰 값</small></th><th>폰이 받는 힘 × 3<small>가장 큰 값 · 기준 10 N 아래</small></th></tr></thead>
+        <tbody>{{rows:gestures}}</tbody>
+      </table></div>
+      <p class="note">토크 비는 서보가 낸 힘을 한도로 나눈 값입니다. 1 아래면 통과입니다. 무작위 조건은 64가지를 속도 100%와 150%로 한 번씩 돌린 128번입니다. 두 팔을 쓴 것만 적었고 한 팔만 쓴 것도 거의 같습니다. 가장 큰 값은 인사에서 몸통을 숙여 버티는 고관절입니다. 인사의 몸통 기울기는 숙임 25°에 서보가 눌리는 몫이 더해진 것입니다.</p>
+    </section>
+
+    <section class="block" id="falls">
+      <header>
+        <h2>몸짓 도중에 넘어지면</h2>
+        <p>넘어질 때는 목이 재빨리 돌아 화면이 바닥에 먼저 닿지 않게 합니다. 몸짓이 가장 뻗은 때에 밀어 이 반사가 그대로 듣는지 봤습니다.</p>
+      </header>
+      <div class="duo">
+        {{clip:fall_bow||인사 도중 천천히 밀림|숙인 채 3.4 N으로 밀려 넘어갑니다. 목이 옆으로 돌아 화면이 바닥을 향하지 않습니다}}
+        <div class="read">
+          <p><b>인사에서 찾은 문제.</b> 숙인 채 밀리면 넘어짐으로 보는 각도까지 남은 각이 작아 천천히 넘어갑니다. 앞 단계의 반사에는 '빠르게 기울 때만'이라는 조건이 있었습니다. 손으로 들어 기울일 때 잘못 켜지지 않게 하려던 것입니다.</p>
+          <p>그 조건대로면 약하게 민 넘어짐 {{n:weak_under}}, 천천히 민 넘어짐 {{n:slow_under}}에서 반사가 켜지지 않습니다. 숙이는 몸짓 동안에는 그 조건 없이 켜지게 고쳤습니다.</p>
+        </div>
+      </div>
+      <div class="scroll"><table>
+        <thead><tr><th>밀 때 하던 몸짓</th><th>민 횟수</th><th>넘어진 횟수</th><th>반사가 켜진 횟수</th><th>화면이 먼저 닿음</th></tr></thead>
+        <tbody>{{rows:falls}}</tbody>
+      </table></div>
+      <figure class="shot"><div class="strip" tabindex="0"><img src="img/bow_fall.jpg" alt="인사 도중 밀려 넘어지는 다섯 순간" loading="lazy" width="1900" height="300"></div>
+        <figcaption>인사 → 밀려 기움 → 목 반사 → 바닥에 닿음 → 누운 뒤. 폰이 옆으로 돌아가 있습니다.</figcaption></figure>
+    </section>
+
+    <section class="block" id="gaze">
+      <header>
+        <h2>시선</h2>
+        <p>폰이 볼 방향을 보내면 보드가 고개를 정해진 속도(초당 180°) 안에서 돌립니다. 빠르게 볼 때는 화면 속 눈이 먼저 가고 고개가 따라갑니다.</p>
+      </header>
+      <div class="duo">
+        {{clip:gaze_eyes||눈이 먼저, 고개가 따라감|대상이 오른쪽에서 왼쪽으로 갑자기 옮겨 갑니다. 두 배 느리게 보입니다}}
+        <div class="read">
+          <p>폰 앱 흉내는 대상이 화면 가운데에서 얼마나 벗어났는지를 재어 목 각도를 보내고, 눈은 늘 대상을 가리키게 그립니다. 고개가 따라가는 동안 눈은 가운데로 돌아옵니다.</p>
+          <p>명령이 보드에 닿은 뒤 목이 움직이기 시작할 때까지 {{n:lat_mv}} ms입니다. 카메라부터 150 ms라는 목표에서 폰 쪽에 100 ms쯤이 남습니다.</p>
+        </div>
+      </div>
+      <figure class="shot"><div class="strip" tabindex="0"><img src="img/eyes_first.jpg" alt="대상이 옮겨 간 뒤 0.1초, 0.2초, 0.35초, 0.7초의 얼굴" loading="lazy" width="2000" height="330"></div>
+        <figcaption>대상이 옮겨 간 뒤 0.1초에 눈은 이미 끝까지 가 있고 고개는 아직입니다. 0.7초에 고개가 대상을 보고 눈이 가운데로 돌아옵니다.</figcaption></figure>
+
+      <h3>고개가 떨던 문제</h3>
+      <div class="read">
+        <p>트윈에서 걸으며 30°를 보게 했더니 고개가 멎지 않았습니다. 앞 단계의 속도 계산은 목표의 크기가 계산 주기와 맞아떨어지면 목표를 지나쳐 ±{{n:prof_ripple}}°를 {{n:prof_period}}초마다 오갑니다. 서 있을 때도 같았습니다. 남은 거리 안에서 멈출 수 있는 속도까지만 올리도록 식을 바꿨습니다.</p>
+      </div>
+      <div class="viz">
+        <h3>고개를 {{n:prof_goal}}°로 돌리라는 명령</h3>
+        <p class="sub">보드가 0.02초마다 내는 목 목표 각입니다. 옛 식은 {{n:prof_goal}}°를 지나쳐 계속 오가고, 새 식은 {{n:prof_settle}}초에 멎습니다.</p>
+        <ul class="legend"><li><i class="b1"></i>새 식</li><li><i class="b2"></i>옛 식(앞 단계)</li></ul>
+        <div class="plot" id="profile"></div>
+        <details class="tbl"><summary>표로 보기</summary>
+          <div class="scroll"><table><thead><tr><th>시각 s</th><th>새 식 °</th><th>옛 식 °</th></tr></thead><tbody id="profile-rows"></tbody></table></div>
+          <p class="note" id="profile-note"></p>
+        </details>
+      </div>
+
+      <h3>펌웨어로 돌린 고개 동작</h3>
+      <div class="scroll"><table>
+        <thead><tr><th>동작</th><th>목 서보가 낸 최고 속도<small>팬 · 틸트 °/s</small></th><th>목 토크 비</th><th>폰이 받는 힘 × 3<small>기준 10 N 아래</small></th></tr></thead>
+        <tbody>{{rows:gaze}}</tbody>
+      </table></div>
+      <p class="note">보드가 내는 목표는 초당 180°로 잘리고, 서보가 따라가며 조금 넘습니다. 몸짓이 고개에 더하는 움직임은 시선의 상한과 따로라 겹치면 그 위로 갑니다(같은 축에서 초당 {{n:overlap_dps}}°). 그때도 폰이 받는 힘과 목 토크는 한도 안입니다.</p>
+    </section>
+
+    <section class="block" id="shutdown">
+      <header>
+        <h2>끄기 동작</h2>
+        <p>끄라고 하면 앉은 뒤 뒤로 눕고 다리를 편 다음 힘을 뺍니다. 그냥 힘을 빼면 주저앉으며 더 세게 부딪히기 때문입니다. 이 동작에서 두 가지를 고쳤습니다.</p>
+      </header>
+      <div class="duo">
+        {{clip:shutdown||끄기 동작|뒤로 눕고 아래팔로 받친 뒤, 두 팔을 옆으로 벌려 몸통을 내려놓습니다}}
+        <div class="read">
+          <p><b>끝에서 몸통이 떨어지던 것.</b> 앞 단계는 다리를 펴며 팔을 거뒀습니다. 아래팔로 받치던 몸통이 팔이 빠지는 순간 0.25초 만에 떨어졌고, 그때 폰이 받는 힘이 받침 기준을 넘었습니다. 지금은 받친 두 팔을 옆으로 벌려 천천히 내려놓습니다.</p>
+          <p><b>버려지던 목표.</b> 깊이 앉으며 뒤로 넘어가기 시작하면 균형을 잡으려는 보정이 발목을 끝까지 당겨, 부품끼리 닿을 자세라고 목표가 버려졌습니다. 끄는 동안에는 보정을 ±4°로 묶었습니다.</p>
+        </div>
+      </div>
+      <div class="scroll"><table>
+        <thead><tr><th>25가지 조건<small>가운데 값 · 가장 나쁜 값</small></th><th>앞 단계</th><th>지금</th></tr></thead>
+        <tbody>{{rows:shutdown}}</tbody>
+      </table></div>
+      <figure class="shot"><div class="strip" tabindex="0"><img src="img/shutdown.jpg" alt="끄기 동작의 여덟 순간을 옆에서 본 그림" loading="lazy" width="1520" height="500"></div>
+        <figcaption>앉기 → 팔을 뒤로 뻗고 깊이 앉기 → 뒤로 넘어가 아래팔로 받침 → 다리 펴기 → 팔을 벌리며 내려놓기 → 팔을 몸 옆으로.</figcaption></figure>
+      <p class="note">처음 뒤로 넘어가 아래팔로 닿는 충격은 그대로입니다. 깊이 앉은 자세에서 뒤로 넘어가는 순간은 제어할 수 없습니다. 가장 나쁜 조건에서 폰이 받는 힘이 {{n:shut_phone_max}} N(× 3 = {{n:shut_phone_x3}} N)으로 기준에 걸쳐 있고, 그 순간 어깨 서보의 힘도 한도를 조금 넘습니다(표의 토크 비). 실물에서 시험용 폰으로 먼저 봅니다.</p>
+    </section>
+
+    <section class="block" id="twin">
+      <header>
+        <h2>디지털 트윈</h2>
+        <p>실물과 앱이 나오기 전에, 서버가 보낼 말부터 로봇의 몸까지를 한 줄로 이어 본 것입니다. 폰과 보드 사이에는 실물과 같은 바이트만 오갑니다.</p>
+      </header>
+      <ol class="flow">
+        <li><b>서버</b><span>행동 JSON을 보냅니다. 말, 표정, 볼 대상, 몸짓, 이동.</span></li>
+        <li><b>폰 앱 흉내</b><span>얼굴을 그리고(표정, 눈, 입) 보드에 보낼 명령으로 바꿉니다.</span></li>
+        <li><b>보드</b><span>실물에 올릴 펌웨어 그대로입니다. 균형, 걷기, 안전 동작을 맡습니다.</span></li>
+        <li><b>몸</b><span>물리 시뮬레이션. 서보 20개와 폰이 달린 로봇입니다.</span></li>
+      </ol>
+      <div class="duo">
+        <div class="read">
+          <p>서버가 보내는 행동 JSON의 예입니다.</p>
+          <pre class="code">{
+  "say": "안녕! 오늘 기분 어때?",
+  "face": {"emotion": "joy", "intensity": 0.7},
+  "gaze": {"target": "person:1"},
+  "gesture": {"name": "wave", "side": "right"},
+  "move": {"type": "approach", "target": "person:1"}
+}</pre>
+          <p>폰 앱 흉내는 글 길이만큼 입을 움직이고, 몸짓이 따로 없으면 말하는 동안 작은 몸짓을 넣고, 대상 쪽으로 돌며 걸어가 가까워지면 멈춥니다.</p>
+        </div>
+        <figure class="shot"><img src="img/faces.jpg" alt="표정 여섯: 보통, 기쁨, 슬픔, 놀람, 화남, 졸림" loading="lazy" width="1170" height="1116">
+          <figcaption>화면 얼굴. 표정 여섯에 옆을 볼 때와 말할 때. 얼굴 그림과 표정 이름은 앱을 설계할 때 정할 것이라 지금은 임시입니다.</figcaption></figure>
+      </div>
+      <h3>실시간으로 붙여 보기</h3>
+      <div class="read">
+        <p>트윈을 실제 시간에 맞춰 돌려 두고 밖에서 붙을 수 있습니다. PC 시험 도구가 붙어 서기, 끄덕임, 시선을 시키는 것과 행동 JSON으로 손을 흔들게 하는 것을 시험으로 확인했습니다.</p>
+      </div>
+      <div class="scroll"><table class="txt">
+        <thead><tr><th>붙는 자리</th><th>무엇이 오가나</th><th>누가 쓰나</th></tr></thead>
+        <tbody>
+          <tr><th>프레임</th><td>실물 보드의 USB 시리얼에 흐르는 것과 같은 바이트</td><td>PC 시험 도구. 나중에는 앱이 블루투스 대신 여기에 붙어 시험할 수 있습니다.</td></tr>
+          <tr><th>행동 JSON</th><td>줄마다 JSON 하나</td><td>서버 흉내. 트윈 안의 폰 앱 흉내가 받습니다.</td></tr>
+          <tr><th>보기</th><td>지금 장면과 상태</td><td>브라우저</td></tr>
+        </tbody>
+      </table></div>
+      <pre class="code">python -m sim.twin.server
+python -m bench.phone_tool --tcp 127.0.0.1:47600 stand wait:5 gesture:wave:1 wait:6
+python -m sim.twin.twin demo        # 대본대로 돌려 영상으로</pre>
+    </section>
+
+    <section class="block" id="check">
+      <header>
+        <h2>앞 단계의 결과가 그대로인가</h2>
+        <p>펌웨어를 고쳤으므로 앞 단계(펌웨어를 시뮬에 물려 본 단계)의 검사를 모두 다시 돌렸습니다.</p>
+      </header>
+      <div class="scroll"><table>
+        <thead><tr><th>검사</th><th>앞 단계</th><th>지금</th></tr></thead>
+        <tbody>{{rows:check}}</tbody>
+      </table></div>
+      <p class="note">보드에 올릴 프로그램도 다시 컴파일했습니다. 크기는 {{n:sketch}}바이트로 보드 용량의 절반쯤입니다.</p>
+    </section>
+
+    <section class="block" id="risks">
+      <header>
+        <h2>실물에서 볼 것</h2>
+        <p>시뮬레이션으로는 답이 나오지 않아 조립한 뒤로 넘긴 것입니다.</p>
+      </header>
+      <ul class="risks">
+        <li><b>균형</b><span>몸짓의 균형은 설계 모델에서 맞췄습니다. 실물의 무게중심이 다르면 안기와 인사에서 발끝이나 뒤꿈치로 쏠립니다. 무게중심을 재고 나서 합니다.</span></li>
+        <li><b>인사의 실제 기울기</b><span>시뮬에서는 {{n:bow_tilt_nominal}}°, 가장 큰 조건에서 {{n:bow_tilt}}°입니다. 넘어짐으로 보는 45°까지의 여유를 봅니다.</span></li>
+        <li><b>끄기 동작</b><span>뒤로 넘어가 아래팔로 닿는 순간 폰이 받침에서 떨어지지 않는지, 어깨 서보와 아래팔이 괜찮은지. 시험용 폰으로, 부드러운 바닥부터.</span></li>
+        <li><b>고개</b><span>목표에 멎은 뒤 떨지 않는지, 명령을 받고 움직이기까지 걸리는 시간.</span></li>
+        <li><b>팔의 속도</b><span>흔들기를 150%로 하면 서보가 낼 수 있는 속도의 {{n:rate_max}}%를 씁니다. 전압이 낮으면 못 따라갑니다.</span></li>
+        <li><b>얼굴과 앱</b><span>트윈의 얼굴과 폰 앱이 할 일의 규칙은 임시입니다. 사람을 찾는 일(영상 인식)은 들어 있지 않습니다.</span></li>
+      </ul>
+    </section>
+
+    <section class="block" id="decide">
+      <header>
+        <h2>정한 것</h2>
+        <p>이 단계를 마치고 정한 것입니다(2026-11-26).</p>
+      </header>
+      <div class="scroll"><table class="txt">
+        <thead><tr><th>무엇</th><th>정한 것</th></tr></thead>
+        <tbody>
+          <tr><th>설계서에 옮기기</th><td>실물을 만든 뒤에 한꺼번에 옮깁니다. 지금은 설계서를 그대로 두고, 달라진 점은 결정 기록에 있습니다.</td></tr>
+          <tr><th>몸짓의 모양</th><td><span class="tag hold">보류</span> 인사 각도, 흔들기 모양 같은 것은 나중에 정합니다.</td></tr>
+          <tr><th>페이지</th><td>새 페이지로 만듭니다(이 페이지).</td></tr>
+          <tr><th>보드용 컴파일 도구</th><td>지우지 않고 둡니다.</td></tr>
+          <tr><th>다음 단계</th><td><span class="tag hold">보류</span> 실물 주문 시점과 앱 설계서.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="block" id="terms">
+      <header>
+        <h2>말 풀이</h2>
+      </header>
+      <dl class="terms">
+        <div><dt>펌웨어를 물린 시뮬</dt><dd>보드에 올릴 제어 코드를 PC에서 그대로 돌려 물리 시뮬레이션에 연결한 것. 서보와는 실제와 같은 통신 패킷으로 주고받습니다.</dd></div>
+        <div><dt>버려진 목표</dt><dd>보드는 새 자세에서 부품끼리 5 mm 안으로 가까워지면 그 목표를 버리고 직전 자세를 지킵니다. 몸짓이 이 감시에 걸리지 않아야 합니다.</dd></div>
+        <div><dt>토크 비</dt><dd>서보가 낸 힘을 한도로 나눈 값. 순간 힘은 최대 힘의 80%, 1분 평균은 계속 낼 수 있는 힘이 한도입니다. 1 아래면 통과입니다.</dd></div>
+        <div><dt>무작위 64벌</dt><dd>머리 무게, 무게중심, 바닥 마찰, 서보 세기, 통신 지연, 센서 잡음을 조금씩 바꾼 64가지 조건.</dd></div>
+        <div><dt>넘어짐 반사</dt><dd>몸통이 45° 넘게 기울면 목을 재빨리 돌려 화면이 바닥에 먼저 닿지 않게 하는 동작.</dd></div>
+        <div><dt>폰이 받는 힘 × 3</dt><dd>폰은 자석으로 붙습니다. 움직임 때문에 폰이 받침에서 떨어지려는 힘에 안전 계수 3을 곱한 값이 10 N 아래여야 합니다.</dd></div>
+        <div><dt>행동 JSON</dt><dd>서버가 폰에 보내는 짧은 지시. 말, 표정, 볼 대상, 몸짓, 이동이 들어 있습니다.</dd></div>
+        <div><dt>프레임</dt><dd>폰과 보드가 주고받는 명령과 상태의 한 덩어리. 실물에서는 블루투스로 갑니다.</dd></div>
+      </dl>
+    </section>
+  </main>
+</div>
+
+<script type="application/json" id="data">{{DATA}}</script>
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("data").textContent);
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var fx = function (v, d) { return v.toFixed(d).replace("-", "−"); };
+
+  /* ---------- 차례: 지금 보는 구역 ---------- */
+  var links = $$(".rail a"), secs = links.map(function (a) { return $(a.getAttribute("href")); });
+  function mark() {
+    var y = window.scrollY + window.innerHeight * 0.3, cur = 0;
+    secs.forEach(function (s, i) { if (s && s.getBoundingClientRect().top + window.scrollY <= y) cur = i; });
+    links.forEach(function (a, i) { if (i === cur) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+  }
+  window.addEventListener("scroll", mark, { passive: true });
+  mark();
+
+  /* ---------- 그림: 고개 목표 각(새 식 · 옛 식) ---------- */
+  var P = D.profile, plot = $("#profile");
+  function draw() {
+    var W = Math.max(300, plot.clientWidth), H = W < 560 ? 250 : 290, m = { l: 38, r: 70, t: 12, b: 34 };
+    var n = P.t.length, x0 = 0, x1 = P.t[n - 1], y0 = 0, y1 = 36;
+    var X = function (v) { return m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r); };
+    var Y = function (v) { return m.t + (y1 - v) / (y1 - y0) * (H - m.t - m.b); };
+    var s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="고개를 ' + P.goal + "도로 돌리라는 명령에 보드가 내는 목 목표 각. 새 식은 " + fx(P.settle_s, 2) + "초에 " + P.goal + "도에 멎고, 옛 식은 " + fx(P.lo, 1) + "도와 " + fx(P.hi, 1) + '도 사이를 계속 오간다. 표로 보기에 같은 값이 있다.">';
+    [0, 10, 20, 30].forEach(function (v) {
+      s += '<line class="grid" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/>';
+      s += '<text x="' + (m.l - 7) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + v + "°</text>";
+    });
+    [0, 0.5, 1.0, 1.5].forEach(function (v) {
+      s += '<text x="' + X(v) + '" y="' + (H - m.b + 17) + '" text-anchor="middle">' + fx(v, 1) + "</text>";
+    });
+    s += '<text x="' + (W - m.r) + '" y="' + (H - 2) + '" text-anchor="end">시각(초)</text>';
+    s += '<line class="axis" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/>';
+    var path = function (a) { return a.map(function (v, i) { return (i ? "L" : "M") + X(P.t[i]).toFixed(1) + " " + Y(v).toFixed(1); }).join(""); };
+    s += '<path class="ln s2" d="' + path(P.old) + '"/><path class="ln s1" d="' + path(P.new) + '"/>';
+    s += '<circle class="pt f1" cx="' + X(x1) + '" cy="' + Y(P.new[n - 1]) + '" r="4.5"/>';
+    s += '<text class="k" x="' + (X(x1) + 10) + '" y="' + (Y(P.new[n - 1]) + 4) + '">새 식 ' + P.goal + "°</text>";
+    s += '<text class="k" x="' + (W - m.r) + '" y="' + (Y(P.hi) - 9) + '" text-anchor="end">옛 식 ' + fx(P.lo, 1) + "~" + fx(P.hi, 1) + "°</text>";
+    s += '<line class="cross" id="pc" x1="0" x2="0" y1="' + m.t + '" y2="' + Y(0) + '" visibility="hidden"/>';
+    s += '<rect id="ph" x="' + m.l + '" y="' + m.t + '" width="' + (W - m.l - m.r) + '" height="' + (H - m.t - m.b) + '" fill="transparent" tabindex="0" aria-label="그림 위에서 움직이거나 좌우 화살표 키를 누르면 그 시각의 값을 보여 준다"/></svg>';
+    plot.innerHTML = s;
+    var tip = document.createElement("div");
+    tip.className = "tip"; tip.hidden = true; plot.appendChild(tip);
+    var cross = $("#pc", plot), hit = $("#ph", plot);
+    function show(i) {
+      var x = X(P.t[i]);
+      cross.setAttribute("x1", x); cross.setAttribute("x2", x); cross.setAttribute("visibility", "visible");
+      tip.innerHTML = "<b>" + fx(P.t[i], 2) + ' 초</b><div class="row"><i class="b1"></i>새 식<span class="num">' + fx(P.new[i], 1) + '°</span></div><div class="row"><i class="b2"></i>옛 식<span class="num">' + fx(P.old[i], 1) + "°</span></div>";
+      tip.hidden = false;
+      var px = x / W * plot.clientWidth, w = tip.offsetWidth, left = px + 14;
+      if (left + w > plot.clientWidth) left = Math.max(0, px - w - 14);
+      tip.style.left = left + "px"; tip.style.top = (Y(8) / H * plot.clientHeight) + "px";
+    }
+    function hide() { tip.hidden = true; cross.setAttribute("visibility", "hidden"); }
+    var at = n - 1;
+    hit.addEventListener("pointermove", function (e) {
+      var r = hit.getBoundingClientRect(), f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      at = Math.round(f * (n - 1)); show(at);
+    });
+    hit.addEventListener("pointerleave", hide);
+    hit.addEventListener("focus", function () { show(at); });
+    hit.addEventListener("blur", hide);
+    hit.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft") { at = Math.max(0, at - 1); show(at); e.preventDefault(); }
+      if (e.key === "ArrowRight") { at = Math.min(n - 1, at + 1); show(at); e.preventDefault(); }
+    });
+  }
+  draw();
+  var rz; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(draw, 120); });
+  /* 표로 보기: 처음 0.40초는 주기마다, 그 뒤는 같은 값이 되풀이된다 */
+  var rows = "", last = Math.min(P.t.length - 1, Math.round(0.4 / P.dt));
+  for (var i = 0; i <= last; i++) rows += "<tr><th>" + fx(P.t[i], 2) + "</th><td>" + fx(P.new[i], 1) + "</td><td>" + fx(P.old[i], 1) + "</td></tr>";
+  $("#profile-rows").innerHTML = rows;
+  $("#profile-note").textContent = "그 뒤로 새 식은 " + P.goal + "°에 머물고, 옛 식은 " + fx(P.period_s, 2) + "초마다 같은 값을 되풀이합니다.";
+})();
+</script>
