@@ -6,6 +6,7 @@
 - model_data.h: 관절 표(이름·명령 범위 — 펌웨어 관절 순서 = 서보 ID − 1), 이름값 모델의 기구학·질량(추정기), 발바닥 접촉 후보 점, IMU 칩 자리, 추정기 값
 - policy_data.h: 보행 정책의 가중치와 관측·행동 설명(firmware/data/policy.{npz,json} — 저장소에 넣어 둔 정책 파일)
 - monitor_data.h: 자기 충돌 감시 모델(sim/collision/obb.yaml)의 링크 사슬·굵은 상자·고운 상자·감시 쌍
+- gesture_data.h: 몸짓의 자세 열쇠(params gestures — 단계 4-3). 열쇠마다 무게중심 앞뒤 자리가 서기와 같게 하는 발목 보정을 이름값 모델로 풀어 같이 적는다
 헤더는 저장소에 넣는다(아두이노 IDE만으로 펌웨어를 빌드할 수 있게). tests/test_sil_gen.py가 다시 만들어 대조한다.
 """
 from __future__ import annotations
@@ -299,10 +300,16 @@ def config_header() -> str:
     assert (k0[0], k0[1], k0[2]) == (float(sp.hip_pitch), float(sp.knee), float(sp.ankle_pitch)), "끄기 동작의 첫 열쇠는 앉은 자세(params safety.shutdown_pose)에서 팔·고개만"
     assert (k1[0], k1[1], k1[2]) == (float(deep.l_hip_pitch), float(deep.l_knee), float(deep.l_ankle_pitch)), "둘째 열쇠는 깊이 앉기(params stage21_poses.sit_deep)"
     shut = []
-    for h, kn, an, shp, tilt, T, fb in keys:
+    for row in keys:
+        h, kn, an, shp, tilt, T, fb = row[:7]
+        roll_out = float(row[7]) if len(row) > 7 else None      # 어깨 롤(바깥 +) — 적지 않으면 서기 자세의 값
+        elbow_in = float(row[8]) if len(row) > 8 else 0.0       # 팔꿈치(안쪽 +)
         q = dict(S["pose"])
         for sd in ("l", "r"):
-            q.update({f"{sd}_hip_pitch": float(h), f"{sd}_knee": float(kn), f"{sd}_ankle_pitch": float(an), f"{sd}_shoulder_pitch": float(shp)})
+            sg = 1.0 if sd == "l" else -1.0
+            q.update({f"{sd}_hip_pitch": float(h), f"{sd}_knee": float(kn), f"{sd}_ankle_pitch": float(an), f"{sd}_shoulder_pitch": float(shp), f"{sd}_elbow": -sg * elbow_in})
+            if roll_out is not None:
+                q[f"{sd}_shoulder_roll"] = sg * roll_out
         q["neck_tilt"] = float(tilt)
         shut.append(([rad(q[j]) for j in J], float(T), bool(fb)))
     rule = {"current_side": 1, "up_side": 2}
@@ -322,6 +329,7 @@ def config_header() -> str:
            "// 넘어짐 반사의 나머지 값(params safety.fall.lift_inhibit·after_reflex — 단계 4-1에서 정함)\n",
            f"#define CFG_FALL_RATE_MIN {ff(li.rate_min_rad_s)}\n#define CFG_FALL_RATE_N {int(round(float(li.rate_hold_s) * C['cycle_hz']))}\n"
            f"#define CFG_LIFT_UPRIGHT_COS {ff(math.cos(rad(float(li.upright_deg))))}\n#define CFG_LIFT_UPRIGHT_S {ff(li.upright_s)}\n"
+           f"#define CFG_FALL_LEAN_MIN {ff(rad(float(li.lean_gesture_deg)))}          // 몸짓으로 몸통을 이만큼 넘게 숙이고 있으면 각속도 조건 없이 건다\n"
            f"#define CFG_RELAX_REST_RATE {ff(ar.rest_rad_s)}\n#define CFG_RELAX_REST_S {ff(ar.rest_s)}\n"
            f"#define CFG_RELAX_MIN_US {us(ar.min_s)}\n#define CFG_RELAX_MAX_US {us(ar.max_s)}\n",
            f"#define PIN_POWER_OFF {int(C['pins']['power_off'])}\n#define PIN_BUTTON_SENSE {int(C['pins']['button_sense'])}\n#define PIN_PHONE_SWITCH {int(C['pins']['phone_switch'])}\n",
@@ -339,7 +347,8 @@ def config_header() -> str:
            "\n// 자세(rad): 서기(= 정책의 기본 자세), 앉기(= 끄기 자세 params safety.shutdown_pose)\n",
            arr("POSE_STAND", stand, dims="[20]"), arr("POSE_SIT", [rad(sit[j]) for j in J], dims="[20]"),
            "\n// 끄기 동작의 자세 열쇠(params safety.shutdown_motion): 앉은 자세 다음에 차례로\n",
-           f"#define SHUT_N {len(shut)}\n#define SHUT_INHIBIT_FROM {int(sm.inhibit_from)}\n#define CFG_SHUT_SETTLE_S {ff(sm.settle_s)}\n",
+           f"#define SHUT_N {len(shut)}\n#define SHUT_INHIBIT_FROM {int(sm.inhibit_from)}\n#define CFG_SHUT_SETTLE_S {ff(sm.settle_s)}\n"
+           f"#define CFG_SHUT_FB_MAX {ff(rad(float(sm.get('feedback_max_deg', 0.0))))}          // 끄기 동작 동안 IMU 발목 보정의 한도(rad, 0 = 없음)\n",
            arr("SHUT_Q", [q for q, _t, _f in shut], dims="[SHUT_N][20]"), arr("SHUT_T", [t for _q, t, _f in shut], dims="[SHUT_N]"),
            arr("SHUT_FB", [int(f) for _q, _t, f in shut], "uint8_t", 16, "[SHUT_N]"),
            "\n// 서기 제어(sim/stage3/scenarios.py): IMU 발목 보정 이득, 앞뒤 무게중심 추정(params stage3.com_x_est)\n",
@@ -351,6 +360,123 @@ def config_header() -> str:
            arr("CX_DQX", [rad(S["dqx"][j]) for j in J], dims="[20]"),
            arr("CX_FF", [rad(S["ff"]["l_ankle_pitch"]), rad(S["ff"]["r_ankle_pitch"])], dims="[2]")]
     assert S["kp"]["l_ankle_pitch"] == S["kp"]["r_ankle_pitch"]
+    return "".join(out)
+
+
+GEST_VALUES = ("r_shoulder_pitch", "r_shoulder_roll", "r_elbow", "l_shoulder_pitch", "l_shoulder_roll", "l_elbow", "neck_pan", "neck_tilt", "lean", "ankle_both", "ankle_one")
+GEST_FLAG = {"right": 1, "left": 2, "legs": 4, "neck": 8}
+
+
+def _com_fn(P):
+    """(관절 각 deg 사전 → 발 좌표에서 본 전신 무게중심 x(m), 서기 자세 deg). 발바닥은 평평하게 놓인다(몸통 피치 = −(고관절 + 무릎 + 발목))."""
+    import mujoco
+    from sim.stage3 import scenarios as sc
+    m = nominal_model()
+    d = mujoco.MjData(m)
+    stand = {j: 0.0 for j in joint_order()}
+    stand.update(sc.stand_pose(P))
+    adr = {j: int(m.jnt_qposadr[m.joint(j).id]) for j in stand}
+    base, feet = m.body("base_link").id, [m.body(f"{s}_foot").id for s in ("l", "r")]
+
+    def com_x(q: dict) -> float:
+        d.qpos[:] = m.qpos0
+        for j, v in q.items():
+            d.qpos[adr[j]] = math.radians(v)
+        mujoco.mj_kinematics(m, d)
+        mujoco.mj_comPos(m, d)
+        c = d.subtree_com[base]
+        return float(np.mean([(d.xmat[f].reshape(3, 3).T @ (c - d.xpos[f]))[0] for f in feet]))
+    return com_x, stand
+
+
+def gesture_spec(P=None) -> dict:
+    """params gestures → 몸짓마다 자세 열쇠 표. 열쇠 한 줄 = GEST_VALUES 순서의 값(deg): 오른팔 셋·왼팔 셋(관절 각 그대로), 시선에 더하는 팬·틸트, 몸통 숙임,
+    그리고 무게중심의 앞뒤 자리를 서기와 같게 하는 발목 각 변화(두 팔 다 쓸 때 · 한 팔만 쓸 때) — 고관절은 −(숙임 + 발목 변화)만큼 간다.
+    → {"moves": {이름: {"id", "flags", "t": [...], "keys": [[...]]}}, "base": 서기 자세의 값 줄, "speed": [최소, 최대], "abort_s"}"""
+    from cad.params import load
+    P = P or load()
+    G = P.gestures
+    ids = {k: int(v["id"]) for k, v in proto_spec()["gestures"].items()}
+    assert set(ids) == set(G.moves), f"protocol/gestures.yaml과 params gestures.moves의 이름이 다르다: {sorted(set(ids) ^ set(G.moves))}"
+    com_x, stand = _com_fn(P)
+    c0 = com_x(stand)
+    arm_base = {s: [stand[f"{s}_shoulder_pitch"], stand[f"{s}_shoulder_roll"], stand[f"{s}_elbow"]] for s in ("l", "r")}
+
+    def joints(a, side):          # [피치, 롤(바깥 +), 팔꿈치(안쪽 +)] → 그 팔의 관절 각
+        sg = 1.0 if side == "l" else -1.0
+        return [float(a[0]), sg * float(a[1]), -sg * float(a[2])]
+
+    def balance(r, l, tilt, lean):
+        """발목 각 변화 δ: 고관절 −(lean + δ), 발목 +δ일 때 무게중심 x가 서기와 같다(이분법)."""
+        if not bool(G.balance):
+            return 0.0
+        q = dict(stand)
+        q.update({"r_shoulder_pitch": r[0], "r_shoulder_roll": r[1], "r_elbow": r[2], "l_shoulder_pitch": l[0], "l_shoulder_roll": l[1], "l_elbow": l[2],
+                  "neck_tilt": stand["neck_tilt"] + tilt})
+        lo, hi = -20.0, 40.0
+        for _ in range(48):
+            mid = 0.5 * (lo + hi)
+            for s in ("l", "r"):
+                q[f"{s}_hip_pitch"] = stand[f"{s}_hip_pitch"] - lean - mid
+                q[f"{s}_ankle_pitch"] = stand[f"{s}_ankle_pitch"] + mid
+            if com_x(q) > c0:
+                lo = mid
+            else:
+                hi = mid
+        return 0.5 * (lo + hi)
+
+    moves = {}
+    for name in sorted(ids, key=ids.get):
+        rows, ts, flags = [], [], 0
+        keys = [dict(k) for k in G.moves[name]["keys"]]
+        assert keys and not (set(keys[-1]) - {"t"}), f"{name}: 마지막 열쇠는 서기 자세(t만)여야 한다"
+        body = any(set(k) & {"arm", "r_arm", "l_arm", "lean"} for k in keys)      # 팔이나 몸통을 쓰는 몸짓 — 고개만 쓰는 몸짓은 균형 보정을 하지 않는다(걷는 중에도 받는다)
+        for k in keys:
+            assert not (set(k) - {"t", "arm", "r_arm", "l_arm", "neck", "lean"}), f"{name}: 모르는 칸 {sorted(k)}"
+            r = joints(k["r_arm"] if "r_arm" in k else k["arm"], "r") if ("r_arm" in k or "arm" in k) else list(arm_base["r"])
+            l = joints(k["l_arm"] if "l_arm" in k else k["arm"], "l") if ("l_arm" in k or "arm" in k) else list(arm_base["l"])
+            neck = [float(x) for x in k.get("neck", [0.0, 0.0])]
+            lean = float(k.get("lean", 0.0))
+            flags |= (GEST_FLAG["right"] if ("r_arm" in k or "arm" in k) else 0) | (GEST_FLAG["left"] if ("l_arm" in k or "arm" in k) else 0)
+            flags |= (GEST_FLAG["neck"] if any(neck) else 0) | (GEST_FLAG["legs"] if lean else 0)
+            both = balance(r, l, neck[1], lean) if body else 0.0
+            one = balance(r, arm_base["l"], neck[1], lean) if body else 0.0
+            rows.append(r + l + neck + [lean, both, one])
+            ts.append(float(k["t"]))
+        if body:
+            flags |= GEST_FLAG["legs"]                         # 팔을 쓰면 균형 보정으로 다리도 쓴다
+        moves[name] = {"id": ids[name], "flags": flags, "t": ts, "keys": rows}
+    lo, hi = (int(v) for v in G.speed_pct)
+    assert 0 < lo <= 100 <= hi <= 255
+    return {"moves": moves, "base": arm_base["r"] + arm_base["l"] + [0.0] * 5, "speed": [lo, hi], "abort_s": float(G.abort_s), "stand": stand}
+
+
+def gesture_header() -> str:
+    S = gesture_spec()
+    rad = math.radians
+    names = list(S["moves"])
+    first, n = [], 0
+    for nm in names:
+        first.append(n)
+        n += len(S["moves"][nm]["t"])
+    out = [HEAD, "#pragma once\n#include <stdint.h>\n",
+           "// 몸짓의 자세 열쇠(params gestures, 번호는 protocol/gestures.yaml) — 서기 자세에서 시작해 열쇠를 차례로 코사인으로 잇고 서기 자세로 끝난다.\n"
+           "// 열쇠 한 줄(rad): 오른팔 셋(어깨 피치·롤·팔꿈치 — 관절 각 그대로), 왼팔 셋, 시선에 더하는 팬·틸트, 몸통 숙임,\n"
+           "// 무게중심의 앞뒤 자리를 서기와 같게 하는 발목 각 변화(두 팔 다 쓸 때 · 한 팔만 쓸 때). 고관절은 −(숙임 + 발목 변화)만큼 간다.\n"
+           "// side 1은 오른팔만(왼팔은 서기 자세), side 2는 그것을 좌우로 뒤집어 왼팔이 한다.\n",
+           f"#define GEST_N {len(names)}\n#define GEST_NKEY {n}\n#define GEST_NV {len(GEST_VALUES)}\n",
+           f"#define GEST_SPEED_MIN {S['speed'][0]}\n#define GEST_SPEED_MAX {S['speed'][1]}\n#define GEST_ABORT_S {ff(S['abort_s'])}\n",
+           "".join(f"#define GEST_FLAG_{k.upper()} {v}\n" for k, v in GEST_FLAG.items()),
+           "// 값 줄의 자리\n#define GV_ARM_R 0\n#define GV_ARM_L 3\n#define GV_PAN 6\n#define GV_TILT 7\n#define GV_LEAN 8\n#define GV_ANKLE_BOTH 9\n#define GV_ANKLE_ONE 10\n",
+           "struct GestMove {\n  uint8_t id;        // GESTURE id\n  uint8_t flags;     // GEST_FLAG_*: 오른팔·왼팔·다리(숙임·균형 보정)·목\n  uint16_t first;    // 첫 열쇠의 줄 번호\n  uint16_t n;        // 열쇠 수\n};\n",
+           "static const GestMove GEST_MOVE[GEST_N] = {\n"]
+    for nm, f0 in zip(names, first):
+        mv = S["moves"][nm]
+        out.append(f"  {{{mv['id']}, {mv['flags']}, {f0}, {len(mv['t'])}}},   // {nm}\n")
+    out.append("};\n")
+    out.append(arr("GEST_T", [x for nm in names for x in S["moves"][nm]["t"]], dims="[GEST_NKEY]"))
+    out.append(arr("GEST_KEY", [[rad(v) for v in row] for nm in names for row in S["moves"][nm]["keys"]], per_line=len(GEST_VALUES), dims="[GEST_NKEY][GEST_NV]"))
+    out.append("// 서기 자세의 값 줄(몸짓의 처음과 끝)\n" + arr("GEST_BASE", [rad(v) for v in S["base"]], per_line=len(GEST_VALUES), dims="[GEST_NV]"))
     return "".join(out)
 
 
@@ -386,6 +512,7 @@ def proto_header() -> str:
     out += [f"#define FLAG_{k} (1u << {v})\n" for k, v in Y["flags"].items()]
     out += [f"#define EVENT_{k} {v}\n" for k, v in Y["events"].items()]
     out += [f"#define GESTURE_{k.upper()} {v['id']}\n" for k, v in S["gestures"].items()]
+    out += [f"#define GESTURE_RESULT_{k} {int(v)}\n" for k, v in Y["gesture_results"].items()]
     for k in ("service", "cmd", "state", "event", "info"):
         out.append(f'#define BLE_UUID_{k.upper()} "{Y["gatt"][k]}"\n')
     out.append(f"#define BLE_MTU {int(Y['gatt']['mtu'])}\n#define BLE_NAME_PREFIX \"{Y['gatt']['name_prefix']}\"\n")
@@ -405,6 +532,10 @@ def kotlin_constants() -> str:
     L += [f"    const val FLAG_{k} = 1 shl {v}" for k, v in Y["flags"].items()]
     L += [f"    const val EVENT_{k} = {v}" for k, v in Y["events"].items()]
     L += [f"    const val GESTURE_{k.upper()} = {v['id']}" for k, v in S["gestures"].items()]
+    L += [f"    const val GESTURE_RESULT_{k} = {int(v)}        // EVENT GESTURE_DONE arg의 윗바이트" for k, v in Y["gesture_results"].items()]
+    from cad.params import load
+    lo, hi = (int(v) for v in load().gestures.speed_pct)
+    L += [f"    const val GESTURE_SPEED_MIN = {lo}        // GESTURE speed(%) — 보드가 이 범위로 자른다(0 = 100)", f"    const val GESTURE_SPEED_MAX = {hi}"]
     return "\n".join(L + ["}", ""])
 
 
@@ -419,7 +550,7 @@ def import_policy(run) -> None:
 
 def headers() -> dict:
     return {"model_data.h": model_header(), "policy_data.h": policy_header(), "monitor_data.h": monitor_header(), "servo_data.h": servo_header(),
-            "config_data.h": config_header(), "proto_gen.h": proto_header()}
+            "config_data.h": config_header(), "proto_gen.h": proto_header(), "gesture_data.h": gesture_header()}
 
 
 def write_all() -> None:

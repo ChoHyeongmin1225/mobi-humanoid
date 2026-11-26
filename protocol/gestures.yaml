@@ -1,4 +1,7 @@
-# 제스처 목록(SPEC 6장 GESTURE id). 동작(관절 궤적)은 단계 4-3에서 만든다 — 지금은 이름과 번호만.
+# 제스처 목록(SPEC 6장 GESTURE id) — 이름과 번호. 동작(자세 열쇠)은 params/robot.yaml gestures.moves에 있고(단계 4-3), 펌웨어 표는
+# `python -m sim.sil.gen`이 firmware/gen/gesture_data.h로 만든다. 이 목록의 해시가 INFO의 gesture_hash다(앱과 보드가 같은 목록을 아는지).
+# GESTURE [id, side, speed]: side 0 두 팔 · 1 오른팔 · 2 왼팔(팔을 쓰는 몸짓에서), speed %(50~150, 0 = 100).
+# 끝나면 EVENT 7(GESTURE_DONE) arg = id + (결과 << 8): 결과 0 끝까지 함 · 1 받지 않음(서 있지 않음·다른 몸짓 중·모르는 번호) · 2 도중에 그만둠.
 gestures:
   wave:  {id: 1, ko: 흔들기}
   point: {id: 2, ko: 가리키기}

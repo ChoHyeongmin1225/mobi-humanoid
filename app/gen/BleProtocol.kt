@@ -58,4 +58,9 @@ object BleProtocol {
     const val GESTURE_BOW = 4
     const val GESTURE_NOD = 5
     const val GESTURE_TALK = 6
+    const val GESTURE_RESULT_DONE = 0        // EVENT GESTURE_DONE arg의 윗바이트
+    const val GESTURE_RESULT_REFUSED = 1        // EVENT GESTURE_DONE arg의 윗바이트
+    const val GESTURE_RESULT_ABORTED = 2        // EVENT GESTURE_DONE arg의 윗바이트
+    const val GESTURE_SPEED_MIN = 50        // GESTURE speed(%) — 보드가 이 범위로 자른다(0 = 100)
+    const val GESTURE_SPEED_MAX = 150
 }

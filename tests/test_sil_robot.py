@@ -13,6 +13,13 @@ def _flag(name):
     return 1 << PROTO["flags"][name]
 
 
+def _off_s():
+    """끄기 요청에서 토크 끔까지: 앉기 3초 + 자세 열쇠(params safety.shutdown_motion — v0.20은 16.5초) + 0.5초."""
+    from cad.params import load
+    sm = load().safety.shutdown_motion
+    return 3.0 + sum(float(k[5]) for k in sm["keys"]) + float(sm.settle_s)
+
+
 @pytest.mark.slow
 def test_boot_stand_walk_stop():
     """부팅(서보 20개 확인·대조) → 서기 명령에 토크를 켜고 서기 자세 → 걷기 0.20 m/s → STOP에 멈춰 다시 서기. 넘어지지 않고, 버스 오류 0,
@@ -21,7 +28,7 @@ def test_boot_stand_walk_stop():
     s.run(0.5)
     st = s.state()
     assert st["act"] == "IDLE" and st["present"] == 0xFFFFF and st["config_bad"] == 0 and st["torque_on"] == 0
-    assert s.phone.info == {"proto": 1, "fw": (0, 1), "joints": 20, "gesture_hash": s.phone.info["gesture_hash"]}
+    assert s.phone.info == {"proto": 1, "fw": (0, 2), "joints": 20, "gesture_hash": s.phone.info["gesture_hash"]}
     assert abs(math.degrees(st["pitch"])) < 5 and abs(math.degrees(st["roll"])) < 2          # 기울기 필터가 가속도계로 처음 값을 잡았다
     s.phone.set_mode("STAND")
     s.run(4.0)
@@ -115,7 +122,7 @@ def test_safety_battery_warning_then_cutoff_powers_down():
     s.run(4.0)
     assert "BATT_CUT" in s.phone.event_names() and s.state()["act"] in ("STOPPING", "MOVE", "HOLD", "SHUTDOWN")
     s.phone.set_mode("WALK")                                   # 저전압 끄기는 앱이 되돌릴 수 없다
-    s.run(24.0)                                                # 멈춤 걸음 → 서기 → 앉기 3초 → 눕는 동작 12초 → 토크 끔
+    s.run(_off_s() + 8.5)                                      # 멈춤 걸음 → 서기 → 앉기 3초 → 눕는 동작 → 토크 끔
     st = s.state()
     assert st["act"] == "IDLE" and st["torque_on"] == 0 and st["powering_off"] and s.board.flag == 1
     assert s.board.off_log and s.board.off_log[0][1] is True
@@ -137,7 +144,7 @@ def test_safety_power_button_rules_and_app_shutdown():
     s.board.button = True
     s.run(0.1)
     s.board.button = False
-    s.run(17.5)                                                # 앉기 3초 + 눕는 동작 12초 + 0.5초
+    s.run(_off_s() + 1.5)                                      # 앉기 3초 + 눕는 동작 + 0.5초, 그리고 OFF를 다시 주는 것까지
     st = s.state()
     assert st["act"] == "IDLE" and st["torque_on"] == 0 and st["powering_off"] and s.board.flag == 1
     highs = [t for t, h in s.board.off_log if h]
@@ -150,7 +157,7 @@ def test_safety_power_button_rules_and_app_shutdown():
     s.run(4.0)
     assert s.state()["act"] == "SHUTDOWN"                              # 눕는 동작
     s.phone.set_mode("STAND")                                          # 앱이 건 끄기는 눕기 전까지만 되돌릴 수 있다 — 눕기 시작한 뒤에는 끝까지 간다
-    s.run(13.0)
+    s.run(_off_s() - 5.0 + 1.5)
     assert s.state()["act"] == "IDLE" and s.state()["torque_on"] == 0 and s.board.off_log and s.board.flag == 1
     assert "FALLEN" not in s.phone.event_names()                       # 일부러 눕는 동안 넘어짐 반사는 켜지지 않는다
 
