@@ -650,7 +650,7 @@
 
 ### 7-1. PC 준비
 
-1. 저장소를 받은 PC에서 `source env.sh`를 한다(파이썬 3.12 가상 환경). 시리얼 포트를 쓰는 도구(`bench.servo_config` · `bench.phone_tool`)는 `pip install pyserial`이 더 필요하다.
+1. 저장소를 받은 PC에서 저장소 README의 '준비'대로 가상 환경을 만들고(`uv venv .venv --python 3.12` 뒤 `uv pip install --python .venv/bin/python -r requirements.txt`) `source env.sh`와 `export PYTHONPATH=$PWD`를 한다. 시리얼 포트를 쓰는 도구(`bench.servo_config` · `bench.phone_tool`)는 `uv pip install --python .venv/bin/python pyserial`이 더 필요하다.
 2. 컴파일 도구를 받는다: `firmware/README.md`의 '컴파일 도구 받기'(arduino-cli + 보드 패키지 OpenCR 1.5.3 · esp32 4.0.0, 약 7.8 GB). Arduino IDE를 쓰면 보드 매니저에서 같은 두 패키지를 깐다.
 3. `bash firmware/build_sketches.sh` — 두 스케치가 컴파일되는지 본다. 결과는 `out/arduino/opencr`와 `out/arduino/ble_bridge`에 남는다.
 

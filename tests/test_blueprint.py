@@ -53,6 +53,7 @@ def test_md_blocks_reads_the_grammar_the_documents_use():
     assert b[3]["items"][0]["sub"] == ["안쪽 하나", "안쪽 둘"] and "sub" not in b[3]["items"][1]
     assert b[4]["items"] == [{"s": "점 하나"}] and b[5] == {"t": "img", "alt": "그림", "name": "wiring"} and b[6]["s"] == "python -m x --a 1"
     assert blueprint.plain("**굵게** `코드` [글](https://a.b/c)") == "굵게 코드 글"
+    assert blueprint.md_blocks("[docs/reports/stage37.md](../reports/stage37.md) 13절")[0]["s"] == "저장소 `docs/reports/stage37.md` 13절"      # 글이 이미 경로면 한 번만
 
 
 def test_page_documents_cover_the_manual_and_keep_check_keys_apart():
@@ -87,7 +88,9 @@ def test_page_documents_cover_the_manual_and_keep_check_keys_apart():
         if b["t"] in ("ul", "ol"):
             return [it["s"] for it in b["items"]] + [s for it in b["items"] for s in it.get("sub", [])]
         return []
-    imgs = {p.stem for p in (blueprint.DOC / "img").glob("*.png")}
+    assert all(p.exists() for p in blueprint.EXTRA_IMG.values())
+    imgs = {p.stem for p in (blueprint.DOC / "img").glob("*.png")} | set(blueprint.EXTRA_IMG)
+    assert any(b["t"] == "img" and b["name"] == "battery_pack" for b in secs["bom"])            # 팩 주문 그림이 구매 목록에 실린다
     for sec in secs.values():
         for b in sec:
             assert b["t"] != "img" or b["name"] in imgs, b
