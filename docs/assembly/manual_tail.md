@@ -35,3 +35,60 @@
 - OpenCR 보드 위의 전원 스위치는 켠 채로 둔다. XM430(고관절 롤)은 10 V 아래에서 동작하지 않는다.
 - PLA는 55 °C쯤부터 무르다. 서보 온도 60 °C에서 걷기를 멈추고, 여름 차 안에 두지 않는다. 30분 걸은 뒤 나사 풀림을 본다.
 - 넘어짐 시험은 시험용 폰으로 한다(SPEC 12장 15).
+
+## 7. 펌웨어 올리기와 첫 전원(단계 5)
+
+스케치 둘은 PC에서 **컴파일까지만 확인했고 보드에 올려 본 적은 없다.** 아래는 그 상태에서 적은 순서다 — 처음 해 보며 다른 점은 여기에 고쳐 적는다. 컴파일 도구 받는 법, 보드 패키지에서 확인한 사실, 펌웨어 쪽 실물 확인 목록 12가지는 `firmware/README.md`의 '보드에 올리기'에 있다.
+
+### 7-1. PC 준비
+
+1. 저장소를 받은 PC에서 `source env.sh`를 한다(파이썬 3.12 가상 환경). 시리얼 포트를 쓰는 도구(`bench.servo_config` · `bench.phone_tool`)는 `pip install pyserial`이 더 필요하다.
+2. 컴파일 도구를 받는다: `firmware/README.md`의 '컴파일 도구 받기'(arduino-cli + 보드 패키지 OpenCR 1.5.3 · esp32 4.0.0, 약 7.8 GB). Arduino IDE를 쓰면 보드 매니저에서 같은 두 패키지를 깐다.
+3. `bash firmware/build_sketches.sh` — 두 스케치가 컴파일되는지 본다. 결과는 `out/arduino/opencr`와 `out/arduino/ble_bridge`에 남는다.
+
+### 7-2. 스케치 올리기
+
+| 보드 | 스케치 폴더 | 보드 이름(FQBN) | 꽂는 곳 | 언제 |
+| --- | --- | --- | --- | --- |
+| OpenCR 1.0 | `firmware/opencr` | `OpenCR:OpenCR:OpenCR` | 마이크로 USB. 조립한 뒤에는 몸통 뒤 반쪽 **오른쪽 옆벽의 창**으로 꽂는다 | 뒤 반쪽에 달기 전(B1 전)이 편하다. 조립 뒤에도 옆벽 창으로 다시 올릴 수 있다 |
+| XIAO ESP32S3 | `firmware/ble_bridge` | `esp32:esp32:XIAO_ESP32S3` | USB-C | **허브 소켓에 꽂기 전(T12 전).** 몸통을 닫은 뒤에는 닿기 어렵다 — 다시 올릴 일이 생기면 뒤 반쪽을 연다 |
+
+```
+A=$PWD/vendor/tools/arduino
+export ARDUINO_DIRECTORIES_DATA=$A/data ARDUINO_DIRECTORIES_DOWNLOADS=$A/downloads ARDUINO_DIRECTORIES_USER=$A/user
+bash firmware/build_sketches.sh              # 컴파일
+$A/cli/arduino-cli board list                # 꽂은 보드의 포트 이름(/dev/ttyACM0 같은 것)
+$A/cli/arduino-cli upload firmware/opencr -p <포트> -b OpenCR:OpenCR:OpenCR --input-dir out/arduino/opencr
+$A/cli/arduino-cli upload firmware/ble_bridge -p <포트> -b esp32:esp32:XIAO_ESP32S3 --input-dir out/arduino/ble_bridge
+```
+
+- Arduino IDE로는 스케치 폴더를 열고 보드와 포트를 고른 뒤 올린다. `src/core` · `src/gen` 링크를 IDE가 따라가지 못하면 그 두 폴더를 스케치의 `src/` 아래에 복사한다.
+- XIAO가 올라가지 않으면 BOOT 단추를 누른 채 USB를 꽂아 다시 한다(Seeed 위키의 방법).
+- XIAO는 `Mobi-<MAC 끝 4자리>`라는 이름으로 블루투스 광고를 한다. 폰 앱은 아직 없다(단계 6) — 그때까지는 아래 PC 시험 도구를 OpenCR USB에 꽂아 쓴다.
+
+### 7-3. 서보 설정(조립 전 — 2장 표를 넣는 일)
+
+```
+python -m bench.servo_config --table                         # 2장 표만 찍는다
+python -m bench.servo_config --dry-run --joint l_knee        # 하드웨어 없이 무엇을 쓰는지 본다
+python -m bench.servo_config --port <포트> --joint l_knee    # 공장 값(ID 1 · 57,600 bps) 서보 하나를 왼 무릎으로
+python -m bench.servo_config --port <포트> --check           # 다 조립한 버스의 20개를 표와 대조만 한다
+```
+
+- 서보는 **하나씩만** 꽂는다 — 공장 값은 모두 ID 1이라 둘을 같이 꽂으면 답이 섞인다. 설정이 끝난 서보에는 ID를 적는다.
+- PC와 서보 사이는 U2D2로 잇고, 서보 전원 12 V는 따로 준다(U2D2 PHB나, 다 만들어 확인한 전원 허브 + 배터리). U2D2가 없으면 OpenCR에 ROBOTIS의 `usb_to_dxl` 예제를 올려 통로로 쓰고, 끝난 뒤 우리 스케치를 올린다.
+- 스크립트는 모델이 그 관절의 서보인지 먼저 확인하고(다르면 멈춘다), Drive Mode를 위치 한계보다 먼저 쓴 뒤, 새 ID · 2 Mbps로 다시 읽어 대조한다. 실물 서보로는 아직 돌려 보지 않았다.
+
+### 7-4. 첫 전원 순서
+
+1. **로봇을 눕혀 둔다.** 폰은 달지 않거나 시험용 폰을 쓴다. 배터리를 꽂을 때 스위치 모듈이 켜질 수도 있다(6장) — 켜져도 서기·앉기 명령을 받기 전에는 관절에 힘이 들어가지 않는다.
+2. **배터리를 꽂는다**(T13). 스위치 모듈의 초록 LED가 꺼져 있는지 뒤 반쪽 위에서 본다.
+3. **주 버튼으로 켠다.** 서보 LED가 한 번 깜박인다. **켜고 1초쯤은 가만히 둔다**(자이로 영점을 재는 동안). 5장 7번의 스위치 모듈 다섯 가지를 이때 본다.
+4. **PC 시험 도구를 붙인다**: OpenCR USB(오른쪽 옆벽 창)에 꽂고 `python -m bench.phone_tool --port /dev/ttyACM0 wait:5` — 1초마다 '모드 끄기 · 배터리 전압 · 기울기 · 목 각'이 찍히면 보드와 통신이 된 것이다. `EVENT`에 서보 오류(5)가 서보 ID와 함께 나오면 그 서보가 답하지 않거나 설정이 2장 표와 다른 것이다(보드가 켜질 때 20개를 표와 대조한다) — 그 서보를 다시 설정한다. 다리 서보가 하나라도 그러면 일어서지 않는다.
+5. **IMU 축을 본다**: 손으로 로봇을 앞으로 숙이면 찍히는 기울기의 둘째 값(피치)이 +, 오른쪽으로 기울이면 첫째 값(롤)이 +여야 한다(`firmware/README.md` 확인 목록 1).
+6. **관절 방향을 본다**(5장 4번): 관절마다 +5°를 보내 설계 기준의 + 방향으로 도는지 본다. PC 시험 도구에는 관절 하나만 움직이는 명령이 아직 없다 — 지금 있는 길은 U2D2 + DYNAMIXEL Wizard로 서보마다 Goal Position을 2048에서 2105로 보내 보는 것이다(+5°. 반대 비트를 넣은 서보도 값이 커지는 쪽이 관절 + 방향이다). 이때 OpenCR은 서보 버스에서 뺀다.
+7. **일으켜 세운다**: 두 발바닥을 바닥에 대고 몸통을 손으로 세워 잡은 채 `python -m bench.phone_tool --port /dev/ttyACM0 stand wait:10`. 토크가 켜지고 3초에 걸쳐 서기 자세로 간다 — 그동안은 균형 제어가 약하니 잡고 있는다. 몸통이 45° 넘게 기울어 있으면 토크를 켜지 않는다.
+8. **앉히고 끈다**: `sit`으로 앉히고, `off`나 주 버튼으로 끈다. 끄기 동작은 20초쯤 걸린다(뒤로 눕고 다리를 편 뒤 팔을 벌려 몸통을 내려놓는다) — 끝날 때까지 건드리지 않는다.
+9. **그다음**: 5장의 19가지와 `firmware/README.md` 확인 목록 12가지를 차례로 한다. 걷기(`walk:0.2`)와 몸짓(`gesture:wave:1`)은 시험용 폰을 달고, 부드러운 바닥에서, 손으로 잡을 수 있는 채로 시작한다. 받침판에 폰이 없으면(폰 감지 스위치가 열려 있으면) 걷지 않고 서 있는다.
+
+명령 낱말: `stand` · `sit` · `walk:앞속도[:옆속도[:도는 속도]]` · `stop` · `gaze:팬:틸트` · `gesture:이름[:팔[:속도 %]]`(wave · point · hug · bow · nod · talk) · `freeze`(지금 자세 고정) · `off`(끄기 순서) · `wait:초`. 하드웨어 없이 같은 명령을 시험해 보려면 `--port …` 대신 `--sil`을 쓴다.

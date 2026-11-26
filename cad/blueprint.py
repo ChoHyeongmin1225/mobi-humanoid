@@ -2,6 +2,7 @@
 
 부품마다 (1) 형상 요소(붙이는·빼는 기본 형상 — CAD가 쓰는 값 그대로) (2) 여섯 방향 투영 선(숨은선 가림) (3) 3D 메시를 뽑고,
 관절 축·서보 자리·조립 단계·나사·출력 목록·케이블·만능기판 표를 robot.json 하나에 모은다. 숫자는 모두 params와 CAD에서 오고
+(조립 설명서 docs/assembly/README.md의 1·2·4·5·6·7장, BOM, 출력 목록, 펌웨어 README의 글도 블록으로 바꿔 같이 싣는다 — 페이지만 보고 조립할 수 있게)
 페이지(web/blueprint/index.html)는 이 json만 읽는다 — 설계가 바뀌면 이 명령을 다시 돌리고 같은 주소에 다시 올린다.
 
 python -m cad.blueprint            전부(약 1분) → out/blueprint/data/*.json, out/blueprint/img/*.webp, out/blueprint/index.html
@@ -10,6 +11,8 @@ from __future__ import annotations
 
 import base64
 import json
+import os
+import re
 import shutil
 import subprocess
 import sys
@@ -230,6 +233,192 @@ def images() -> dict:
     return out
 
 
+# ---------------------------------------------------------------- 글(조립 설명서 · BOM · 출력 목록 · 펌웨어 README)
+
+DOC_LINKS = {"bom.md": "#buy", "print_list.md": "#prints"}     # 페이지에 실린 문서로 가는 링크는 그 탭으로
+MANUAL = ("prep", "servo", "asm", "wiring", "real", "care", "bringup")     # 조립 설명서의 장에서 온 절(글 속의 '4-2장' 같은 번호가 가리키는 곳)
+_ROW = re.compile(r"^(\s*)(-|\d+\.) (.*)$")
+_SEP = re.compile(r"^\|\s*:?-{3,}")
+_LINK = re.compile(r"(?<!!)\[([^\]]+)\]\(([^)\s]+)\)")
+_PLAIN = re.compile(r"\*\*|`|\[([^\]]+)\]\([^)\s]+\)")
+
+
+def _relink(s: str, base: Path) -> str:
+    """글 속 링크: http는 그대로, 페이지에 실린 문서는 탭으로, 그 밖의 저장소 파일은 링크를 풀고 경로를 적는다(페이지에서는 열 수 없다)."""
+    def sub(m):
+        text, url = m.group(1), m.group(2)
+        if url.startswith(("http://", "https://", "#")):
+            return m.group(0)
+        if url in DOC_LINKS:
+            return f"[{text}]({DOC_LINKS[url]})"
+        path = Path(os.path.normpath(base / url)).relative_to(ROOT).as_posix()
+        return f"{text}(저장소 `{path}`)"
+    return _LINK.sub(sub, s)
+
+
+def plain(s: str) -> str:
+    """글 속 꾸밈(**굵게**, `코드`, [글](주소))을 뗀 글자 — 표시 열쇠에 쓴다."""
+    return _PLAIN.sub(lambda m: m.group(1) or "", s).strip()
+
+
+def md_blocks(text: str, base: Path = DOC) -> list:
+    """md 문서를 페이지가 그리는 블록 목록으로 — 제목(h) · 문단(p) · 목록(ul·ol, 한 단 안쪽까지) · 표(table) · 그림(img) · 코드(code).
+    글 속 꾸밈은 문자열에 그대로 두고 페이지가 그린다. 문서에 쓰인 문법만 다룬다(인용 · 가로줄 · HTML은 없다)."""
+    L = text.replace("\r\n", "\n").split("\n")
+    out, i, n = [], 0, len(L)
+
+    def cells(ln):
+        return [_relink(c.strip(), base) for c in ln.strip().strip("|").split("|")]
+
+    def kind_of(m):
+        return "ul" if m.group(2) == "-" else "ol"
+
+    while i < n:
+        ln = L[i]
+        if not ln.strip():
+            i += 1
+            continue
+        if ln.startswith("```"):
+            j = i + 1
+            while j < n and not L[j].startswith("```"):
+                j += 1
+            out.append({"t": "code", "s": "\n".join(L[i + 1:j])})
+            i = j + 1
+            continue
+        m = re.match(r"^(#{1,4}) (.+)$", ln)
+        if m:
+            out.append({"t": "h", "n": len(m.group(1)), "s": _relink(m.group(2).strip(), base)})
+            i += 1
+            continue
+        m = re.match(r"^!\[([^\]]*)\]\(([^)]+)\)\s*$", ln)
+        if m:
+            out.append({"t": "img", "alt": m.group(1), "name": Path(m.group(2)).stem})
+            i += 1
+            continue
+        if ln.startswith("|") and i + 1 < n and _SEP.match(L[i + 1]):
+            j = i + 2
+            while j < n and L[j].startswith("|"):
+                j += 1
+            out.append({"t": "table", "head": cells(ln), "rows": [cells(r) for r in L[i + 2:j]]})
+            i = j
+            continue
+        m = _ROW.match(ln)
+        if m and not m.group(1):
+            kind, items, j = kind_of(m), [], i
+            while j < n:
+                m2 = _ROW.match(L[j])
+                nxt = _ROW.match(L[j + 1]) if j + 1 < n else None
+                if m2 and not m2.group(1):
+                    if kind_of(m2) != kind:
+                        break
+                    items.append({"s": m2.group(3).strip()})
+                elif m2 and items:                                       # 한 단 안쪽 목록
+                    items[-1].setdefault("sub", []).append(m2.group(3).strip())
+                elif L[j].startswith(" ") and L[j].strip() and items:    # 앞 줄에 이어지는 줄
+                    it = items[-1]
+                    if "sub" in it:
+                        it["sub"][-1] += " " + L[j].strip()
+                    else:
+                        it["s"] += " " + L[j].strip()
+                elif not L[j].strip() and nxt and not nxt.group(1) and kind_of(nxt) == kind:
+                    pass                                                 # 같은 목록 안의 빈 줄
+                else:
+                    break
+                j += 1
+            for it in items:
+                it["s"] = _relink(it["s"], base)
+                if "sub" in it:
+                    it["sub"] = [_relink(s, base) for s in it["sub"]]
+            out.append({"t": kind, "items": items})
+            i = j
+            continue
+        j = i + 1
+        while j < n and L[j].strip() and not L[j].startswith(("```", "#", "|", "![")) and not (_ROW.match(L[j]) and not _ROW.match(L[j]).group(1)):
+            j += 1
+        out.append({"t": "p", "s": _relink(" ".join(s.strip() for s in L[i:j]), base)})
+        i = j
+    return out
+
+
+def _cut(blocks: list, level: int, starts: str) -> list:
+    """수준 level의 제목이 starts로 시작하는 절(제목은 빼고, 다음 같은·윗 수준 제목 앞까지)."""
+    for k, b in enumerate(blocks):
+        if b["t"] == "h" and b["n"] == level and b["s"].startswith(starts):
+            j = k + 1
+            while j < len(blocks) and not (blocks[j]["t"] == "h" and blocks[j]["n"] <= level):
+                j += 1
+            return blocks[k + 1:j]
+    raise KeyError(f"문서에 '{starts}' 절이 없다")
+
+
+def _finish(name: str, blocks: list, shift: int = 0) -> list:
+    """한 절의 블록을 페이지에 맞춘다: 제목 수준(절 안의 첫 수준 = 3)과 닻 이름('4-2. …' → c4-2), 따라 하며 표시할 표·목록의 열쇠(ck·keys).
+    열쇠는 줄의 첫 칸 글자에서 만든다 — 판이 바뀌어 줄이 늘거나 순서가 바뀌어도 표시가 다른 줄로 옮겨 가지 않는다."""
+    out, seen, prev = [], {}, None
+
+    def keys(ns, texts):
+        ks = []
+        for s in texts:
+            k = f"{ns}|{plain(s)[:36]}"
+            seen[k] = seen.get(k, 0) + 1
+            ks.append(k if seen[k] == 1 else f"{k}#{seen[k]}")
+        return ks
+
+    for b in blocks:
+        b = dict(b)
+        if b["t"] == "h":
+            b["n"] = max(3, b["n"] + shift)
+            m = re.match(r"^(\d+)-(\d+)\. ", plain(b["s"])) if name in MANUAL else None      # 설명서의 '4-2. …'만 장 번호 닻(c4-2)
+            b["id"] = f"c{m.group(1)}-{m.group(2)}" if m else f"{name}-{sum(1 for x in out if x['t'] == 'h') + 1}"
+        elif b["t"] == "table":
+            ns = {"품목": "buy", "ID": "servo"}.get(b["head"][0])
+            if b["head"][0] == "#":
+                ns = "real" if name == "real" else "fw"
+            if ns:
+                b["ck"], b["keys"] = ns, keys(ns, [r[0] for r in b["rows"]])
+        elif b["t"] == "ol":
+            lead = plain(prev["s"]) if prev is not None and prev["t"] in ("p", "h") else ""
+            ns = None
+            if name == "bringup":
+                ns = "bringup"
+            elif name == "prep" and lead.startswith("미리 해 둘 일"):
+                ns = "prep"
+            elif name == "wiring" and lead.startswith("납땜 순서"):
+                ns = "hub"
+            elif name == "wiring" and lead.startswith("다 만든 뒤 테스터로 확인"):
+                ns = "hubtest"
+            if ns:
+                b["ck"], b["keys"] = ns, keys(ns, [it["s"] for it in b["items"]])
+        out.append(b)
+        prev = b
+    return out
+
+
+def docs() -> dict:
+    """페이지에 싣는 글: 조립 설명서 1 · 2 · 4 · 5 · 6 · 7장(3장은 단계 자료로 따로 싣는다), BOM, 출력 목록, 펌웨어 README의 두 절."""
+    def rd(path):
+        return path.read_text(encoding="utf-8")
+    man = md_blocks(rd(DOC / "README.md"))
+    bom = md_blocks(rd(DOC / "bom.md"))
+    prn = md_blocks(rd(DOC / "print_list.md"))
+    fw = md_blocks(rd(ROOT / "firmware" / "README.md"), ROOT / "firmware")
+    k = next(i for i, b in enumerate(prn) if b["t"] == "table" and b["head"][0] == "순서")
+    ch3 = _cut(man, 2, "3. ")
+    out = {
+        "check_line": next(b["s"] for b in man if b["t"] == "p" and b["s"].startswith("조립 검사 결과")),
+        "prep": _finish("prep", _cut(man, 2, "1. ")), "servo": _finish("servo", _cut(man, 2, "2. ")),
+        "asm": _finish("asm", ch3[:next(i for i, b in enumerate(ch3) if b["t"] == "h")]),
+        "wiring": _finish("wiring", _cut(man, 2, "4. ")), "real": _finish("real", _cut(man, 2, "5. ")),
+        "care": _finish("care", _cut(man, 2, "6. ")), "bringup": _finish("bringup", _cut(man, 2, "7. ")),
+        "bom": _finish("bom", bom[1:], 1), "prints_head": _finish("prints", prn[1:k], 1), "prints_tail": _finish("printnote", prn[k + 1:], 1),
+        "fw": _finish("fw", _cut(fw, 2, "보드에 올리기")), "moves": _finish("moves", _cut(fw, 2, "몸짓")),
+    }
+    need = {"prep": "prep", "servo": "servo", "wiring": "hub", "real": "real", "bringup": "bringup", "bom": "buy", "fw": "fw"}
+    for sec, ns in need.items():                                         # 문서 모양이 바뀌어 표시 줄이 사라지면 여기서 멈춘다
+        assert any(b.get("ck") == ns for b in out[sec]), f"'{sec}' 절에 따라 하며 표시할 줄({ns})이 없다 — 문서 모양이 바뀌었다"
+    return out
+
+
 # ---------------------------------------------------------------- 전체
 
 def build(log=print) -> dict:
@@ -308,7 +497,7 @@ def build(log=print) -> dict:
         }
         (data / "parts" / f"{name}.json").write_text(json.dumps(rec, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         meshes[name] = mesh(solid)
-        drawn.append({k: rec[k] for k in ("name", "ko", "order", "link", "pair", "qty", "lo", "hi", "print")} |
+        drawn.append({k: rec[k] for k in ("name", "ko", "order", "link", "pair", "qty", "lo", "hi", "print", "note")} |
                      {"n_add": len(feat["add"]), "n_cut": len(feat["cut"]), "nt": meshes[name]["nt"]})
         log(f"  도면 {name} 붙임 {len(feat['add'])} 뺌 {len(feat['cut'])} 선 {sum(len(v['v']) for v in rec['views'].values())}  {time.time() - t0:.0f}s")
 
@@ -442,6 +631,7 @@ def build(log=print) -> dict:
     tc = C.get("tool_classes", {})
     robot_json = {
         "meta": {"commit": commit + ("+수정" if dirty else ""), "date": time.strftime("%Y-%m-%d"), "spec": spec_version(), "params": str(P.version),
+                 "name": str(P.project.name),
                  "non_servo_g": M["non_servo_g"], "non_servo_limit_g": M["non_servo_limit_g"], "total_r3_g": M["total_r3_g"],
                  "prints_g": M["prints_g"], "screws_n": len(inv), "steps_n": len(steps), "tool_classes": {TOOL_KO.get(k, k): v for k, v in tc.items()},
                  "problems": len(C.get("problems", []))},
@@ -455,6 +645,7 @@ def build(log=print) -> dict:
         "hub": {"grid": float(hb.grid), "n": [int(v) for v in hb.n], "t": float(hb.t), "data": H},
         "poses": poses(P), "rules": [[a, (b if isinstance(b, str) else float(b)), c] for a, b, c in rules(P)],
         "images": images(),
+        "doc": docs(),
     }
     (data / "robot.json").write_text(json.dumps(robot_json, ensure_ascii=False, separators=(",", ":"), default=float), encoding="utf-8")
     if (WEB / "index.html").exists():
