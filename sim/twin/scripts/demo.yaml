@@ -1,0 +1,33 @@
+# 트윈 대본: 만남 — 사람이 다가와 인사하고, 로봇이 손을 흔들고 걸어가 안아 준 뒤 인사하고 끈다.
+title: 디지털 트윈 — 만남
+caption: 행동 JSON(say·face·gaze·gesture·move)이 폰 앱 흉내를 거쳐 얼굴과 BLE 명령이 되고, 펌웨어가 시뮬 로봇을 움직인다
+persons:
+  "person:1": [1.6, -0.9, 0.62]
+cut_from: 3.2                      # 영상은 일어선 뒤부터
+poster_at: 9.5
+script:
+  - {t: 0.3, mode: stand}
+  - {t: 3.3, note: "서기 — 사람이 오른쪽 앞에서 다가온다"}
+  - {t: 3.6, person: "person:1", to: [1.25, -0.55, 0.62], seconds: 2.0}
+  - {t: 4.2, do: {gaze: {target: "person:1"}, face: {emotion: surprise, intensity: 0.6}}}
+  - {t: 4.2, note: "gaze — 눈이 먼저 가고 고개가 따라간다"}
+  - {t: 6.0, person: "person:1", to: [1.15, 0.25, 0.62], seconds: 2.2}
+  - {t: 6.4, note: "사람이 왼쪽으로 옮겨 간다 — 30 Hz로 따라 본다"}
+  - {t: 8.6, do: {say: "안녕! 만나서 반가워", face: {emotion: joy, intensity: 0.8}, gesture: {name: wave, side: right}}}
+  - {t: 8.6, note: "say + face + gesture(wave)"}
+  - {t: 14.6, do: {say: "오늘 기분 어때?", face: {emotion: neutral, intensity: 0.5}}}
+  - {t: 14.6, note: "say — 말하는 동안 작은 몸짓(talk)"}
+  - {t: 18.4, do: {gesture: {name: nod}, face: {emotion: joy, intensity: 0.5}}}
+  - {t: 18.4, note: "gesture(nod)"}
+  - {t: 20.2, do: {move: {type: approach, target: "person:1", distance: 0.55}}}
+  - {t: 20.2, note: "move(approach) — 대상 쪽으로 돌며 걸어간다"}
+  - {t: 29.5, do: {gesture: {name: hug}, face: {emotion: joy, intensity: 1.0}, say: "안아 줄게"}}
+  - {t: 29.5, note: "gesture(hug)"}
+  - {t: 36.5, do: {gesture: {name: point, side: left}, gaze: {pan: 35, tilt: 0}, face: {emotion: neutral, intensity: 0.5}, say: "저쪽을 봐"}}
+  - {t: 36.5, note: "gesture(point, 왼팔) + gaze(각도)"}
+  - {t: 41.5, do: {gaze: {target: "person:1"}, gesture: {name: bow}, say: "고마워, 또 만나", face: {emotion: joy, intensity: 0.6}}}
+  - {t: 41.5, note: "gesture(bow)"}
+  - {t: 46.0, mode: "off"}
+  - {t: 46.0, do: {face: {emotion: sleepy, intensity: 0.9}, gaze: {pan: 0, tilt: 0}}}
+  - {t: 46.0, note: "끄기 — 앉은 뒤 뒤로 눕고 토크를 끈다"}
+  - {t: 67.5, end: true}

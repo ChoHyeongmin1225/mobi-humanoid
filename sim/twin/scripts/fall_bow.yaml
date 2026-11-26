@@ -1,0 +1,15 @@
+# 트윈 대본: 인사 도중에 밀려 넘어진다
+title: 인사 도중 넘어짐 — 목 반사
+caption: 숙인 채 앞으로 밀리면 각속도가 작아도 목 반사가 켜져 화면을 바닥에서 돌린다
+persons:
+  "person:1": [1.0, 0.0, 0.58]
+cut_from: 4.6
+script:
+  - {t: 0.3, mode: stand}
+  - {t: 4.0, do: {gaze: {target: "person:1"}, face: {emotion: joy, intensity: 0.7}}}
+  - {t: 5.0, do: {gesture: {name: bow, speed: 50}}}
+  - {t: 5.0, note: "bow(속도 50%)"}
+  - {t: 7.6, push: [3.4, 0, 0], seconds: 2.5}
+  - {t: 7.6, note: "숙인 채 앞으로 3.4 N으로 천천히 밀린다 — 기우는 각속도가 1.5 rad/s에 못 미친다"}
+  - {t: 9.4, note: "목 반사 → 넘어짐 판정(몸 관절의 힘을 낮춤). 화면이 먼저 닿지 않는다"}
+  - {t: 13.0, end: true}

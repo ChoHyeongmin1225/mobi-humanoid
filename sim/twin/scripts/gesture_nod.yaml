@@ -1,0 +1,15 @@
+# 트윈 대본: 몸짓 끄덕임
+title: 몸짓 — 끄덕임
+caption: 고개만 쓰는 몸짓 — 시선(GAZE)에 더해지고, 앉아서도 걸으면서도 된다
+persons:
+  "person:1": [1.0, 0.0, 0.58]
+cut_from: 4.6
+script:
+  - {t: 0.3, mode: stand}
+  - {t: 4.0, do: {gaze: {target: "person:1"}, face: {emotion: joy, intensity: 0.7}}}
+  - {t: 5.0, do: {gesture: {name: nod}}}
+  - {t: 5.0, note: "nod — 15°를 두 번(1초)"}
+  - {t: 7.0, person: "person:1", to: [0.9, 0.7, 0.58], seconds: 1.0}
+  - {t: 8.6, do: {gesture: {name: nod, speed: 150}}}
+  - {t: 8.6, note: "nod · 옆을 보는 채로, 속도 150% — 시선에 더해진다"}
+  - {t: 10.6, end: true}
