@@ -1,0 +1,1905 @@
+{
+ "date": "2026-11-26",
+ "params": "0.20",
+ "firmware": "0.2",
+ "gestures": {
+  "paths": [
+   {
+    "name": "wave",
+    "side": 0,
+    "samples": 24570,
+    "blocked": 0,
+    "aborts": 26,
+    "abort_samples": 20522,
+    "abort_blocked": 0,
+    "seconds": 5.4
+   },
+   {
+    "name": "wave",
+    "side": 1,
+    "samples": 24570,
+    "blocked": 0,
+    "aborts": 26,
+    "abort_samples": 20522,
+    "abort_blocked": 0,
+    "seconds": 5.4
+   },
+   {
+    "name": "wave",
+    "side": 2,
+    "samples": 24570,
+    "blocked": 0,
+    "aborts": 26,
+    "abort_samples": 20522,
+    "abort_blocked": 0,
+    "seconds": 5.4
+   },
+   {
+    "name": "point",
+    "side": 0,
+    "samples": 18200,
+    "blocked": 0,
+    "aborts": 19,
+    "abort_samples": 15097,
+    "abort_blocked": 0,
+    "seconds": 4.0
+   },
+   {
+    "name": "point",
+    "side": 1,
+    "samples": 18200,
+    "blocked": 0,
+    "aborts": 19,
+    "abort_samples": 15097,
+    "abort_blocked": 0,
+    "seconds": 4.0
+   },
+   {
+    "name": "point",
+    "side": 2,
+    "samples": 18200,
+    "blocked": 0,
+    "aborts": 19,
+    "abort_samples": 15097,
+    "abort_blocked": 0,
+    "seconds": 4.0
+   },
+   {
+    "name": "hug",
+    "side": 0,
+    "samples": 26845,
+    "blocked": 0,
+    "aborts": 29,
+    "abort_samples": 22847,
+    "abort_blocked": 0,
+    "seconds": 5.9
+   },
+   {
+    "name": "hug",
+    "side": 1,
+    "samples": 26845,
+    "blocked": 0,
+    "aborts": 29,
+    "abort_samples": 22847,
+    "abort_blocked": 0,
+    "seconds": 5.9
+   },
+   {
+    "name": "hug",
+    "side": 2,
+    "samples": 26845,
+    "blocked": 0,
+    "aborts": 29,
+    "abort_samples": 22847,
+    "abort_blocked": 0,
+    "seconds": 5.9
+   },
+   {
+    "name": "bow",
+    "side": 0,
+    "samples": 14560,
+    "blocked": 0,
+    "aborts": 15,
+    "abort_samples": 11997,
+    "abort_blocked": 0,
+    "seconds": 3.2
+   },
+   {
+    "name": "nod",
+    "side": 0,
+    "samples": 4732,
+    "blocked": 0,
+    "aborts": 5,
+    "abort_samples": 3999,
+    "abort_blocked": 0,
+    "seconds": 1.04
+   },
+   {
+    "name": "talk",
+    "side": 0,
+    "samples": 12740,
+    "blocked": 0,
+    "aborts": 13,
+    "abort_samples": 10447,
+    "abort_blocked": 0,
+    "seconds": 2.8
+   },
+   {
+    "name": "talk",
+    "side": 1,
+    "samples": 12740,
+    "blocked": 0,
+    "aborts": 13,
+    "abort_samples": 10447,
+    "abort_blocked": 0,
+    "seconds": 2.8
+   },
+   {
+    "name": "talk",
+    "side": 2,
+    "samples": 12740,
+    "blocked": 0,
+    "aborts": 13,
+    "abort_samples": 10447,
+    "abort_blocked": 0,
+    "seconds": 2.8
+   }
+  ],
+  "clearance_mm": [
+   {
+    "name": "wave",
+    "side": 0,
+    "머리·폰": 28.4,
+    "몸통": 23.3,
+    "다리": 36.8,
+    "반대 팔": null
+   },
+   {
+    "name": "wave",
+    "side": 1,
+    "머리·폰": 28.4,
+    "몸통": 23.3,
+    "다리": 36.8,
+    "반대 팔": null
+   },
+   {
+    "name": "wave",
+    "side": 2,
+    "머리·폰": 28.4,
+    "몸통": 23.3,
+    "다리": 36.8,
+    "반대 팔": null
+   },
+   {
+    "name": "point",
+    "side": 0,
+    "머리·폰": 27.6,
+    "몸통": 20.6,
+    "다리": 36.5,
+    "반대 팔": null
+   },
+   {
+    "name": "point",
+    "side": 1,
+    "머리·폰": 27.6,
+    "몸통": 20.6,
+    "다리": 36.5,
+    "반대 팔": null
+   },
+   {
+    "name": "point",
+    "side": 2,
+    "머리·폰": 27.6,
+    "몸통": 20.6,
+    "다리": 36.5,
+    "반대 팔": null
+   },
+   {
+    "name": "hug",
+    "side": 0,
+    "머리·폰": 27.6,
+    "몸통": 23.3,
+    "다리": 36.8,
+    "반대 팔": 43.1
+   },
+   {
+    "name": "hug",
+    "side": 1,
+    "머리·폰": 27.6,
+    "몸통": 23.3,
+    "다리": 36.8,
+    "반대 팔": null
+   },
+   {
+    "name": "hug",
+    "side": 2,
+    "머리·폰": 27.6,
+    "몸통": 23.3,
+    "다리": 36.8,
+    "반대 팔": null
+   },
+   {
+    "name": "bow",
+    "side": 0,
+    "머리·폰": null,
+    "몸통": null,
+    "다리": null,
+    "반대 팔": null
+   },
+   {
+    "name": "nod",
+    "side": 0,
+    "머리·폰": null,
+    "몸통": null,
+    "다리": null,
+    "반대 팔": null
+   },
+   {
+    "name": "talk",
+    "side": 0,
+    "머리·폰": 33.3,
+    "몸통": 21.8,
+    "다리": 33.0,
+    "반대 팔": null
+   },
+   {
+    "name": "talk",
+    "side": 1,
+    "머리·폰": 34.0,
+    "몸통": 21.8,
+    "다리": 33.0,
+    "반대 팔": null
+   },
+   {
+    "name": "talk",
+    "side": 2,
+    "머리·폰": 34.0,
+    "몸통": 21.8,
+    "다리": 33.0,
+    "반대 팔": null
+   }
+  ],
+  "peak_rate_150": {
+   "wave": 0.75,
+   "point": 0.675,
+   "hug": 0.675,
+   "bow": 0.25,
+   "nod": 0.45,
+   "talk": 0.312
+  },
+  "summary": {
+   "wave:0": {
+    "name": "wave",
+    "side": 0,
+    "nominal": {
+     "50": {
+      "ok": true,
+      "result": "done",
+      "seconds": 10.8,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.1,
+      "rate_peak": 0.0,
+      "foot_lift_deg": 0.01,
+      "arm_track_deg": 4.7,
+      "drift_mm": 0.0,
+      "phone_x3": 0.02,
+      "worst": 0.368,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "100": {
+      "ok": true,
+      "result": "done",
+      "seconds": 5.4,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.1,
+      "rate_peak": 0.0,
+      "foot_lift_deg": 0.01,
+      "arm_track_deg": 8.4,
+      "drift_mm": 0.0,
+      "phone_x3": 0.02,
+      "worst": 0.366,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "150": {
+      "ok": true,
+      "result": "done",
+      "seconds": 3.64,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.1,
+      "rate_peak": 0.0,
+      "foot_lift_deg": 0.01,
+      "arm_track_deg": 12.0,
+      "drift_mm": 0.1,
+      "phone_x3": 0.03,
+      "worst": 0.404,
+      "worst_joint": "l_shoulder_roll",
+      "worst_kind": "순간",
+      "gate_pass": true
+     }
+    },
+    "random": {
+     "100": {
+      "n": 64,
+      "ok": 64,
+      "fell": 0,
+      "reflex": 0,
+      "mon_blocked": 0,
+      "gate_pass": 64,
+      "worst_p50": 0.379,
+      "worst_p90": 0.446,
+      "worst_max": 0.498,
+      "tilt_max": 1.6,
+      "foot_lift_max": 0.04,
+      "phone_x3_max": 0.2,
+      "errors": [],
+      "bad": []
+     },
+     "150": {
+      "n": 64,
+      "ok": 64,
+      "fell": 0,
+      "reflex": 0,
+      "mon_blocked": 0,
+      "gate_pass": 64,
+      "worst_p50": 0.458,
+      "worst_p90": 0.49,
+      "worst_max": 0.503,
+      "tilt_max": 1.6,
+      "foot_lift_max": 0.05,
+      "phone_x3_max": 0.21,
+      "errors": [],
+      "bad": []
+     }
+    }
+   },
+   "wave:1": {
+    "name": "wave",
+    "side": 1,
+    "nominal": {
+     "50": {
+      "ok": true,
+      "result": "done",
+      "seconds": 10.8,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.1,
+      "rate_peak": 0.0,
+      "foot_lift_deg": 0.0,
+      "arm_track_deg": 4.7,
+      "drift_mm": 0.0,
+      "phone_x3": 0.03,
+      "worst": 0.37,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "100": {
+      "ok": true,
+      "result": "done",
+      "seconds": 5.4,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.1,
+      "rate_peak": 0.0,
+      "foot_lift_deg": 0.0,
+      "arm_track_deg": 8.4,
+      "drift_mm": 0.0,
+      "phone_x3": 0.03,
+      "worst": 0.367,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "150": {
+      "ok": true,
+      "result": "done",
+      "seconds": 3.64,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.1,
+      "rate_peak": 0.0,
+      "foot_lift_deg": 0.0,
+      "arm_track_deg": 12.0,
+      "drift_mm": 0.0,
+      "phone_x3": 0.02,
+      "worst": 0.404,
+      "worst_joint": "r_shoulder_roll",
+      "worst_kind": "순간",
+      "gate_pass": true
+     }
+    },
+    "random": {
+     "100": {
+      "n": 64,
+      "ok": 64,
+      "fell": 0,
+      "reflex": 0,
+      "mon_blocked": 0,
+      "gate_pass": 64,
+      "worst_p50": 0.379,
+      "worst_p90": 0.446,
+      "worst_max": 0.496,
+      "tilt_max": 1.5,
+      "foot_lift_max": 0.04,
+      "phone_x3_max": 0.2,
+      "errors": [],
+      "bad": []
+     },
+     "150": {
+      "n": 64,
+      "ok": 64,
+      "fell": 0,
+      "reflex": 0,
+      "mon_blocked": 0,
+      "gate_pass": 64,
+      "worst_p50": 0.44,
+      "worst_p90": 0.485,
+      "worst_max": 0.496,
+      "tilt_max": 1.5,
+      "foot_lift_max": 0.03,
+      "phone_x3_max": 0.2,
+      "errors": [],
+      "bad": []
+     }
+    }
+   },
+   "wave:2": {
+    "name": "wave",
+    "side": 2,
+    "nominal": {
+     "50": {
+      "ok": true,
+      "result": "done",
+      "seconds": 10.8,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.1,
+      "rate_peak": 0.0,
+      "foot_lift_deg": 0.0,
+      "arm_track_deg": 4.7,
+      "drift_mm": 0.0,
+      "phone_x3": 0.03,
+      "worst": 0.367,
+      "worst_joint": "l_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "100": {
+      "ok": true,
+      "result": "done",
+      "seconds": 5.4,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.1,
+      "rate_peak": 0.0,
+      "foot_lift_deg": 0.0,
+      "arm_track_deg": 8.4,
+      "drift_mm": 0.0,
+      "phone_x3": 0.02,
+      "worst": 0.364,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "150": {
+      "ok": true,
+      "result": "done",
+      "seconds": 3.64,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.1,
+      "rate_peak": 0.0,
+      "foot_lift_deg": 0.0,
+      "arm_track_deg": 12.0,
+      "drift_mm": 0.1,
+      "phone_x3": 0.02,
+      "worst": 0.404,
+      "worst_joint": "l_shoulder_roll",
+      "worst_kind": "순간",
+      "gate_pass": true
+     }
+    },
+    "random": {}
+   },
+   "point:0": {
+    "name": "point",
+    "side": 0,
+    "nominal": {
+     "50": {
+      "ok": true,
+      "result": "done",
+      "seconds": 8.0,
+      "mon_blocked": 0,
+      "tilt_max_deg": 2.0,
+      "rate_peak": 0.05,
+      "foot_lift_deg": 0.06,
+      "arm_track_deg": 4.1,
+      "drift_mm": 0.1,
+      "phone_x3": 0.5,
+      "worst": 0.344,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "100": {
+      "ok": true,
+      "result": "done",
+      "seconds": 4.0,
+      "mon_blocked": 0,
+      "tilt_max_deg": 1.9,
+      "rate_peak": 0.08,
+      "foot_lift_deg": 0.07,
+      "arm_track_deg": 7.3,
+      "drift_mm": 0.0,
+      "phone_x3": 0.6,
+      "worst": 0.354,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "150": {
+      "ok": true,
+      "result": "done",
+      "seconds": 2.7,
+      "mon_blocked": 0,
+      "tilt_max_deg": 1.8,
+      "rate_peak": 0.11,
+      "foot_lift_deg": 0.08,
+      "arm_track_deg": 10.6,
+      "drift_mm": 0.1,
+      "phone_x3": 0.7,
+      "worst": 0.357,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     }
+    },
+    "random": {
+     "100": {
+      "n": 64,
+      "ok": 64,
+      "fell": 0,
+      "reflex": 0,
+      "mon_blocked": 0,
+      "gate_pass": 64,
+      "worst_p50": 0.366,
+      "worst_p90": 0.43,
+      "worst_max": 0.483,
+      "tilt_max": 3.0,
+      "foot_lift_max": 0.17,
+      "phone_x3_max": 0.8,
+      "errors": [],
+      "bad": []
+     },
+     "150": {
+      "n": 64,
+      "ok": 64,
+      "fell": 0,
+      "reflex": 0,
+      "mon_blocked": 0,
+      "gate_pass": 64,
+      "worst_p50": 0.403,
+      "worst_p90": 0.445,
+      "worst_max": 0.486,
+      "tilt_max": 2.9,
+      "foot_lift_max": 0.18,
+      "phone_x3_max": 0.95,
+      "errors": [],
+      "bad": []
+     }
+    }
+   },
+   "point:1": {
+    "name": "point",
+    "side": 1,
+    "nominal": {
+     "50": {
+      "ok": true,
+      "result": "done",
+      "seconds": 8.0,
+      "mon_blocked": 0,
+      "tilt_max_deg": 1.0,
+      "rate_peak": 0.03,
+      "foot_lift_deg": 0.03,
+      "arm_track_deg": 4.1,
+      "drift_mm": 0.0,
+      "phone_x3": 0.28,
+      "worst": 0.353,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "100": {
+      "ok": true,
+      "result": "done",
+      "seconds": 4.0,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.9,
+      "rate_peak": 0.04,
+      "foot_lift_deg": 0.04,
+      "arm_track_deg": 7.3,
+      "drift_mm": 0.1,
+      "phone_x3": 0.33,
+      "worst": 0.358,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "150": {
+      "ok": true,
+      "result": "done",
+      "seconds": 2.7,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.9,
+      "rate_peak": 0.06,
+      "foot_lift_deg": 0.04,
+      "arm_track_deg": 10.6,
+      "drift_mm": 0.1,
+      "phone_x3": 0.4,
+      "worst": 0.36,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     }
+    },
+    "random": {
+     "100": {
+      "n": 64,
+      "ok": 64,
+      "fell": 0,
+      "reflex": 0,
+      "mon_blocked": 0,
+      "gate_pass": 64,
+      "worst_p50": 0.37,
+      "worst_p90": 0.435,
+      "worst_max": 0.488,
+      "tilt_max": 2.0,
+      "foot_lift_max": 0.1,
+      "phone_x3_max": 0.52,
+      "errors": [],
+      "bad": []
+     },
+     "150": {
+      "n": 64,
+      "ok": 64,
+      "fell": 0,
+      "reflex": 0,
+      "mon_blocked": 0,
+      "gate_pass": 64,
+      "worst_p50": 0.387,
+      "worst_p90": 0.439,
+      "worst_max": 0.49,
+      "tilt_max": 1.9,
+      "foot_lift_max": 0.1,
+      "phone_x3_max": 0.61,
+      "errors": [],
+      "bad": []
+     }
+    }
+   },
+   "point:2": {
+    "name": "point",
+    "side": 2,
+    "nominal": {
+     "50": {
+      "ok": true,
+      "result": "done",
+      "seconds": 8.0,
+      "mon_blocked": 0,
+      "tilt_max_deg": 1.0,
+      "rate_peak": 0.03,
+      "foot_lift_deg": 0.03,
+      "arm_track_deg": 4.1,
+      "drift_mm": 0.0,
+      "phone_x3": 0.28,
+      "worst": 0.353,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "100": {
+      "ok": true,
+      "result": "done",
+      "seconds": 4.0,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.9,
+      "rate_peak": 0.04,
+      "foot_lift_deg": 0.04,
+      "arm_track_deg": 7.3,
+      "drift_mm": 0.1,
+      "phone_x3": 0.33,
+      "worst": 0.358,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "150": {
+      "ok": true,
+      "result": "done",
+      "seconds": 2.7,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.9,
+      "rate_peak": 0.06,
+      "foot_lift_deg": 0.04,
+      "arm_track_deg": 10.6,
+      "drift_mm": 0.1,
+      "phone_x3": 0.4,
+      "worst": 0.36,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     }
+    },
+    "random": {}
+   },
+   "hug:0": {
+    "name": "hug",
+    "side": 0,
+    "nominal": {
+     "50": {
+      "ok": true,
+      "result": "done",
+      "seconds": 11.8,
+      "mon_blocked": 0,
+      "tilt_max_deg": 1.9,
+      "rate_peak": 0.04,
+      "foot_lift_deg": 0.05,
+      "arm_track_deg": 3.4,
+      "drift_mm": 0.0,
+      "phone_x3": 0.4,
+      "worst": 0.336,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "100": {
+      "ok": true,
+      "result": "done",
+      "seconds": 5.9,
+      "mon_blocked": 0,
+      "tilt_max_deg": 2.0,
+      "rate_peak": 0.07,
+      "foot_lift_deg": 0.06,
+      "arm_track_deg": 6.7,
+      "drift_mm": 0.1,
+      "phone_x3": 0.46,
+      "worst": 0.35,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "150": {
+      "ok": true,
+      "result": "done",
+      "seconds": 3.96,
+      "mon_blocked": 0,
+      "tilt_max_deg": 2.0,
+      "rate_peak": 0.07,
+      "foot_lift_deg": 0.07,
+      "arm_track_deg": 10.0,
+      "drift_mm": 0.0,
+      "phone_x3": 0.51,
+      "worst": 0.354,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     }
+    },
+    "random": {
+     "100": {
+      "n": 64,
+      "ok": 64,
+      "fell": 0,
+      "reflex": 0,
+      "mon_blocked": 0,
+      "gate_pass": 64,
+      "worst_p50": 0.362,
+      "worst_p90": 0.426,
+      "worst_max": 0.479,
+      "tilt_max": 3.1,
+      "foot_lift_max": 0.15,
+      "phone_x3_max": 0.66,
+      "errors": [],
+      "bad": []
+     },
+     "150": {
+      "n": 64,
+      "ok": 64,
+      "fell": 0,
+      "reflex": 0,
+      "mon_blocked": 0,
+      "gate_pass": 64,
+      "worst_p50": 0.381,
+      "worst_p90": 0.431,
+      "worst_max": 0.484,
+      "tilt_max": 3.1,
+      "foot_lift_max": 0.17,
+      "phone_x3_max": 0.71,
+      "errors": [],
+      "bad": []
+     }
+    }
+   },
+   "hug:1": {
+    "name": "hug",
+    "side": 1,
+    "nominal": {
+     "50": {
+      "ok": true,
+      "result": "done",
+      "seconds": 11.8,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.9,
+      "rate_peak": 0.02,
+      "foot_lift_deg": 0.03,
+      "arm_track_deg": 3.4,
+      "drift_mm": 0.1,
+      "phone_x3": 0.23,
+      "worst": 0.349,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "100": {
+      "ok": true,
+      "result": "done",
+      "seconds": 5.9,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.9,
+      "rate_peak": 0.03,
+      "foot_lift_deg": 0.03,
+      "arm_track_deg": 6.7,
+      "drift_mm": 0.1,
+      "phone_x3": 0.27,
+      "worst": 0.356,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "150": {
+      "ok": true,
+      "result": "done",
+      "seconds": 3.96,
+      "mon_blocked": 0,
+      "tilt_max_deg": 1.0,
+      "rate_peak": 0.04,
+      "foot_lift_deg": 0.04,
+      "arm_track_deg": 10.0,
+      "drift_mm": 0.1,
+      "phone_x3": 0.33,
+      "worst": 0.359,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     }
+    },
+    "random": {
+     "100": {
+      "n": 64,
+      "ok": 64,
+      "fell": 0,
+      "reflex": 0,
+      "mon_blocked": 0,
+      "gate_pass": 64,
+      "worst_p50": 0.368,
+      "worst_p90": 0.434,
+      "worst_max": 0.487,
+      "tilt_max": 1.9,
+      "foot_lift_max": 0.09,
+      "phone_x3_max": 0.45,
+      "errors": [],
+      "bad": []
+     },
+     "150": {
+      "n": 64,
+      "ok": 64,
+      "fell": 0,
+      "reflex": 0,
+      "mon_blocked": 0,
+      "gate_pass": 64,
+      "worst_p50": 0.381,
+      "worst_p90": 0.436,
+      "worst_max": 0.489,
+      "tilt_max": 1.9,
+      "foot_lift_max": 0.09,
+      "phone_x3_max": 0.48,
+      "errors": [],
+      "bad": []
+     }
+    }
+   },
+   "hug:2": {
+    "name": "hug",
+    "side": 2,
+    "nominal": {
+     "50": {
+      "ok": true,
+      "result": "done",
+      "seconds": 11.8,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.9,
+      "rate_peak": 0.02,
+      "foot_lift_deg": 0.03,
+      "arm_track_deg": 3.4,
+      "drift_mm": 0.1,
+      "phone_x3": 0.23,
+      "worst": 0.349,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "100": {
+      "ok": true,
+      "result": "done",
+      "seconds": 5.9,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.9,
+      "rate_peak": 0.03,
+      "foot_lift_deg": 0.03,
+      "arm_track_deg": 6.7,
+      "drift_mm": 0.1,
+      "phone_x3": 0.27,
+      "worst": 0.356,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "150": {
+      "ok": true,
+      "result": "done",
+      "seconds": 3.96,
+      "mon_blocked": 0,
+      "tilt_max_deg": 1.0,
+      "rate_peak": 0.04,
+      "foot_lift_deg": 0.04,
+      "arm_track_deg": 10.0,
+      "drift_mm": 0.1,
+      "phone_x3": 0.33,
+      "worst": 0.359,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     }
+    },
+    "random": {}
+   },
+   "bow:0": {
+    "name": "bow",
+    "side": 0,
+    "nominal": {
+     "50": {
+      "ok": true,
+      "result": "done",
+      "seconds": 6.4,
+      "mon_blocked": 0,
+      "tilt_max_deg": 30.3,
+      "rate_peak": 0.36,
+      "foot_lift_deg": 0.08,
+      "arm_track_deg": 0.5,
+      "drift_mm": 0.0,
+      "phone_x3": 6.3,
+      "worst": 0.43,
+      "worst_joint": "r_hip_pitch",
+      "worst_kind": "순간",
+      "gate_pass": true
+     },
+     "100": {
+      "ok": true,
+      "result": "done",
+      "seconds": 3.2,
+      "mon_blocked": 0,
+      "tilt_max_deg": 30.2,
+      "rate_peak": 0.7,
+      "foot_lift_deg": 0.09,
+      "arm_track_deg": 0.5,
+      "drift_mm": 0.1,
+      "phone_x3": 6.72,
+      "worst": 0.464,
+      "worst_joint": "r_hip_pitch",
+      "worst_kind": "순간",
+      "gate_pass": true
+     },
+     "150": {
+      "ok": true,
+      "result": "done",
+      "seconds": 2.14,
+      "mon_blocked": 0,
+      "tilt_max_deg": 30.1,
+      "rate_peak": 1.05,
+      "foot_lift_deg": 0.11,
+      "arm_track_deg": 0.5,
+      "drift_mm": 0.1,
+      "phone_x3": 7.38,
+      "worst": 0.518,
+      "worst_joint": "r_hip_pitch",
+      "worst_kind": "순간",
+      "gate_pass": true
+     }
+    },
+    "random": {
+     "100": {
+      "n": 64,
+      "ok": 64,
+      "fell": 0,
+      "reflex": 0,
+      "mon_blocked": 0,
+      "gate_pass": 64,
+      "worst_p50": 0.508,
+      "worst_p90": 0.576,
+      "worst_max": 0.62,
+      "tilt_max": 32.0,
+      "foot_lift_max": 0.18,
+      "phone_x3_max": 6.92,
+      "errors": [],
+      "bad": []
+     },
+     "150": {
+      "n": 64,
+      "ok": 64,
+      "fell": 0,
+      "reflex": 0,
+      "mon_blocked": 0,
+      "gate_pass": 64,
+      "worst_p50": 0.57,
+      "worst_p90": 0.651,
+      "worst_max": 0.711,
+      "tilt_max": 31.9,
+      "foot_lift_max": 0.22,
+      "phone_x3_max": 7.63,
+      "errors": [],
+      "bad": []
+     }
+    }
+   },
+   "nod:0": {
+    "name": "nod",
+    "side": 0,
+    "nominal": {
+     "50": {
+      "ok": true,
+      "result": "done",
+      "seconds": 2.0,
+      "mon_blocked": 0,
+      "tilt_max_deg": 1.1,
+      "rate_peak": 0.07,
+      "foot_lift_deg": 0.07,
+      "arm_track_deg": 0.1,
+      "drift_mm": 0.9,
+      "phone_x3": 2.92,
+      "worst": 0.362,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "100": {
+      "ok": true,
+      "result": "done",
+      "seconds": 1.04,
+      "mon_blocked": 0,
+      "tilt_max_deg": 1.4,
+      "rate_peak": 0.19,
+      "foot_lift_deg": 0.11,
+      "arm_track_deg": 0.1,
+      "drift_mm": 0.4,
+      "phone_x3": 4.07,
+      "worst": 0.364,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "150": {
+      "ok": true,
+      "result": "done",
+      "seconds": 0.72,
+      "mon_blocked": 0,
+      "tilt_max_deg": 1.5,
+      "rate_peak": 0.31,
+      "foot_lift_deg": 0.15,
+      "arm_track_deg": 0.1,
+      "drift_mm": 0.3,
+      "phone_x3": 5.36,
+      "worst": 0.375,
+      "worst_joint": "neck_tilt",
+      "worst_kind": "순간",
+      "gate_pass": true
+     }
+    },
+    "random": {
+     "100": {
+      "n": 64,
+      "ok": 64,
+      "fell": 0,
+      "reflex": 0,
+      "mon_blocked": 0,
+      "gate_pass": 64,
+      "worst_p50": 0.376,
+      "worst_p90": 0.441,
+      "worst_max": 0.493,
+      "tilt_max": 2.7,
+      "foot_lift_max": 0.2,
+      "phone_x3_max": 4.4,
+      "errors": [],
+      "bad": []
+     },
+     "150": {
+      "n": 64,
+      "ok": 64,
+      "fell": 0,
+      "reflex": 0,
+      "mon_blocked": 0,
+      "gate_pass": 64,
+      "worst_p50": 0.404,
+      "worst_p90": 0.442,
+      "worst_max": 0.493,
+      "tilt_max": 2.9,
+      "foot_lift_max": 0.27,
+      "phone_x3_max": 6.0,
+      "errors": [],
+      "bad": []
+     }
+    }
+   },
+   "talk:0": {
+    "name": "talk",
+    "side": 0,
+    "nominal": {
+     "50": {
+      "ok": true,
+      "result": "done",
+      "seconds": 5.6,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.9,
+      "rate_peak": 0.02,
+      "foot_lift_deg": 0.02,
+      "arm_track_deg": 2.0,
+      "drift_mm": 0.0,
+      "phone_x3": 0.66,
+      "worst": 0.358,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "100": {
+      "ok": true,
+      "result": "done",
+      "seconds": 2.8,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.9,
+      "rate_peak": 0.02,
+      "foot_lift_deg": 0.02,
+      "arm_track_deg": 3.5,
+      "drift_mm": 0.0,
+      "phone_x3": 0.74,
+      "worst": 0.361,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "150": {
+      "ok": true,
+      "result": "done",
+      "seconds": 1.9,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.9,
+      "rate_peak": 0.04,
+      "foot_lift_deg": 0.03,
+      "arm_track_deg": 4.9,
+      "drift_mm": 0.1,
+      "phone_x3": 0.83,
+      "worst": 0.362,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     }
+    },
+    "random": {
+     "100": {
+      "n": 64,
+      "ok": 64,
+      "fell": 0,
+      "reflex": 0,
+      "mon_blocked": 0,
+      "gate_pass": 64,
+      "worst_p50": 0.372,
+      "worst_p90": 0.438,
+      "worst_max": 0.49,
+      "tilt_max": 1.9,
+      "foot_lift_max": 0.07,
+      "phone_x3_max": 0.89,
+      "errors": [],
+      "bad": []
+     },
+     "150": {
+      "n": 64,
+      "ok": 64,
+      "fell": 0,
+      "reflex": 0,
+      "mon_blocked": 0,
+      "gate_pass": 64,
+      "worst_p50": 0.373,
+      "worst_p90": 0.439,
+      "worst_max": 0.491,
+      "tilt_max": 1.8,
+      "foot_lift_max": 0.07,
+      "phone_x3_max": 1.0,
+      "errors": [],
+      "bad": []
+     }
+    }
+   },
+   "talk:1": {
+    "name": "talk",
+    "side": 1,
+    "nominal": {
+     "50": {
+      "ok": true,
+      "result": "done",
+      "seconds": 5.6,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.5,
+      "rate_peak": 0.02,
+      "foot_lift_deg": 0.01,
+      "arm_track_deg": 1.8,
+      "drift_mm": 0.1,
+      "phone_x3": 0.59,
+      "worst": 0.361,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "100": {
+      "ok": true,
+      "result": "done",
+      "seconds": 2.8,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.5,
+      "rate_peak": 0.02,
+      "foot_lift_deg": 0.01,
+      "arm_track_deg": 3.3,
+      "drift_mm": 0.1,
+      "phone_x3": 0.7,
+      "worst": 0.362,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "150": {
+      "ok": true,
+      "result": "done",
+      "seconds": 1.9,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.5,
+      "rate_peak": 0.02,
+      "foot_lift_deg": 0.01,
+      "arm_track_deg": 4.8,
+      "drift_mm": 0.0,
+      "phone_x3": 0.81,
+      "worst": 0.363,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     }
+    },
+    "random": {
+     "100": {
+      "n": 64,
+      "ok": 64,
+      "fell": 0,
+      "reflex": 0,
+      "mon_blocked": 0,
+      "gate_pass": 64,
+      "worst_p50": 0.374,
+      "worst_p90": 0.44,
+      "worst_max": 0.492,
+      "tilt_max": 1.4,
+      "foot_lift_max": 0.05,
+      "phone_x3_max": 0.83,
+      "errors": [],
+      "bad": []
+     },
+     "150": {
+      "n": 64,
+      "ok": 64,
+      "fell": 0,
+      "reflex": 0,
+      "mon_blocked": 0,
+      "gate_pass": 64,
+      "worst_p50": 0.374,
+      "worst_p90": 0.44,
+      "worst_max": 0.492,
+      "tilt_max": 1.3,
+      "foot_lift_max": 0.06,
+      "phone_x3_max": 0.95,
+      "errors": [],
+      "bad": []
+     }
+    }
+   },
+   "talk:2": {
+    "name": "talk",
+    "side": 2,
+    "nominal": {
+     "50": {
+      "ok": true,
+      "result": "done",
+      "seconds": 5.6,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.5,
+      "rate_peak": 0.02,
+      "foot_lift_deg": 0.01,
+      "arm_track_deg": 1.8,
+      "drift_mm": 0.1,
+      "phone_x3": 0.59,
+      "worst": 0.361,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "100": {
+      "ok": true,
+      "result": "done",
+      "seconds": 2.8,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.5,
+      "rate_peak": 0.02,
+      "foot_lift_deg": 0.01,
+      "arm_track_deg": 3.3,
+      "drift_mm": 0.1,
+      "phone_x3": 0.7,
+      "worst": 0.363,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     },
+     "150": {
+      "ok": true,
+      "result": "done",
+      "seconds": 1.9,
+      "mon_blocked": 0,
+      "tilt_max_deg": 0.5,
+      "rate_peak": 0.02,
+      "foot_lift_deg": 0.01,
+      "arm_track_deg": 4.8,
+      "drift_mm": 0.0,
+      "phone_x3": 0.81,
+      "worst": 0.363,
+      "worst_joint": "r_knee",
+      "worst_kind": "1분 RMS",
+      "gate_pass": true
+     }
+    },
+    "random": {}
+   }
+  },
+  "extra": {
+   "foot_lift_deg_max_nominal": 0.15,
+   "foot_lift_deg_max_random": 0.27,
+   "arm_track_deg_max": {
+    "100": 8.4,
+    "150": 12.0
+   },
+   "drift_mm_max": 1.6,
+   "bow_stand_clearance_mm": {
+    "torso_arms_to_legs": 20.4,
+    "forearm_to_legs": 36.8
+   },
+   "single_leg_stand_tilt_deg": 1.6
+  }
+ },
+ "gesture_falls": {
+  "by_set": {
+   "wave:0": {
+    "n": 40,
+    "fell": 40,
+    "screen_first": 0,
+    "screen_first_spec": 0,
+    "screen_any_spec": 0,
+    "reflex": 40,
+    "fallen": 40,
+    "no_reflex_fell": 0,
+    "rate_min": 3.02
+   },
+   "wave:1": {
+    "n": 40,
+    "fell": 40,
+    "screen_first": 0,
+    "screen_first_spec": 0,
+    "screen_any_spec": 0,
+    "reflex": 40,
+    "fallen": 40,
+    "no_reflex_fell": 0,
+    "rate_min": 3.06
+   },
+   "point:0": {
+    "n": 40,
+    "fell": 40,
+    "screen_first": 0,
+    "screen_first_spec": 0,
+    "screen_any_spec": 0,
+    "reflex": 40,
+    "fallen": 40,
+    "no_reflex_fell": 0,
+    "rate_min": 2.99
+   },
+   "point:1": {
+    "n": 40,
+    "fell": 40,
+    "screen_first": 0,
+    "screen_first_spec": 0,
+    "screen_any_spec": 0,
+    "reflex": 40,
+    "fallen": 40,
+    "no_reflex_fell": 0,
+    "rate_min": 3.04
+   },
+   "hug:0": {
+    "n": 40,
+    "fell": 40,
+    "screen_first": 0,
+    "screen_first_spec": 0,
+    "screen_any_spec": 0,
+    "reflex": 40,
+    "fallen": 40,
+    "no_reflex_fell": 0,
+    "rate_min": 3.02
+   },
+   "hug:1": {
+    "n": 40,
+    "fell": 40,
+    "screen_first": 0,
+    "screen_first_spec": 0,
+    "screen_any_spec": 0,
+    "reflex": 40,
+    "fallen": 40,
+    "no_reflex_fell": 0,
+    "rate_min": 3.01
+   },
+   "bow:0": {
+    "n": 40,
+    "fell": 40,
+    "screen_first": 0,
+    "screen_first_spec": 0,
+    "screen_any_spec": 0,
+    "reflex": 40,
+    "fallen": 40,
+    "no_reflex_fell": 0,
+    "rate_min": 2.13
+   },
+   "nod:0": {
+    "n": 40,
+    "fell": 40,
+    "screen_first": 0,
+    "screen_first_spec": 0,
+    "screen_any_spec": 0,
+    "reflex": 40,
+    "fallen": 40,
+    "no_reflex_fell": 0,
+    "rate_min": 3.22
+   },
+   "talk:0": {
+    "n": 40,
+    "fell": 40,
+    "screen_first": 0,
+    "screen_first_spec": 0,
+    "screen_any_spec": 0,
+    "reflex": 40,
+    "fallen": 40,
+    "no_reflex_fell": 0,
+    "rate_min": 3.01
+   },
+   "talk:1": {
+    "n": 40,
+    "fell": 40,
+    "screen_first": 0,
+    "screen_first_spec": 0,
+    "screen_any_spec": 0,
+    "reflex": 40,
+    "fallen": 40,
+    "no_reflex_fell": 0,
+    "rate_min": 3.14
+   },
+   "bow:weak": {
+    "n": 40,
+    "fell": 36,
+    "screen_first": 0,
+    "screen_first_spec": 0,
+    "screen_any_spec": 0,
+    "reflex": 36,
+    "fallen": 36,
+    "no_reflex_fell": 0,
+    "rate_min": 1.21
+   },
+   "bow:slow": {
+    "n": 24,
+    "fell": 24,
+    "screen_first": 0,
+    "screen_first_spec": 0,
+    "screen_any_spec": 0,
+    "reflex": 24,
+    "fallen": 24,
+    "no_reflex_fell": 0,
+    "rate_min": 0.55
+   }
+  },
+  "total": {
+   "n": 464,
+   "fell": 460,
+   "screen_first": 0,
+   "screen_first_spec": 0,
+   "screen_any_spec": 0,
+   "reflex": 460,
+   "no_reflex_fell": 0
+  },
+  "under_rate_min": {
+   "bow:0": 0,
+   "bow:weak": 3,
+   "bow:slow": 19
+  }
+ },
+ "gaze": {
+  "limit": {
+   "v_dps": 180.0,
+   "a_dps2": 3000.0,
+   "phone_n": 10.0
+  },
+  "rows": [
+   {
+    "name": "look_lr",
+    "kind": "short",
+    "ok": true,
+    "mon_blocked": 0,
+    "neck_v_dps": [
+     183.8,
+     0.0
+    ],
+    "neck_worst": 0.385,
+    "phone_x3": 0.08,
+    "tilt_max_deg": 0.3
+   },
+   {
+    "name": "nod",
+    "kind": "short",
+    "ok": true,
+    "mon_blocked": 0,
+    "neck_v_dps": [
+     0.0,
+     153.1
+    ],
+    "neck_worst": 0.445,
+    "phone_x3": 5.62,
+    "tilt_max_deg": 1.6
+   },
+   {
+    "name": "look_up_turn",
+    "kind": "short",
+    "ok": true,
+    "mon_blocked": 0,
+    "neck_v_dps": [
+     186.7,
+     190.0
+    ],
+    "neck_worst": 0.555,
+    "phone_x3": 3.08,
+    "tilt_max_deg": 2.2
+   },
+   {
+    "name": "tilt_full",
+    "kind": "short",
+    "ok": true,
+    "mon_blocked": 0,
+    "neck_v_dps": [
+     0.0,
+     190.1
+    ],
+    "neck_worst": 0.552,
+    "phone_x3": 6.4,
+    "tilt_max_deg": 3.4
+   },
+   {
+    "name": "track",
+    "kind": "continuous",
+    "ok": true,
+    "mon_blocked": 0,
+    "neck_v_dps": [
+     182.0,
+     187.2
+    ],
+    "neck_worst": 0.495,
+    "phone_x3": 1.15,
+    "tilt_max_deg": 1.8
+   },
+   {
+    "name": "nod+sweep",
+    "kind": "short",
+    "ok": true,
+    "mon_blocked": 0,
+    "neck_v_dps": [
+     184.8,
+     137.0
+    ],
+    "neck_worst": 0.385,
+    "phone_x3": 5.66,
+    "tilt_max_deg": 1.7
+   },
+   {
+    "name": "bow+sweep",
+    "kind": "short",
+    "ok": true,
+    "mon_blocked": 0,
+    "neck_v_dps": [
+     185.5,
+     33.7
+    ],
+    "neck_worst": 0.385,
+    "phone_x3": 6.4,
+    "tilt_max_deg": 30.1
+   },
+   {
+    "name": "nod+tilt sweep",
+    "kind": "short",
+    "ok": true,
+    "mon_blocked": 0,
+    "neck_v_dps": [
+     0.0,
+     282.5
+    ],
+    "neck_worst": 0.753,
+    "phone_x3": 4.59,
+    "tilt_max_deg": 3.9
+   },
+   {
+    "name": "walk+track+nod",
+    "kind": "continuous",
+    "ok": true,
+    "mon_blocked": 0,
+    "neck_v_dps": [
+     117.6,
+     213.6
+    ],
+    "neck_worst": 0.816,
+    "phone_x3": 6.71,
+    "tilt_max_deg": 5.0
+   },
+   {
+    "name": "latency",
+    "n": 12,
+    "to_target_ms": {
+     "min": 4.5,
+     "max": 20.0,
+     "mean": 13.1
+    },
+    "to_motion_ms": {
+     "min": 31.8,
+     "max": 47.2,
+     "mean": 40.3
+    }
+   }
+  ],
+  "profile": {
+   "old": {
+    "steps_0.01deg": 9000,
+    "not_settling": 6,
+    "which_deg_float64": [
+     18.0,
+     19.2,
+     22.8,
+     25.2,
+     26.4,
+     28.8
+    ],
+    "firmware_float32_example_deg": 30.0,
+    "ripple_deg": 4.8,
+    "accel_max": 9000
+   },
+   "new": {
+    "steps_0.01deg": 9000,
+    "not_settling": 0,
+    "ripple_deg": 0.0,
+    "accel_max": 3000,
+    "late_s_max": 0.036
+   }
+  }
+ },
+ "shutdown": {
+  "bundle": {
+   "n": 25,
+   "lie": {
+    "peak_median": 130.7,
+    "peak_max": 155.0,
+    "avg10_median": 106.7,
+    "avg10_max": 124.0,
+    "phone_touch": 0,
+    "lying": 25
+   },
+   "collapse": {
+    "peak_median": 254.0,
+    "peak_max": 304.1,
+    "avg10_median": 189.2,
+    "avg10_max": 223.6,
+    "phone_touch": 3,
+    "lying": 25
+   },
+   "collapse_push": {
+    "peak_median": 280.4,
+    "peak_max": 315.6,
+    "avg10_median": 210.9,
+    "avg10_max": 232.4,
+    "phone_touch": 0,
+    "lying": 25
+   },
+   "lie_not_smaller": 0,
+   "lie_avg10_not_smaller": 0,
+   "lie_reflex": 0,
+   "lie_done": 25,
+   "lie_mon_blocked_max": 0,
+   "lie_gate": {
+    "n": 25,
+    "pass": 7,
+    "worst_nominal": 1.036,
+    "worst_joint_nominal": "r_shoulder_pitch",
+    "worst_kind_nominal": "순간",
+    "worst_median": 1.036,
+    "worst_max": 1.184,
+    "top_nominal": [
+     [
+      "r_shoulder_pitch",
+      1.036,
+      0.422
+     ],
+     [
+      "l_shoulder_pitch",
+      1.035,
+      0.422
+     ],
+     [
+      "l_shoulder_roll",
+      0.797,
+      0.436
+     ]
+    ]
+   }
+  },
+  "before_after_25": {
+   "note": "가운데 · 최대. before = 4-1의 열쇠(보정 한도 4°만 넣음), after = v0.20의 열쇠",
+   "before": {
+    "monitor_blocked_cases": 19,
+    "monitor_blocked_max": 50,
+    "final_drop_mm_s": [
+     445.3,
+     503.5
+    ],
+    "final_floor_n": [
+     127.5,
+     137.1
+    ],
+    "final_phone_n": [
+     3.8,
+     4.4
+    ],
+    "phone_n": [
+     3.8,
+     4.4
+    ],
+    "torque_ratio": [
+     1.27,
+     1.42
+    ],
+    "neck_ratio": [
+     1.19,
+     1.42
+    ],
+    "phone_gap_mm_min": 3.7,
+    "seconds": 15.7
+   },
+   "after": {
+    "monitor_blocked_cases": 0,
+    "monitor_blocked_max": 0,
+    "final_drop_mm_s": [
+     84.3,
+     110.0
+    ],
+    "final_floor_n": [
+     36.6,
+     39.4
+    ],
+    "final_phone_n": [
+     0.2,
+     0.8
+    ],
+    "phone_n": [
+     1.9,
+     3.4
+    ],
+    "torque_ratio": [
+     1.04,
+     1.18
+    ],
+    "neck_ratio": [
+     0.71,
+     1.14
+    ],
+    "phone_gap_mm_min": 5.6,
+    "seconds": 20.2
+   },
+   "others": {
+    "arms_slow_6s": {
+     "final_drop_mm_s": 318,
+     "final_floor_n": 117
+    },
+    "follow_geometry": {
+     "final_drop_mm_s": [
+      245.3,
+      294.0
+     ],
+     "final_floor_n": [
+      116.7,
+      141.8
+     ]
+    },
+    "head_flat": {
+     "rest_phone_gap_mm": 9
+    }
+   }
+  }
+ },
+ "regression_4_1": {
+  "falls": {
+   "n": 344,
+   "fell": 344,
+   "screen_first": 0,
+   "screen_first_spec": 0,
+   "reflex": 344,
+   "fallen": 344,
+   "dir_same": 344,
+   "late": 7
+  },
+  "lifts_no_reflex": 16,
+  "lifts_n": 16,
+  "stand_gate": {
+   "n": 65,
+   "py_ok": 65,
+   "fw_ok": 65,
+   "b_diff_mm": {
+    "mean": -0.062,
+    "abs_max": 1.064,
+    "rms": 0.355
+   },
+   "b_py_range_mm": [
+    -5.51,
+    5.55
+   ],
+   "com_limit_events": 0
+  },
+  "robust": {
+   "run": "B5_plate_R3_s2_real2",
+   "n": 1000,
+   "fell": 4,
+   "fell_under": 0,
+   "n_under": 784,
+   "push_max_ns": 0.8,
+   "false_fallen": 0,
+   "missed_fallen": 0,
+   "monitor_blocked_ratio": [
+    0.00138,
+    0.02875
+   ],
+   "bus_errors": 0,
+   "events": [
+    "FALLEN",
+    "MONITOR_BLOCK"
+   ]
+  },
+  "sweep": {
+   "fell": 0,
+   "n": 12,
+   "t_180": [
+    3.89,
+    3.97,
+    3.85,
+    3.97
+   ]
+  },
+  "sketch_bytes": {
+   "opencr": 397224,
+   "ble_bridge": 624768
+  }
+ }
+}
