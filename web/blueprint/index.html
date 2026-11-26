@@ -246,10 +246,15 @@ footer.end { margin-top: 2.5rem; padding-top: 0.9rem; border-top: 1px solid var(
   table.cards td.lead::before { content: attr(data-pre); display: inline; margin: 0; font-size: inherit; color: inherit; }
   table.cards td.empty { display: none; }
 }
+@media (max-width: 640px) {      /* 폰: 배선도 · 배치도는 줄이지 않고 그 자리에서 옆으로 밀어 본다 */
+  .doc figure .frame { overflow-x: auto; }
+  .doc figure .frame img { width: 46rem; max-width: none; }
+  .doc figure figcaption::after { content: " — 그림을 옆으로 밀어 본다"; }
+}
 .codebox { position: relative; min-width: 0; max-width: 58rem; }
 .codebox pre { margin: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 0.7rem 4.2rem 0.7rem 0.85rem; overflow-x: auto; font-family: var(--f-mono); font-size: 0.78rem; line-height: 1.6; white-space: pre; }
 .codebox .btn { position: absolute; right: 0.45rem; top: 0.45rem; }
-.sec[id], .doc h3[id] { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--bar-h) + 3rem); }
+.sec[id], .doc h3[id] { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--bar-now, 6.5rem) + 0.75rem); }     /* --bar-now = 지금 위 막대 높이(폰에서는 세 줄) */
 a.steplink { font-family: var(--f-mono); font-size: 0.92em; text-decoration: none; border-bottom: 1px dotted currentColor; }
 /* 순서 길잡이 */
 .road { list-style: none; padding: 0; display: grid; gap: 0.5rem; grid-template-columns: minmax(0, 1fr); }
@@ -1574,6 +1579,8 @@ function fail(err) { const b = $('#boot-err'); b.hidden = false; b.textContent =
     $('#foot').append(h('p', {}, `기준: 저장소 커밋 ${m.commit}(${m.date}), 설계서 SPEC.md ${m.spec}, params v${m.params}. 숫자는 저장소의 CAD와 params에서, 글은 조립 설명서(docs/assembly) · BOM · 펌웨어 README에서 뽑았다(python -m cad.blueprint).`),
       h('p', {}, '설계 과정과 시뮬 결과는 ', h('a', { href: 'claude.ai 페이지 주소 생략', target: '_blank', rel: 'noopener' }, '개발 기록 페이지'), '에 있다.'),
       h('p', {}, '출력 · 구매 · 조립 전의 가상 설계다. 끼움 여유, 인서트, 납땜, 케이블 길이, 펌웨어 올리기는 실물에서 확인한다(확인 · 주의 탭). 서보 모양은 ROBOTIS 공식 STEP과 0.1 mm 안으로 맞춘 모델이고, XM430과 스위치 모듈은 공식 STEP이다.'));
+    const barNow = () => document.documentElement.style.setProperty('--bar-now', $('.bar').offsetHeight + 'px');      // 닻으로 갈 때 제목이 위 막대에 가리지 않게
+    barNow(); window.addEventListener('resize', barNow); if (document.fonts && document.fonts.ready) document.fonts.ready.then(barNow);
     requestAnimationFrame(loop);
     window.addEventListener('hashchange', route);
     await route();
