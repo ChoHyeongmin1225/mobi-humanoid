@@ -22,9 +22,33 @@ python -m sim.sil.build          # out/sil/libfw.so (g++)
 python -m pytest -q tests/test_sil_core.py tests/test_sil_bus.py tests/test_sil_robot.py tests/test_servo_config.py
 python -m sim.sil.falls          # 넘어짐 묶음 344번을 펌웨어로
 python -m sim.sil.eval robust    # 무작위 1,000회를 펌웨어로
+python -m sim.sil.gestures       # 몸짓 묶음(단계 4-3): 길·이름값·무작위 64벌 — `falls`는 몸짓 도중 넘어짐, `one bow 0 150`은 하나만
+python -m sim.sil.gaze           # 시선: 고개 동작을 GAZE로, 몸짓과 겹칠 때, 걸으며, 늦음
 python -m bench.phone_tool --sil stand wait:5 walk:0.2 wait:5 stop     # 폰 대신 명령을 보내는 PC 시험 도구(실물은 --port /dev/ttyACM0)
 python -m bench.servo_config --dry-run --joint l_knee                   # 서보 설정 스크립트
 ```
+
+## 몸짓 · 시선 · 끄기 동작(단계 4-3)
+
+**몸짓(GESTURE)** — 동작은 `params/robot.yaml` gestures(자세 열쇠), 표는 `gen/gesture_data.h`, 재생기는 `core/robot.cpp`의 `Gesture`. 자세한 결과는 `docs/reports/stage43.md`.
+
+| 무엇 | 약속 |
+| --- | --- |
+| 받는 때 | 팔·몸통을 쓰는 몸짓(wave·point·hug·bow·talk)은 **서서 버티는 동안에만**. 고개만 쓰는 몸짓(nod)은 앉아서도 걸으면서도(목이 시선을 따르는 동안이면) |
+| `side` | 0 두 팔 · 1 오른팔 · 2 왼팔(오른팔의 것을 좌우로 뒤집는다). 팔을 안 쓰는 몸짓에서는 뜻이 없다 |
+| `speed` | % — 50~150으로 자른다. 0은 100. 열쇠 사이의 시간이 그만큼 늘고 준다 |
+| 끝 알림 | EVENT 7(GESTURE_DONE) `arg = id + (결과 << 8)` — 결과 0 끝까지 함 · 1 받지 않음 · 2 도중에 그만둠. 도는 동안 STATE flags의 5번 비트 |
+| 받지 않는 때 | 모르는 번호, 다른 몸짓이 도는 중, 서 있지 않음(팔·몸통 몸짓), 폰 연결 끊김·폰 빠짐·과열·들려서 기움·끄는 중·넘어지는 중 |
+| 그만두는 때 | STOP 0, 걷기·앉기·끄기 명령, 폰 연결 끊김, 폰 빠짐, 과열, 들려서 기움, 자기 충돌 감시가 목표를 버림 → 1초에 걸쳐 서기 자세로 돌아간 뒤 다음 일을 한다. STOP 1(자세 고정)·넘어짐은 그 자리에서 그만둔다 |
+| 균형 | 열쇠마다 무게중심의 앞뒤 자리가 서기와 같게 발목·고관절 각을 같이 바꾼다(생성기가 이름값 모델로 풀어 표에 넣는다). 몸짓 동안 앞뒤 무게중심 추정은 멈춘다 |
+| 넘어짐 반사 | 몸통을 숙이는 몸짓(인사) 동안에는 '빠르게 기울 때만'이라는 조건 없이 건다. 목 반사가 켜졌는데 넘어지지 않고 30° 안으로 0.5초 돌아오면 반사를 푼다 |
+| 고개 | 몸짓이 정한 팬·틸트는 시선(GAZE)에 **더하는** 값이다. 시선의 상한(180°/s·3000°/s²)과는 따로라 겹치면 목 속도가 그 위로 간다(같은 축에서 282°/s까지 — 폰 하중·목 토크는 한도 안) |
+
+**시선(GAZE)** — 속도 프로파일의 식을 바꿨다(`Gaze::step`, 파이썬 기준 `sim/sil/gaze.py profile_step`). 4-1의 식은 목표 크기에 따라(30.00° 같은 값) 목표에 멎지 않고 ±2.4°로 계속 오갔다.
+새 식은 주기마다 '남은 거리 안에서 멈출 수 있는 가장 큰 속도'까지만 올린다 — 속도·가속이 늘 한도 안이고 멎은 뒤 움직이지 않는다.
+
+**끄기 동작** — 자세 열쇠는 params `safety.shutdown_motion`. 4-3에서 두 가지를 고쳤다: 끄기 동작 동안 IMU 발목 보정에 한도(4°)를 둬 감시가 목표를 버리는 일을 없앴고,
+끝부분을 '받친 두 팔을 옆으로 벌려 몸통을 내려놓기'로 바꿨다(팔을 거두는 순간 몸통이 떨어지던 것 — 폰 하중 3.8 N → 0.2 N). 앉기 3초 + 열쇠 16.5초 + 0.5초 = 20초 걸린다.
 
 ## 보드에 올리기(단계 5)
 
@@ -32,7 +56,7 @@ python -m bench.servo_config --dry-run --joint l_knee                   # 서보
 
 | 스케치 | 보드(FQBN) | 도구 | 결과 |
 | --- | --- | --- | --- |
-| `opencr/opencr.ino` | OpenCR Board (`OpenCR:OpenCR:OpenCR`) | 보드 패키지 OpenCR 1.5.3(gcc-arm 5.4, `-std=gnu++11`) | 프로그램 393,472바이트(768 KB의 50%), 정적 메모리 101 KB(RAM 251 KB). 우리 코드 경고 0, 배정밀도 계산 0(단정밀도 FPU만 쓴다) |
+| `opencr/opencr.ino` | OpenCR Board (`OpenCR:OpenCR:OpenCR`) | 보드 패키지 OpenCR 1.5.3(gcc-arm 5.4, `-std=gnu++11`) | 프로그램 397,224바이트(768 KB의 50% — 단계 4-3의 몸짓 표·재생기를 넣은 뒤. 4-1은 393,472바이트), 정적 메모리 101 KB(RAM 251 KB). 우리 코드 경고 0, 배정밀도 계산 0(단정밀도 FPU만 쓴다) |
 | `ble_bridge/ble_bridge.ino` | XIAO_ESP32S3 (`esp32:esp32:XIAO_ESP32S3`) | 보드 패키지 esp32 4.0.0 | 프로그램 624,768바이트(18%), 메모리 28 KB(8%). 우리 코드 경고 0 |
 
 ```
@@ -82,3 +106,7 @@ $A/cli/arduino-cli core install OpenCR:OpenCR esp32:esp32 --additional-urls $URL
 | 6 | BLE: 폰이 MTU 247·2M PHY로 붙는가, 처음 붙은 폰과 본딩하고 다른 폰은 끊는가, `unbond`로 지워지는가, GAZE 명령에서 목이 움직이기 시작할 때까지 50 ms 이하(SPEC 11장) | 앱 또는 PC 시험 도구 |
 | 7 | 서보 설정 스크립트(`python -m bench.servo_config`)를 실물 서보 하나에 — 특히 통신 속도를 바꾼 직후의 다시 읽기 | U2D2 |
 | 8 | PC 시험 도구(`python -m bench.phone_tool --port /dev/ttyACM0 …`)로 USB 시리얼 명령이 듣는가 | OpenCR USB |
+| 9 | 몸짓 여섯을 속도 50·100·150%로: 자기 충돌 감시 알림(EVENT 9)이 없는가, 발바닥이 뜨지 않는가, 팔이 목표를 따라가는가(시뮬은 150%에서 서보 무부하 속도의 75%) | 서서, 시험용 폰으로 |
+| 10 | 인사(몸통 25°)에서 실제 기울기 — 시뮬은 서보 처짐을 더해 30°(무작위 벌에서 가장 큰 값은 보고서에). 목 반사 각 45°까지의 여유 | 인사 |
+| 11 | 고개가 목표에 멎은 뒤 떨지 않는가(30° 같은 값 포함), GAZE를 받은 뒤 목이 움직이기까지 — 시뮬에서 보드 쪽 몫은 32~47 ms | 시선 |
+| 12 | 끄기 동작: 뒤로 넘어가 아래팔로 닿을 때와 내려놓을 때 폰이 받침에서 떨어지지 않는가(시뮬의 폰 하중 가운데 1.9 N · 최대 3.4 N), 어깨 서보·아래팔 상태 | 끄기, 시험용 폰 · 부드러운 바닥부터 |
