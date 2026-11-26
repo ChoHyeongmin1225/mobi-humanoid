@@ -1,0 +1,12 @@
+# 트윈 대본: 몸짓 안기
+title: 몸짓 — 안기
+caption: 두 팔을 벌려 앞으로, 팔꿈치를 접어 감싼다. 팔 무게만큼 몸을 뒤로 옮겨 균형을 잡는다
+persons:
+  "person:1": [1.0, 0.0, 0.58]
+cut_from: 4.6
+script:
+  - {t: 0.3, mode: stand}
+  - {t: 4.0, do: {gaze: {target: "person:1"}, face: {emotion: joy, intensity: 0.7}}}
+  - {t: 5.0, do: {gesture: {name: hug}, face: {emotion: joy, intensity: 1.0}}}
+  - {t: 5.0, note: "hug — 두 팔을 벌려 앞으로 뻗고 팔꿈치를 접어 감싼다(발목을 3.6° 펴 무게중심을 지킨다)"}
+  - {t: 11.6, end: true}

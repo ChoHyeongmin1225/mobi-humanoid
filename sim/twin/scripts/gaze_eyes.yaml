@@ -1,0 +1,17 @@
+# 트윈 대본: 눈이 먼저, 고개가 따라간다
+title: 시선 — 눈이 먼저, 고개가 따라간다
+caption: 대상이 갑자기 옮겨 가면 화면 속 눈이 바로 그쪽을 보고, 고개는 180°/s 안에서 따라간다
+persons:
+  "person:1": [0.9, -0.75, 0.58]
+cut_from: 4.6
+slow: 2                           # 두 배 느리게 그린다
+script:
+  - {t: 0.3, mode: stand}
+  - {t: 3.6, do: {gaze: {target: "person:1"}, face: {emotion: neutral, intensity: 0.6}}}
+  - {t: 5.0, person: "person:1", pos: [0.9, 0.75, 0.58]}
+  - {t: 5.0, note: "대상이 오른쪽 40°에서 왼쪽 40°로 — 눈이 먼저 간다(두 배 느리게 보임)"}
+  - {t: 6.6, person: "person:1", pos: [0.9, -0.75, 0.75]}
+  - {t: 6.6, note: "다시 오른쪽 위로"}
+  - {t: 8.2, person: "person:1", to: [0.9, 0.5, 0.45], seconds: 1.6}
+  - {t: 8.2, note: "천천히 옮겨 가면 고개가 같이 따라가 눈은 가운데에 머문다"}
+  - {t: 10.4, end: true}
