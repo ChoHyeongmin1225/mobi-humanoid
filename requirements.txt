@@ -9,3 +9,4 @@ mujoco==4.0.0               # 오프스크린 렌더(MUJOCO_GL=egl), 단계 1부
 pillow==13.0.0
 pytest==9.2.0
 imageio-ffmpeg==0.8.1        # 단계 3.6 영상(H.264 ffmpeg 바이너리 포함 — apt 없이)
+scipy==1.18.1                # README 그림에서 로봇 덩어리만 자르기(cad.readme_media)
