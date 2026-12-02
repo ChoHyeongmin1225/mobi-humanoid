@@ -8,7 +8,7 @@ from pathlib import Path
 from cad import ROOT
 
 ALLOWED = {0, 1, 2, 0.5, 90, 180, 270, 360}
-DIRS = [ROOT / "cad" / "parts", ROOT / "cad" / "assemblies"]
+DIRS = [ROOT / "hardware" / "cad" / "parts", ROOT / "hardware" / "cad" / "assemblies"]
 
 
 def _numbers(path: Path):

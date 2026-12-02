@@ -21,7 +21,7 @@ def test_core_is_valid_gnupp11():
     gxx = shutil.which("g++")
     if not gxx:
         pytest.skip("g++ 없음")
-    src = sorted(str(p) for p in (ROOT / "firmware/core").glob("*.cpp"))
+    src = sorted(str(p) for p in (ROOT / "software/firmware/core").glob("*.cpp"))
     r = subprocess.run([gxx, "-std=gnu++11", "-fsyntax-only", "-Wall", "-Wextra", "-Werror", "-fno-exceptions", "-fno-rtti", "-DARDUINO=10800",
                         f"-I{ROOT / 'firmware'}", *src], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-3000:]
@@ -29,12 +29,12 @@ def test_core_is_valid_gnupp11():
 
 def test_sketches_do_not_use_missing_names():
     """컴파일하지 않고 썼던 첫 판의 틀린 이름이 돌아오지 않게(보드 패키지에 없는 것들)."""
-    opencr = (ROOT / "firmware/opencr/opencr.ino").read_text(encoding="utf-8")
+    opencr = (ROOT / "software/firmware/opencr/opencr.ino").read_text(encoding="utf-8")
     code = "\n".join(l.split("//")[0] for l in opencr.splitlines())
     assert "BDPIN_DXL_DIR" not in code and "drv_dxl_tx_enable(TRUE)" in code and "drv_dxl_tx_enable(FALSE)" in code
     assert "gyroRaw" not in code and "gyroData" in code and "imuDev.begin(IMU_HZ)" in code     # 영점 뺀 자이로, 1 kHz
     assert not re.search(r"\bSerial\.write\(", code) and "CDC_Itf_Write" in code                 # USB는 기다리지 않는 쓰기
-    ble = (ROOT / "firmware/ble_bridge/ble_bridge.ino").read_text(encoding="utf-8")
+    ble = (ROOT / "software/firmware/ble_bridge/ble_bridge.ino").read_text(encoding="utf-8")
     code = "\n".join(l.split("//")[0] for l in ble.splitlines())
     assert "#include <BLE.h>" in code and "NimBLEDevice" not in code
     assert "BLEPermission::WriteEncrypted" in code and "BLEPermission::ReadEncrypted" in code
@@ -48,7 +48,7 @@ def test_sketches_compile_with_arduino_cli():
     """OpenCR(보드 패키지 1.5.3)과 XIAO ESP32S3(esp32 4.0.0)로 컴파일된다. 프로그램 크기가 보드 용량 안이다."""
     if not CLI.exists():
         pytest.skip("arduino-cli 없음(firmware/README.md의 '컴파일 도구 받기')")
-    r = subprocess.run(["bash", str(ROOT / "firmware/build_sketches.sh")], capture_output=True, text=True, timeout=3000)
+    r = subprocess.run(["bash", str(ROOT / "software/firmware/build_sketches.sh")], capture_output=True, text=True, timeout=3000)
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-2000:]
     sizes = [int(x) for x in re.findall(r"Sketch uses (\d+) bytes", r.stdout)]
     limits = [int(x) for x in re.findall(r"Maximum is (\d+) bytes", r.stdout)]

@@ -3,7 +3,7 @@
 단계 3 검토 답대로 판정 조건(10.2 V, 한 발 서기 10초 창, 64벌, 보행 게이트 0.10 m/s·옆걸음 40 mm)을 고치고, 값싼 서보 안
 (A) XL430 20개, (B) XL430 + 고관절 롤 2:1 감속, (C) ST3215 계열을 안마다 가장 좋은 걸음새로 비교했다. XM430(R1·R2)은 비교
 기준으로만 냈다. 부품 형상은 바꾸지 않았다(시뮬·시험 대본만). 관절별 전체 값은 [stage31_checks.md](stage31_checks.md), 그림은
-[stage31/](stage31/), 벤치 대본은 [bench/README.md](../../bench/README.md).
+[stage31/](stage31/), 벤치 대본은 [bench/README.md](../../software/bench/README.md).
 
 ## 한눈에
 

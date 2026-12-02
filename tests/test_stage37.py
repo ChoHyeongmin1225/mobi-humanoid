@@ -183,7 +183,7 @@ def test_judge_model_shelf_is_contact(P):
     sh, wg = table[J.SHELF_KEY], table["l_shoulder_roll:lo"]
     assert sh["contact"] and sh["label"] == "shelf" and wg["label"] == "wing" and abs(wg["stop_deg"]) > abs(sh["stop_deg"])
     info = {}
-    txt = J.build_xml(P, ROOT / "sim" / "mjcf" / "robot_stage3_xmc.xml", "judge", table, info=info)
+    txt = J.build_xml(P, ROOT / "software" / "sim" / "mjcf" / "robot_stage3_xmc.xml", "judge", table, info=info)
     m = mujoco.MjModel.from_xml_string(txt)
     names = [m.tendon(i).name for i in range(m.ntendon)]
     assert not any("shoulder_shelf" in n for n in names)
