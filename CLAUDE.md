@@ -25,7 +25,7 @@
 - 학습 환경(`.venv-rl`) 명령도 저장소 맨 위에서 `source env.sh` 뒤에 돌린다 — `python -m sim.…`이 `software/`를 찾으려면 모듈 경로가 있어야 한다. claude.ai 페이지 주소는 공개 저장소에 두지 않는다(2026-12-02 결정 — Claude Code 메모에만).
 - 1호기는 다이나믹셀(R3: 고관절 롤 XM430-W350 + 무릎 XC430-W240 + XL430 16개, OpenCR — SPEC v1.9, R0·R4는 비교), 공개판은 검증 뒤 ST3215 계열(2026-11-10 결정).
 - 1호기는 덮개·마감 없이 단계 3.5 스켈레톤 모양 그대로다(SPEC v1.11, params `finish`). 덮개·외장 초안 코드(hardware/cad/parts/covers.py, hardware/cad/stage35.py)와
-  params `covers`·`exterior`는 지웠고 git 기록(5478c64까지)에만 있다. 덮개 여유 표는 공개판 선택 부품용으로 docs/reports/stage35_skeleton.md에.
+  params `covers`·`exterior`는 지웠고 git 기록(159ab5a까지)에만 있다. 덮개 여유 표는 공개판 선택 부품용으로 docs/reports/stage35_skeleton.md에.
   옮길 때를 위한 규칙: 관절 축 위치·링크 길이는 params 하나로(서보 종류와 상관없이), 서보를 잡는 모양만 서보 종류별로
   갈라지게 부품을 나눈다. 펌웨어 서보 통신은 한 층으로 감싸 Dynamixel 2.0을 먼저, Feetech STS를 같은 함수로 붙인다
   (`software/bench/servo_bus.py` 두 드라이버 기준). 시뮬 `actuators`에 ST3215·HS를 두고 1호기 결과가 바뀔 때마다 C2를 같이 돌린다.

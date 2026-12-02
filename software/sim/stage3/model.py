@@ -9,7 +9,7 @@
 - 서보: variant 'xl'은 20개 모두 XL430, 'xm'은 고관절 롤·무릎 4개를 XM430(질량·반사 관성), 'xc'는 그 4개를 같은 외형의
   XC430-W240(SPEC 10장 대안 서보, 나사 자리는 XL430과 같음), 'xmr'(단계 3.2 1호기 R0)은 고관절 롤 2개만 XM430,
   'xmc'(단계 3.3 R3)는 R0에 무릎 2개를 XC430-W240으로, 'xmca'(단계 3.6 R4)는 R3에 발목 롤 2개도 XC430-W240으로.
-  외장 덮개 자리값은 없다(v1.11 finish.sim_exterior_placeholder_g = 0 — 3.4의 50 g 자리값 코드는 git 기록 5478c64에).
+  외장 덮개 자리값은 없다(v1.11 finish.sim_exterior_placeholder_g = 0 — 3.4의 50 g 자리값 코드는 git 기록 159ab5a에).
   액추에이터는 토크 모터이고 위치 제어·속도-토크 한계는 sim.stage3.servo가 매 물리 단계 계산한다.
 - 바닥에 닿는 것은 발바닥 상자(발 크기, 패드 아랫면 — v0.14 뒤꿈치 홈을 넣어 앞 큰 판 + 뒤 바깥 띠 두 상자)뿐이다. 자기 충돌은 감시(obb.yaml)가 막는다고 보고 끈다.
 - MJCF 관절 한계는 기구 정지턱 자리(명령 범위 ± 5°)다. 명령 범위는 펌웨어처럼 sim.stage3.servo가 목표를 자른다 — 범위 끝에서
@@ -145,7 +145,7 @@ def fastener_by_link(P, A, variant: str) -> dict:
 
 
 def exterior_placeholder_g(P) -> float:
-    """시뮬 외장 자리값(v1.11 finish: 0). 덮개를 다시 넣는 판(공개판 선택 부품)은 3.4 자리값 코드(git 5478c64)를 되살려 쓴다."""
+    """시뮬 외장 자리값(v1.11 finish: 0). 덮개를 다시 넣는 판(공개판 선택 부품)은 3.4 자리값 코드(git 159ab5a)를 되살려 쓴다."""
     g = float(P.finish.sim_exterior_placeholder_g)
     if g:
         raise ValueError(f"finish.sim_exterior_placeholder_g = {g}: 덮개 자리값을 나눌 코드가 없다(v1.11은 0)")

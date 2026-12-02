@@ -53,7 +53,7 @@ def pair(v, d: int, unit: str = "") -> str:
 
 # ---------------------------------------------------------------- 시선 프로파일(그림 자료)
 def _old_step(x, u, g, vmax, a, dt):
-    """4-1의 Gaze::step(커밋 1204e63 앞의 firmware/core/robot.cpp) 그대로 — 한 축, 단정밀도. '멈출 거리 안에 들어오면 줄인다'."""
+    """4-1의 Gaze::step(커밋 2663dcc 앞의 firmware/core/robot.cpp) 그대로 — 한 축, 단정밀도. '멈출 거리 안에 들어오면 줄인다'."""
     e = F(g - x)
     if abs(e) < F(1e-9) and abs(u) < F(1e-9):
         return g, u

@@ -177,7 +177,7 @@
 
 ## 5. 이번 커밋에 든 것과 지금 상태
 
-이 커밋에는 SPEC v1.9 반영이 함께 들었다(지난 커밋 b0fb564 뒤의 일):
+이 커밋에는 SPEC v1.9 반영이 함께 들었다(지난 커밋 02560c0 뒤의 일):
 
 - **SPEC·결정**: SPEC.md v1.9로 바꿈, `docs/head_section.png` 지움, `refs_private/`는 .gitignore에 넣음. DECISIONS.md에 v1.9 답과 이번 결정(초안 승인 안 함)을 적음.
 - **params v0.9**: SPEC 4장 블록을 합쳤다.

@@ -4,7 +4,7 @@
   본 모델(cad.assemblies.robot)은 설계 폰(가장 큰 대상 폰) 자리다.
 - mjcf_model: 부품 목록 → 단계 2 MJCF(gen_mjcf2)로 만든 MuJoCo 모델.
 - font: 그림 글자(Noto Sans CJK KR).
-v1.11까지 cad/stage35.py(3.5·3.6 초안 v2, 승인 안 됨 — git 기록 5478c64)에 있던 것을 덮개 없이 옮겼다.
+v1.11까지 cad/stage35.py(3.5·3.6 초안 v2, 승인 안 됨 — git 기록 159ab5a)에 있던 것을 덮개 없이 옮겼다.
 """
 from __future__ import annotations
 

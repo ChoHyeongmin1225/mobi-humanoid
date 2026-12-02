@@ -10,7 +10,7 @@
 #        (모서리 반경·카메라·오른쪽 끝 구멍), 머리 걸쇠·위 자석 2쌍·뒤판 창, dummy_phone(황동·에폭시·M2 나사),
 #        OpenCR 보유, battery(Molicel P28A). 겹친 키 dummy_phone.lid는 SPEC 값(방식)을 따르고 0.3의
 #        뚜껑 두께는 lid_t로 옮김. 나사 뚜껑을 그리려고 fasteners와 더미 폰 구현값을 더함.
-#        (앞서 옛 SPEC으로 만든 0.4 — 커밋 62d5690 — 는 되돌리고 이것으로 바꿈)
+#        (앞서 옛 SPEC으로 만든 0.4 — 커밋 41708ad — 는 되돌리고 이것으로 바꿈)
 #   0.5  단계 1(2026-11-10, SPEC v1.1): joints·joint_ranges(3장 범위를 부호로), skeleton(영점 자세 관절 위치),
 #        battery 셀 최대 치수, electronics(배치 비교 상자), mass_split_g, poses, sweep, torque_gate, refs_mm.
 #        머리 두께는 5장 구조(테 1.5 + 폰 8.9 + 카메라 1.8 + 뒤 테두리 2.0)에서 계산해 params에 두지 않는다.
@@ -38,7 +38,7 @@
 #   0.10 SPEC v1.10·v1.11(2026-11-11 밤): 1호기는 덮개·마감 없이 단계 3.5 스켈레톤 그대로 — head.rear_cover false·head.mass_max 325,
 #        mass_budget_g(head 325, exterior 0, assembly_margin 65), exterior 블록 → finish 블록, torso.controller.envelope_margin 2.0
 #        (공식 자료 기준, 실물 확인은 단계 5), arm.hand_width 주석(손 키움 취소). covers 블록과 exterior 저장소 값(placeholder_on·placeholder_g)은
-#        지웠다(git 기록 커밋 5478c64까지에만). head_parts.rear_cover도 지우고, 아래 받침 좌우 막대 앞면 자리는 bar.phone_gap으로 그대로 둔다.
+#        지웠다(git 기록 커밋 159ab5a까지에만). head_parts.rear_cover도 지우고, 아래 받침 좌우 막대 앞면 자리는 bar.phone_gap으로 그대로 둔다.
 #   0.11 3.6 답(2026-11-12, docs/DECISIONS.md): neck.gaze, safety(넘어짐 판정·머리 반사·끄기 자세), poses.squat 106/−37,
 #        stage21_poses squat_bal·sit_deep·shutdown, stage3.squat_search·shutdown_options·knee_gap.
 #   0.12 SPEC v1.12(2026-11-12 낮, 단계 3.7): 저장소 v0.11에 SPEC 4장 v1.12 변경(leg.knee_range, neck.gaze 상한, poses, self_collision.power_off,
@@ -1202,7 +1202,7 @@ stage21_poses:                    # v0.7 — 감시가 막으면 안 되는 자�
   gait_grid: {hip_pitch: [-35, 25, 5], knee: [0, 70, 10], ankle_min: -40}   # 보행 범위: 두 다리 같게, 발바닥 수평(발목 = −(고관절 + 무릎)),
                                   #   발목 −40° 이상(발끝 올림 −41°부터 감시가 막음 — 보고서 결정 4). 모두 꼭 써야 하는 자세로 본다
 
-print_mass_g:                     # v0.18: l_foot 31.53 → 29.83(굴림 발판 — 아랫면을 깎고 덧살·앞 턱을 더함, 서포트는 질량에서 뺀다). v0.16 단계 5-1(끼움 홈·손 속 비움·몸통 전장 받침·맞춤 핀 뒤) 슬라이서 질량 — v0.7 단계 2.1 B 방법(왼쪽·가운데, 오른쪽은 같은 값). v0.15 값은 git 34671b6
+print_mass_g:                     # v0.18: l_foot 31.53 → 29.83(굴림 발판 — 아랫면을 깎고 덧살·앞 턱을 더함, 서포트는 질량에서 뺀다). v0.16 단계 5-1(끼움 홈·손 속 비움·몸통 전장 받침·맞춤 핀 뒤) 슬라이서 질량 — v0.7 단계 2.1 B 방법(왼쪽·가운데, 오른쪽은 같은 값). v0.15 값은 git 15c100c
   {head_mount: 9.07, head_rest: 11.12, head_tilt_bracket: 13.17, l_ankle_link: 28.89, l_foot: 29.83, l_forearm: 39.17, l_hip_roll_link: 41.29, l_hip_yaw_link: 16.19, l_shin: 22.53, l_shoulder: 10.63, l_shoulder_shelf: 9.20, l_thigh: 17.30, l_upper_arm: 17.66, neck_bracket: 18.87, torso_back: 54.44, torso_front: 87.76, torso_top: 29.99}
 
 actuators:                        # v0.7 단계 3 서보 모델(SPEC 10장): τ = kp·(목표 − 현재) − kd·속도, |τ| ≤ 스톨 × (1 − |속도| ÷ 무부하 속도)
