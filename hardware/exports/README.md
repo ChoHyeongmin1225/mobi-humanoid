@@ -1,39 +1,43 @@
-# 바로 쓰는 3D 파일
+# Ready-to-use 3D files
 
-출력하는 부품 27개의 STL과 STEP이다. 코드를 돌리지 않고 바로 출력하거나 다른 CAD에서 열어 볼 때 쓴다.
-`python -m cad.exports`가 params v0.20에서 만들었다 — 부품이나 params를 바꾸면 다시 만든다.
+STL and STEP files for the 27 printed parts, and the whole robot as one STL — print them or open them in
+another CAD tool without running any code. Made by `python -m cad.exports` from params v0.20;
+rerun it after changing parts or params.
 
-- `stl/` — 출력 방향으로 돌려 둔 메시(베드에 닿는 면이 아래, 단위 mm). 출력 설정·순서·서포트는 [출력 목록](../assembly/print_list.md).
-- `step/` — 조립 위치(로봇 좌표, 단위 mm) 그대로의 고체. 고쳐 쓸 때.
-- `l_`·`r_`로 시작하는 것은 좌·우 거울상이다 — 둘 다 출력한다.
-- 서보·보드·배터리·폰처럼 사서 쓰는 부품의 모양은 넣지 않았다(제조사 자료 — `python -m cad.vendor fetch`로 받는다).
+- [`mobi_assembly.stl`](mobi_assembly.stl) — the whole robot at its zero pose (114,438 triangles, mm). GitHub shows it as
+  an interactive 3D model. Printed parts come from the CAD; servos, horns and the phone are plain boxes and cylinders
+  (the detailed shapes of bought parts belong to their makers).
+- `stl/` — each printed part turned to its print orientation (the face that sits on the bed is down, mm).
+  Settings, order and supports: [print list](../assembly/print_list.md) (in Korean).
+- `step/` — each printed part as a solid at its place in the assembly (robot coordinates, mm), for editing.
+- Parts starting with `l_` and `r_` are left and right mirror images — print both.
 
-| 부품 | 출력할 때 위로 가는 쪽 | 베드 위 크기 mm (x × y × z) |
+| Part | Side facing up when printing | Size on the bed, mm (x × y × z) |
 | --- | --- | --- |
-| `head_mount` | 앞(+x) | 59.0 × 59.0 × 4.0 |
-| `head_rest` | 앞(+x) | 50.0 × 122.0 × 35.2 |
-| `head_tilt_bracket` | 앞(+x) | 85.4 × 44.0 × 29.8 |
-| `l_ankle_link` | 왼쪽(+y) | 81.5 × 57.3 × 39.0 |
-| `l_foot` | 위(+z) | 100.0 × 60.0 × 50.5 |
-| `l_forearm` | 위(+z) | 44.8 × 37.5 × 100.0 |
-| `l_hip_roll_link` | 아래(−z) | 91.4 × 44.8 × 60.3 |
-| `l_hip_yaw_link` | 왼쪽(+y) | 75.3 × 42.0 × 46.3 |
-| `l_shin` | 뒤(−x) | 102.1 × 44.8 × 50.8 |
-| `l_shoulder` | 왼쪽(+y) | 44.8 × 50.2 × 32.5 |
-| `l_shoulder_shelf` | 아래(−z) | 52.0 × 55.1 × 7.0 |
-| `l_thigh` | 앞(+x) | 86.0 × 46.8 × 25.0 |
-| `l_upper_arm` | 왼쪽(+y) | 44.0 × 95.0 × 25.0 |
-| `neck_bracket` | 위(+z) | 61.2 × 44.0 × 29.5 |
-| `r_ankle_link` | 오른쪽(−y) | 81.5 × 57.3 × 39.0 |
-| `r_foot` | 위(+z) | 100.0 × 60.0 × 50.5 |
-| `r_forearm` | 위(+z) | 44.8 × 37.5 × 100.0 |
-| `r_hip_roll_link` | 아래(−z) | 91.4 × 44.8 × 60.3 |
-| `r_hip_yaw_link` | 오른쪽(−y) | 75.3 × 42.0 × 46.3 |
-| `r_shin` | 뒤(−x) | 102.1 × 44.8 × 50.8 |
-| `r_shoulder` | 오른쪽(−y) | 44.8 × 50.3 × 32.5 |
-| `r_shoulder_shelf` | 아래(−z) | 52.0 × 55.1 × 7.0 |
-| `r_thigh` | 앞(+x) | 86.0 × 46.8 × 25.0 |
-| `r_upper_arm` | 오른쪽(−y) | 44.0 × 95.0 × 25.0 |
-| `torso_back` | 위(+z) | 40.0 × 165.0 × 98.6 |
-| `torso_front` | 위(+z) | 38.4 × 165.0 × 98.6 |
-| `torso_top` | 앞(+x) | 32.2 × 186.4 × 78.4 |
+| `head_mount` | front (+x) | 59.0 × 59.0 × 4.0 |
+| `head_rest` | front (+x) | 50.0 × 122.0 × 35.2 |
+| `head_tilt_bracket` | front (+x) | 85.4 × 44.0 × 29.8 |
+| `l_ankle_link` | left (+y) | 81.5 × 57.3 × 39.0 |
+| `l_foot` | top (+z) | 100.0 × 60.0 × 50.5 |
+| `l_forearm` | top (+z) | 44.8 × 37.5 × 100.0 |
+| `l_hip_roll_link` | bottom (−z) | 91.4 × 44.8 × 60.3 |
+| `l_hip_yaw_link` | left (+y) | 75.3 × 42.0 × 46.3 |
+| `l_shin` | back (−x) | 102.1 × 44.8 × 50.8 |
+| `l_shoulder` | left (+y) | 44.8 × 50.2 × 32.5 |
+| `l_shoulder_shelf` | bottom (−z) | 52.0 × 55.1 × 7.0 |
+| `l_thigh` | front (+x) | 86.0 × 46.8 × 25.0 |
+| `l_upper_arm` | left (+y) | 44.0 × 95.0 × 25.0 |
+| `neck_bracket` | top (+z) | 61.2 × 44.0 × 29.5 |
+| `r_ankle_link` | right (−y) | 81.5 × 57.3 × 39.0 |
+| `r_foot` | top (+z) | 100.0 × 60.0 × 50.5 |
+| `r_forearm` | top (+z) | 44.8 × 37.5 × 100.0 |
+| `r_hip_roll_link` | bottom (−z) | 91.4 × 44.8 × 60.3 |
+| `r_hip_yaw_link` | right (−y) | 75.3 × 42.0 × 46.3 |
+| `r_shin` | back (−x) | 102.1 × 44.8 × 50.8 |
+| `r_shoulder` | right (−y) | 44.8 × 50.3 × 32.5 |
+| `r_shoulder_shelf` | bottom (−z) | 52.0 × 55.1 × 7.0 |
+| `r_thigh` | front (+x) | 86.0 × 46.8 × 25.0 |
+| `r_upper_arm` | right (−y) | 44.0 × 95.0 × 25.0 |
+| `torso_back` | top (+z) | 40.0 × 165.0 × 98.6 |
+| `torso_front` | top (+z) | 38.4 × 165.0 × 98.6 |
+| `torso_top` | front (+x) | 32.2 × 186.4 × 78.4 |
