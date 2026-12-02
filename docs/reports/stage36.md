@@ -27,7 +27,7 @@
 | --- | --- | --- | --- |
 | SPEC | v1.9 | v1.11 | 사용자(zip). refs 4장은 같은 파일 |
 | params | v0.9 | v0.10(문자열 "0.10" — YAML 수 0.10은 0.1로 읽혀 0.9보다 작아짐) | SPEC 4장 블록 합침: head.rear_cover false·mass_max 325, mass_budget_g(exterior 0·assembly_margin 65·head 325), exterior → finish, OpenCR envelope_margin 2.0 |
-| 덮개 코드·params | cad/parts/covers.py, cad/stage35.py, params covers·exterior | 지움(git 기록 5478c64까지) | 덮개·마감 없음(v1.11). 그림 도우미는 cad/scene.py로 옮김 |
+| 덮개 코드·params | cad/parts/covers.py, cad/stage35.py, params covers·exterior | 지움(git 기록 159ab5a까지) | 덮개·마감 없음(v1.11). 그림 도우미는 cad/scene.py로 옮김 |
 | 머리 뒤 덮개 | 본 모델에 있음(15.7 g) | 없음 | 스켈레톤과 같게 |
 | 시뮬 외장 자리값 | 50 g(허벅지·정강이·위팔·아래팔) | 0 | finish.sim_exterior_placeholder_g |
 | 몸통 깊이 | 76.45 | 78.45 mm(최대 80) | OpenCR 여유 1.0 → 2.0이 기판 양쪽에 붙음 |
