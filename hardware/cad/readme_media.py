@@ -30,6 +30,7 @@ BEGIN, END = "<!-- 3d-preview:begin -->", "<!-- 3d-preview:end -->"
 
 PREVIEW_MIN_MM3 = 1000.0        # primitives smaller than this are left out of the preview (95 % of the volume stays)
 CYL_SEGMENTS = 10               # sides of a cylinder in the preview
+PREVIEW_TURN_DEG = -60.0        # turn about z so GitHub's default camera (side-on) sees the robot's front three-quarter
 # walking clips (960 × 592: two views over a caption band) → GIF without the band
 GIFS = {
     "walk_firmware": ("S41_fw_walk.mp4", None),          # the robot's own firmware in the loop: stand → 0.30 m/s → stop → stand
@@ -111,6 +112,8 @@ def ascii_stl(V, F, name="mobi") -> str:
 
 def preview(log=print) -> dict:
     V, F = preview_mesh()
+    a = np.radians(PREVIEW_TURN_DEG)
+    V = V @ np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]]).T
     text, n = ascii_stl(V, F)
     readme = README.read_text(encoding="utf-8")
     if BEGIN not in readme or END not in readme:
