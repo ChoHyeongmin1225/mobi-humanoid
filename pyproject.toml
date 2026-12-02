@@ -1,10 +1,11 @@
 [project]
-name = "phone-humanoid"
+name = "mobi-humanoid"
 version = "0.0.1"
-description = "폰 얼굴 휴머노이드 — build123d 기구 CAD와 시뮬레이션 모델(SPEC.md). 저장소 이름은 아직 임시(SPEC 12장 9번)"
+description = "Mobi(MObile-phone BIped) — 폰을 얼굴로 쓰는 오픈소스 이족 휴머노이드: build123d 기구 CAD, MuJoCo 시뮬레이션, 보행 정책, 펌웨어(docs/SPEC.md)"
+license = {text = "MIT (code); CC-BY-4.0 (docs, images, 3D files)"}
 requires-python = ">=3.11,<3.15"
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
+pythonpath = ["hardware", "software", "."]
 testpaths = ["tests"]
 markers = ["slow: 공식 STEP 대조처럼 오래 걸리는 테스트(빼려면 -m 'not slow')"]

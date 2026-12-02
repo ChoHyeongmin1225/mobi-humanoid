@@ -7,7 +7,7 @@
 - 조립 검사를 처음 돌려 보니 **3.7까지의 CAD는 그대로는 조립할 수 없었습니다**(끼울 수 없는 링크, 조일 수 없는 나사, 꽂을 수 없는 케이블 — 5절). 그것을 고치며 형상·나사 수·질량이 바뀌어, 마지막 모양으로 3.7 판정과 게이트를 다시 돌렸습니다(8절).
 - 이 보고서는 통과한 것보다 **스스로 정한 것과 남은 위험을 먼저** 적습니다. SPEC 11장대로 5-1이 끝났으므로 여기서 멈춥니다. 주문·출력 시점은 사용자가 정합니다.
 
-조립 설명서 [docs/assembly/README.md](../assembly/README.md) · BOM [bom.md](../assembly/bom.md) · 출력 목록 [print_list.md](../assembly/print_list.md) · 결정 기록 [DECISIONS.md](../DECISIONS.md)(스스로 정한 것 34~51번, 맨 위에 v1.17 사용자 결정) · 판매판 후보 회로 [power_board_candidate](../power_board_candidate/README.md)
+조립 설명서 [docs/assembly/README.md](../../hardware/assembly/README.md) · BOM [bom.md](../../hardware/assembly/bom.md) · 출력 목록 [print_list.md](../../hardware/assembly/print_list.md) · 결정 기록 [DECISIONS.md](../DECISIONS.md)(스스로 정한 것 34~51번, 맨 위에 v1.17 사용자 결정) · 판매판 후보 회로 [power_board_candidate](../../hardware/power_board_candidate/README.md)
 
 ## 1. 스스로 정한 것
 
@@ -109,10 +109,10 @@ v1.17의 사용자 결정(상용 스위치 모듈, 주문 기판 없는 만능�
 | 순서대로 넣을 때 걸리는 곳 0 | **0** | 조립 단계 52개(왼쪽 + 가운데 + 오른쪽 거울)마다 넣는 방향으로 1 mm씩 옮기며 정밀 형상끼리 겹치는 부피를 봄 |
 | 공구가 닿지 않는 나사 0 | **0** | 나사 301개마다 머리 쪽 곧은 길을 잼: 정밀 드라이버 285개, ㄱ자 오프셋 드라이버 16개 |
 | 커넥터에 손이 닿는지 | 금지 공간 겹침 0 | OpenCR 4곳 + 허브 포트 + 스위치 모듈 선의 짝 플러그·케이블 굽힘 공간이 비어 있다. 서보 케이블은 아이들러 쪽 링크를 달기 전에 꽂는 순서 |
-| 문서만 보고 조립할 수 있다 | 설명서 635줄, 단계 그림 37장 + 배선도·만능기판 배치도·강제 끄기 구멍 그림 | [docs/assembly/README.md](../assembly/README.md) — 실물로 조립해 본 것은 아니다 |
+| 문서만 보고 조립할 수 있다 | 설명서 635줄, 단계 그림 37장 + 배선도·만능기판 배치도·강제 끄기 구멍 그림 | [docs/assembly/README.md](../../hardware/assembly/README.md) — 실물로 조립해 본 것은 아니다 |
 | 배선도(스위치 모듈 · 버튼 입력 · 만능기판 배치도 · 납땜 순서, v1.17) | 냄 | 설명서 4-1~4-3장 |
-| 1호기 BOM | 값 확인한 줄 합계 1,581,250원 + US$58.59, 미확인 34줄 | [bom.md](../assembly/bom.md) |
-| 출력 목록 | 27개 · 출력 시간 약 72시간 · 필라멘트 688 g | [print_list.md](../assembly/print_list.md) |
+| 1호기 BOM | 값 확인한 줄 합계 1,581,250원 + US$58.59, 미확인 34줄 | [bom.md](../../hardware/assembly/bom.md) |
+| 출력 목록 | 27개 · 출력 시간 약 72시간 · 필라멘트 688 g | [print_list.md](../../hardware/assembly/print_list.md) |
 | XC430 도면 대조(SPEC 12장 14) | 맞음 | 10절 |
 | OpenCR 커넥터 높이(SPEC 12장 4) | JST EH 8.1 mm 공식 값 확인 + 여유 2 mm | 10절 |
 | 주 전원 스위치 부품(SPEC 12장 16) | Pololu #2813(사용자 결정, v1.17) | 4·9절 |
@@ -123,7 +123,7 @@ v1.17의 사용자 결정(상용 스위치 모듈, 주문 기판 없는 만능�
 | --- | --- | --- |
 | SPEC.md를 v1.17로, params v0.16(battery.power_path, safety.power_switch 주석) | 바꿈. SPEC 4장 블록과 params 대조 테스트 통과 | `SPEC.md`, `params/robot.yaml` |
 | DECISIONS.md 맨 위에 결정 기록 | 적음 + Pololu 자료에서 확인한 것 표 | [DECISIONS.md](../DECISIONS.md) 맨 위 |
-| 1. 직접 만드는 기판을 1호기 BOM·설명서에서 빼고 회로·계산은 '판매판 후보'로 | 뺌. 회로(넷 목록)·계산·예전 배선도를 따로 남김 | [power_board_candidate](../power_board_candidate/README.md) |
+| 1. 직접 만드는 기판을 1호기 BOM·설명서에서 빼고 회로·계산은 '판매판 후보'로 | 뺌. 회로(넷 목록)·계산·예전 배선도를 따로 남김 | [power_board_candidate](../../hardware/power_board_candidate/README.md) |
 | 1. Pololu #2813 핀·동작을 제품 설명서로 확인 | A·B·ON·OFF·CTRL·기판 버튼의 원문 문장, 입력 회로(10 kΩ + 10 kΩ), 치수 도면, 핀 자리 확인. **펄스 최소 길이와 A 핀 전압 한계는 설명서에 없음** | DECISIONS '확인한 것' 표 |
 | 1. 3D 모델(STEP)을 받아 뒷판 CAD에 | 공식 STEP을 받아 뒤벽 안쪽에 놓음(조립 검사·그림이 이 형상을 쓴다) | `vendor/pololu/`(커밋 안 함, `cad/vendor.py`에 주소·sha256), `cad/parts/torso.py` |
 | 1. 품절이면 같은 기능의 상용 모듈로 | 품절 아님 — Pololu 재고 92개 · 'Rationed' · 예약 주문 가능(2026-11-13). 그날 본 다른 모듈은 전류·전압이 모자람(BOM 비고) | bom.md 2절 |

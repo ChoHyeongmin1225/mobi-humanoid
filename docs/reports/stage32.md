@@ -20,7 +20,7 @@ SPEC v1.3 + 단계 3.1 검토 답(사용자 결정은 [DECISIONS.md](../DECISION
 - **R1·R2**(무릎도 XM430, 바꿀 때 후보): 게이트·짧은 동작 모두 통과(보행 0.74·63/64, 0.73·62/64).
 - **C2**(공개판 후보, 답 9로 같이 돌림): 보행 게이트 통과(0.94·64/64, 옆 0.98·64/64). 3.1에서 걸렸던 한 발 서기가 1분 창으로 통과.
 - **벤치(답 5)**: XL430 무릎 발열 — 정지 0.302 N·m, 걸음처럼 0.352 N·m·duty 0.73·주기 1.0 s, (시간 되면) 0.45 N·m.
-  [bench/README.md](../../bench/README.md) 1절. `python -m bench.analyze`가 R0 무릎 토크마다 '60 °C까지 몇 분'을 낸다.
+  [bench/README.md](../../software/bench/README.md) 1절. `python -m bench.analyze`가 R0 무릎 토크마다 '60 °C까지 몇 분'을 낸다.
 
 ## 정할 것
 

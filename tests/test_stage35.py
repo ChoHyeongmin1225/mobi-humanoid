@@ -95,7 +95,7 @@ def test_no_covers_in_model(PA):
     assert not [p.name for p in A["parts"] if p.kind == "cover" or "cover" in p.name]
     assert "exterior" not in P and "covers" not in P and "rear_cover" not in P.head_parts
     assert P.finish.head_rear_cover == "removed" and P.head.rear_cover is False
-    assert not (ROOT / "cad" / "parts" / "covers.py").exists() and not (ROOT / "cad" / "stage35.py").exists()
+    assert not (ROOT / "hardware" / "cad" / "parts" / "covers.py").exists() and not (ROOT / "hardware" / "cad" / "stage35.py").exists()
 
 
 def test_rest_bar_keeps_skeleton_front(PA):

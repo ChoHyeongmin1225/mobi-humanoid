@@ -38,5 +38,5 @@ def test_scene_list_matches_pages():
     """페이지 원본이 쓰는 영상 이름이 장면 목록에 있다."""
     import re
     from cad import ROOT
-    used = set(re.findall(r"\{\{clip:S41_([a-z_]+)", (ROOT / "web/walk_result/index.html").read_text(encoding="utf-8")))
+    used = set(re.findall(r"\{\{clip:S41_([a-z_]+)", (ROOT / "software/web/walk_result/index.html").read_text(encoding="utf-8")))
     assert used and used <= set(video.SCENES), used - set(video.SCENES)

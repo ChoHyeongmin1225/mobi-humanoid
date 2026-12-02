@@ -1,0 +1,1455 @@
+<title>보행 결과 보고서</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 배치: 왼쪽에 붙어 다니는 차례(좁은 화면에서는 위의 가로 띠), 오른쪽에 본문. 단계(B0…B5·변형)는 모두 같은 네 칸
+   — 무엇인가 · 어떻게 설계했나 · 결과 · 영상 — 이라 눈이 자리를 한 번만 익히면 된다. 색은 조건(B0~B5)에만 쓴다. */
+:root {
+  --bg: #f4f6f9; --surface: #ffffff; --paper: #fcfcfb; --ink: #131820; --sub: #465062; --mute: #5f6b7e; --line: #d9dee7; --line-soft: #e8ecf2;
+  --accent: #2460c4; --accent-soft: #e4edfb; --ok: #19794f; --ok-soft: #e2f4ec; --run: #8a5700; --run-soft: #fbf0d9; --bad: #b83227; --bad-soft: #fbe9e7;
+  --c-b0: #898781; --c-b1: #52514e; --c-b2: #2a78d6; --c-b3: #eb6834; --c-b4: #1baf7a; --c-b5: #eda100; --c-base: #898781;
+  --zone: #e2f4ec; --grid: #e4e7ed; --axis: #9aa3b2;
+  --display: "IBM Plex Sans KR", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --body: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1116; --surface: #161a21; --paper: #1a1a19; --ink: #e7eaf0; --sub: #a9b2c2; --mute: #8e98aa; --line: #2a303b; --line-soft: #1f242d;
+  --accent: #86b2ff; --accent-soft: #18263d; --ok: #5fd3a0; --ok-soft: #12301f; --run: #f0bd5e; --run-soft: #33270f; --bad: #ff8a7d; --bad-soft: #3a1c19;
+  --c-b0: #8f8d86; --c-b1: #c3c2b7; --c-b2: #3987e5; --c-b3: #d95926; --c-b4: #199e70; --c-b5: #c98500; --c-base: #8f8d86;
+  --zone: #12301f; --grid: #262b33; --axis: #5d6675; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0e1116; --surface: #161a21; --paper: #1a1a19; --ink: #e7eaf0; --sub: #a9b2c2; --mute: #8e98aa; --line: #2a303b; --line-soft: #1f242d;
+  --accent: #86b2ff; --accent-soft: #18263d; --ok: #5fd3a0; --ok-soft: #12301f; --run: #f0bd5e; --run-soft: #33270f; --bad: #ff8a7d; --bad-soft: #3a1c19;
+  --c-b0: #8f8d86; --c-b1: #c3c2b7; --c-b2: #3987e5; --c-b3: #d95926; --c-b4: #199e70; --c-b5: #c98500; --c-base: #8f8d86;
+  --zone: #12301f; --grid: #262b33; --axis: #5d6675; color-scheme: dark }
+* { box-sizing: border-box }
+html { scroll-behavior: smooth }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.75; padding-block: 2rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg) }
+h1, h2, h3, h4 { font-family: var(--display); font-weight: 600; text-wrap: balance; margin: 0; letter-spacing: -0.01em }
+h1 { font-size: 2.1rem; line-height: 1.25 }
+h2 { font-size: 1.4rem; line-height: 1.35 }
+h3 { font-size: 1.15rem; line-height: 1.4 }
+h4 { font-size: .98rem }
+p, ul, ol, dl, figure { margin: 0 }
+ul, ol { padding-left: 1.15rem }
+li + li { margin-top: .35rem }
+a { color: var(--accent) }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums }
+.eyebrow { font-family: var(--mono); font-size: .78rem; color: var(--mute); letter-spacing: .05em }
+
+.page { max-width: 76rem; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.6rem }
+.top { display: flex; flex-direction: column; gap: .7rem; max-width: 50rem }
+.lede { color: var(--sub); font-size: 1.02rem }
+.meta { display: flex; flex-wrap: wrap; gap: .4rem .9rem; align-items: center; color: var(--sub); font-size: .86rem }
+.tag { display: inline-block; font-size: .76rem; font-weight: 500; padding: .08rem .6rem; border-radius: 999px; white-space: nowrap; background: var(--accent-soft); color: var(--accent) }
+.tag.done { background: var(--ok-soft); color: var(--ok) } .tag.running { background: var(--run-soft); color: var(--run) } .tag.bad { background: var(--bad-soft); color: var(--bad) }
+
+/* 차례: 좁은 화면 = 위에 붙는 가로 띠, 넓은 화면 = 왼쪽에 붙는 세로 줄 */
+.rail { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line);
+  margin-left: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); margin-right: calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+  padding: .55rem max(16px, env(safe-area-inset-right, 0px)) .55rem max(16px, env(safe-area-inset-left, 0px)); overflow-x: auto; scrollbar-width: thin }
+.rail ol { list-style: none; margin: 0; padding: 0; display: flex; gap: .35rem; white-space: nowrap }
+.rail li { margin: 0 }
+.rail .grp { display: none }
+.rail a { display: inline-flex; align-items: center; gap: .4rem; padding: .22rem .7rem; border-radius: 999px; font-size: .84rem; color: var(--sub); text-decoration: none; border: 1px solid var(--line); background: var(--surface) }
+.rail a:hover { color: var(--ink); border-color: var(--axis) }
+.rail a[aria-current="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink) }
+.rail a .code { font-family: var(--mono); font-size: .76rem }
+.main { display: flex; flex-direction: column; gap: 3.2rem; min-width: 0 }
+@media (min-width: 62rem) {
+  .page { grid-template-columns: 12.5rem minmax(0, 1fr); column-gap: 2.6rem }
+  .top { grid-column: 1 / -1 }
+  .rail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 1.2rem); align-self: start; margin: 0; padding: 0; border: 0; background: none; overflow: visible; max-height: calc(100vh - 2.4rem); overflow-y: auto }
+  .rail ol { flex-direction: column; gap: .1rem; white-space: normal }
+  .rail .grp { display: block; font-family: var(--mono); font-size: .72rem; letter-spacing: .06em; color: var(--mute); padding: .9rem 0 .25rem .65rem }
+  .rail a { display: flex; border: 0; background: none; border-radius: 6px; padding: .22rem .65rem; border-left: 2px solid transparent }
+  .rail a:hover { background: var(--line-soft) }
+  .rail a[aria-current="true"] { background: var(--surface); color: var(--ink); border-left-color: var(--ink); font-weight: 500; border-radius: 0 6px 6px 0 }
+  .rail li.sub a { padding-left: 1.1rem; font-size: .82rem }
+}
+section, article { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 4rem) }
+@media (min-width: 62rem) { section, article { scroll-margin-top: 1.2rem } }
+section.block { display: flex; flex-direction: column; gap: 1.2rem }
+section.block > header { display: flex; flex-direction: column; gap: .3rem; padding-bottom: .6rem; border-bottom: 1px solid var(--line) }
+section.block > header p { color: var(--sub); font-size: .93rem; max-width: 46rem }
+.read { max-width: 46rem }
+.note { color: var(--mute); font-size: .86rem }
+.shot img { display: block; width: 100%; max-width: 56rem; height: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff }
+
+/* 조건 색 */
+.dot { display: inline-block; width: .62rem; height: .62rem; border-radius: 50%; flex: none; background: var(--c-base); margin-right: .45rem; vertical-align: baseline }
+.c-b0 { background: var(--c-b0) } .c-b1 { background: var(--c-b1) } .c-b2 { background: var(--c-b2) } .c-b3 { background: var(--c-b3) } .c-b4 { background: var(--c-b4) } .c-b5 { background: var(--c-b5) } .c-base { background: var(--c-base) }
+.badge { display: inline-flex; align-items: center; font-family: var(--mono); font-size: .82rem; font-weight: 500; padding: .1rem .6rem .1rem .5rem; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); white-space: nowrap }
+.badge .dot { margin-right: .4rem }
+
+/* 표 */
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface) }
+table { border-collapse: collapse; width: 100%; font-size: .88rem }
+th, td { padding: .5rem .8rem; text-align: right; border-bottom: 1px solid var(--line-soft); vertical-align: top }
+thead th { font-weight: 500; color: var(--sub); font-size: .8rem; line-height: 1.35; white-space: nowrap; border-bottom: 1px solid var(--line); vertical-align: bottom }
+thead th small, tbody th small { display: block; font-weight: 400; color: var(--mute); font-size: .74rem }
+thead th .u { font-weight: 400; color: var(--mute) }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0 }
+th:first-child, td:first-child { text-align: left }
+tbody th { font-weight: 500; white-space: nowrap }
+td { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap }
+table.txt td { font-family: var(--body); white-space: normal; text-align: left; color: var(--sub) }
+table.txt { min-width: 42rem }
+table.txt th { white-space: normal; text-align: left }
+table.txt tbody th { min-width: 8.5rem }
+table.txt td.verdict { color: var(--ink); font-weight: 500 }
+.seeds { display: inline-flex; gap: 3px; margin-right: .45rem; vertical-align: middle }
+.seeds i { width: 8px; height: 8px; border-radius: 50%; background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--axis) }
+.seeds i.on.c-b1 { background: var(--c-b1) !important; box-shadow: none } .seeds i.on.c-b2 { background: var(--c-b2) !important; box-shadow: none }
+.seeds i.on.c-b3 { background: var(--c-b3) !important; box-shadow: none } .seeds i.on.c-b4 { background: var(--c-b4) !important; box-shadow: none } .seeds i.on.c-b5 { background: var(--c-b5) !important; box-shadow: none }
+td.on { color: var(--ink) } td.off { color: var(--line) }
+
+/* 결론 */
+.vs { table-layout: fixed }
+.vs th:first-child { width: 40% }
+.vs th, .vs td { white-space: normal; padding-inline: .7rem }
+.vs th.col { font-family: var(--display); font-size: .92rem; color: var(--ink) }
+.vs td { font-size: 1rem }
+.vs td small { display: block; font-family: var(--body); font-size: .76rem; color: var(--mute) }
+.take { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1.2rem 2rem; list-style: none; padding: 0 }
+.take li { margin: 0; padding-left: .9rem; border-left: 2px solid var(--ink) }
+.take b { display: block; font-family: var(--display); font-weight: 600; margin-bottom: .15rem }
+.take span { color: var(--sub); font-size: .92rem }
+
+/* 용어 */
+.terms { columns: 2 21rem; column-gap: 2.4rem }
+.terms > div { margin-bottom: 1.4rem }
+.terms h3 { break-after: avoid }
+.terms dl > div { break-inside: avoid }
+.terms h3 { font-size: .8rem; font-family: var(--mono); font-weight: 500; color: var(--mute); letter-spacing: .05em; padding-bottom: .35rem; border-bottom: 1px solid var(--line) }
+.terms dl { display: flex; flex-direction: column }
+.terms dl > div { padding: .6rem 0; border-bottom: 1px solid var(--line-soft) }
+.terms dt { font-weight: 700; font-size: .95rem }
+.terms dt small { font-weight: 400; color: var(--mute); font-family: var(--mono); font-size: .76rem; margin-left: .4rem }
+.terms dd { margin: .1rem 0 0; color: var(--sub); font-size: .9rem; line-height: 1.65 }
+.t { border-bottom: 1px dotted var(--axis); cursor: help }
+.pop { position: absolute; z-index: 20; max-width: min(22rem, calc(100vw - 32px)); background: var(--ink); color: var(--bg); padding: .6rem .8rem; border-radius: 8px; font-size: .84rem; line-height: 1.6; box-shadow: 0 6px 24px rgba(0, 0, 0, .25) }
+.pop b { display: block; font-family: var(--display) }
+
+/* 그림 */
+.viz { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1rem .8rem; display: flex; flex-direction: column; gap: .7rem; min-width: 0 }
+.viz h3 { font-size: 1rem }
+.viz .sub { color: var(--sub); font-size: .86rem; margin-top: -.3rem }
+.plot { position: relative; min-width: 0 }
+.plot svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y }
+.plot text { font-family: var(--body); font-size: 11.5px; fill: var(--sub) }
+.plot text.k { fill: var(--ink); font-weight: 500 }
+.plot .grid { stroke: var(--grid); stroke-width: 1; fill: none }
+.plot .axis { stroke: var(--axis); stroke-width: 1; fill: none }
+.plot .zone { fill: var(--zone) }
+.plot .ref { stroke: var(--axis); stroke-width: 1.2; stroke-dasharray: 4 4; fill: none }
+.plot .ln { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.plot .pt { stroke: var(--paper); stroke-width: 2 }
+.plot .whisk { stroke-width: 2; stroke-linecap: round; opacity: .55 }
+.plot .cross { stroke: var(--axis); stroke-width: 1 }
+.s-b0 { stroke: var(--c-b0) } .s-b1 { stroke: var(--c-b1) } .s-b2 { stroke: var(--c-b2) } .s-b3 { stroke: var(--c-b3) } .s-b4 { stroke: var(--c-b4) } .s-b5 { stroke: var(--c-b5) }
+.f-b0 { fill: var(--c-b0) } .f-b1 { fill: var(--c-b1) } .f-b2 { fill: var(--c-b2) } .f-b3 { fill: var(--c-b3) } .f-b4 { fill: var(--c-b4) } .f-b5 { fill: var(--c-b5) }
+.tip { position: absolute; z-index: 6; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: .45rem .65rem; font-size: .8rem; line-height: 1.5; box-shadow: 0 4px 18px rgba(0, 0, 0, .14); white-space: nowrap }
+.tip b { font-family: var(--display) }
+.tip .row { display: flex; align-items: center; gap: .4rem } .tip .row .num { margin-left: auto; padding-left: .9rem }
+.tip i { width: .9rem; height: 0; border-top: 2px solid; display: inline-block } .tip i.dash { border-top-style: dashed }
+.legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .82rem; color: var(--sub); list-style: none; padding: 0 }
+.legend li { margin: 0; display: inline-flex; align-items: center; gap: .4rem }
+.legend i { width: 1.1rem; height: 0; border-top: 2.5px solid; display: inline-block } .legend i.dash { border-top-style: dashed }
+.b-b0 { border-color: var(--c-b0) } .b-b1 { border-color: var(--c-b1) } .b-b2 { border-color: var(--c-b2) } .b-b3 { border-color: var(--c-b3) } .b-b4 { border-color: var(--c-b4) } .b-b5 { border-color: var(--c-b5) }
+.ctl { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; align-items: center }
+.seg { display: inline-flex; flex-wrap: wrap; gap: .3rem }
+.seg button { font: inherit; font-size: .84rem; padding: .22rem .75rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--sub); cursor: pointer }
+.seg button:hover { border-color: var(--axis); color: var(--ink) }
+.seg button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg) }
+.ctl .lab { font-size: .8rem; color: var(--mute); margin-right: .1rem }
+details.tbl summary { cursor: pointer; font-size: .84rem; color: var(--sub); width: fit-content }
+details.tbl .scroll { margin-top: .6rem }
+
+/* 기법 */
+.flow { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .8rem; counter-reset: flow }
+.flow li { margin: 0; counter-increment: flow; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); display: flex; flex-direction: column; gap: .15rem }
+.flow li::before { content: counter(flow); font-family: var(--mono); font-size: .76rem; color: var(--mute) }
+.flow b { font-family: var(--display); font-weight: 600; font-size: .95rem }
+.flow span { color: var(--sub); font-size: .84rem; line-height: 1.55 }
+.matrix { min-width: 40rem }
+.matrix td { text-align: center; font-size: 1rem }
+.matrix thead th:not(:first-child):not(:nth-child(2)) { text-align: center }
+.matrix td:nth-child(2) { text-align: left }
+
+/* 단계 */
+.when { list-style: none; padding: 0; display: flex; flex-direction: column; border-left: 2px solid var(--line); margin-left: .3rem }
+.when li { margin: 0; padding: .3rem 0 .3rem 1.1rem; position: relative; display: grid; grid-template-columns: 6.2rem minmax(0, 1fr); gap: .8rem; font-size: .9rem }
+.when li::before { content: ""; position: absolute; left: -6px; top: .85rem; width: 10px; height: 10px; border-radius: 50%; background: var(--bg); border: 2px solid var(--axis) }
+.when li.key::before { background: var(--ink); border-color: var(--ink) }
+.when time { font-family: var(--mono); font-size: .8rem; color: var(--mute); padding-top: .1rem }
+.when span { color: var(--sub) } .when li.key span { color: var(--ink) }
+.step { display: flex; flex-direction: column; gap: 1.1rem; padding-top: 1.8rem; border-top: 1px solid var(--line) }
+.step > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .8rem }
+.step > header h3 { flex: 1 1 16rem }
+.step > header .wh { font-family: var(--mono); font-size: .78rem; color: var(--mute) }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.1rem 2.4rem }
+.part { display: flex; flex-direction: column; gap: .45rem; min-width: 0 }
+.part > h4 { font-family: var(--mono); font-weight: 500; font-size: .76rem; letter-spacing: .06em; color: var(--mute) }
+.part p, .part li { color: var(--sub) }
+.part p b, .part li b { color: var(--ink); font-weight: 500 }
+.clips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: 1rem }
+.clips.five { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)) }
+.clip { display: flex; flex-direction: column; gap: .35rem; min-width: 0 }
+.clip video { width: 100%; aspect-ratio: 960 / 592; border-radius: 8px; background: #dfe3ea; border: 1px solid var(--line); display: block }
+.clip figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; font-size: .82rem; color: var(--sub) }
+.clip figcaption b { color: var(--ink); font-weight: 500 }
+.clip figcaption .num { margin-left: auto; font-size: .76rem; color: var(--mute) }
+.clip figcaption .foot { font-size: .78rem }
+.vars { display: flex; flex-direction: column; gap: 1.4rem }
+.var { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: .8rem; min-width: 0 }
+.var > header { display: flex; flex-direction: column; gap: .1rem }
+.var > header span { font-family: var(--mono); font-size: .76rem; color: var(--mute) }
+.var .scroll { border-radius: 8px }
+.risks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.1rem 2.4rem; list-style: none; padding: 0 }
+.risks li { margin: 0; padding-left: .9rem; border-left: 2px solid var(--line) }
+.risks b { display: block; font-family: var(--display); font-weight: 600 }
+.risks span { color: var(--sub); font-size: .9rem }
+/* W3: 요인 표 · 관문 표 · 조합 그림 */
+table.eff tr.grp th { text-align: left; font-family: var(--mono); font-weight: 500; font-size: .74rem; letter-spacing: .06em; color: var(--mute); background: var(--line-soft); padding-block: .3rem }
+table.eff td small.d { display: block; font-size: .74rem; color: var(--mute); font-weight: 400 }
+table.eff td small.d.sig { color: var(--ink); font-weight: 700 }
+table.g1 td.v { font-family: var(--body); text-align: left }
+table.facs { min-width: 0 }
+table.facs td b { color: var(--ink); font-weight: 500; font-family: var(--mono); font-size: .86em }
+.part > h4.h { margin-top: .5rem }
+.ctl > div { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem }
+.plot .mk { fill: var(--ink); opacity: .4 }
+.plot .mean { stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round }
+.plot .sep { stroke: var(--line); stroke-width: 1 }
+.plot .hit:focus { outline: none } .plot .hit:focus-visible .col { fill: var(--line-soft) }
+.plot .col { fill: transparent }
+.legend svg { width: .82rem; height: .82rem; flex: none } .legend svg * { fill: var(--ink) }
+.legend i.bar { border-top-width: 3px; border-color: var(--ink); width: .9rem }
+footer { color: var(--mute); font-size: .84rem; border-top: 1px solid var(--line); padding-top: 1rem; display: flex; flex-direction: column; gap: .3rem }
+footer code { font-family: var(--mono); font-size: .8rem }
+</style>
+
+<div class="page">
+<header class="top">
+  <p class="eyebrow">폰 얼굴 휴머노이드 · 보행 연구 W0–W3 · 관문 G1 뒤</p>
+  <h1>보행 결과 보고서</h1>
+  <p class="lede">웅크려 걷는 지금 걸음(B0)에서 시작해 강화학습으로 걸음을 다시 만든 과정을 순서대로 정리했다. 단계마다 무엇을 했는지, 어떻게 설계했는지, 결과가 어땠는지, 영상으로는 어떻게 보이는지를 같은 틀로 적었다. 단계 W3는 하드웨어(서보·발·발 간격)를 바꿔 견준 것이고, 그 결과로 관문 G1에서 하드웨어를 정했다. 그 뒤에는 고른 굴림 발을 실제로 만들 수 있는 발판으로 그리고, 그 발판으로 마지막 정책을 다시 배우고, 중심 주장을 뒷받침하는 가상 실험 둘을 했다.</p>
+  <p class="meta"><span class="tag done">W3까지 끝</span><span class="tag done">관문 G1 — 11-17 결정: 서보 R3 · 굴림 발 · 발 간격 83 mm</span><span class="tag done">G1 뒤 — 굴림 발판 CAD · 마지막 정책 · 뒷받침 실험 둘, 11-19 끝</span><span>기준 {{stamp}}</span><span>학습한 정책 {{n_policies}}개 + W3 {{w3.n_new}}개</span><span>무작위 평가 {{n_robust}}번 + W3 {{w3.robust_n}}번</span><span>모든 값은 시뮬레이션 값이다(실물 시험 전)</span></p>
+  <p class="read"><span class="tag bad">정정 11-18</span> <b>굴림 발 숫자를 고쳤다.</b> 판정 모델에서 굴림 발바닥의 접촉면이 발판 끝보다 8 mm 뒤까지 있었다(학습용 모델은 맞았다). 굴림 발 정책 41개를 고친 모델로 다시 평가해 이 페이지의 표·그림·글을 다시 만들었다. 무릎을 펴고 뒤꿈치로 구르는 걸음(B4·B5 굴림 발)은 가장 빠른 속도가 1~4% 낮아지고, 걷다가 뒤로 밀릴 때 버티는 값이 0.1 N·s쯤 낮아졌다. 밀고 흔든 1,000회에서 한 번도 넘어지지 않은 하드웨어 조합은 이제 없다(전에는 R3 · 굴림 발 · 83 mm 하나). 평발의 숫자와 가설 판정은 그대로다. 굴림 발 영상도 고친 모델에서 다시 찍었다(11-19).</p>
+</header>
+
+<nav class="rail" aria-label="차례">
+  <ol>
+    <li><a href="#summary">결론 먼저</a></li>
+    <li><a href="#terms">알아둘 말</a></li>
+    <li><a href="#method">쓴 기법</a></li>
+    <li class="grp" aria-hidden="true">진행한 순서</li>
+    <li><a href="#steps">일정</a></li>
+    <li class="sub"><a href="#step-b0"><span class="code">B0</span> 지금 걸음</a></li>
+    <li class="sub"><a href="#step-w1"><span class="code">W1</span> 서보 모델</a></li>
+    <li class="sub"><a href="#step-b1"><span class="code">B1</span> 따라 하기</a></li>
+    <li class="sub"><a href="#step-b2"><span class="code">B2</span> 한계 없이</a></li>
+    <li class="sub"><a href="#step-b3"><span class="code">B3</span> 서보 한계</a></li>
+    <li class="sub"><a href="#step-b4"><span class="code">B4</span> 발 놓는 자리</a></li>
+    <li class="sub"><a href="#step-b5"><span class="code">B5</span> 걸음 모양</a></li>
+    <li class="sub"><a href="#step-var">변형 넷</a></li>
+    <li class="sub"><a href="#step-w3"><span class="code">W3</span> 하드웨어</a></li>
+    <li class="grp" aria-hidden="true">모아 보기</li>
+    <li><a href="#hyp">가설 판정</a></li>
+    <li><a href="#compare">조건끼리 견주기</a></li>
+    <li><a href="#g1">관문 G1</a></li>
+    <li class="grp" aria-hidden="true">관문 G1 뒤</li>
+    <li><a href="#after">고른 굴림 발을 실물 쪽으로</a></li>
+    <li class="sub"><a href="#step-plate"><span class="code">발판</span> 굴림 발판</a></li>
+    <li class="sub"><a href="#step-final"><span class="code">정책</span> 마지막 정책</a></li>
+    <li class="sub"><a href="#step-split"><span class="code">실험 ①</span> 보상 하나씩</a></li>
+    <li class="sub"><a href="#step-sole"><span class="code">실험 ②</span> 발바닥 치수</a></li>
+    <li class="grp" aria-hidden="true">단계 4-1</li>
+    <li><a href="#fw">실물에 올릴 채비</a></li>
+    <li class="sub"><a href="#step-fwpol"><span class="code">정책</span> 다시 배움</a></li>
+    <li class="sub"><a href="#step-fwsil"><span class="code">SIL</span> 펌웨어를 시뮬에</a></li>
+    <li class="sub"><a href="#step-fwsafe"><span class="code">안전</span> 넘어짐 · 끄기</a></li>
+    <li class="sub"><a href="#step-fwboard"><span class="code">보드</span> 스케치 컴파일</a></li>
+    <li class="grp" aria-hidden="true">지금</li>
+    <li><a href="#decide">정할 것</a></li>
+    <li class="sub"><a href="#decide2">단계 4-1 뒤</a></li>
+    <li><a href="#next">위험과 남은 일</a></li>
+  </ol>
+</nav>
+
+<main class="main">
+
+<section class="block" id="summary">
+  <header><h2>결론 먼저</h2><p>지금 걸음, 배운 걸음 가운데 가장 고른 것(굴림 발로 배운 B5), 그리고 그 굴림 발을 실제 발판으로 그려 다시 배운 마지막 정책을 나란히 놓았다.</p></header>
+  <div class="scroll"><table class="vs">
+    <thead><tr><th scope="col"></th><th scope="col" class="col"><span class="dot c-b0"></span>지금 걸음 B0<small>미리 계산한 동작을 재생, 실물 값 서보</small></th><th scope="col" class="col"><span class="dot c-b5"></span>새 걸음 B5 · 굴림 발<small>강화학습, 평가한 이상 모양, 씨앗 5개 평균</small></th><th scope="col" class="col"><span class="dot c-b5"></span>마지막 정책 · 설계 발판<small>만들 수 있는 굴림 발판으로 다시 배움, 씨앗 {{fin.n}}개 평균</small></th></tr></thead>
+    <tbody>
+      <tr><th scope="row">가장 빠른 속도</th><td>{{b0.top}} m/s</td><td>{{b5r.top}} m/s</td><td>{{fin.top}} m/s</td></tr>
+      <tr><th scope="row">지지 중간 무릎<small>10° 아래가 편 무릎, 사람은 4°</small></th><td>{{b0.knee010_0}}°<small>웅크려 걷는다</small></td><td>{{b5r.knee030}}°<small>펴고 걷는다</small></td><td>{{fin.knee030}}°<small>펴고 걷는다</small></td></tr>
+      <tr><th scope="row">옆 흔들림<small>관문 기준 9 mm 아래</small></th><td>{{b0.sway010_0}} mm</td><td>{{b5r.sway030}} mm</td><td>{{fin.sway030}} mm</td></tr>
+      <tr><th scope="row">이동 비용<small>작을수록 적은 에너지로 간다</small></th><td>{{b0.cot010}}<small>0.10 m/s에서</small></td><td>{{b5r.cot030}}<small>0.30 m/s에서</small></td><td>{{fin.cot030}}<small>0.30 m/s에서</small></td></tr>
+      <tr><th scope="row">밀려도 버티는 충격량<small>걷는 중, 가장 약한 방향</small></th><td>{{b0.weak}} N·s</td><td>{{b5r.weak}} N·s</td><td>{{fin.weak}} N·s</td></tr>
+      <tr><th scope="row">무작위 1,000회 중 넘어짐</th><td>–<small>재지 않았다</small></td><td>{{b5r.fell}}번</td><td>{{fin.fell}}번<small>0.8 N·s 아래로 밀린 {{fin.n_under}}번에서는 {{fin.fell_under}}번</small></td></tr>
+    </tbody>
+  </table></div>
+  <ul class="take">
+    <li><b>배운 걸음은 모두 빨라졌다</b><span>본 묶음 정책 40개가 0.45 m/s 명령까지 한 번도 넘어지지 않았다. 지금 걸음은 {{b0.top}}~{{b0s.top}} m/s에서 막힌다.</span></li>
+    <li><b>무릎을 펴게 한 것은 서보 한계가 아니었다</b><span>서보 한계만 넣은 B3는 무릎을 편 <span class="t" data-t="seed">씨앗</span>이 {{b3.straight}}, 발 놓는 자리에 보상을 더한 B4는 {{b4.straight}}다. 연구의 중심 가설 H2는 기각이다.</span></li>
+    <li><b>가장 고른 걸음은 굴림 발 B5</b><span>남은 문제는 얼굴(폰) 흔들림, 느린 방향 전환, 밀려 비틀거릴 때의 정지턱 접촉과 폰 하중이다.</span></li>
+    <li><b>하드웨어 18조합 모두 속도·무릎·옆 흔들림 기준을 넘는다</b><span>서보를 바꿔도 빨라지지 않고(−0.005 m/s), 굴림 발이 가장 빠르고(+0.076 m/s) 가장 싸다(이동 비용 −23%). 밀고 흔든 1,000회에서 한 번도 넘어지지 않은 조합은 없고, 어느 조합이든 다리 서보가 연속 토크 한도(가정값)를 넘는다.</span></li>
+    <li><b>만들 수 있는 굴림 발판으로도 같은 걸음이 나온다</b><span>평가한 굴림 발은 지금 발판에 그대로 만들 수 없는 이상 모양이었다. 만들 수 있는 모양으로 발판을 그리고 다시 배운 마지막 정책은 명령 0.35 m/s에 {{fin.v035_3}} m/s로 걷고 관문 G1의 기준을 모두 넘는다. 발목 피치 서보는 연속 한도 안으로 들어온다.</span></li>
+    <li><b>굴림 발에는 대가가 있다</b><span>가만히 설 수 있는 구간이 발 길이 100 mm에서 평평한 49 mm로 줄고, 걷다가 뒤로 밀릴 때 버티는 값이 평발보다 낮다. 서 있는 자세와 정지턱 두 곳을 그에 맞춰 고쳤다.</span></li>
+    <li><b>실물에 올릴 채비를 가상으로 마쳤다(단계 4-1)</b><span>마지막 정책은 그대로는 실물에 올릴 수 없는 문제 셋이 있어 다시 배웠다. 보드에서 돌 <span class="t" data-t="fw">펌웨어</span>를 쓰고 시뮬에 붙여(<span class="t" data-t="sil">SIL</span>) 같은 평가를 했다 — 무작위 1,000회에서 0.8 N·s 아래로 밀린 784번 넘어짐 0, 넘어짐 344번에서 화면이 먼저 닿음 0. 두 보드의 스케치는 컴파일까지 확인했다. <a href="#fw">단계 4-1</a></span></li>
+    <li><b>곧은 무릎은 보상에서, 낙하와 낮은 발목 부하는 굴림 면에서 온다</b><span>보상 묶음을 하나씩만 켜고, 발바닥 치수를 하나씩만 바꿔 다시 배운 실험 둘의 결과다. 굴림 면이 있느냐가 크고 반지름과 길이의 값은 작다.</span></li>
+  </ul>
+</section>
+
+<section class="block" id="terms">
+  <header><h2>알아둘 말</h2><p>이 보고서에 되풀이해 나오는 말이다. 본문에서 점선 밑줄이 그어진 말을 누르면 같은 풀이가 뜬다.</p></header>
+  <div class="terms">
+    <div><h3>학습</h3><dl>
+      <div id="g-policy"><dt>정책<small>policy</small></dt><dd>센서 값을 받아 관절의 목표 각을 내는 작은 신경망. 학습 한 번의 결과물이 정책 하나다.</dd></div>
+      <div id="g-reward"><dt>보상<small>reward</small></dt><dd>학습이 걸음에 점수를 매기는 규칙. '명령한 속도로 걸으면 더하고, 전기를 많이 쓰면 뺀다' 같은 항을 모은 것이다. 어떤 항을 넣느냐가 설계다.</dd></div>
+      <div id="g-cond"><dt>조건<small>B0 ~ B5</small></dt><dd>보상과 서보 한계를 한 단계씩 바꾼 여섯 가지 설정. 무엇이 걸음을 바꾸는지 가르려고 앞 조건에 하나씩만 더한다.</dd></div>
+      <div id="g-seed"><dt>씨앗<small>seed</small></dt><dd>학습은 무작위로 시작한다(신경망의 처음 값, 흔드는 순서). 그 무작위의 출발 번호가 씨앗이다. 같은 조건도 씨앗이 다르면 다른 걸음이 나올 수 있다. 그래서 조건마다 씨앗 5개로 따로 배우고 '다섯 가운데 몇이 그랬는지'로 말한다. 씨앗 하나의 결과는 우연일 수 있다.</dd></div>
+      <div id="g-update"><dt>갱신 · 실행</dt><dd>정책을 한 번 고치는 것이 갱신이다. 실행 하나는 갱신 2,000번이고 GPU에서 50~80분 걸린다. 정책 하나가 실행 하나에서 나온다.</dd></div>
+      <div id="g-var"><dt>변형</dt><dd>본 조건에서 값 하나만 바꿔 다시 배운 것. 가설을 시험하거나 드러난 문제를 고쳐 보려고 돌렸다.</dd></div>
+    </dl></div>
+    <div><h3>걸음을 재는 값</h3><dl>
+      <div id="g-cmd"><dt>명령 속도 · 실제 속도</dt><dd>정책에 '이 속도로 걸어라'고 준 값과 실제로 걸은 속도. 둘이 다를 수 있어 따로 적는다.</dd></div>
+      <div id="g-knee"><dt>지지 중간 무릎</dt><dd>한 발로 딛고 선 가운데 순간의 무릎 굽힘 각. 사람은 4°쯤이고 지금 걸음은 {{b0.knee010_0}}°다. 10° 아래를 편 무릎으로 본다.</dd></div>
+      <div id="g-cp"><dt>포획점<small>capture point</small></dt><dd>지금 속도에서 넘어지지 않으려면 발을 놓아야 하는 자리. 무게중심 자리에 속도에 비례하는 거리를 더해 구한다.</dd></div>
+      <div id="g-fall"><dt>낙하 비율</dt><dd>한 걸음 가운데 포획점이 디딘 발의 앞 끝보다 앞에 나가 있는 시간의 비율. 넘어지는 중인 시간이다. 사람은 0.49, 지금 걸음은 0이다.</dd></div>
+      <div id="g-cot"><dt>이동 비용<small>CoT</small></dt><dd>쓴 전기 에너지를 몸무게 × 간 거리로 나눈 값. 작을수록 적은 에너지로 멀리 간다.</dd></div>
+      <div id="g-sway"><dt>옆 흔들림</dt><dd>걸을 때 무게중심이 좌우로 움직이는 폭(한쪽). 크면 뒤뚱거려 보인다.</dd></div>
+      <div id="g-face"><dt>얼굴 각속도</dt><dd>머리에 단 폰이 흔들리며 도는 빠르기(°/s). 화면이 얼굴이라 작아야 한다. 상한을 10°/s로 두었다.</dd></div>
+    </dl></div>
+    <div><h3>평가와 하드웨어</h3><dl>
+      <div id="g-judge"><dt>판정 모델</dt><dd>평가에만 쓰는 정밀한 시뮬레이션 모델. 관절 정지턱과 부품끼리의 접촉까지 넣었다. 학습은 가벼운 모델로 하고 시험은 이 모델에서 본다. 학습한 모델에서만 통하는 걸음을 걸러 내려는 것이다.</dd></div>
+      <div id="g-sweep"><dt>속도 스윕</dt><dd>명령 속도 0.10~0.45 m/s 여덟 단계를 14초씩 걸려 지표를 재는 평가. 흔들지 않고 본다.</dd></div>
+      <div id="g-robust"><dt>무작위 1,000회</dt><dd>조건마다 1,000번, 속도를 바꾸며 걷는 중에 한 번 밀고 마찰·질량·서보 세기·전압·지연을 흔들어 넘어진 수를 센다.</dd></div>
+      <div id="g-push"><dt>밀림 회복<small>N·s</small></dt><dd>걷는 중에 밀어도 넘어지지 않고 버티는 가장 큰 충격량. N·s는 힘 × 시간이다(10 N으로 0.1초 밀면 1 N·s).</dd></div>
+      <div id="g-stop"><dt>정지턱</dt><dd>관절이 범위 밖으로 가지 못하게 막는 출력물의 턱. 걷다가 여기에 부딪히면 부품과 폰에 충격이 간다.</dd></div>
+      <div id="g-foot"><dt>평발 · 굴림 발</dt><dd>평발은 지금 발(100 × 60 mm, 평평한 발바닥). 굴림 발은 뒤꿈치와 앞꿈치를 둥글린 후보 발바닥이다.</dd></div>
+      <div id="g-fw"><dt>펌웨어</dt><dd>로봇의 보드(OpenCR)에서 도는 프로그램. 서보와 IMU를 읽고, 정책을 돌려 관절 목표를 보내고, 넘어짐·배터리·과열 같은 안전 동작을 맡는다.</dd></div>
+      <div id="g-sil"><dt>SIL<small>software in the loop</small></dt><dd>보드에 올릴 코드를 PC에서 그대로 돌려 시뮬레이션의 로봇을 움직이게 하는 시험. 서보와는 실제와 같은 통신 패킷으로만 주고받게 해, 실물 없이도 코드의 잘못을 찾는다.</dd></div>
+      <div id="g-mon"><dt>자기 충돌 감시</dt><dd>보낼 관절 목표대로 갔을 때 부품끼리 5 mm 안으로 들어오면 그 목표를 버리고 앞의 목표를 지키는 펌웨어의 안전 장치.</dd></div>
+      <div id="g-reflex"><dt>넘어짐 반사</dt><dd>몸통이 45° 넘게 기울면 목을 가장 빠르게 돌려 폰 화면이 바닥에 먼저 닿지 않게 하는 동작. 50°를 넘으면 걷기를 멈추고 몸 관절의 힘을 낮춘다.</dd></div>
+      <div id="g-servo"><dt>사양서 값 · 실물 값 서보</dt><dd>서보 모델에 넣는 값 두 벌. 사양서 값은 데이터시트에서, 실물 값은 같은 서보를 다른 연구가 실물로 맞춘 공개 값에서 왔다. 학습과 평가는 실물 값을 쓴다.</dd></div>
+    </dl></div>
+  </div>
+  <div class="viz" id="seedviz">
+    <h3>씨앗이 왜 필요한가</h3>
+    <p class="sub">같은 조건을 다섯 번 배운 결과다. 점 하나가 씨앗 하나의 지지 중간 무릎(명령 0.20~0.30 m/s의 평균, 세로 막대는 그 사이 범위)이다.</p>
+    <div class="plot" id="seedplot"></div>
+    <p class="note">B3 평발은 씨앗에 따라 5°에서 27°까지 갈린다. 씨앗 하나만 봤다면 '편다'고도 '굽힌다'고도 말할 수 있었다. B4·B5는 거의 모든 씨앗이 초록 띠 안에 있다.</p>
+    <details class="tbl"><summary>표로 보기</summary><div class="scroll" id="seedtable"></div></details>
+  </div>
+</section>
+
+<section class="block" id="method">
+  <header><h2>쓴 기법</h2><p>학습에서 평가까지 정책 하나가 지나가는 길과, 거기에 쓴 기법이다.</p></header>
+  <ol class="flow">
+    <li><b>설계 모델</b><span>CAD로 만든 로봇을 그대로 시뮬레이션 모델로 옮긴다(질량·관성 같음).</span></li>
+    <li><b>서보 모델</b><span>실제 서보가 낼 수 있는 속도와 토크만 내게 한다(W1).</span></li>
+    <li><b>학습</b><span>GPU에서 로봇 4,096대를 한꺼번에 걸려 보며 정책을 2,000번 고친다.</span></li>
+    <li><b>정책 내보내기</b><span>배운 신경망을 가중치 파일로 꺼낸다. 실물 보드도 같은 계산을 한다.</span></li>
+    <li><b>판정 모델에서 평가</b><span>속도 스윕, 무작위 1,000회, 밀림 회복, 방향 전환, 요철 바닥.</span></li>
+    <li><b>표 · 그림 · 영상</b><span>평가 결과에서 지표와 영상을 뽑는다. 이 페이지의 숫자가 여기서 온다.</span></li>
+  </ol>
+  <div class="scroll"><table class="txt">
+    <thead><tr><th scope="col">기법</th><th scope="col">무엇인가</th><th scope="col">여기서 쓴 값</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">강화학습(PPO)</th><td>시뮬레이션 속 로봇이 걸어 보고, <span class="t" data-t="reward">보상</span>이 커지는 쪽으로 <span class="t" data-t="policy">정책</span>을 조금씩 고친다.</td><td>정책은 3층 × 128칸 신경망. 실행 하나에 갱신 2,000번(약 2억 스텝).</td></tr>
+      <tr><th scope="row">GPU 병렬 시뮬레이션</th><td>같은 로봇을 여러 대 한꺼번에 굴려 경험을 빨리 모은다.</td><td>mjlab(MuJoCo Warp)으로 로봇 4,096대. 물리 2 ms, 정책 50 Hz.</td></tr>
+      <tr><th scope="row">서보 모델</th><td>서보의 속도–토크 한계, 마찰, 지연을 식으로 넣는다.</td><td>속도–토크 직선 한계, 낮은 속도 토크 상한, 지연 5~25 ms. 값은 실물로 맞춘 공개 값.</td></tr>
+      <tr><th scope="row">관측과 행동</th><td>정책이 보는 것과 내는 것.</td><td>관측 73칸(자이로, 중력 방향, 관절 각·속도, 지난 행동, 명령, 걸음 위상, 포획점에서 두 발까지). 행동은 다리 12관절과 어깨 2관절의 목표 각, 걸음 주기 조절.</td></tr>
+      <tr><th scope="row">보상 묶음</th><td>보상 항을 묶음으로 나눠 조건마다 하나씩 더한다.</td><td>아래 표.</td></tr>
+      <tr><th scope="row">교육 과정</th><td>쉬운 것부터 배운다.</td><td>명령 속도 0.15 → 0.25 → 0.35 → 0.45 m/s, 밀기 0 → 0.8 N·s, 바닥은 평평한 것에서 요철 ±3 mm로.</td></tr>
+      <tr><th scope="row">무작위화</th><td>학습 때 로봇과 환경의 값을 매번 조금씩 바꾼다. 모델이 실물과 달라도 통하는 걸음을 얻으려는 것이다.</td><td>질량 ±10%, 무게중심 ±5 mm, 마찰 0.4~1.2, 서보 토크·속도 ±15%, 전압 10.2~12.4 V, 지연, 회전자 관성, 센서 잡음.</td></tr>
+      <tr><th scope="row">좌우 대칭 학습</th><td>표본마다 좌우를 뒤집은 표본을 같이 배운다.</td><td>모든 조건. 한쪽 다리를 저는 걸음이 나와서 넣었다.</td></tr>
+      <tr><th scope="row">포획점으로 발 놓기</th><td><span class="t" data-t="cp">포획점</span>을 기준으로 발 놓는 자리에 점수를 준다.</td><td>B4·B5의 포획 구조 보상(Hof 2008의 발 놓기 규칙).</td></tr>
+      <tr><th scope="row">평가는 다른 모델에서</th><td>학습한 모델이 아닌 <span class="t" data-t="judge">판정 모델</span>에서 시험한다.</td><td>정지턱, 부품끼리 접촉, 물리 1 ms. 서보 기어의 유격(백래시)을 넣은 판도 같이 본다.</td></tr>
+      <tr><th scope="row">사람 걸음과 같은 자</th><td>로봇과 사람의 걸음을 같은 식으로 재서 견준다.</td><td>공개 사람 보행 자료(Fukuchi 2018)를 같은 지표 계산기로 쟀다.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>조건마다 켠 보상 묶음</h3>
+  <div class="scroll"><table class="matrix">
+    <thead><tr><th scope="col">묶음</th><th scope="col">들어 있는 항</th><th scope="col"><span class="dot c-b1"></span>B1</th><th scope="col"><span class="dot c-b2"></span>B2</th><th scope="col"><span class="dot c-b3"></span>B3</th><th scope="col"><span class="dot c-b4"></span>B4</th><th scope="col"><span class="dot c-b5"></span>B5</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">과제</th><td>속도·돌기 추종, 넘어지지 않기, 걸음 박자</td><td class="on">●</td><td class="on">●</td><td class="on">●</td><td class="on">●</td><td class="on">●</td></tr>
+      <tr><th scope="row">효율 · 안전</th><td>전기, 토크, 급한 움직임, 정지턱 근접, 발 미끄럼, 착지 충격, 머리 흔들림, 다리끼리 닿음</td><td class="on">●</td><td class="on">●</td><td class="on">●</td><td class="on">●</td><td class="on">●</td></tr>
+      <tr><th scope="row">따라 하기</th><td>관절 각이 지금 걸음의 동작에 가까운가</td><td class="on">●</td><td class="off">·</td><td class="off">·</td><td class="off">·</td><td class="off">·</td></tr>
+      <tr><th scope="row">포획 구조</th><td>포획점을 기준으로 한 발 놓는 자리, 걸음마다 고른 에너지</td><td class="off">·</td><td class="off">·</td><td class="off">·</td><td class="on">●</td><td class="on">●</td></tr>
+      <tr><th scope="row">옆 방향</th><td>무게중심의 옆 속도, 걸음 폭 66 mm, 고관절 롤 토크</td><td class="off">·</td><td class="off">·</td><td class="off">·</td><td class="on">●</td><td class="on">●</td></tr>
+      <tr><th scope="row">걸음 모양</th><td>지지 무릎이 10°를 넘으면 벌점, 뒤꿈치 먼저 닿기, 앞꿈치 나중에 떠나기, 발목으로 밀기</td><td class="off">·</td><td class="off">·</td><td class="off">·</td><td class="off">·</td><td class="on">●</td></tr>
+      <tr><th scope="row">서보 속도 한계</th><td>서보 모델의 실물 값 한계를 건다</td><td class="on">●</td><td class="off">없음</td><td class="on">●</td><td class="on">●</td><td class="on">●</td></tr>
+    </tbody>
+  </table></div>
+  <div class="part">
+    <h4>학습이 진행되는 모습</h4>
+    <p>같은 실행(B5 · 굴림 발 · 씨앗 1)의 정책을 갱신 100번, 300번, 700번, 1,100번, 2,000번째에 꺼내 0.20 m/s 명령으로 걸려 본 것이다.</p>
+    <div class="clips five">
+      {{clip:B5_rocker_R3_s1_it0100_v020|갱신 100번}}
+      {{clip:B5_rocker_R3_s1_it0300_v020|갱신 300번}}
+      {{clip:B5_rocker_R3_s1_it0700_v020|갱신 700번}}
+      {{clip:B5_rocker_R3_s1_it1100_v020|갱신 1,100번}}
+      {{clip:B5_rocker_R3_s1_it2000_v020|갱신 2,000번}}
+    </div>
+  </div>
+</section>
+
+<section class="block" id="steps">
+  <header><h2>진행한 순서</h2><p>기준선(W0) → 서보 모델(W1) → 강화학습(W2) → 하드웨어 견주기(W3)의 순서로 했다. 관문 G1 뒤의 일은 아래 <a href="#after">관문 G1 뒤</a>에 같은 틀로 적었다. 조건 B0~B5는 앞 조건에 하나씩 더해 가는 사다리라 그 순서로 적었다. 실제 학습은 B2~B5를 먼저(11-15), B1과 변형을 나중에(11-16) 돌렸다.</p></header>
+  <ol class="when">
+    <li><time>11-14 저녁</time><span>W0. 지금 걸음(B0)의 한계를 재고, 사람 걸음 자료를 같은 식으로 쟀다.</span></li>
+    <li><time>11-14 밤</time><span>W1. 서보 모델을 만들었다.</span></li>
+    <li class="key"><time>11-15 02:03</time><span>W2. 본 묶음(B2~B5 × 평발·굴림 발 × 씨앗 5 = 40개) 학습 시작.</span></li>
+    <li><time>03:20</time><span>영상에서 팔이 좌우 따로 논다는 피드백. 팔 보상을 넣고 다시 시작.</span></li>
+    <li><time>04:47</time><span>판정 모델에서 두 다리가 닿았다. 학습용 모델의 다리 충돌 형상을 고치고 다시 시작.</span></li>
+    <li><time>05:10</time><span>좌우가 다른 걸음이 나왔다. 좌우 대칭 학습을 넣고 다시 시작.</span></li>
+    <li class="key"><time>05:54</time><span>다섯 번째로 시작. 이 묶음이 이 보고서의 결과다.</span></li>
+    <li class="key"><time>11-16 03:31</time><span>본 묶음 40개의 평가 끝.</span></li>
+    <li><time>10:51</time><span>B1과 변형 25개 학습 끝.</span></li>
+    <li class="key"><time>12:28</time><span>변형 평가 끝. 정책 {{n_policies}}개를 한 벌로 합쳐 W2 보고서를 썼다.</span></li>
+    <li><time>18:51</time><span>W3 첫 씨앗 16개 학습 끝. 씨앗 하나짜리 미리보기를 냈다.</span></li>
+    <li class="key"><time>11-17 01:52</time><span>W3 학습 {{w3.n_new}}개와 조합 평가 끝. 관문 G1 보고를 내고 멈췄다.</span></li>
+    <li class="key"><time>11-17 오전</time><span>사용자가 하드웨어를 정했다: 다리 서보 R3 그대로, 굴림 발, 발 간격 83 mm.</span></li>
+    <li class="key"><time>11-18</time><span>정정. 판정 모델의 굴림 발바닥이 발판 끝보다 8 mm 뒤까지 닿게 돼 있던 것을 고치고, 굴림 발 정책 41개를 다시 평가했다.</span></li>
+    <li class="key"><time>11-18</time><span>굴림 발판. 평가한 굴림 발바닥을 지금 발판에 만들 수 있는 모양으로 다시 정하고 발판 CAD를 그렸다. 서 있는 자세를 발판에 맞게 고쳤다.</span></li>
+    <li class="key"><time>11-19 05:25</time><span>마지막 정책. 설계 발판 그대로의 모델로 다시 배운 정책이 관문 G1의 기준을 모두 넘었다.</span></li>
+    <li><time>09:56</time><span>정지턱 두 곳(허벅지 뒤 웹, 목 브래킷 선반)을 보강하고 설계 변경 뒤 검사를 다시 돌렸다.</span></li>
+    <li class="key"><time>11:22</time><span>중심 주장을 뒷받침하는 실험 둘(보상 묶음을 하나씩, 발바닥 치수를 하나씩)의 평가 끝.</span></li>
+  </ol>
+
+  <article class="step" id="step-b0">
+    <header><span class="badge"><span class="dot c-b0"></span>B0</span><h3>지금 걸음: 미리 계산한 동작을 그대로 재생</h3><span class="wh">W0 · 11-14</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>1호기를 설계할 때 만든 걸음이다. 무게중심이 늘 발바닥 위에 있도록 관절의 움직임을 미리 계산해 두고, 걷는 동안에는 그것을 그대로 재생한다. 센서로 고쳐 가며 걷지 않는다(열린 루프).</p></div>
+      <div class="part"><h4>어떻게 설계했나</h4><p>걸음 길이, 걸음 시간, 무릎 굽힘, 발 드는 높이를 바꾼 걸음새 432가지를 속도마다 걸려 보고(모두 5,616번) 가장 나은 것을 골랐다. 무릎을 {{b0.knee010_0}}°쯤 굽힌 웅크린 자세다. 견줄 기준으로 공개된 사람 걸음 자료를 같은 식으로 쟀다.</p></div>
+    </div>
+    <div class="part"><h4>결과</h4>
+      {{table:b0}}
+      <ul>
+        <li><b>0.20 m/s가 벽이다.</b> 0.20 m/s부터는 432가지가 모두 넘어지거나 다리가 닿지 않았다. 가장 빠른 속도는 사양서 값 서보로 {{b0s.top}} m/s, 실물 값 서보로 {{b0.top}} m/s다.</li>
+        <li>가장 먼저 막히는 것은 휘두르는 다리의 고관절 서보 속도다.</li>
+        <li>옆으로 {{b0s.sway010_0}}~{{b0.sway010_0}} mm 흔들리는 뒤뚱 걸음이고, 옆에서 {{b0.weak}} N·s만 밀어도 넘어진다(실물 값 서보).</li>
+        <li>사람과 견주면 무릎은 4° 대 {{b0.knee010_0}}°, <span class="t" data-t="fall">낙하 비율</span>은 0.49 대 0이다.</li>
+      </ul>
+    </div>
+    <div class="part"><h4>영상으로 확인</h4><div class="clips">
+      {{clip:B0_sysid_v010}}
+      {{clip:B0_sysid_v016|명령 0.16 m/s (한계 근처)}}
+    </div></div>
+  </article>
+
+  <article class="step" id="step-w1">
+    <header><span class="badge"><span class="dot c-base"></span>W1</span><h3>서보 모델: 서보가 낼 수 있는 만큼만</h3><span class="wh">W1 · 11-14</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>서보(모터)를 식으로 옮긴 것이다. 서보가 낼 수 있는 속도와 토크에는 한계가 있고, 걸음이 그 한계 안에 드는지가 이 연구의 질문이라 학습보다 먼저 만들었다.</p></div>
+      <div class="part"><h4>어떻게 설계했나</h4><p>위치 제어에 속도–토크 한계, 낮은 속도에서의 토크 상한, 끌려갈 때의 한계, 마찰, 지연을 더했다. 값은 <span class="t" data-t="servo">사양서 값과 실물 값</span> 두 벌이다. 한 축 시험대를 만들어 단위 시험 12개로 확인했다.</p></div>
+    </div>
+    <div class="part"><h4>결과</h4>
+      <ul>
+        <li>실물 값으로 바꾸면 지금 걸음의 가장 빠른 속도가 {{b0s.top}} → {{b0.top}} m/s로 내려간다. 원인은 토크 한계가 아니고 서보 회전자의 관성과 역기전력 감쇠다.</li>
+        <li>다른 로봇의 공개 자료에 맞춰 보니, 손으로 만든 걸음의 한계는 계산과 맞았고 강화학습이 낸 속도는 그 1.6~2.2배였다. 웅크린 걸음도 학습하면 더 빨라질 수 있다는 뜻이고 B1에서 확인됐다.</li>
+        <li>이 모델이 B1~B5의 모든 학습과 평가에 들어 있다. 실물 값이 이 로봇에 맞는지는 실물로 재야 안다.</li>
+      </ul>
+    </div>
+    <div class="part"><h4>영상으로 확인</h4><p class="note">모델을 만드는 단계라 영상이 없다.</p></div>
+  </article>
+
+  <article class="step" id="step-b1">
+    <header><span class="badge"><span class="dot c-b1"></span>B1</span><h3>지금 걸음을 따라 하며 배우기</h3><span class="wh">W2 기준선 · 학습 11-16</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>지금 걸음(B0)의 동작을 본보기로 주고, 그것을 따라 하면서 넘어지지 않게 고쳐 걷도록 배운 정책이다. 새 걸음을 만드는 조건이 아니고, 학습만으로 얼마나 나아지는지 보는 기준선이다.</p></div>
+      <div class="part"><h4>어떻게 설계했나</h4><p>보상은 과제와 효율·안전에 '본보기 동작과 얼마나 가까운가'를 더했다. 정책이 내는 값은 본보기 자세에 더하는 보정이다. 서보 한계는 실물 값 그대로이고 평발, 씨앗 5개다.</p></div>
+    </div>
+    <div class="part"><h4>결과</h4>
+      {{table:b1}}
+      <ul>
+        <li><b>웅크린 채로 빨라진다.</b> 지지 무릎 {{b1.knee030_0}}° 그대로 0.45 m/s 명령에 {{b1.v045}} m/s까지 넘어지지 않는다. 걸음 시간은 {{b1.steptime030}}초로 두고 걸음 길이만 다리 길이의 {{b1.steplen010}}배에서 {{b1.steplen045}}배로 늘린다.</li>
+        <li>지금 걸음이 {{b0.top}}~{{b0s.top}} m/s에서 막힌 것은 웅크린 자세의 한계가 아니었다. 센서로 고쳐 걷지 않는 열린 루프와 짧고 잦은 걸음새의 한계였다.</li>
+        <li>무작위 1,000회에서 {{b1.fell}}번 넘어졌다(그 가운데 기어 유격을 넣은 실행이 {{b1.fell_bl}}번).</li>
+      </ul>
+    </div>
+    <div class="part"><h4>영상으로 확인</h4><div class="clips">
+      {{clip:B1_flat_R3_s1_v010}}
+      {{clip:B1_flat_R3_s1_v020}}
+      {{clip:B1_flat_R3_s1_v040}}
+    </div></div>
+  </article>
+
+  <article class="step" id="step-b2">
+    <header><span class="badge"><span class="dot c-b2"></span>B2</span><h3>본보기 없이, 서보 속도 한계도 없이</h3><span class="wh">W2 본 묶음 · 11-15</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>본보기를 주지 않고 '명령한 속도로, 넘어지지 않고, 전기를 아껴 걸어라'만 주고 배운 걸음이다. 서보의 속도 한계를 없앤 가상의 서보로 배운다. 한계가 걸음 모양을 만드는지 가르기 위한 대조군이다.</p></div>
+      <div class="part"><h4>어떻게 설계했나</h4><p>보상은 과제와 효율·안전 두 묶음뿐이고 무릎 모양에 관한 항은 없다. <span class="t" data-t="foot">평발과 굴림 발</span>로 따로, 씨앗 5개씩 배웠다.</p></div>
+    </div>
+    <div class="part"><h4>결과</h4>
+      {{table:b2}}
+      <ul>
+        <li>지금 걸음보다 훨씬 곧게 서서 걷는다(지지 무릎 평균 {{b2f.knee030}}°, {{b2r.knee030}}°). 다만 10° 아래로 편 씨앗은 {{b2.straight}}이다.</li>
+        <li>0.40 m/s 명령에 {{b2f.v040_lo}}~{{b2r.v040_hi}} m/s를 낸다. <span class="t" data-t="cot">이동 비용</span>은 배운 조건 가운데 가장 낮다.</li>
+        <li>평발은 무작위 1,000회에서 {{b2f.fell}}번 넘어져 가장 약했다(굴림 발은 {{b2r.fell}}번).</li>
+      </ul>
+    </div>
+    <div class="part"><h4>영상으로 확인</h4><div class="clips">
+      {{clip:B2_flat_R3_s1_v020}}
+      {{clip:B2_flat_R3_s1_v030}}
+      {{clip:B2_rocker_R3_s1_v020}}
+      {{clip:B2_rocker_R3_s1_v030}}
+    </div></div>
+  </article>
+
+  <article class="step" id="step-b3">
+    <header><span class="badge"><span class="dot c-b3"></span>B3</span><h3>실제 서보 한계를 넣으면</h3><span class="wh">W2 본 묶음 · 11-15</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>B2와 같은 보상으로, 서보만 실물 값의 한계로 바꿔 배운 걸음이다. 연구의 중심 가설 H2가 말하는 조건이다. 가설대로라면 한계에 걸린 정책이 스스로 무릎을 펴야 한다.</p></div>
+      <div class="part"><h4>어떻게 설계했나</h4><p>B2에 서보의 속도–토크 한계를 넣고, 관절 목표 각이 바뀌는 빠르기를 서보의 무부하 속도 근처(6 rad/s)로 묶었다. 그 밖은 B2와 같다.</p></div>
+    </div>
+    <div class="part"><h4>결과</h4>
+      {{table:b3}}
+      <ul>
+        <li><b>무릎을 펴지 않았다.</b> 10° 아래로 편 씨앗은 {{b3.straight}}이고 묶음 평균은 평발 {{b3f.knee030}}°, 굴림 발 {{b3r.knee030}}°다. 한계가 없는 B2({{b2.straight}})보다 오히려 덜 폈다.</li>
+        <li>속도는 B2와 같다(0.40 m/s 명령에 {{b3f.v040_lo}}~{{b3r.v040_hi}} m/s). 서보 한계 안에서도 이 속도가 나온다.</li>
+        <li>낙하 비율은 0.30 m/s 명령에서 {{b3r.fall030}}~{{b3f.fall030}}다(사람 0.49).</li>
+      </ul>
+    </div>
+    <div class="part"><h4>영상으로 확인</h4><div class="clips">
+      {{clip:B3_flat_R3_s1_v020}}
+      {{clip:B3_flat_R3_s1_v030}}
+      {{clip:B3_rocker_R3_s1_v020}}
+      {{clip:B3_rocker_R3_s1_v030}}
+    </div></div>
+  </article>
+
+  <article class="step" id="step-b4">
+    <header><span class="badge"><span class="dot c-b4"></span>B4</span><h3>발 놓는 자리와 옆 흔들림에 보상을 더하면</h3><span class="wh">W2 본 묶음 · 11-15</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>B3에 두 묶음을 더했다. 넘어지지 않을 자리(<span class="t" data-t="cp">포획점</span>)를 기준으로 발을 놓는지 보는 '포획 구조'와, 옆으로 덜 흔들리게 하는 '옆 방향'이다. 무릎 모양을 정하는 항은 여전히 없다.</p></div>
+      <div class="part"><h4>어떻게 설계했나</h4><p>포획 구조는 닿는 발이 포획점에서 꾸준한 걸음의 거리만큼 떨어져 놓이는지, 걸음마다 에너지가 고른지를 본다. 옆 방향은 무게중심의 옆 속도, 걸음 폭 목표 66 mm, 고관절 롤 서보의 토크를 본다.</p></div>
+    </div>
+    <div class="part"><h4>결과</h4>
+      {{table:b4}}
+      <ul>
+        <li><b>무릎을 편다.</b> 편 씨앗이 {{b4.straight}}이고 평균은 {{b4f.knee030}}°, {{b4r.knee030}}°다. 무릎에 관한 보상 없이 나온 결과다.</li>
+        <li><b>그런데 넘어지듯 걷지는 않는다.</b> 낙하 비율이 0.30 m/s 명령까지 {{b4f.fall030}}이다. 이 로봇의 발(100 mm)이 걸음보다 길어서 포획점이 디딘 발 밖으로 나가지 않는다.</li>
+        <li>더 싸지도 않다. 이동 비용이 B3보다 크다(굴림 발 {{b3r.cot030}} → {{b4r.cot030}}).</li>
+        <li>평발과 굴림 발의 차이가 여기서 벌어진다. 평발은 0.40 m/s 명령에 {{b4f.v040_lo}}~{{b4f.v040_hi}} m/s만 내고 이동 비용이 {{b4r.cot_vs_b4f}}% 크다.</li>
+      </ul>
+    </div>
+    <div class="part"><h4>영상으로 확인</h4><div class="clips">
+      {{clip:B4_flat_R3_s1_v020}}
+      {{clip:B4_flat_R3_s1_v030}}
+      {{clip:B4_rocker_R3_s1_v020}}
+      {{clip:B4_rocker_R3_s1_v030}}
+    </div></div>
+  </article>
+
+  <article class="step" id="step-b5">
+    <header><span class="badge"><span class="dot c-b5"></span>B5</span><h3>사람 걸음의 모양을 직접 요구하면</h3><span class="wh">W2 본 묶음 · 11-15</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>B4에 '걸음 모양' 묶음을 더한 조건이다. 설계 문서가 그린 새 걸음 전체다.</p></div>
+      <div class="part"><h4>어떻게 설계했나</h4><p>지지 중간 무릎이 10°를 넘으면 벌점을 준다. 뒤꿈치가 먼저 닿고, 앞꿈치가 마지막에 떠나고, 앞발이 닿기 전에 뒷발목이 밀면 점수를 준다.</p></div>
+    </div>
+    <div class="part"><h4>결과</h4>
+      {{table:b5}}
+      <ul>
+        <li>씨앗 {{b5.straight}}이 모두 무릎을 편다(평균 {{b5f.knee030}}°, {{b5r.knee030}}°).</li>
+        <li><b>굴림 발 B5가 가장 고른 걸음이다.</b> 0.40 m/s 명령에 {{b5r.v040_lo}}~{{b5r.v040_hi}} m/s, 이동 비용 {{b5r.cot030}}, 무작위 1,000회 넘어짐 {{b5r.fell}}번이다.</li>
+        <li>평발 B5는 무릎은 펴지만 느리고 이동 비용이 {{b5r.cot_vs_b5f}}% 크다.</li>
+        <li>약한 곳은 셋이다. <span class="t" data-t="face">얼굴 각속도</span> {{b5r.face030}}°/s(상한 10°/s), 걸으며 180° 도는 데 {{b5r.turn}}초(목표 3초), 다리보다 늦게 흔들리는 팔.</li>
+      </ul>
+    </div>
+    <div class="part"><h4>영상으로 확인</h4><div class="clips">
+      {{clip:B5_flat_R3_s1_v020}}
+      {{clip:B5_flat_R3_s1_v030}}
+      {{clip:B5_rocker_R3_s1_v020}}
+      {{clip:B5_rocker_R3_s1_v030}}
+    </div></div>
+  </article>
+
+  <article class="step" id="step-var">
+    <header><span class="badge"><span class="dot c-base"></span>변형</span><h3>값 하나만 바꿔 다시 배운 넷</h3><span class="wh">W2 변형 · 11-16</span></header>
+    <p class="read" style="color:var(--sub)">가설 H3와 H5를 시험하는 둘, 본 평가에서 드러난 문제(얼굴 흔들림, 팔 박자)를 고쳐 보는 둘이다. 씨앗이 2~3개라 본 묶음보다 약한 증거다.</p>
+    <div class="vars">
+      <div class="var">
+        <header><h4>낙하 보상 −1, +1</h4><span>가설 H3 · B4 굴림 발 · 씨앗 3개씩</span></header>
+        <div class="pair">
+          <div class="part"><h4>무엇인가</h4><p>넘어지듯 걷는 시간(낙하 비율)을 늘리면 이득인지 본다.</p></div>
+          <div class="part"><h4>어떻게 설계했나</h4><p>포획점이 디딘 발 앞으로 나가 있으면 점수(+1) 또는 벌점(−1)을 주는 항을 B4에 더했다.</p></div>
+        </div>
+        <div class="part"><h4>결과</h4>
+          <div class="scroll"><table>
+            <thead><tr><th scope="col">낙하 보상</th><th scope="col">낙하 비율<small>0.40 m/s</small></th><th scope="col">이동 비용<small>0.40 m/s</small></th><th scope="col">이동 비용<small>0.30 m/s</small></th><th scope="col">뒤로 밀림 회복<small>N·s</small></th><th scope="col">넘어짐<small>1,000회 중</small></th></tr></thead>
+            <tbody>
+              <tr><th scope="row">−1</th><td>{{h3m.fall040_3}}</td><td>{{h3m.cot040}}</td><td>{{h3m.cot030}}</td><td>{{h3m.push_back}}</td><td>{{h3m.fell}}</td></tr>
+              <tr><th scope="row">0 (B4 그대로)</th><td>{{b4r.fall040_3}}</td><td>{{b4r.cot040}}</td><td>{{b4r.cot030}}</td><td>{{b4r.push_back}}</td><td>{{b4r.fell}}</td></tr>
+              <tr><th scope="row">+1</th><td>{{h3p.fall040_3}}</td><td>{{h3p.cot040}}</td><td>{{h3p.cot030}}</td><td>{{h3p.push_back}}</td><td>{{h3p.fell}}</td></tr>
+            </tbody>
+          </table></div>
+          <p>0.40 m/s에서는 낙하 비율이 높을수록 이동 비용이 낮고 밀림 회복은 비슷하다. 0.30 m/s 아래에서는 보상을 걸어도 낙하가 생기지 않았다.</p>
+        </div>
+        <div class="part"><h4>영상으로 확인</h4><div class="clips">
+          {{clip:B4_rocker_R3_s1_h3m1_v040|−1 · 0.40 m/s}}
+          {{clip:B4_rocker_R3_s1_v040|0 · 0.40 m/s}}
+          {{clip:B4_rocker_R3_s1_h3p1_v040|+1 · 0.40 m/s}}
+        </div></div>
+      </div>
+      <div class="var">
+        <header><h4>고관절 롤 토크 한계 0.8배, 0.6배</h4><span>가설 H5 · B3 평발 · 씨앗 3개씩</span></header>
+        <div class="pair">
+          <div class="part"><h4>무엇인가</h4><p>뒤뚱거림이 고관절 롤 서보(다리를 옆으로 벌리는 관절)의 힘이 모자라서 생기는지 본다.</p></div>
+          <div class="part"><h4>어떻게 설계했나</h4><p>B3 평발에서 고관절 롤 서보의 토크 한계만 0.8배, 0.6배로 낮춰 다시 배웠다.</p></div>
+        </div>
+        <div class="part"><h4>결과</h4>
+          <div class="scroll"><table>
+            <thead><tr><th scope="col">토크 한계</th><th scope="col">몸통 좌우 기울기<small>°, 0.25 m/s</small></th><th scope="col">옆 흔들림<small>mm, 0.25 m/s</small></th><th scope="col">넘어짐<small>1,000회 중</small></th></tr></thead>
+            <tbody>
+              <tr><th scope="row">1.0배 (B3 그대로)</th><td>{{b3f.roll025}}</td><td>{{b3f.sway025}}</td><td>{{b3f.fell}}</td></tr>
+              <tr><th scope="row">0.8배</th><td>{{h5a.roll025}}</td><td>{{h5a.sway025}}</td><td>{{h5a.fell}}</td></tr>
+              <tr><th scope="row">0.6배</th><td>{{h5b.roll025}}</td><td>{{h5b.sway025}}</td><td>{{h5b.fell}}</td></tr>
+            </tbody>
+          </table></div>
+          <p>한계를 낮춰도 거의 그대로다. 배운 걸음은 좌우로 1° 안팎만 기울고, 지금 걸음 같은 뒤뚱 자체가 없다.</p>
+        </div>
+        <div class="part"><h4>영상으로 확인</h4><div class="clips">
+          {{clip:B3_flat_R3_s1_h5x06_v025|0.6배 · 0.25 m/s}}
+        </div></div>
+      </div>
+      <div class="var">
+        <header><h4>얼굴 벌점 다섯 배</h4><span>드러난 문제 · B5 굴림 발과 B3 평발 · 씨앗 3개씩</span></header>
+        <div class="pair">
+          <div class="part"><h4>무엇인가</h4><p>폰 화면이 덜 흔들리게 머리가 도는 빠르기에 주는 벌점을 키운다.</p></div>
+          <div class="part"><h4>어떻게 설계했나</h4><p>머리 각속도 벌점의 무게를 0.2에서 1.0으로 올렸다. 명령한 방향 전환은 벌점에서 뺀다.</p></div>
+        </div>
+        <div class="part"><h4>결과</h4>
+          <div class="scroll"><table>
+            <thead><tr><th scope="col">묶음</th><th scope="col">얼굴 각속도<small>°/s, 0.30 m/s</small></th><th scope="col">지지 무릎<small>°, 0.30 m/s</small></th><th scope="col">넘어짐<small>1,000회 중</small></th></tr></thead>
+            <tbody>
+              <tr><th scope="row">B5 굴림 발</th><td>{{b5r.face030}} → {{facer.face030}}</td><td>{{b5r.knee030}} → {{facer.knee030}}</td><td>{{b5r.fell}} → {{facer.fell}}</td></tr>
+              <tr><th scope="row">B3 평발</th><td>{{b3f.face030}} → {{facef.face030}}</td><td>{{b3f.knee030}} → {{facef.knee030}}</td><td>{{b3f.fell}} → {{facef.fell}}</td></tr>
+            </tbody>
+          </table></div>
+          <p>굴림 발의 편 무릎 걸음에는 듣는다(그래도 상한 10°/s는 넘는다). 평발 B3에 걸면 걸음이 웅크려지고 넘어짐이 크게 는다.</p>
+        </div>
+        <div class="part"><h4>영상으로 확인</h4><div class="clips">
+          {{clip:B5_rocker_R3_s1_facew1_v020|벌점 다섯 배 · 0.20 m/s}}
+          {{clip:B5_rocker_R3_s1_facew1_v030|벌점 다섯 배 · 0.30 m/s}}
+        </div></div>
+      </div>
+      <div class="var">
+        <header><h4>팔을 다리에 묶기</h4><span>드러난 문제 · B5 굴림 발 · 씨앗 2개</span></header>
+        <div class="pair">
+          <div class="part"><h4>무엇인가</h4><p>영상에서 팔이 어색하게 흔들린다는 피드백의 후속이다. 팔이 같은 쪽 다리와 반대로, 박자를 맞춰 움직이게 한다.</p></div>
+          <div class="part"><h4>어떻게 설계했나</h4><p>어깨 각이 같은 쪽 고관절 각의 반대 방향을 따라가면 점수를 주는 항으로 바꿨다.</p></div>
+        </div>
+        <div class="part"><h4>결과</h4>
+          <div class="scroll"><table>
+            <thead><tr><th scope="col"></th><th scope="col">팔이 다리보다 늦음<small>활보의 %, 0.20 m/s</small></th><th scope="col">얼굴 각속도<small>°/s, 0.30 m/s</small></th><th scope="col">뒤로 밀림 회복<small>N·s</small></th><th scope="col">넘어짐<small>1,000회 중</small></th></tr></thead>
+            <tbody>
+              <tr><th scope="row">B5 그대로</th><td>{{b5r.armlag020}}</td><td>{{b5r.face030}}</td><td>{{b5r.push_back}}</td><td>{{b5r.fell}}</td></tr>
+              <tr><th scope="row">팔 묶기</th><td>{{armc.armlag020}}</td><td>{{armc.face030}}</td><td>{{armc.push_back}}</td><td>{{armc.fell}}</td></tr>
+            </tbody>
+          </table></div>
+          <p>두 씨앗 모두 팔 박자가 맞고 얼굴 흔들림도 준다. 대신 걷다가 뒤로 밀릴 때 버티는 힘이 약해진다.</p>
+        </div>
+        <div class="part"><h4>영상으로 확인</h4><div class="clips">
+          {{clip:B5_rocker_R3_s1_armc_v020|팔 묶기 · 0.20 m/s}}
+          {{clip:B5_rocker_R3_s1_armc_v030|팔 묶기 · 0.30 m/s}}
+        </div></div>
+      </div>
+    </div>
+  </article>
+
+  <article class="step" id="step-w3">
+    <header><span class="badge"><span class="dot c-b5"></span>W3</span><h3>하드웨어를 바꿔 같은 걸음을 다시 배우면</h3><span class="wh">W3 공동 설계 · 11-16~17</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>관문 G1에서 정할 하드웨어 후보를 견준 단계다. 다리 서보 구성 셋, 발 셋, 발 간격 둘을 모두 짝지으면 18조합이 된다. 조합마다 같은 조건 B5로 걸음을 처음부터 다시 배워, 어느 하드웨어가 걸음을 낫게 하는지 본다. 설계 문서의 가설 H4(고관절 서보를 바꾸면 빨라지고, 굴림 발이 비용과 충격을 줄인다)를 시험한다.</p></div>
+      <div class="part"><h4>어떻게 설계했나</h4>
+        <div class="scroll"><table class="txt facs">
+          <thead><tr><th scope="col">바꾼 것</th><th scope="col">후보</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">다리 서보</th><td><b>R3</b> 지금 구성 · <b>W1</b> 고관절 피치 서보 둘을 더 빠른 것(XC430-W150)으로 · <b>W2</b> 무릎 서보 둘까지 같은 것으로</td></tr>
+            <tr><th scope="row">발</th><td><b>평발</b> 지금 발 · <b>굴림 발</b> 뒤꿈치와 앞꿈치를 둥글림 · <b>앞꿈치 굴림</b> 앞꿈치만 둥글림</td></tr>
+            <tr><th scope="row">발 간격</th><td><b>83 mm</b> 지금 · <b>66 mm</b> 발판만 안쪽으로 8.5 mm씩 옮김</td></tr>
+          </tbody>
+        </table></div>
+        <p>R3에 평발·굴림 발, 83 mm인 두 칸은 앞의 B5(씨앗 5개)를 그대로 쓰고, 나머지 16조합을 씨앗 2개씩 새로 배웠다(실행 {{w3.n_new}}개). 씨앗이 둘뿐이라 조합 하나하나의 순위는 믿지 않는다. 요인마다 평균을 내고, 그 차가 <span class="t" data-t="seed">씨앗</span>만 바꿔도 나오는 차보다 큰지를 본다.</p>
+      </div>
+    </div>
+    <div class="part"><h4>결과</h4>
+      <div class="viz">
+        <h3>조합마다, 씨앗 하나하나</h3>
+        <p class="sub">세로 줄 하나가 조합 하나다. 옅은 표식이 정책(씨앗) 하나, 굵은 가로 금이 조합 평균이다. 재는 값을 바꿔 볼 수 있다.</p>
+        <div class="ctl"><div><span class="lab">재는 값</span><span class="seg" id="w3seg" role="group" aria-label="재는 값"></span></div></div>
+        <ul class="legend" id="w3legend"></ul>
+        <div class="plot" id="w3plot"></div>
+        <p class="note" id="w3note"></p>
+        <details class="tbl"><summary>표로 보기</summary><div class="scroll" id="w3table"></div></details>
+      </div>
+      <h4 class="h">요인마다의 평균</h4>
+      {{table:w3levels}}
+      <p class="note">작은 글씨는 기준(묶음의 맨 윗줄)과의 차다. 굵은 차는 같은 조합의 씨앗끼리 다른 정도(95% 구간)보다 큰 것이고, 옅은 차는 씨앗만 바꿔도 나오는 크기다. 속도에 따라 바뀌는 값은 실제 속도 0.30 m/s가 되는 자리에서 읽었다.</p>
+      <ul>
+        <li><b>모든 조합이 속도·무릎·옆 흔들림 기준을 넘는다.</b> 실제 0.30 m/s를 명령 0.35~0.40 m/s에서 내고, 그때 지지 무릎 1.0~5.4°, 옆 흔들림 2.9~4.8 mm다. 지금 하드웨어도 넘는다.</li>
+        <li><b>넘어짐 0은 읽는 법에 따라 갈린다.</b> 그냥 걷는 속도 스윕에서는 모든 조합이 한 번도 넘어지지 않았다. 밀고 흔든 1,000회에서는 조합마다 1~8번 넘어졌고 0번인 조합은 없다. 넘어진 59번 가운데 54번이 0.8 N·s 넘게 밀린 실행이다. 하드웨어에 따른 차는 씨앗 차이 안이다.</li>
+        <li><b>서보를 바꿔도 빨라지지 않는다.</b> 고관절 피치 서보를 1.8배 빠른 것으로 바꾼 W1의 가장 빠른 속도는 배운 범위 안에서 R3보다 +0.020 m/s이고, 명령을 0.60 m/s까지 올리면 차가 없다(−0.005 m/s). 대신 그 서보의 부하가 연속 한도의 1.83 → 1.35배로 줄고, 걸으며 도는 명령을 더 잘 따른다.</li>
+        <li><b>무릎 서보까지 바꾼 W2는 얻는 것이 없다.</b> W1과 속도·이동 비용이 같고, 무릎을 더 굽히며(2.7 → 4.4°) 밀려 비틀거릴 때 무릎 정지턱에 닿는 실행이 3.9 → 8.1%, 넘어짐이 14/6,000 → 29/6,000번으로 는다.</li>
+        <li><b>발이 가장 크게 듣는다.</b> 굴림 발은 평발보다 0.076 m/s 빠르고 이동 비용이 23% 낮고, 발목 서보 부하가 2.19 → 1.23배로 준다. 대신 얼굴(폰)이 받는 가속도와 폰 하중이 크다(+0.66 N).</li>
+        <li><b>발 간격은 듣지 않는다.</b> 66 mm로 좁혀도 속도가 같고(−0.010 m/s) 이동 비용은 +0.18다. 배운 걸음은 어느 판에서든 발을 모아 디딘다(걸음 폭 48 · 46 mm).</li>
+        <li><b>새 위험: 서보가 달아오를 수 있다.</b> 어느 조합이든 고관절 피치·무릎·발목 피치 서보의 토크가 연속 한도(스톨의 20%로 둔 가정값)의 1.1~2.3배다. 실물 발열 시험으로 확인해야 한다.</li>
+      </ul>
+    </div>
+    <div class="part"><h4>영상으로 확인</h4>
+      <p>앞의 여섯은 명령 0.35 m/s다(실제 0.30 m/s 남짓 — 관문 G1의 속도). 뒤의 둘은 가장 빠른 명령 0.45 m/s다. 모두 씨앗 1이다.</p>
+      <div class="clips">
+      {{clip:B5_flat_R3_s1_v035|서보 R3}}
+      {{clip:B5_rocker_R3_s1_v035|서보 R3}}
+      {{clip:B5_toe_R3_s1_v035|서보 R3}}
+      {{clip:B5_rocker66_R3_s1_v035|서보 R3}}
+      {{clip:B5_rocker_W1_s1_v035|서보 W1}}
+      {{clip:B5_rocker_W2_s1_v035|서보 W2}}
+      {{clip:B5_rocker_R3_s1_v045|서보 R3 · 명령 0.45 m/s}}
+      {{clip:B5_rocker66_W1_s1_v045|서보 W1 · 명령 0.45 m/s}}
+      </div>
+    </div>
+  </article>
+</section>
+
+<section class="block" id="hyp">
+  <header><h2>가설 판정</h2><p>설계 문서가 세운 가설 여섯 가지와 가상 단계에서의 판정이다.</p></header>
+  <div class="scroll"><table class="txt">
+    <thead><tr><th scope="col">가설</th><th scope="col">문서의 조건</th><th scope="col">한 일</th><th scope="col">판정</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">H1<small>0.20 m/s 벽의 원인</small></th><td>웅크린 걸음은 휘두르는 고관절, 디딘 고관절, 디딘 무릎이 함께 한계에 붙는다.</td><td>지금 걸음 속도 스윕 5,616번(W0)</td><td class="verdict"><span class="tag">부분 지지</span><br>먼저 붙는 것은 휘두르는 고관절이고, 디딘 고관절은 붙지 않았다.</td></tr>
+      <tr><th scope="row">H2<small>사람다운 특징이 저절로 나오나</small></th><td>서보 한계를 넣은 B3·B4에서 지지 무릎 10° 이하가 나온다. 한계가 없는 B2에서도 나오면 기각한다.</td><td>B2~B5 × 두 발 × 씨앗 5</td><td class="verdict"><span class="tag bad">기각</span><br>무릎을 편 씨앗이 B2 {{b2.straight}}, B3 {{b3.straight}}, B4 {{b4.straight}}, B5 {{b5.straight}}.</td></tr>
+      <tr><th scope="row">H3<small>낙하를 늘리면 득인가</small></th><td>같은 속도에서 낙하 비율이 높을수록 이동 비용이 낮고 밀림 회복은 같거나 낫다.</td><td>낙하 보상 −1, 0, +1</td><td class="verdict"><span class="tag">0.35 m/s 위에서만 맞음</span><br>그 아래에서는 낙하 자체가 생기지 않는다. 씨앗 3개라 약한 증거다.</td></tr>
+      <tr><th scope="row">H4<small>어떤 하드웨어가 최선인가</small></th><td>고관절 서보 교체가 속도에, 굴림 발이 비용과 충격에 가장 크게 듣는다.</td><td>서보 3조합 × 발 3종 × 발 간격 2(W3)</td><td class="verdict"><span class="tag">절반만 맞음</span><br>속도는 서보가 아니라 발이 정한다(굴림 발 +0.076, 서보 W1 +0.020 m/s). 굴림 발은 이동 비용을 23% 낮추지만 충격(폰 하중)은 키운다.</td></tr>
+      <tr><th scope="row">H5<small>뒤뚱은 고관절 롤 부하 때문인가</small></th><td>고관절 롤 토크 한계를 낮출수록 몸통 기울기와 흔들림이 커진다.</td><td>한계 1.0, 0.8, 0.6배</td><td class="verdict"><span class="tag bad">나오지 않음</span><br>0.6배에서도 걸음이 거의 그대로다.</td></tr>
+      <tr><th scope="row">H6<small>사람이 더 자연스럽다고 보나</small></th><td>새 걸음의 자연스러움 점수가 더 높다(선택).</td><td>사람 30~40명의 영상 평가</td><td class="verdict"><span class="tag">하지 않음</span><br>가상 단계의 일이 아니다.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="read" style="color:var(--sub)">문서는 H2가 기각되면 연구가 '플랫폼과 지표의 공학 보고'로 줄어든다고 적었다. 이번에 나온 것은 "편 무릎은 무릎 모양 보상 없이 발 놓는 자리와 옆 방향 보상에서 나오고, 그 걸음은 넘어지듯 걷는 것이 아니며 더 싸지도 않다"이다. 중심 주장을 어떻게 고칠지는 사용자가 정한다.</p>
+</section>
+
+<section class="block" id="compare">
+  <header><h2>조건끼리 견주기</h2><p>명령 속도를 올려 가며 잰 값을 조건마다 한 줄로 그렸다. 값은 씨앗 평균이다. 재는 값과 발을 바꿔 볼 수 있다.</p></header>
+  <div class="viz">
+    <div class="ctl">
+      <div><span class="lab">재는 값</span><span class="seg" id="mseg" role="group" aria-label="재는 값"></span></div>
+      <div><span class="lab">발</span><span class="seg" id="fseg" role="group" aria-label="발"><button type="button" id="foot-rocker" data-foot="rocker" aria-pressed="true">굴림 발</button><button type="button" id="foot-flat" data-foot="flat" aria-pressed="false">평발</button></span></div>
+    </div>
+    <ul class="legend" id="cmplegend"></ul>
+    <div class="plot" id="cmpplot"></div>
+    <p class="note" id="cmpnote"></p>
+    <details class="tbl"><summary>표로 보기</summary><div class="scroll" id="cmptable"></div></details>
+  </div>
+  <h3>한 표로 (명령 0.30 m/s에서, B0는 0.10 m/s)</h3>
+  {{table:all}}
+</section>
+
+<section class="block" id="g1">
+  <header><h2>관문 G1 — 하드웨어를 정한 자리</h2><p>가상 단계(W0~W3)는 여기까지다. 하드웨어는 사용자가 정한다 — <b>11-17에 다리 서보 R3 그대로 · 굴림 발 · 발 간격 83 mm로 정했다</b>(아래 표는 그때 낸 결과와 권고를 고친 값으로 다시 적은 것이다). 문서의 기준은 가상에서 0.30 m/s, 지지 중간 무릎 10° 이하, 옆 흔들림 9 mm 이하, 판정 모델 넘어짐 0이다.</p></header>
+  {{table:w3g1}}
+  <p class="note">조건 B5는 명령보다 조금 느리게 걸어서, 실제 속도가 0.30 m/s 이상이 되는 가장 작은 명령에서 무릎과 옆 흔들림을 읽었다(옆 흔들림 기준은 다리 길이의 0.05배 = {{w3.goal_sway}} mm로 본다). 문서의 '판정 모델 넘어짐 0'은 두 가지로 읽어 따로 적었다. 그냥 걷는 속도 스윕에서는 모든 조합이 한 번도 넘어지지 않았다. 문서의 평가 방식대로 밀고 흔든 1,000회에서는 대부분의 조합이 몇 번 넘어졌다(한 번도 넘어지지 않은 조합은 초록 표시) — 거의 모두 0.8 N·s 넘게 밀린 실행이고, 그 절반쯤에는 서보 기어의 유격 모형을 넣었다(이 모형은 실물보다 나쁘게 볼 수 있다). 어디까지 밀리는 것을 기준으로 볼지는 사용자가 정할 것에 들어 있다.</p>
+  <div class="scroll"><table class="txt">
+    <thead><tr><th scope="col">정할 것</th><th scope="col">결과가 말하는 것</th><th scope="col">권고(작업 가정이다 — 결정은 사용자)</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">다리 서보<small>R3 그대로 / W1 / W2</small></th><td>R3로 속도·무릎·옆 흔들림 기준을 넘는다. W1은 속도를 올리지 않고, 고관절 피치 서보의 부하를 연속 한도의 1.83 → 1.35배로 낮춘다. W2는 W1보다 얻는 것이 없고 넘어짐과 무릎 정지턱 접촉이 는다. 값은 W1·W2 모두 +226,600원이다.</td><td class="verdict">R3로 시작하고, W1은 실물 발열 시험을 보고 정한다. W2는 권하지 않는다. 돈이 더 드는 결정이라 정하지 않았다.</td></tr>
+      <tr><th scope="row">발<small>평발 / 굴림 발 / 앞꿈치 굴림</small></th><td>세 발 모두 속도·무릎·옆 흔들림 기준을 넘는다. 굴림 발이 가장 빠르고 싸며 발목 서보 부하가 가장 낮다. 대신 폰 하중이 +0.66 N 크다(걷기만으로는 한도 안).</td><td class="verdict">굴림 발. 발바닥 CAD를 새로 그려야 한다. 평발로 돌아갈 수 있다.</td></tr>
+      <tr><th scope="row">발 간격<small>83 mm / 66 mm</small></th><td>66 mm로 좁혀도 속도와 넘어짐이 같고 이동 비용은 +0.18다. 발목 롤 서보의 부하는 는다(0.52 → 0.82배).</td><td class="verdict">83 mm 그대로.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="read" style="color:var(--sub)">기준에는 없지만 함께 볼 것: 어느 조합이든 다리 서보의 토크가 연속 한도(가정값)를 넘고, 밀고 흔든 1,000회에서 한 번도 넘어지지 않은 조합은 없으며(전체 0.33%), 180° 도는 시간은 3.1~3.9초다(목표 3초). 문서의 'G1 전에 정할 것' 열 가지에 대한 결과와 권고는 보고서 <code>walk_w3.md</code> 8절에 있다.</p>
+</section>
+
+<section class="block" id="after">
+  <header><h2>관문 G1 뒤 — 고른 굴림 발을 실물 쪽으로</h2><p>11-17에 정한 하드웨어(다리 서보 R3 · 굴림 발 · 발 간격 83 mm)를 실제 부품으로 옮긴 일과, 이 연구의 중심 주장(포획 구조 보상 + 발바닥 굴림)을 뒷받침하는 가상 실험 둘이다. 틀은 앞 단계와 같다. 여기도 모두 시뮬레이션 값이다.</p></header>
+
+  <article class="step" id="step-plate">
+    <header><span class="badge"><span class="dot c-b5"></span>발판</span><h3>평가한 굴림 발을 만들 수 있는 발판으로</h3><span class="wh">관문 G1 뒤 · 11-17~19</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>W3에서 견준 굴림 발은 발바닥의 접촉면만 바꾼 이상적인 모양이었다(가운데 평평 49 mm, 앞뒤로 반지름 52 mm 호가 발판 끝까지). 실제 발판에는 그대로 만들 수 없다. 발판 앞 끝에 발목 롤 서보의 받침판이 서 있어 앞꿈치 호를 끝까지 깎을 살이 없고, 뒤꿈치는 안쪽 2/3가 4.5 mm 짧다(뒤꿈치 홈).</p><p>그래서 만들 수 있는 모양을 다시 정하고, 그 모양으로 걸음을 다시 배우고, 발판 CAD를 그리고, 설계가 바뀐 뒤의 검사를 다시 돌렸다. 굴림 발판이 서 있는 자세와 무너짐에 주는 대가도 여기서 드러났다.</p></div>
+      <div class="part"><h4>어떻게 설계했나</h4>
+        <p><b>뒤꿈치 호의 반지름을 52 → 27 mm로 줄였다.</b> 호가 뒤꿈치 홈의 앞 끝(발목 축 뒤 33.5 mm)에서 끝나야 하는데, 배운 걸음은 발끝을 든 채 뒤꿈치로 디딘다. 27 mm면 그 자리에서 30°까지 덮는다. <b>앞꿈치 호는 반지름 52 mm 그대로, 살이 2 mm 남는 +49 mm까지만</b> 깎았다. 그 앞 끝과 뒤꿈치 바깥 띠는 바닥에서 6~7 mm 띄운 맨 출력물이라 평소에는 닿지 않는다.</p>
+        <p>후보는 셋이다 — 뒤꿈치 호 36 mm(A), 27 mm(B), B에서 바깥 띠의 뒤 끝만 1 mm 더 띄운 B′. A와 B는 조건 B5로 처음부터 다시 배웠고(<span class="t" data-t="seed">씨앗</span> 2개씩), B′는 B의 정책을 그대로 올려 봤다.</p>
+      </div>
+    </div>
+    <div class="part"><h4>설계한 모양</h4>
+      {{img:walk_foot_plate/profile.png|굴림 발판의 옆모습과, 바닥에 닿는 면을 평가한 이상 모양·후보 A·설계 발판으로 견준 그림}}
+      <details class="tbl"><summary>치수 표</summary>{{md:walk_foot_plate#5:1|txt}}</details>
+    </div>
+    <div class="part"><h4>결과</h4>
+      <h4 class="h">이미 배운 정책을 만들 수 있는 모양에 그대로 올리면</h4>
+      {{md:walk_foot_plate#3:2}}
+      <p class="note">평가한 이상 모양으로 배운 정책을 발바닥만 바꿔 다시 걸린 값이다(명령 0.35 m/s).</p>
+      <h4 class="h">그 모양으로 다시 배우면</h4>
+      {{md:walk_foot_plate#4:1}}
+      <ul>
+        <li><b>그대로 올리면 10%쯤 느려지고, 다시 배우면 이상 모양만큼 걷는다.</b> 고른 모양(B′)은 명령 0.35 m/s에 0.324 m/s, 이동 비용 2.69다(이상 모양 0.324 m/s · 2.79, 평발 0.296 m/s · 3.82).</li>
+        <li><b>발목 피치 서보가 연속 한도 안으로 들어온다.</b> 부하가 한도의 0.93배다(이상 모양 1.16배, 평발 2.14배).</li>
+        <li><b>A 대신 B를 고른 까닭.</b> A로 배운 걸음은 발끝을 23~31° 드는데 호는 22°에서 끝난다 — 호의 끝 모서리로 디딘다. B는 30°까지 덮는다. B는 맨 출력물인 바깥 띠에 디딘 힘의 0.4~6.9%가 실려, 띠의 뒤 끝을 1 mm 더 띄웠다(B′).</li>
+        <li><b>밀고 흔든 1,000회 넘어짐은 2번이다.</b> 둘 다 0.8 N·s 넘게 밀린 실행이고, 그 아래로 밀린 784번에서는 0번이다.</li>
+      </ul>
+      <h4 class="h">발판 CAD</h4>
+      {{img:walk_foot_plate/plate.png|굴림 발판 CAD — 아랫면의 굽은 면과 윗면의 덧살·앞 턱}}
+      <ul>
+        <li>발판 윤곽(100 × 60 mm)과 발목 자리는 그대로 두고 아랫면을 깎았다. 얇아진 앞 끝을 받치는 덧살과 앞 턱을 윗면에 더했다. 질량 31.5 → 29.8 g.</li>
+        <li>굽은 아랫면에는 서포트가 서고(고무 패드를 붙이는 면이다), 패드는 굽은 면을 따라 붙인다.</li>
+        <li>설계 변경 뒤 검사 — 출력, 질량(합계 2,660 g, 상한 2,674 g), 조립(공구가 닿지 않는 나사 0), 무너짐 20번, 넘어짐 344번(화면이 먼저 닿음 0), 충돌 감시 모델, 전체 테스트 282개 — 를 통과했다.</li>
+      </ul>
+      <h4 class="h">대가 ① 가만히 설 수 있는 구간이 준다</h4>
+      {{md:walk_foot_plate#7:1}}
+      <p class="note">고른 서보 구성 R3에서, 무게중심 ±5 mm · 서보 세기 · 마찰 · 지연 등을 흔든 64벌 가운데 버틴 수다.</p>
+      <ul>
+        <li><b>굴림 발판은 평평한 49 mm 안에서만 가만히 선다.</b> 평발 발판은 100 mm 전체가 받쳤다. 정해진 동작(서기 · 쪼그려 앉기 · 한 발 서기)과 기준선 걸음(B0)은 발판 전체가 받친다고 보고 만든 것이라, 처음에는 넘어지는 벌이 늘었다.</li>
+        <li><b>서 있는 자세를 발판에 맞췄다.</b> 서기 자세와 걸음 기본 자세에서 발목만 1° 더 숙이고, 쪼그려 앉기의 균형 자리를 9 mm 앞으로 옮기고, 한 발 서기 동작의 이음매를 고쳤다. 버티는 앞뒤 무게중심 오차의 폭은 27 → 13 mm로 준다 — 자세로는 가운데만 옮길 수 있다.</li>
+        <li><b>기준선 걸음(B0)의 옆걸음과 제자리 돌기는 낮게 남는다</b>(57 · 51벌, 평발 발판 때 64벌). 배운 정책은 서 있을 때도 발을 디뎌 버티므로 이 여유에 기대지 않는다.</li>
+      </ul>
+      <h4 class="h">대가 ② 힘이 꺼져 넘어갈 때 목 정지턱</h4>
+      <ul>
+        <li><b>서 있다가 힘이 꺼지면 로봇은 뒤로 넘어가고, 머리가 젖혀지며 목 틸트 정지턱을 친다.</b> 그 하중이 평발 발판 3.9 N·m에서 굴림 발판 6.8 N·m로 커져 응력 기준을 넘었다(1.03, 한도 1). 목 브래킷의 정지턱 선반을 3 mm 두껍게 해 0.51로 낮췄다.</li>
+        <li><b>고관절 피치 뒤쪽 정지턱</b>도 넘어짐 한 번에서 기준을 넘어(1.58, 한도 1.5) 허벅지 뒤 웹에 덧살을 붙였다. 덧살이 나사 머리를 덮어 조립 검사에서 걸린 것은 머리 자리를 더 뚫어 고쳤다.</li>
+        <li>지금 정지턱·가드 하중 기준을 넘는 곳은 전부터 알려진 예외 둘(어깨 피치 +, 고관절 롤 +)뿐이다.</li>
+      </ul>
+    </div>
+    <div class="part"><h4>영상으로 확인</h4>
+      <p>앞의 넷은 명령 0.35 m/s로 걷는 모습이다(씨앗 1). 이상 모양과 후보는 발판 CAD가 없어 발바닥 덩어리만 바꿔 그렸다. 마지막은 기준선 걸음(B0)을 굴림 발판에서 걸린 것이다.</p>
+      <div class="clips">
+      {{clip:B5_rocker_R3_s1_v035|평가한 이상 모양}}
+      {{clip:B5_solea_R3_s1_v035|후보 A}}
+      {{clip:B5_soleb_R3_s1_v035|후보 B}}
+      {{clip:B5_solec_R3_s1_fromb_v035|B′ — 고른 모양}}
+      {{clip:B0_sysid_plate_v010|기준선 걸음 · 굴림 발판}}
+      </div>
+    </div>
+  </article>
+
+  <article class="step" id="step-final">
+    <header><span class="badge"><span class="dot c-b5"></span>정책</span><h3>설계 발판으로 다시 배운 마지막 정책</h3><span class="wh">관문 G1 뒤 · 11-18~19</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>실물(4단계)에 올릴 정책이다. 발판 CAD가 끝난 뒤, 설계 발판 그대로의 걷기 모델로 조건 B5를 처음부터 다시 배웠다. 조건 셋을 같이 봤다 — 그대로(기본), 돌기 추종을 키운 것, 서보 발열 벌점을 넣은 것.</p></div>
+      <div class="part"><h4>어떻게 설계했나</h4>
+        {{md:walk_final#2:1|txt facs}}
+        <p>걷기 모델은 설계 발판 그대로다(서보 R3, 발 간격 83 mm, 2.655 kg). 정책의 기본 자세는 새 서기 자세다(고관절 −10 · 무릎 20 · 발목 −11°). 180° 방향 전환의 목표는 4초로 정했다(11-17).</p>
+      </div>
+    </div>
+    <div class="part"><h4>결과</h4>
+      {{md:walk_final#3:1}}
+      <h4 class="h">다리 서보 부하 — 토크 RMS ÷ 연속 한도, 명령 0.35 m/s</h4>
+      {{md:walk_final#4:1}}
+      <p class="note">1을 넘으면 오래 걸을 때 서보가 달아오를 수 있다. 한도는 스톨 토크의 20%로 둔 가정값이다.</p>
+      <ul>
+        <li><b>기본 조건이 관문 G1의 기준을 모두 넘는다.</b> 명령 0.35 m/s에 실제 {{fin.v035_3}} m/s(기준 0.30 이상), 지지 중간 무릎 {{fin.knee035}}°(10° 이하), 옆 흔들림 {{fin.sway035}} mm(9 mm 이하), 속도 스윕 넘어짐 0, 걸으며 180° 도는 데 {{fin.turn}}초(4초 이하)다. 밀고 흔든 {{fin.fell_n}}회에서는 {{fin.fell}}번 넘어졌고, 0.8 N·s 아래로 밀린 {{fin.n_under}}번에서는 {{fin.fell_under}}번이다.</li>
+        <li><b>굴림 발판의 득은 그대로다.</b> 발목 피치 서보 부하가 평발 2.13배 → 0.95배로 한도 안에 들어온다.</li>
+        <li><b>돌기 추종을 키우면</b> 180° 전환이 3.25초로 빨라지고 제자리에서도 3.76초가 된다(기본은 제자리 {{fin.turn0}}초). 대신 발목 피치 서보 부하가 1.22배, 서서 밀릴 때 버티는 값이 1.08 → 0.78 N·s가 된다.</li>
+        <li><b>발열 벌점은 부하를 줄이기보다 옮긴다.</b> 벌점 −5에서 무릎 1.20 → 1.04배, 고관절 피치 1.74 → 1.62배로 줄지만 발목 피치 0.95 → 1.23배, 고관절 요 0.75 → 1.05배로 는다.</li>
+        <li><b>남은 한계는 고관절 피치 서보다.</b> 어느 조건에서도 연속 한도의 1.6~1.8배다. 서보를 바꿔야 줄어든다(결정은 R3 그대로) — 실물 발열 시험에서 볼 항목이다.</li>
+      </ul>
+      <details class="tbl"><summary>정지턱 두 곳을 보강한 모델에서 다시 평가한 값(같은 정책, 로봇 +5 g)</summary>{{md:walk_final#3-1:1}}</details>
+    </div>
+    <div class="part"><h4>영상으로 확인</h4>
+      <p>기본 조건의 씨앗 1이 명령 0.20 · 0.35 · 0.45 m/s로 걷는 모습, 걸으며 도는 모습(0.15 m/s로 걸으며 초당 1.2 rad), 그리고 돌기 추종 조건과 발열 벌점 조건이다. 발판은 CAD 그대로 그렸다.</p>
+      <div class="clips">
+      {{clip:B5_plate_R3_s1_v020|기본 · 명령 0.20 m/s}}
+      {{clip:B5_plate_R3_s1_v035|기본 · 명령 0.35 m/s}}
+      {{clip:B5_plate_R3_s1_v045|기본 · 명령 0.45 m/s}}
+      {{clip:B5_plate_R3_s1_v015_w12|기본 · 걸으며 돌기}}
+      {{clip:B5_plate_R3_s1_turn_v015_w12|돌기 추종 · 걸으며 돌기}}
+      {{clip:B5_plate_R3_s1_turn_v035|돌기 추종 · 명령 0.35 m/s}}
+      {{clip:B5_plate_R3_s1_heat5_v035|발열 벌점 −5 · 명령 0.35 m/s}}
+      </div>
+    </div>
+  </article>
+
+  <article class="step" id="step-split">
+    <header><span class="badge"><span class="dot c-b4"></span>실험 ①</span><h3>보상 묶음을 하나씩만 켜면</h3><span class="wh">뒷받침 실험 · 11-18~19</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>조건 B4는 B3에 보상 두 묶음을 더한 것이다 — 발 놓는 자리(포획 구조)와 옆 방향. B4에서 무릎이 펴졌는데, 어느 묶음 덕인지는 갈라 보지 않았다. 두 묶음을 하나씩만 켜서 다시 배웠다. 중심 주장(포획 구조 보상 + 발바닥 굴림)의 '포획 구조 보상' 쪽을 확인하는 실험이다.</p></div>
+      <div class="part"><h4>어떻게 설계했나</h4>
+        <p>굴림 발(평가한 이상 모양), 서보 R3, <span class="t" data-t="seed">씨앗</span> 5개씩이다. <b>포획 구조만</b>은 발 자리(포획점)와 궤도 에너지 보상만 켠 것, <b>옆 방향만</b>은 옆 흔들림 · 걸음 폭 · 고관절 롤 토크 보상만 켠 것이다. B3(둘 다 끔)와 B4(둘 다 켬)는 W2 단계의 정책이다.</p>
+      </div>
+    </div>
+    <div class="part"><h4>결과</h4>
+      {{md:walk_foot_plate#10:1}}
+      <p class="note">±는 씨앗 사이의 표준편차다.</p>
+      <ul>
+        <li><b>곧은 무릎과 '발 자리가 포획점을 따른다'는 포획 구조 보상에서 나온다.</b> 포획 구조만 켜도 지지 중간 무릎이 1°다. 옆 방향 보상만으로는 B3와 다르지 않다(무릎 14°, 낙하 비율 0.33).</li>
+        <li><b>포획 구조 보상만으로는 낙하가 생기지 않는다.</b> 낙하 비율이 0.00이고 느리며(0.313 m/s) 이동 비용이 크다(3.0). 대신 밀고 흔든 1,000회에서 한 번도 넘어지지 않았다.</li>
+        <li><b>옆 방향 보상을 같이 켜면(B4)</b> 낙하가 조금 돌아오고(0.07) 4% 빨라지고 이동 비용이 9% 준다. 넘어짐은 0 → 2번이 된다.</li>
+      </ul>
+    </div>
+    <div class="part"><h4>영상으로 확인</h4>
+      <p>모두 명령 0.35 m/s, 씨앗 1이다. 둘 다 끈 B3는 무릎을 굽히고, 포획 구조만 켠 것은 무릎을 펴고 또박또박 걷는다.</p>
+      <div class="clips">
+      {{clip:B3_rocker_R3_s1_v035|둘 다 끔 (B3)}}
+      {{clip:B4_rocker_R3_s1_capt_v035|포획 구조만}}
+      {{clip:B4_rocker_R3_s1_lat_v035|옆 방향만}}
+      {{clip:B4_rocker_R3_s1_v035|둘 다 켬 (B4)}}
+      </div>
+    </div>
+  </article>
+
+  <article class="step" id="step-sole">
+    <header><span class="badge"><span class="dot c-b5"></span>실험 ②</span><h3>발바닥 치수를 하나씩 바꾸면</h3><span class="wh">뒷받침 실험 · 11-19</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>중심 주장의 '발바닥 굴림' 쪽을 확인하는 실험이다. 설계 발판에서 치수 하나만 바꾼 발바닥 다섯에 조건 B5를 처음부터 다시 배워, 걸음이 굴림의 어떤 치수에 기대는지 봤다. 가상 실험이라 만들 수 있는지는 따지지 않았다.</p></div>
+      <div class="part"><h4>어떻게 설계했나</h4>
+        {{md:walk_foot_plate#11:1|txt facs}}
+        <p>서보 R3, 발 간격 83 mm, <span class="t" data-t="seed">씨앗</span> 2개씩이다. 견줌은 설계 발판 그대로(마지막 정책, 씨앗 3개)와 평발(W3, 씨앗 5개)이다.</p>
+      </div>
+    </div>
+    <div class="part"><h4>결과</h4>
+      {{md:walk_foot_plate#11:2}}
+      <h4 class="h">다리 서보 부하 — 토크 RMS ÷ 연속 한도, 명령 0.35 m/s</h4>
+      {{md:walk_foot_plate#11:3}}
+      <ul>
+        <li><b>굴림이 있느냐 없느냐가 크고, 반지름과 길이의 값은 작다.</b> 굴림 발바닥 일곱은 모두 명령 0.35 m/s에 0.32~0.34 m/s로 걷고 이동 비용이 2.6~2.9다. 평발만 0.296 m/s · 3.8이다.</li>
+        <li><b>발목 피치 서보 부하는 앞꿈치 모양을 따라간다.</b> 앞꿈치 호 반지름 40 → 52 → 80 mm에서 0.89 → 0.95 → 1.20배, 발 앞쪽 길이 −10 → 0 → +10 mm에서 0.93 → 0.95 → 1.58배, 평발은 2.13배다. 앞꿈치가 완만하거나 길수록 발목이 내야 하는 토크가 커진다.</li>
+        <li><b>낙하는 발 앞쪽이 길수록 는다.</b> 앞쪽을 10 mm 늘리면 낙하 비율이 0.10 → 0.18로 늘고 가장 빨리 걷지만(0.343 m/s), 서서 밀릴 때 버티는 값이 1.08 → 0.61 N·s로 떨어진다.</li>
+        <li><b>걷다가 뒤로 밀릴 때 버티는 값은 어느 굴림 발바닥에서도 평발보다 낮다</b>(0.56~0.84 N·s, 평발 0.95). 굴림 발의 대가는 모양을 바꿔도 남는다.</li>
+        <li><b>설계 발판의 치수를 바꿀 까닭은 없다.</b> 어느 변형도 고르게 낫지 않다. 씨앗이 2개씩이라 속도 0.01 m/s · 넘어짐 1~2번의 차이는 읽지 않았다.</li>
+      </ul>
+      <p><b>두 실험을 합치면.</b> 곧은 무릎과 포획 걸음은 포획 구조 보상에서 오고, 같은 보상(조건 B5)에서 낙하가 생기느냐와 발목 서보가 한도 안에 드느냐는 굴림 면이 정한다. '발바닥 굴림'은 앞뒤로 구르는 면이 있다는 것이지 특정 반지름이 아니다.</p>
+    </div>
+    <div class="part"><h4>영상으로 확인</h4>
+      <p>모두 명령 0.35 m/s, 씨앗 1이다. 변형은 발바닥 덩어리만 바꿔 그렸다.</p>
+      <div class="clips">
+      {{clip:B5_plate_R3_s1_v035|설계 발판}}
+      {{clip:B5_soled_R3_s1_v035|앞꿈치 호 40 mm}}
+      {{clip:B5_solee_R3_s1_v035|앞꿈치 호 80 mm}}
+      {{clip:B5_solef_R3_s1_v035|뒤꿈치 호 20 mm}}
+      {{clip:B5_soleg_R3_s1_v035|앞쪽 10 mm 짧게}}
+      {{clip:B5_soleh_R3_s1_v035|앞쪽 10 mm 길게}}
+      {{clip:B5_flat_R3_s1_v035|평발}}
+      </div>
+    </div>
+  </article>
+</section>
+
+<section class="block" id="fw">
+  <header><h2>단계 4-1 — 실물에 올릴 채비</h2><p>배운 정책을 보드에서 돌 코드(<span class="t" data-t="fw">펌웨어</span>)로 옮기고, 그 코드가 시뮬의 로봇을 움직이게 해 실물 전에 확인했다(11-20~26). 출력과 조립 전이라 모두 가상의 값이다. 보고서는 <code>docs/reports/stage41.md</code>.</p></header>
+  {{md:stage41#0:1|txt}}
+
+  <article class="step" id="step-fwpol">
+    <header><span class="badge"><span class="dot c-b5"></span>정책</span><h3>실물에 올리려고 정책을 다시 배웠다</h3><span class="wh">단계 4-1 · 11-20</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>11-19의 마지막 정책은 시뮬의 참값을 보고 걸었다. 실물에서는 센서로 추정한 값을 봐야 하고, 사양서의 안전 장치(<span class="t" data-t="mon">자기 충돌 감시</span>)가 켜져 있고, 걷다가 서기로 넘어가야 한다. 그 셋을 물려 보니 그대로는 올릴 수 없었다.</p></div>
+      <div class="part"><h4>어떻게 설계했나</h4>
+        <div class="scroll"><table class="txt facs">
+          <thead><tr><th scope="col">드러난 문제</th><th scope="col">배울 때 더한 것</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">추정 값의 치우침</th><td><span class="t" data-t="cp">포획점</span>을 다리 관절 각과 IMU로 추정하면 일정하게 ±9.5 mm쯤 어긋난다. 앞으로 10 mm만 어긋나도 명령 0.20 m/s에 0.09 m/s로 걷고 세 번에 한 번 넘어졌다. → 정책이 보는 포획점에 앞뒤 ±15 mm · 좌우 ±10 mm의 치우침을 넣어 배운다.</td></tr>
+            <tr><th scope="row">감시가 목표를 막음</th><td>두 발이 1~5 mm로 스쳐 지나가, 감시가 목표의 14~27%를 버렸다. → 배우는 모델의 다리를 10 mm 부풀려 두 발 사이를 띄운다.</td></tr>
+            <tr><th scope="row">엇갈린 채 멈춤</th><td>멈추라고 하면 두 발이 앞뒤로 30~58 mm 엇갈린 채 섰고, 서기 자세로 넘기면 12번에 4번 넘어졌다. → 멈춤 명령 뒤 1.2초(두 걸음) 동안 발을 모으는 걸음을 배운다.</td></tr>
+          </tbody>
+        </table></div>
+        <p>그 밖의 조건(B5, 설계 발판, 서보 R3)은 마지막 정책과 같다. <span class="t" data-t="seed">씨앗</span> 3개로 배웠다.</p>
+      </div>
+    </div>
+    <div class="part"><h4>결과</h4>
+      <p>추정기, IMU 치우침(±1°), 자기 충돌 감시를 모두 물린 평가다. 맨 오른쪽 열은 11-19의 마지막 정책을 참값 입력으로 잰 것이다.</p>
+      {{md:stage41#3-1:1}}
+      <ul>
+        <li><b>세 씨앗 가운데 씨앗 2를 올렸다.</b> 기준 여섯을 모두 넘는다. 세 씨앗 평균으로는 180° 방향 전환이 4.05초로 기준에 0.05초 못 미친다(사용자가 11-25에 이대로 가기로 정했다).</li>
+        <li><b>치우침에 둔해졌다.</b> 포획점을 ±15 mm 틀어 줘도 걷는 속도가 거의 그대로다.</li>
+        <li><b>감시가 버리는 목표는 평균 0.14%</b>가 됐다(가장 많이 버린 실행 2.9%).</li>
+        <li><b>멈춰 서기는 80번 모두 섰다.</b> 대신 멈추라는 명령 뒤 서기 자세로 넘어가기 시작할 때까지 1.6초 넘게 걸린다.</li>
+      </ul>
+    </div>
+    <div class="part"><h4>영상으로 확인</h4>
+      <p>같은 조건으로 걸린 다시 배우기 전(11-19의 마지막 정책)과 뒤(올린 정책)다. 앞의 둘은 명령 0.20 m/s에서 정책이 보는 포획점을 앞으로 10 mm 틀어 준 것이다 — 8초 동안 전은 0.51 m, 뒤는 1.38 m를 간다. 뒤의 둘은 0.30 m/s로 걷다가 멈추라고 한 것이다 — 전은 두 발이 엇갈린 채 서고, 뒤는 두 걸음 더 디뎌 발을 모은다.</p>
+      <div class="clips">
+      {{clip:S41_pol_bias_before|치우침 10 mm · 전}}
+      {{clip:S41_pol_bias_after|치우침 10 mm · 뒤}}
+      {{clip:S41_pol_stop_before|멈춤 · 전}}
+      {{clip:S41_pol_stop_after|멈춤 · 뒤}}
+      </div>
+    </div>
+  </article>
+
+  <article class="step" id="step-fwsil">
+    <header><span class="badge"><span class="dot c-b5"></span>SIL</span><h3>펌웨어를 시뮬에 붙였다</h3><span class="wh">단계 4-1 · 11-20</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>보드에 올릴 제어 코드를 하드웨어와 떼어 쓰고, 같은 코드를 PC에서 돌려 시뮬의 로봇을 움직이게 했다(<span class="t" data-t="sil">SIL</span>). 걷기 평가와 서기 게이트를 이 코드로 다시 돌려, 파이썬으로 평가한 것과 같은 결과가 나오는지 봤다.</p></div>
+      <div class="part"><h4>어떻게 설계했나</h4>
+        <ul>
+          <li>코어는 C++ 2,000줄쯤이다. 서보 통신(DYNAMIXEL Protocol 2.0), IMU 기울기 필터, 포획점 추정기, 정책(입력 73칸 · 128칸 세 층), 자기 충돌 감시(상자 169개 · 쌍 1,881개), 폰과의 프레임, 안전 동작이 들어 있다.</li>
+          <li>시뮬 쪽은 가짜 서보 버스다. 서보마다 제어 표를 두고 실제와 같은 패킷으로만 답한다. 통신 속도와 응답 지연까지 흉내 내 한 주기(10 ms)에 버스가 3.2 ms를 쓴다.</li>
+          <li>서 있을 때는 3단계의 정해진 제어, 걸을 때는 정책이다. 걷기에서 서기로는 멈춤 걸음이 끝나고 두 발이 닿고 속도가 잦아든 뒤에 넘긴다.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="part"><h4>결과</h4>
+      {{md:stage41#3-2:1|txt}}
+      <ul>
+        <li><b>넘어짐과 방향 전환은 같은 수준이다.</b> <span class="t" data-t="robust">무작위 1,000회</span>에서 걷다가 4번 넘어졌고, 0.8 N·s 아래로 밀린 784번에서는 0번이다.</li>
+        <li><b>걷는 속도는 펌웨어 쪽이 2~8% 빠르다.</b> 버스와 계산에 걸리는 지연(4 ms쯤)의 몫이 크다. 파이썬 평가에 같은 지연을 넣으면 0.342 → 0.353 m/s가 된다.</li>
+        <li><b>서기 게이트도 같다.</b> 무작위 64벌과 이름값 65번 모두 섰고, 앞뒤 무게중심 추정 값의 차이는 RMS 0.36 mm다.</li>
+        <li><b>일어설 때는 잡아 줘야 한다.</b> 토크를 켜고 서기 자세로 가는 3초 동안은 균형 제어가 약하다. 잡아 주지 않은 첫 1,000회에서 한 번 그 사이에 넘어졌다.</li>
+      </ul>
+      <details class="tbl"><summary>서기 게이트 대조</summary>{{md:stage41#3-3:1}}</details>
+    </div>
+    <div class="part"><h4>영상으로 확인</h4>
+      <p>펌웨어가 서보 패킷을 주고받으며 시뮬의 로봇을 움직인 것이다. 아래 띠 둘째 줄에 펌웨어 상태가 바뀌는 때를 적었다.</p>
+      <div class="clips">
+      {{clip:S41_fw_walk|걷기 0.30 m/s → 멈춤 → 서기}}
+      {{clip:S41_fw_turn}}
+      </div>
+    </div>
+  </article>
+
+  <article class="step" id="step-fwsafe">
+    <header><span class="badge"><span class="dot c-b5"></span>안전</span><h3>넘어짐 반사 · 들어 올림 · 끄기 동작</h3><span class="wh">단계 4-1 · 11-20</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>사양서가 '단계 4-1에서 정한다'고 남겨 둔 것이 셋 있었다. <span class="t" data-t="reflex">넘어짐 반사</span> 뒤에 목의 힘을 어떻게 뺄지, 손으로 들어 올렸을 때 반사가 잘못 켜지지 않게 할 조건, 그리고 끌 때 뒤로 눕는 동작이다.</p></div>
+      <div class="part"><h4>어떻게 설계했나</h4>
+        <ul>
+          <li><b>목 힘 빼기</b> — 넘어진 뒤 몸이 멎으면 목의 목표를 그때의 각도로 바꾼다. 서보의 힘 한도를 낮추는 방식은 머리가 굴러 344번에 2번 화면이 바닥을 향했다.</li>
+          <li><b>들어 올림</b> — 반사와 넘어짐 판정은 기우는 각속도가 1.5 rad/s를 넘었을 때만 건다(넘어질 때는 3.0~5.4 rad/s다). 느리게 기울면 걷기를 멈추고 서기 자세로 둔다.</li>
+          <li><b>끄기</b> — 앉기 → 팔을 뒤로 뻗고 고개 숙임 → 깊이 앉기 → 발목을 펴 뒤로 넘김(아래팔이 먼저 닿는다) → 다리 펴기 → 토크 끔. 눕는 동안에는 넘어짐 판정을 끈다.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="part"><h4>결과</h4>
+      <div class="scroll"><table class="txt">
+        <thead><tr><th scope="col">시험</th><th scope="col">결과</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">넘어짐 344번(펌웨어가 판단)</th><td>화면이 먼저 닿음 0, 나중에라도 닿음 0. 목 반사는 참값으로 50°를 넘는 순간보다 가운데 값으로 11 ms 먼저 켜진다. 힘을 뺀 뒤 목 팬 서보의 부하는 순간 한도의 1.24배 → 0.06배.</td></tr>
+          <tr><th scope="row">손으로 들어 기울임 16번</th><td>30 · 60°/s로 90°까지: 반사 0, 내려놓은 뒤 모두 섰다. 200°/s로 젖힌 2번은 반사가 켜졌다 — 86°/s보다 빠르면 넘어짐으로 본다.</td></tr>
+          <tr><th scope="row">끄기 동작 25조건</th><td>바닥 충격의 꼭대기(가운데 값) 134 N. 앉은 자세에서 토크만 끄면 255 N, 뒤로 밀리며 꺼지면 284 N. 25조건 모두 눕는 쪽이 작다.</td></tr>
+          <tr><th scope="row">안전 동작 표의 조건 아홉</th><td>하트비트 끊김, 넘어짐, 배터리 부족·차단, 과열, 서보 오류, 폰 빠짐, 끄기 명령, 감시 막음, 부팅 때 서보 설정 불일치를 시뮬에서 하나씩 일으켜 표대로 움직이는지 봤다.</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">한 발 서기와 몸짓(인사)에서 반사가 잘못 켜지지 않는지는 몸짓을 만드는 4-3에서 본다.</p>
+    </div>
+    <div class="part"><h4>영상으로 확인</h4>
+      <p>앞과 뒤로 넘어질 때의 목 반사, 손으로 들어 천천히 기울였을 때, 끄기 동작(2배속)과 견줄 것(토크만 끔)이다.</p>
+      <div class="clips">
+      {{clip:S41_fw_fall_front|앞으로 넘어짐}}
+      {{clip:S41_fw_fall_back|뒤로 넘어짐}}
+      {{clip:S41_fw_lift|들어 올려 천천히 기울임}}
+      {{clip:S41_fw_shutdown}}
+      {{clip:S41_fw_collapse}}
+      </div>
+    </div>
+  </article>
+
+  <article class="step" id="step-fwboard">
+    <header><span class="badge"><span class="dot c-b5"></span>보드</span><h3>보드에 올릴 스케치를 컴파일했다</h3><span class="wh">단계 4-1 · 11-26</span></header>
+    <div class="pair">
+      <div class="part"><h4>무엇인가</h4><p>보드 둘(OpenCR, 폰과 잇는 XIAO ESP32S3)에 올릴 스케치는 하드웨어와 맞닿는 얇은 층뿐이고 제어는 위의 코어가 한다. 처음에는 컴파일해 보지 않고 썼다. 11-26에 컴파일 도구와 보드 패키지를 받아 확인했다. 보드에 올려 본 적은 아직 없다.</p></div>
+      <div class="part"><h4>결과</h4>
+        {{md:stage41#4-8:1|txt facs}}
+      </div>
+    </div>
+    <div class="part"><h4>컴파일하면서 고친 것</h4>
+      <p>첫 판은 다섯 군데가 보드 패키지와 맞지 않았다. 보드 패키지의 코드를 읽어 고쳤다.</p>
+      {{md:stage41#4-8:2|txt}}
+    </div>
+  </article>
+</section>
+
+<section class="block" id="decide">
+  <header><h2>정할 것</h2><p>여기까지의 결과로 사용자가 정할 일곱 가지였다. <b>11-20에 모두 정해졌다.</b></p></header>
+  <div class="scroll"><table class="txt">
+    <thead><tr><th scope="col">정할 것</th><th scope="col">안</th><th scope="col">결정(11-20)</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">1. 굴림 발을 그대로 둘지</th><td>가: 굴림 발 그대로 · 나: 평발로 되돌림. 굴림 발은 빠르고(0.33 · 0.30 m/s) 싸고(이동 비용 2.7 · 3.8) 발목 서보가 한도 안이다. 대신 서 있는 여유가 절반이고, 걷다가 뒤로 밀릴 때 약하고, 발판에 서포트가 선다.</td><td class="verdict"><span class="tag done">정함</span> 가 — 굴림 발 그대로.</td></tr>
+      <tr><th scope="row">2. 뒤꿈치 바깥 띠</th><td>가: 그대로(발 길이 100 mm, 띠 끝 살 1 mm) · 나: 없앤다(발 길이 95.5 mm). 걸을 때 닿지 않는 자리다. 사양서의 발 길이가 바뀐다.</td><td class="verdict"><span class="tag done">정함</span> 가 — 그대로(발 길이 100 mm).</td></tr>
+      <tr><th scope="row">3. '넘어짐 0'에서 뺄 밀기 세기</th><td>밀고 흔든 1,000회의 넘어짐은 모두 세게 밀린 실행에서 나온다. 어디부터 '세게'로 볼지 정하면 4단계의 완료 기준에 넣는다.</td><td class="verdict"><span class="tag done">정함</span> 0.8 N·s — 그 아래로 밀린 실행의 넘어짐 0을 완료 기준으로 한다(지금 0/784). 배울 때 가장 센 밀기이고, 로봇의 속도가 한순간에 0.30 m/s 바뀌는 세기다.</td></tr>
+      <tr><th scope="row">4. 기준선 걸음의 앞뒤 추정 목표</th><td>가: 0 mm(지금) · 나: +2 mm. 나는 옆걸음 57 → 61벌 · 제자리 돌기 51 → 60벌로 오르고 보행 0.15 m/s는 59 → 55벌로 내린다.</td><td class="verdict">가 — 0 mm 그대로.</td></tr>
+      <tr><th scope="row">5. 4단계 정책의 조건</th><td>가: 기본 · 나: 돌기 추종을 키운 것(180° 전환 3.25초, 발목 피치 서보 1.22배, 서서 밀릴 때 0.78 N·s).</td><td class="verdict"><span class="tag done">정함</span> 가 — 기본 조건.</td></tr>
+      <tr><th scope="row">6. 발열 벌점을 더 볼지</th><td>가: 여기서 접는다 · 나: 벌점을 관절마다 연속 한도 기준으로 다시 짜서 한 번 더 배운다(2시간쯤).</td><td class="verdict"><span class="tag done">정함</span> 가 — 여기서 접는다.</td></tr>
+      <tr><th scope="row">7. 사양서 v1.18</th><td>굴림 발판, 서기 자세(발목 −11°), 4단계 보행 정의(조건 B5, 완료 기준)를 넣을 문구 초안이 있다.</td><td class="verdict"><span class="tag done">정함</span> 사양서는 더 고치지 않는다. 달라진 점은 결정 기록과 보고서에 둔다.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="block" id="decide2">
+  <header><h2>정할 것 — 단계 4-1 뒤</h2><p>단계 4-1을 마치고 물은 여섯 가지다. <b>11-25에 모두 정해졌다.</b> 위 표의 5번(4단계 정책)과 7번(사양서)은 이 답으로 바뀌었다.</p></header>
+  <div class="scroll"><table class="txt">
+    <thead><tr><th scope="col">정할 것</th><th scope="col">안</th><th scope="col">결정(11-25)</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">1. 4단계 정책</th><td>가: 다시 배운 정책(씨앗 2) 그대로 · 나: 180° 방향 전환을 세 씨앗 평균으로도 4초 안에 넣게 한 번 더 배움 · 다: 11-20의 기본 조건으로 되돌림(문제 셋이 남는다).</td><td class="verdict"><span class="tag done">정함</span> 가 — 그대로.</td></tr>
+      <tr><th scope="row">2. 스케치 컴파일 확인</th><td>가: 조립할 때 Mac에서 · 나: 이 PC에 도구를 받아 지금.</td><td class="verdict"><span class="tag done">정함</span> 나 — 받아서 확인했다. 고친 곳 다섯.</td></tr>
+      <tr><th scope="row">3. 프로젝트 이름</th><td>BLE 광고 이름 '프로젝트명-XXXX'의 프로젝트명. 임시 이름을 쓰고 있었다.</td><td class="verdict"><span class="tag done">정함</span> Mobi — 광고 이름 Mobi-XXXX.</td></tr>
+      <tr><th scope="row">4. 넘어짐 반사의 두 값과 끄기 동작 값</th><td>펌웨어 설정 파일에만 있었다. 로봇의 값 파일(params)과 사양서로 옮길지.</td><td class="verdict"><span class="tag done">정함</span> 옮겼다. 사양서도 v1.18로 올렸다(굴림 발판 · 서기 자세 · 4단계 보행 정의 · 단계 4-1).</td></tr>
+      <tr><th scope="row">5. 이 단계를 보행 페이지에</th><td>두 페이지에 단계 4-1을 넣을지.</td><td class="verdict"><span class="tag done">정함</span> 올렸다(이 판).</td></tr>
+      <tr><th scope="row">6. main에 합치기</th><td>보행 연구와 단계 4-1은 따로 떼어 둔 브랜치에만 있었다.</td><td class="verdict"><span class="tag done">정함</span> 합쳤다.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="block" id="next">
+  <header><h2>위험과 남은 일</h2><p>배운 걸음에서 새로 드러난 것과, 이 결과가 아직 말해 주지 못하는 것이다.</p></header>
+  <ul class="risks">
+    <li><b>얼굴(폰)이 더 흔들린다</b><span>무릎을 펴는 B4·B5는 0.30 m/s에서 17~28°/s다(상한 10°/s). 굴림 발은 얼굴 벌점으로 {{b5r.face030}} → {{facer.face030}}°/s까지 줄었다.</span></li>
+    <li><b>걸으며 도는 것이 느리다</b><span>180° 도는 데 B4·B5는 3.3~3.8초다. 목표는 4초로 정했다(11-17). 마지막 정책은 {{fin.turn}}초이고, 돌기 추종을 키우면 3.25초다.</span></li>
+    <li><b>밀려 비틀거릴 때 정지턱에 닿는다</b><span>사양서 잣대로 허용 응력의 0.62배가 가장 큰 값이라 구조는 버틴다. 무릎 목표에 3° 여유를 두면 무릎 정지턱에 닿는 실행이 108 → 1번으로 준다.</span></li>
+    <li><b>밀릴 때 폰이 앞으로 떨어지려는 힘</b><span>걷기만으로는 0.6~2.7 N으로 한도 3.33 N 안이다. 밀려 비틀거린 4,072번 가운데 12번은 한도를 넘었다.</span></li>
+    <li><b>서보 기어의 유격을 넣으면 넘어짐이 는다</b><span>본 묶음에서 넘어진 44번 가운데 28번이 기어 유격을 넣은 실행이다. 기어의 실제 값은 잰 적이 없어 얼마나 믿을지는 실물로 재야 안다.</span></li>
+    <li><b>배운 걸음은 다리 서보의 연속 토크 한도를 넘는다</b><span>하드웨어 18조합 어느 것이든 고관절 피치·무릎·발목 피치 서보의 토크(RMS)가 한도의 1.1~2.3배다. 설계 발판의 마지막 정책에서는 발목 피치가 0.95배로 내려오고 고관절 피치 1.74배 · 무릎 1.20배가 남는다. 한도는 스톨의 20%로 둔 가정값이라, 오래 걸을 때 서보가 달아오르는지는 실물 발열 시험으로 봐야 한다.</span></li>
+    <li><b>굴림 발판은 서 있는 여유가 좁다</b><span>가만히 설 수 있는 구간이 49 mm라, 정해진 동작이 버티는 무게중심 오차의 폭이 27 → 13 mm로 준다. 실물의 무게중심이 모델과 얼마나 다른지는 조립한 뒤에 잰다.</span></li>
+    <li><b>보드에 올려 본 적이 없다</b><span>펌웨어는 시뮬에서만 돌았고 스케치는 컴파일까지만 확인했다. 서보 통신 오류율, 한 주기 계산 시간(보드는 PC보다 수십 배 느리다), IMU 칩의 축 방향과 칩 안 저역 통과의 지연, BLE 본딩과 지연은 실물로만 답이 나온다.</span></li>
+    <li><b>무게중심이 10 mm 넘게 어긋나면 배운 범위를 넘는다</b><span>정책은 포획점 추정의 치우침을 앞뒤 ±15 mm까지 배웠다. 시뮬의 추정 치우침은 ±9.5 mm다. 조립한 뒤 무게중심을 재서 확인한다.</span></li>
+    <li><b>손으로 빠르게 젖히면 넘어짐으로 본다</b><span>86°/s보다 빠르게 기울이면 반사가 켜진다. 걷는 중에 들어 올리면 50° 기울 때까지 다리가 계속 움직인다. 일어서는 3초 동안은 몸통을 잡아 줘야 한다.</span></li>
+    <li><b>아직 가상의 값이다</b><span>굴림 발판은 CAD까지 그렸지만 출력해 본 적은 없다. 서보와 기어의 값은 실물로 맞춘 것이 아니다. 실물 시험은 5단계에서 한다.</span></li>
+  </ul>
+  <div class="part">
+    <h4>걸으며 도는 모습</h4>
+    <p>0.15 m/s로 걸으며 초당 1.2 rad로 돌라고 명령한 것이다. 180° 도는 데 B3 평발은 {{b3f.turn}}초, B5 굴림 발은 {{b5r.turn}}초 걸린다(씨앗 평균).</p>
+    <div class="clips">
+      {{clip:B3_flat_R3_s1_v015_w12|B3 · 걸으며 돌기}}
+      {{clip:B5_rocker_R3_s1_v015_w12|B5 · 걸으며 돌기}}
+    </div>
+  </div>
+  <div class="part">
+    <h4>남은 일</h4>
+    <ul>
+      <li><b>W3 (끝)</b> 서보 3조합 × 발 3종 × 발 간격 2를 같은 조건 B5로 배워 견줬다. 18조합이 모두 속도·무릎·옆 흔들림 기준을 넘었고, 밀고 흔든 1,000회의 넘어짐은 조합마다 1~8번이다.</li>
+      <li><b>관문 G1 (11-17 결정)</b> 다리 서보 R3 그대로, 굴림 발, 발 간격 83 mm. 4단계의 보행은 이 설계(조건 B5)로 하고 지금 걸음(B0)은 기준선으로 남긴다.</li>
+      <li><b>굴림 발판 (끝)</b> 평가한 굴림 발바닥을 지금 발판에 만들 수 있는 모양으로 다시 정하고 발판 CAD를 그렸다. 서 있는 자세와 정지턱 두 곳을 그에 맞춰 고쳤다.</li>
+      <li><b>마지막 정책 (끝)</b> 설계 발판으로 다시 배운 기본 조건이 관문 G1의 기준을 모두 넘는다.</li>
+      <li><b>뒷받침 실험 둘 (끝)</b> 보상 묶음을 하나씩, 발바닥 치수를 하나씩 바꿔 다시 배웠다.</li>
+      <li><b>정할 것 (끝, 11-20)</b> 위 <a href="#decide">정할 것</a>의 일곱 가지가 정해졌다. 마지막 정책은 4단계 보행(가상)의 완료 기준 여섯을 모두 넘는다.</li>
+      <li><b>5단계 (사용자)</b> 발판 출력과 패드 붙이기, 조립, 서보 발열 벤치 시험.</li>
+    </ul>
+  </div>
+  <footer>
+    <span>근거와 전체 표는 저장소의 <code>docs/reports/walk_w0.md</code>, <code>walk_w1.md</code>, <code>walk_w2.md</code>, <code>walk_w2/tables.md</code>, <code>walk_w3.md</code>, <code>walk_w3/tables.md</code>, <code>walk_foot_plate.md</code>, <code>walk_final.md</code>에 있다.</span>
+    <span>개발하며 막힌 것과 고친 것의 자세한 기록은 저장소의 보행 연구 보고서(docs/reports/walk_*.md)에 있다.</span>
+  </footer>
+</section>
+
+</main>
+</div>
+
+<script type="application/json" id="data">{{DATA}}</script>
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("data").textContent);
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var FOOT = { flat: "평발", rocker: "굴림 발" };
+  var fx = function (v, d) { return v == null ? "–" : v.toFixed(d).replace("-", "−"); };
+
+  /* ---------- 떠 있는 풀이(그림) ---------- */
+  function tipFor(plot) {
+    var t = document.createElement("div");
+    t.className = "tip"; t.hidden = true; plot.appendChild(t);
+    return {
+      show: function (html, x, y) {
+        t.innerHTML = html; t.hidden = false;
+        var w = t.offsetWidth, h = t.offsetHeight, W = plot.clientWidth;
+        var left = x + 14; if (left + w > W) left = Math.max(0, x - w - 14);
+        var top = y - h - 10; if (top < 0) top = y + 14;
+        t.style.left = left + "px"; t.style.top = top + "px";
+      },
+      hide: function () { t.hidden = true; }
+    };
+  }
+  function ticks(lo, hi, n) {
+    var span = hi - lo, raw = span / (n || 5), p = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), e = raw / p;
+    var step = (e >= 7.5 ? 10 : e >= 3.5 ? 5 : e >= 1.5 ? 2 : 1) * p, out = [];
+    for (var v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-6; v += step) out.push(Math.round(v / step) * step);
+    return out;
+  }
+
+  /* ---------- 씨앗 그림: 조건 × 발마다 씨앗 다섯 점 ---------- */
+  var SEED_ORDER = ["b2f", "b2r", "b3f", "b3r", "b4f", "b4r", "b5f", "b5r"];
+  function drawSeeds() {
+    var plot = $("#seedplot"); if (!plot) return;
+    var W = Math.max(300, plot.clientWidth), H = W < 560 ? 290 : 330, m = { l: 40, r: 10, t: 34, b: 44 };
+    var y0 = -5, y1 = 40, n = SEED_ORDER.length, gw = (W - m.l - m.r) / n;
+    var X = function (i) { return m.l + (i + 0.5) * gw; };
+    var Y = function (v) { return m.t + (y1 - v) / (y1 - y0) * (H - m.t - m.b); };
+    var s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="조건과 발마다 씨앗 다섯 개의 지지 중간 무릎. 표로 보기에 같은 값이 있다.">';
+    s += '<rect class="zone" x="' + m.l + '" y="' + Y(10) + '" width="' + (W - m.l - m.r) + '" height="' + (Y(y0) - Y(10)) + '"/>';
+    [0, 10, 20, 30, 40].forEach(function (v) {
+      s += '<line class="grid" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/>';
+      s += '<text x="' + (m.l - 7) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + v + "°</text>";
+    });
+    s += '<text class="k" x="' + (W - m.r - 4) + '" y="' + (Y(10) + 14) + '" text-anchor="end">10° 아래 = 편 무릎</text>';
+    for (var c = 1; c < 4; c++) s += '<line class="grid" x1="' + (m.l + 2 * c * gw) + '" x2="' + (m.l + 2 * c * gw) + '" y1="' + (m.t - 18) + '" y2="' + (H - m.b + 30) + '"/>';
+    SEED_ORDER.forEach(function (a, i) {
+      var g = D.groups[a], seeds = D.seeds[a] || [], step = Math.min(11, gw / (seeds.length + 1.5)), k = 0;
+      seeds.forEach(function (sd, j) {
+        var x = X(i) + (j - (seeds.length - 1) / 2) * step;
+        if (sd.straight) k++;
+        s += '<g class="hit" tabindex="0" data-tip="' + esc("<b>" + g.label + " · 씨앗 " + sd.seed + "</b><div>지지 중간 무릎 평균 " + fx(sd.mid, 1) + "°</div><div>명령 0.20~0.30 m/s에서 " + fx(sd.lo, 1) + "~" + fx(sd.hi, 1) + "°</div><div>" + (sd.straight ? "편 무릎" : "굽힌 무릎") + "</div>") + '" data-x="' + x + '" data-y="' + Y(sd.mid) + '">';
+        s += '<line class="whisk s-' + g.cond + '" x1="' + x + '" x2="' + x + '" y1="' + Y(sd.hi) + '" y2="' + Y(sd.lo) + '"/>';
+        s += '<circle class="pt f-' + g.cond + '" cx="' + x + '" cy="' + Y(sd.mid) + '" r="5"/>';
+        s += '<rect x="' + (x - step / 2) + '" y="' + m.t + '" width="' + step + '" height="' + (H - m.t - m.b) + '" fill="transparent"/></g>';
+      });
+      s += '<text class="k" x="' + X(i) + '" y="' + (m.t - 10) + '" text-anchor="middle">' + k + "/" + seeds.length + "</text>";
+      s += '<text class="k" x="' + X(i) + '" y="' + (H - m.b + 17) + '" text-anchor="middle">' + g.cond.toUpperCase() + "</text>";
+      s += '<text x="' + X(i) + '" y="' + (H - m.b + 32) + '" text-anchor="middle">' + FOOT[g.foot] + "</text>";
+    });
+    s += '<text x="' + m.l + '" y="' + (m.t - 10) + '" text-anchor="end">편 씨앗</text>';
+    s += "</svg>";
+    plot.innerHTML = s;
+    var tip = tipFor(plot);
+    $$(".hit", plot).forEach(function (el) {
+      var on = function () { var k = plot.clientWidth / W; tip.show(el.getAttribute("data-tip"), el.getAttribute("data-x") * k, el.getAttribute("data-y") * k); };
+      el.addEventListener("pointerenter", on); el.addEventListener("focus", on);
+      el.addEventListener("pointerleave", tip.hide); el.addEventListener("blur", tip.hide);
+    });
+    var rows = SEED_ORDER.map(function (a) {
+      var g = D.groups[a];
+      return '<tr><th scope="row"><span class="dot c-' + g.cond + '"></span>' + esc(g.label) + "</th>" + (D.seeds[a] || []).map(function (sd) { return "<td>" + fx(sd.lo, 0) + "~" + fx(sd.hi, 0) + "°</td>"; }).join("") + "</tr>";
+    }).join("");
+    $("#seedtable").innerHTML = '<table><thead><tr><th scope="col">명령 0.20~0.30 m/s의 지지 중간 무릎</th><th scope="col">씨앗 1</th><th scope="col">씨앗 2</th><th scope="col">씨앗 3</th><th scope="col">씨앗 4</th><th scope="col">씨앗 5</th></tr></thead><tbody>' + rows + "</tbody></table>";
+  }
+
+  /* ---------- 견주기 그림: 명령 속도마다, 조건마다 한 줄 ---------- */
+  var state = { m: 1, foot: "rocker" };
+  var REF = { speed: "diag", midstance_knee_deg: [10, "10° 아래 = 편 무릎"], fall_ratio: [0.49, "사람 0.49"], face_w_rms_dps: [10, "상한 10°/s"], sway: [9, "관문 기준 9 mm"] };
+  function series() { return state.foot === "flat" ? ["b0", "b1", "b2f", "b3f", "b4f", "b5f"] : ["b0", "b1", "b2r", "b3r", "b4r", "b5r"]; }
+  function drawCompare() {
+    var plot = $("#cmpplot"); if (!plot) return;
+    var M = D.metrics[state.m], ids = series();
+    var W = Math.max(300, plot.clientWidth), H = W < 560 ? 300 : 380, m = { l: 44, r: 46, t: 14, b: 40 };
+    var all = [];
+    ids.forEach(function (a) { D.groups[a].by[M.key].forEach(function (p) { all.push(p[1]); }); });
+    var ref = REF[M.key];
+    if (ref && ref !== "diag") all.push(ref[0]);
+    var lo = Math.min(0, Math.min.apply(null, all)), hi = Math.max.apply(null, all);
+    var tk = ticks(lo, hi * 1.05, 5); lo = Math.min(lo, tk[0]); hi = Math.max(hi * 1.05, tk[tk.length - 1]);
+    var x0 = 0.03, x1 = 0.47;
+    var X = function (v) { return m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r); };
+    var Y = function (v) { return m.t + (hi - v) / (hi - lo) * (H - m.t - m.b); };
+    var s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(M.name) + " — 명령 속도마다, 조건마다. 표로 보기에 같은 값이 있다." + '">';
+    tk.forEach(function (v) {
+      s += '<line class="grid" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/>';
+      s += '<text x="' + (m.l - 7) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + fx(v, Math.abs(v) < 1 && v !== 0 ? 2 : (M.digits > 1 ? 1 : 0)) + "</text>";
+    });
+    [0.1, 0.2, 0.3, 0.4].forEach(function (v) { s += '<text x="' + X(v) + '" y="' + (H - m.b + 17) + '" text-anchor="middle">' + v.toFixed(2) + "</text>"; });
+    s += '<text x="' + (m.l + (W - m.l - m.r) / 2) + '" y="' + (H - 6) + '" text-anchor="middle">명령 속도 (m/s)</text>';
+    s += '<line class="axis" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(lo) + '" y2="' + Y(lo) + '"/>';
+    if (ref === "diag") {
+      s += '<line class="ref" x1="' + X(0.05) + '" y1="' + Y(0.05) + '" x2="' + X(0.45) + '" y2="' + Y(0.45) + '"/>';
+      s += '<text x="' + (X(0.45) - 6) + '" y="' + (Y(0.45) - 6) + '" text-anchor="end">명령 = 실제</text>';
+    } else if (ref) {
+      s += '<line class="ref" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(ref[0]) + '" y2="' + Y(ref[0]) + '"/>';
+      s += '<text x="' + (m.l + 6) + '" y="' + (Y(ref[0]) - 6) + '">' + esc(ref[1]) + "</text>";
+    }
+    var ends = [];
+    ids.forEach(function (a) {
+      var g = D.groups[a], pts = g.by[M.key];
+      if (!pts.length) return;
+      s += '<path class="ln s-' + g.cond + '"' + (g.cond === "b1" ? ' stroke-dasharray="6 5"' : "") + ' d="' + pts.map(function (p, i) { return (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }).join(" ") + '"/>';
+      pts.forEach(function (p) { s += '<circle class="pt f-' + g.cond + '" cx="' + X(p[0]).toFixed(1) + '" cy="' + Y(p[1]).toFixed(1) + '" r="3.5"/>'; });
+      var last = pts[pts.length - 1];
+      ends.push({ y: Y(last[1]), x: X(last[0]), t: g.cond.toUpperCase() });
+    });
+    ends.sort(function (p, q) { return p.y - q.y; });
+    for (var i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
+    ends.forEach(function (e) { s += '<text class="k" x="' + (e.x + 9) + '" y="' + (e.y + 4) + '">' + e.t + "</text>"; });
+    s += '<line class="cross" id="cmpcross" x1="0" x2="0" y1="' + m.t + '" y2="' + (H - m.b) + '" visibility="hidden"/>';
+    s += '<rect id="cmphit" x="' + m.l + '" y="' + m.t + '" width="' + (W - m.l - m.r) + '" height="' + (H - m.t - m.b) + '" fill="transparent"/>';
+    s += "</svg>";
+    plot.innerHTML = s;
+    var tip = tipFor(plot), cross = $("#cmpcross", plot), hit = $("#cmphit", plot);
+    var speeds = [0.05, 0.08, 0.1, 0.12, 0.14, 0.15, 0.16, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45].filter(function (v) {
+      return ids.some(function (a) { return D.groups[a].by[M.key].some(function (p) { return Math.abs(p[0] - v) < 1e-6; }); });
+    });
+    var move = function (ev) {
+      var r = plot.getBoundingClientRect(), k = W / plot.clientWidth, px = (ev.clientX - r.left) * k;
+      var v = speeds.reduce(function (b, c) { return Math.abs(X(c) - px) < Math.abs(X(b) - px) ? c : b; }, speeds[0]);
+      cross.setAttribute("x1", X(v)); cross.setAttribute("x2", X(v)); cross.setAttribute("visibility", "visible");
+      var rows = ids.map(function (a) {
+        var g = D.groups[a], p = g.by[M.key].filter(function (q) { return Math.abs(q[0] - v) < 1e-6; })[0];
+        return p ? '<div class="row"><i class="b-' + g.cond + (g.cond === "b1" ? " dash" : "") + '"></i>' + esc(g.label) + '<span class="num">' + fx(p[1], M.digits) + (g.n > 1 ? " ± " + fx(p[2], M.digits) : "") + "</span></div>" : "";
+      }).join("");
+      tip.show("<b>명령 " + v.toFixed(2) + " m/s · " + esc(M.name) + (M.unit ? " (" + M.unit + ")" : "") + "</b>" + rows, X(v) / k, (ev.clientY - r.top));
+    };
+    hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move);
+    hit.addEventListener("pointerleave", function () { tip.hide(); cross.setAttribute("visibility", "hidden"); });
+    $("#cmplegend").innerHTML = ids.map(function (a) {
+      var g = D.groups[a];
+      return '<li><i class="b-' + g.cond + (g.cond === "b1" ? " dash" : "") + '"></i>' + esc(g.label) + (state.foot === "rocker" && (a === "b0" || a === "b1") ? " (평발뿐)" : "") + "</li>";
+    }).join("");
+    $("#cmpnote").textContent = M.name + (M.unit ? " (" + M.unit + ")" : "") + " — " + M.hint + ". B0는 실물 값 서보로 0.16 m/s 명령까지만 걷는다. B0와 B1은 평발로만 했다.";
+    var cols = [0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45];
+    $("#cmptable").innerHTML = '<table><thead><tr><th scope="col">' + esc(M.name) + (M.unit ? " (" + M.unit + ")" : "") + "</th>" + cols.map(function (v) { return '<th scope="col">' + v.toFixed(2) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      ids.map(function (a) {
+        var g = D.groups[a];
+        return '<tr><th scope="row"><span class="dot c-' + g.cond + '"></span>' + esc(g.label) + "</th>" + cols.map(function (v) {
+          var p = g.by[M.key].filter(function (q) { return Math.abs(q[0] - v) < 1e-6; })[0];
+          return "<td>" + (p ? fx(p[1], M.digits) : "–") + "</td>";
+        }).join("") + "</tr>";
+      }).join("") + "</tbody></table>";
+  }
+  /* ---------- W3 그림: 조합(세로 줄)마다 씨앗 하나하나. 줄은 발 → 발 간격 → 서보 구성 순서, 서보 구성은 표식 모양으로 ---------- */
+  var w3 = { m: 0 };
+  var W3REF = { top: [0.30, "관문 G1의 0.30 m/s"], knee: [10, "10° 아래 = 편 무릎"], rms_hip_pitch: [1, "연속 한도(가정)"], rms_ankle_pitch: [1, "연속 한도(가정)"] };
+  function mark(o, x, y, r, cls) {
+    if (o === "W1") return '<rect class="' + cls + '" x="' + (x - r).toFixed(1) + '" y="' + (y - r).toFixed(1) + '" width="' + (2 * r) + '" height="' + (2 * r) + '"/>';
+    if (o === "W2") return '<path class="' + cls + '" d="M' + x.toFixed(1) + " " + (y - r * 1.25).toFixed(1) + "L" + (x + r * 1.15).toFixed(1) + " " + (y + r * 0.85).toFixed(1) + "L" + (x - r * 1.15).toFixed(1) + " " + (y + r * 0.85).toFixed(1) + 'Z"/>';
+    return '<circle class="' + cls + '" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r + '"/>';
+  }
+  function w3mean(c, key) {
+    var v = c.seeds.map(function (sd) { return sd[key]; }).filter(function (x) { return x != null; });
+    return v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : null;
+  }
+  function w3name(c) { return c.o + " · " + D.w3.names.f[c.f] + " · " + c.s + " mm"; }
+  function drawW3() {
+    var plot = $("#w3plot"); if (!plot || !D.w3) return;
+    var M = D.w3.metrics[w3.m], C = D.w3.combos, unit = M.unit ? " (" + M.unit + ")" : "";
+    var W = Math.max(300, plot.clientWidth), H = W < 560 ? 300 : 360, m = { l: 46, r: 8, t: 14, b: 52 };
+    var vals = [];
+    C.forEach(function (c) { c.seeds.forEach(function (sd) { if (sd[M.key] != null) vals.push(sd[M.key]); }); });
+    if (!vals.length) { plot.innerHTML = ""; $("#w3note").textContent = M.name + " — 값이 없다."; $("#w3table").innerHTML = ""; return; }
+    var ref = W3REF[M.key], lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    if (ref) { lo = Math.min(lo, ref[0]); hi = Math.max(hi, ref[0]); }
+    var pad = (hi - lo) * 0.1 || 0.5;
+    lo = (M.key === "fell_pct" || M.key === "knee" || M.key.indexOf("rms_") === 0) ? Math.min(0, lo) : lo - pad; hi += pad;
+    var tk = ticks(lo, hi, 5); lo = Math.min(lo, tk[0]); hi = Math.max(hi, tk[tk.length - 1]);
+    var stepv = tk.length > 1 ? tk[1] - tk[0] : 1, dg = stepv >= 1 ? 0 : stepv >= 0.1 ? 1 : 2;
+    var n = C.length, gw = (W - m.l - m.r) / n, bot = H - m.b;
+    var X = function (i) { return m.l + (i + 0.5) * gw; };
+    var Y = function (v) { return m.t + (hi - v) / (hi - lo) * (bot - m.t); };
+    var s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(M.name) + ' — 하드웨어 조합마다 씨앗 하나하나. 표로 보기에 같은 값이 있다.">';
+    tk.forEach(function (v) {
+      s += '<line class="grid" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/>';
+      s += '<text x="' + (m.l - 7) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + fx(v, dg) + "</text>";
+    });
+    if (ref) {
+      s += '<line class="ref" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(ref[0]) + '" y2="' + Y(ref[0]) + '"/>';
+      s += '<text x="' + (W - m.r - 4) + '" y="' + (Y(ref[0]) - 6) + '" text-anchor="end">' + ref[1] + "</text>";
+    }
+    for (var g = 1; g < n / 3; g++) {
+      var xs = m.l + 3 * g * gw, foot = g % 2 === 0;
+      s += '<line class="' + (foot ? "axis" : "sep") + '" x1="' + xs + '" x2="' + xs + '" y1="' + m.t + '" y2="' + (bot + (foot ? 40 : 20)) + '"/>';
+    }
+    C.forEach(function (c, i) {
+      var mean = w3mean(c, M.key), ns = c.seeds.length, sp = Math.min(5.5, gw * 0.62 / Math.max(ns, 1)), x = X(i);
+      var tipv = "<b>" + esc(w3name(c)) + "</b>" + c.seeds.map(function (sd) { return '<div class="row">씨앗 ' + sd.seed + '<span class="num">' + fx(sd[M.key], M.digits) + "</span></div>"; }).join("") +
+        (ns > 1 ? '<div class="row">평균<span class="num">' + fx(mean, M.digits) + "</span></div>" : "");
+      s += '<g class="hit" tabindex="0" data-tip="' + esc(tipv) + '" data-x="' + x + '" data-y="' + (mean == null ? m.t : Y(mean)) + '">';
+      s += '<rect class="col" x="' + (x - gw / 2) + '" y="' + m.t + '" width="' + gw + '" height="' + (bot - m.t) + '"/>';
+      c.seeds.forEach(function (sd, j) { if (sd[M.key] != null) s += mark(c.o, x + (j - (ns - 1) / 2) * sp, Y(sd[M.key]), 3.6, "mk"); });
+      if (mean != null) s += '<line class="mean" x1="' + (x - gw * 0.36) + '" x2="' + (x + gw * 0.36) + '" y1="' + Y(mean) + '" y2="' + Y(mean) + '"/>';
+      s += "</g>";
+      if (i % 3 === 1) s += '<text x="' + x + '" y="' + (bot + 16) + '" text-anchor="middle">' + c.s + (W >= 560 ? " mm" : "") + "</text>";
+      if (i % 6 === 2) s += '<text class="k" x="' + (m.l + (Math.floor(i / 6) * 6 + 3) * gw) + '" y="' + (bot + 35) + '" text-anchor="middle">' + D.w3.names.f[c.f] + "</text>";
+    });
+    s += '<line class="axis" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + bot + '" y2="' + bot + '"/>';
+    s += "</svg>";
+    plot.innerHTML = s;
+    var tip = tipFor(plot);
+    $$(".hit", plot).forEach(function (el) {
+      var on = function () { var k = plot.clientWidth / W; tip.show(el.getAttribute("data-tip"), el.getAttribute("data-x") * k, el.getAttribute("data-y") * k); };
+      el.addEventListener("pointerenter", on); el.addEventListener("focus", on);
+      el.addEventListener("pointerleave", tip.hide); el.addEventListener("blur", tip.hide);
+    });
+    $("#w3legend").innerHTML = ["R3", "W1", "W2"].map(function (o) {
+      return '<li><svg viewBox="0 0 12 12" aria-hidden="true">' + mark(o, 6, 6, 4, "") + "</svg>" + esc(D.w3.names.o[o]) + "</li>";
+    }).join("") + '<li><i class="bar"></i>조합 평균</li>';
+    $("#w3note").textContent = M.name + unit + " — " + M.hint + ". R3의 평발·굴림 발 83 mm 두 칸만 씨앗이 5개이고 나머지는 2개다.";
+    var most = Math.max.apply(null, C.map(function (c) { return c.seeds.length; })), cols = [];
+    for (var q = 1; q <= most; q++) cols.push(q);
+    $("#w3table").innerHTML = '<table><thead><tr><th scope="col">' + esc(M.name) + unit + '</th><th scope="col">평균</th>' + cols.map(function (q) { return '<th scope="col">씨앗 ' + q + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      C.map(function (c) {
+        return '<tr><th scope="row">' + esc(w3name(c)) + "</th><td>" + fx(w3mean(c, M.key), M.digits) + "</td>" + cols.map(function (q) {
+          var sd = c.seeds.filter(function (z) { return z.seed === q; })[0];
+          return "<td>" + (sd && sd[M.key] != null ? fx(sd[M.key], M.digits) : "–") + "</td>";
+        }).join("") + "</tr>";
+      }).join("") + "</tbody></table>";
+  }
+  function w3controls() {
+    var seg = $("#w3seg"); if (!seg || !D.w3) return;
+    seg.innerHTML = D.w3.metrics.map(function (M, i) { return '<button type="button" id="w3metric-' + i + '" data-m="' + i + '" aria-pressed="' + (i === w3.m) + '">' + esc(M.name) + "</button>"; }).join("");
+    seg.addEventListener("click", function (ev) {
+      var b = ev.target.closest("button"); if (!b) return;
+      w3.m = +b.getAttribute("data-m");
+      $$("button", seg).forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      drawW3();
+    });
+  }
+
+  function controls() {
+    var seg = $("#mseg");
+    seg.innerHTML = D.metrics.map(function (M, i) { return '<button type="button" id="metric-' + i + '" data-m="' + i + '" aria-pressed="' + (i === state.m) + '">' + esc(M.name) + "</button>"; }).join("");
+    seg.addEventListener("click", function (ev) {
+      var b = ev.target.closest("button"); if (!b) return;
+      state.m = +b.getAttribute("data-m");
+      $$("button", seg).forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      drawCompare();
+    });
+    var fs = $("#fseg");
+    fs.addEventListener("click", function (ev) {
+      var b = ev.target.closest("button"); if (!b) return;
+      state.foot = b.getAttribute("data-foot");
+      $$("button", fs).forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      drawCompare();
+    });
+  }
+
+  /* ---------- 말 풀이: 점선 밑줄을 누르면 '알아둘 말'의 풀이가 뜬다 ---------- */
+  function terms() {
+    var pop = document.createElement("div");
+    pop.className = "pop"; pop.hidden = true; pop.setAttribute("role", "tooltip"); pop.id = "termpop";
+    document.body.appendChild(pop);
+    var cur = null;
+    var hide = function () { pop.hidden = true; cur = null; };
+    var show = function (el) {
+      var src = document.getElementById("g-" + el.getAttribute("data-t")); if (!src) return;
+      var dt = src.querySelector("dt").cloneNode(true), sm = dt.querySelector("small"); if (sm) sm.remove();
+      pop.innerHTML = "<b>" + esc(dt.textContent) + "</b>" + esc(src.querySelector("dd").textContent);
+      pop.hidden = false; cur = el;
+      var r = el.getBoundingClientRect(), w = pop.offsetWidth, vw = document.documentElement.clientWidth;
+      var left = Math.min(Math.max(8, r.left), vw - w - 8);
+      pop.style.left = (left + window.scrollX) + "px"; pop.style.top = (r.bottom + window.scrollY + 6) + "px";
+    };
+    $$(".t").forEach(function (el) {
+      el.setAttribute("tabindex", "0"); el.setAttribute("role", "button"); el.setAttribute("aria-describedby", "termpop");
+      el.addEventListener("click", function (ev) { ev.stopPropagation(); if (cur === el) hide(); else show(el); });
+      el.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); if (cur === el) hide(); else show(el); } if (ev.key === "Escape") hide(); });
+      el.addEventListener("pointerenter", function (ev) { if (ev.pointerType === "mouse") show(el); });
+      el.addEventListener("pointerleave", function (ev) { if (ev.pointerType === "mouse") hide(); });
+      el.addEventListener("blur", hide);
+    });
+    document.addEventListener("click", hide);
+  }
+
+  /* ---------- 차례: 지금 보고 있는 곳 표시 ---------- */
+  function rail() {
+    var links = $$(".rail a"), map = {};
+    links.forEach(function (a) { map[a.getAttribute("href").slice(1)] = a; });
+    if (!("IntersectionObserver" in window)) return;
+    var seen = {};
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { seen[e.target.id] = e.isIntersecting; });
+      var id = Object.keys(map).filter(function (k) { return seen[k]; }).pop();
+      if (!id) return;
+      links.forEach(function (a) { a.removeAttribute("aria-current"); });
+      map[id].setAttribute("aria-current", "true");
+      var railEl = $(".rail");
+      if (railEl.scrollWidth > railEl.clientWidth) railEl.scrollLeft = Math.max(0, map[id].offsetLeft - railEl.clientWidth / 2 + map[id].offsetWidth / 2);
+    }, { rootMargin: "-15% 0px -70% 0px" });
+    Object.keys(map).forEach(function (k) { var el = document.getElementById(k); if (el) io.observe(el); });
+  }
+
+  function start() {
+    controls(); w3controls(); drawSeeds(); drawCompare(); drawW3(); terms(); rail();
+    var w = window.innerWidth, timer = null;
+    window.addEventListener("resize", function () {
+      if (window.innerWidth === w) return;
+      w = window.innerWidth; clearTimeout(timer); timer = setTimeout(function () { drawSeeds(); drawCompare(); drawW3(); }, 150);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
+</script>

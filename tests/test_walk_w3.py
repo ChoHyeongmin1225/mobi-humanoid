@@ -173,5 +173,5 @@ def test_result_page_w3_values_come_from_the_committed_files():
     assert V["w3.top.rocker"] == f'{top["levels"]["foot"]["rocker"]["mean"]:.3f}'
     assert float(V["w3.top.d.rocker"].replace("−", "-")) == pytest.approx(c["굴림 발 − 평발"]["diff"], abs=5e-4)
     assert len(D["w3"]["combos"]) == 18 and sum(len(x["seeds"]) for x in D["w3"]["combos"]) == 42
-    page = (ROOT / "web" / "walk_result" / "index.html").read_text(encoding="utf-8")
+    page = (ROOT / "software" / "web" / "walk_result" / "index.html").read_text(encoding="utf-8")
     assert 'id="step-w3"' in page and 'id="g1"' in page and "⟪" not in page

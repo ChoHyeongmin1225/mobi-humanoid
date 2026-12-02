@@ -11,7 +11,7 @@ import pytest
 from cad import ROOT
 from cad.params import load
 
-DOC = ROOT / "docs" / "assembly"
+DOC = ROOT / "hardware" / "assembly"
 
 
 @pytest.fixture(scope="module")
@@ -226,7 +226,7 @@ def test_documents(P):
                  "1N4148", "MR30", "미확인"):
         assert word in bom, word
     assert "LTC2954CTS8" not in bom and "SQD40031EL_GE3" not in bom                 # 직접 만드는 기판 부품은 1호기 목록에 없다(SPEC v1.17)
-    assert (ROOT / "docs" / "power_board_candidate" / "README.md").exists()         # 회로와 계산은 판매판 후보로 남긴다
+    assert (ROOT / "hardware" / "power_board_candidate" / "README.md").exists()         # 회로와 계산은 판매판 후보로 남긴다
     pl = (DOC / "print_list.md").read_text(encoding="utf-8")
     assert pl.count("| ") > 17 * 9 and "27개" in pl and "서포트" in pl
 

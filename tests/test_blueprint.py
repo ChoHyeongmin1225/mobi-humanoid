@@ -43,7 +43,7 @@ def test_features_list_every_primitive_and_label_screw_holes():
 def test_md_blocks_reads_the_grammar_the_documents_use():
     """문서에 쓰인 문법(제목 · 문단 · 표 · 목록과 안쪽 목록 · 이어지는 줄 · 그림 · 코드)이 블록으로 나오고, 링크가 페이지에서 깨지지 않게 바뀐다."""
     text = ("# 제목\n\n문단 **굵게** `코드`\n이어진 줄\n\n| 가 | 나 |\n| --- | --- |\n| 1 | [목록](bom.md) |\n| 2 | [밖](https://example.com/a) |\n\n"
-            "1. 첫째\n   - 안쪽 하나\n   - 안쪽 둘\n2. 둘째\n   이어짐\n\n3. 빈 줄 뒤 셋째 [보고서](../reports/stage37.md)\n\n- 점 하나\n\n"
+            "1. 첫째\n   - 안쪽 하나\n   - 안쪽 둘\n2. 둘째\n   이어짐\n\n3. 빈 줄 뒤 셋째 [보고서](../../docs/reports/stage37.md)\n\n- 점 하나\n\n"
             "![그림](img/wiring.png)\n\n```\npython -m x --a 1\n```\n")
     b = blueprint.md_blocks(text)
     assert [x["t"] for x in b] == ["h", "p", "table", "ol", "ul", "img", "code"]
@@ -53,7 +53,7 @@ def test_md_blocks_reads_the_grammar_the_documents_use():
     assert b[3]["items"][0]["sub"] == ["안쪽 하나", "안쪽 둘"] and "sub" not in b[3]["items"][1]
     assert b[4]["items"] == [{"s": "점 하나"}] and b[5] == {"t": "img", "alt": "그림", "name": "wiring"} and b[6]["s"] == "python -m x --a 1"
     assert blueprint.plain("**굵게** `코드` [글](https://a.b/c)") == "굵게 코드 글"
-    assert blueprint.md_blocks("[docs/reports/stage37.md](../reports/stage37.md) 13절")[0]["s"] == "저장소 `docs/reports/stage37.md` 13절"      # 글이 이미 경로면 한 번만
+    assert blueprint.md_blocks("[docs/reports/stage37.md](../../docs/reports/stage37.md) 13절")[0]["s"] == "저장소 `docs/reports/stage37.md` 13절"      # 글이 이미 경로면 한 번만
 
 
 def test_page_documents_cover_the_manual_and_keep_check_keys_apart():
@@ -71,7 +71,7 @@ def test_page_documents_cover_the_manual_and_keep_check_keys_apart():
     every = [k for v in keys.values() for k in v]
     assert len(every) == len(set(every))
     man = (blueprint.DOC / "README.md").read_text(encoding="utf-8")
-    fw = (blueprint.ROOT / "firmware" / "README.md").read_text(encoding="utf-8")
+    fw = (blueprint.ROOT / "software" / "firmware" / "README.md").read_text(encoding="utf-8")
     rows = lambda text: sum(1 for ln in text.splitlines() if re.match(r"^\| \d+ \|", ln))          # '| 번호 |'로 시작하는 표 줄
     ch = lambda n: man.split(f"\n## {n}. ")[1].split("\n## ")[0]
     assert len(keys["servo"]) == rows(ch(2)) == 20 and len(keys["real"]) == rows(ch(5)) > 0

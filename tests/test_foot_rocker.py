@@ -101,7 +101,7 @@ def _design_model(P):
     import mujoco
     from sim.stage3 import gate31 as g31
     from cad import ROOT
-    return mujoco.MjModel.from_xml_path(str(ROOT / "sim" / "mjcf" / f"robot_stage3_{g31.resolve(P, 'R3')['variant']}.xml"))
+    return mujoco.MjModel.from_xml_path(str(ROOT / "software" / "sim" / "mjcf" / f"robot_stage3_{g31.resolve(P, 'R3')['variant']}.xml"))
 
 
 def test_design_model_contact(P):
@@ -160,7 +160,7 @@ def test_walk_models_use_the_same_sole(P):
     a, b = rl_model.sole_shape(built), rl_model.sole_shape(rl_model.PLATE)
     for k in ("flat", "heel_r", "toe_r", "toe_end", "tip_h", "strip_h", "seg_deg", "tail_deg"):
         assert a[k] == pytest.approx(b[k]), k
-    m = mujoco.MjModel.from_xml_path(str(ROOT / "sim" / "mjcf" / f"robot_walk_{rl_model.PLATE}.xml"))
+    m = mujoco.MjModel.from_xml_path(str(ROOT / "software" / "sim" / "mjcf" / f"robot_walk_{rl_model.PLATE}.xml"))
     off = P.leg.axis_offsets.ankle_roll_sole
     R = leg.rocker(P)
     x0, xm, x1 = leg.sole_x(P)

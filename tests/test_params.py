@@ -180,7 +180,7 @@ def _spec_block():
 
     from cad import ROOT
 
-    text = (ROOT / "SPEC.md").read_text(encoding="utf-8")
+    text = (ROOT / "docs" / "SPEC.md").read_text(encoding="utf-8")
     block = re.search(r"```yaml\n(.*?)```", text, re.S).group(1)
     spec = yaml.safe_load(block)
     spec["version"] = re.search(r"^version: *([0-9.]+)", block, re.M).group(1)     # 0.10이 0.1로 읽히지 않게 글자 그대로

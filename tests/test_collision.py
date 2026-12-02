@@ -10,8 +10,8 @@ from cad.params import load
 from sim.collision import build as bd
 from sim.collision.monitor import Monitor
 
-OBB = ROOT / "sim" / "collision" / "obb.yaml"
-CASES = ROOT / "sim" / "collision" / "cases.yaml"
+OBB = ROOT / "software" / "sim" / "collision" / "obb.yaml"
+CASES = ROOT / "software" / "sim" / "collision" / "cases.yaml"
 
 
 @pytest.fixture(scope="module")

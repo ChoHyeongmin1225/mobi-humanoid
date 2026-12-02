@@ -24,7 +24,7 @@ def test_training_mjcf_is_generated_and_matches_design_model(variant):
 def test_table_for_training_env_is_current():
     """학습 환경이 읽는 값 표(sim/walk/rl/table.json)가 지금 params·서보 묶음과 같다."""
     import json
-    have = json.loads((rl_model.ROOT / "sim" / "walk" / "rl" / "table.json").read_text(encoding="utf-8"))
+    have = json.loads((rl_model.ROOT / "software" / "sim" / "walk" / "rl" / "table.json").read_text(encoding="utf-8"))
     assert have == json.loads(json.dumps(rl_model.table())), "python -m sim.walk.rl_model을 다시 돌린다"
 
 
@@ -166,7 +166,7 @@ def test_leg_collision_shapes_match_judge_model(variant):
 def fake_policy(path, foot="flat", seed=0, scale=0.15, cond="B3"):
     """시험용 정책 파일(작은 무작위 가중치) — 학습 없이 관측·행동 형식과 시뮬 대 시뮬을 본다."""
     import json
-    T = json.loads((rl_model.ROOT / "sim" / "walk" / "rl" / "table.json").read_text(encoding="utf-8"))
+    T = json.loads((rl_model.ROOT / "software" / "sim" / "walk" / "rl" / "table.json").read_text(encoding="utf-8"))
     R = walk.cfg()["rl"]
     pj = [j for j in T["joints"] if "shoulder_pitch" in j or any(k in j for k in ("hip", "knee", "ankle"))]
     nj = len(pj)
@@ -187,7 +187,7 @@ def fake_policy(path, foot="flat", seed=0, scale=0.15, cond="B3"):
             "leg_m": T["leg_m"], "human": T["human"], "servo_set": "sysid", "hip_roll_scale": 1.0, "fall_weight": 0.0, "terrain": "plane"}
     if cond == "B1":                                                  # ZMP 참조를 따라 하는 조건: 참조 표를 같이 둔다(sim/walk/rl/export.py와 같게)
         import shutil
-        shutil.copyfile(rl_model.ROOT / "sim" / "walk" / "rl" / "zmp_ref.npz", path / "policy_ref.npz")
+        shutil.copyfile(rl_model.ROOT / "software" / "sim" / "walk" / "rl" / "zmp_ref.npz", path / "policy_ref.npz")
         spec["ref"] = "policy_ref.npz"
     (path / "policy.json").write_text(json.dumps(spec), encoding="utf-8")
     return path
@@ -196,7 +196,7 @@ def fake_policy(path, foot="flat", seed=0, scale=0.15, cond="B3"):
 def test_zmp_reference_table_is_current_and_periodic():
     """조건 B1의 참조 동작 표(sim/walk/rl/zmp_ref.npz)가 지금 걸음 생성기·params와 같고, 한 활보가 이어지며(끝 = 처음), 왼발 휘두르기 가운데가 위상 0.25다."""
     from sim.walk import rl_ref
-    have = np.load(rl_model.ROOT / "sim" / "walk" / "rl" / "zmp_ref.npz")
+    have = np.load(rl_model.ROOT / "software" / "sim" / "walk" / "rl" / "zmp_ref.npz")
     now = rl_ref.build()
     for k in ("speeds", "q", "stance", "stand"):
         assert np.allclose(have[k], now[k], atol=1e-9), f"{k}: python -m sim.walk.rl_ref를 다시 돌린다"
@@ -505,7 +505,7 @@ def test_cpu_sim_matches_training_env(tmp_path, foot, cond):
     run = fake_policy(tmp_path / f"{cond}_{foot}_R3_s0_fake", foot=foot, cond=cond)
     import os
     env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "LD_LIBRARY_PATH", "VIRTUAL_ENV")}
-    env["PYTHONPATH"] = str(rl_model.ROOT)
+    env["PYTHONPATH"] = os.pathsep.join(str(rl_model.ROOT / d) for d in ("hardware", "software")) + os.pathsep + str(rl_model.ROOT)
     res = subprocess.run([str(py), "-m", "sim.walk.rl.play", str(run), "--vx", "0.10", "--seconds", "0.4", "--envs", "2", "--nominal", "--device", "auto"],
                          cwd=rl_model.ROOT, capture_output=True, text=True, env=env)
     assert res.returncode == 0, res.stderr[-2000:]

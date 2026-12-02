@@ -16,7 +16,7 @@ from sim.walk.estimator import CapEstimator, rot_rp
 from sim.walk.policy import step_time
 from sim.walk.policy_net import Policy
 
-DATA = ROOT / "firmware" / "data"
+DATA = ROOT / "software" / "firmware" / "data"
 
 
 @pytest.fixture(scope="module")
@@ -32,7 +32,7 @@ def model():
 def test_generated_headers_are_current():
     """생성 헤더는 설계 자료(params·모델·정책 파일)에서 다시 만든 것과 같다 — 설계를 바꾸면 `python -m sim.sil.gen`."""
     for name, text in gen.headers().items():
-        assert (gen.GEN / name).read_text(encoding="utf-8") == text, f"firmware/gen/{name}이 낡았다 — python -m sim.sil.gen"
+        assert (gen.GEN / name).read_text(encoding="utf-8") == text, f"software/firmware/gen/{name}이 낡았다 — python -m sim.sil.gen"
 
 
 def test_joint_order_is_servo_id_order(core):
@@ -222,10 +222,10 @@ def test_ble_name_and_moved_values_come_from_params():
     from cad.params import load
     from sim.sil import gen
     P = load()
-    Y = yaml.safe_load((gen.ROOT / "protocol/ble.yaml").read_text(encoding="utf-8"))
+    Y = yaml.safe_load((gen.ROOT / "software/protocol/ble.yaml").read_text(encoding="utf-8"))
     assert Y["gatt"]["name_prefix"] == str(P.project.name) == "Mobi"
-    head = (gen.ROOT / "firmware/gen/config_data.h").read_text(encoding="utf-8")
-    proto = (gen.ROOT / "firmware/gen/proto_gen.h").read_text(encoding="utf-8")
+    head = (gen.ROOT / "software/firmware/gen/config_data.h").read_text(encoding="utf-8")
+    proto = (gen.ROOT / "software/firmware/gen/proto_gen.h").read_text(encoding="utf-8")
     assert '#define BLE_NAME_PREFIX "Mobi"' in proto
     li, ar, sm = P.safety.fall.lift_inhibit, P.safety.fall.after_reflex, P.safety.shutdown_motion
     val = lambda name: float(re.search(rf"#define {name} ([-0-9.e]+)f?\b", head).group(1))
@@ -233,5 +233,5 @@ def test_ble_name_and_moved_values_come_from_params():
     assert val("CFG_RELAX_REST_RATE") == pytest.approx(float(ar.rest_rad_s)) and val("CFG_RELAX_REST_S") == pytest.approx(float(ar.rest_s))
     assert f"#define SHUT_N {len(sm['keys'])}" in head and f"#define SHUT_INHIBIT_FROM {int(sm.inhibit_from)}" in head
     assert f"#define CFG_RELAX_MAX_US {int(round(float(ar.max_s) * 1e6))}u" in head and f"#define CFG_RELAX_MIN_US {int(round(float(ar.min_s) * 1e6))}u" in head
-    C = yaml.safe_load((gen.ROOT / "firmware/config.yaml").read_text(encoding="utf-8"))
+    C = yaml.safe_load((gen.ROOT / "software/firmware/config.yaml").read_text(encoding="utf-8"))
     assert "fall" not in C and "shutdown" not in C                      # 옮긴 값이 두 곳에 있지 않다
