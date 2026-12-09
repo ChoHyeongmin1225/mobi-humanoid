@@ -26,8 +26,8 @@ RE_T = re.compile(r"^; estimated printing time \(normal mode\) = (.+)$", re.M)
 ORIENT = {
     "tub": (Rot(X=0), "밑면을 베드에"),
     "lid": (Rot(X=180), "뒤집어서(윗면을 베드에)"),
-    "tray": (Rot(X=180), "판을 베드에(다리가 위로)"),
-    "deck": (Rot(X=180), "판을 베드에(다리가 위로)"),
+    "tray": (Rot(X=0), "밑면을 베드에(턱이 위로)"),
+    "deck": (Rot(X=0), "밑면을 베드에(받침 기둥 · 귀가 위로)"),
     "emblem": (Rot(Y=90), "눕혀서"),
     "hip_yoke": (Rot(X=180), "판을 베드에(귀가 위로)"),
     "hip_block": (Rot(X=0), "바닥판을 베드에"),

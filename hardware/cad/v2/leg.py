@@ -74,6 +74,12 @@ def _ear(P, x0, x1, c, z_end, w_end: float):
     return style.plate_x(sk, x0, x1)
 
 
+def _tie(P, c):
+    """케이블 타이 자리: 옆판(y에 수직)을 뚫는 나란한 홈 둘 — c = 두 홈의 가운데(판 두께의 가운데). 타이가 판 안쪽 면의 케이블을 감는다."""
+    dx, sw, sl = P.leg.tie[:3]
+    return _box((c[0] - dx - sw / 2, c[1] - 3.0, c[2] - sl / 2), (c[0] - dx + sw / 2, c[1] + 3.0, c[2] + sl / 2)) + _box((c[0] + dx - sw / 2, c[1] - 3.0, c[2] - sl / 2), (c[0] + dx + sw / 2, c[1] + 3.0, c[2] + sl / 2))
+
+
 def _arm_y(P, y0, y1, a, b):
     """y에 수직인 옆판: 두 축 a · b를 잇는 긴 둥근 판(xz 평면에서)."""
     return style.plate_y(style.slot((a[0], a[2]), (b[0], b[2]), P.leg.arm_w / 2), y0, y1)
@@ -139,7 +145,7 @@ def parts(P) -> dict:
     rim = fillet(rim.vertices().sort_by(Axis.Y)[:2], L.shell_r)
     slab = Plane(origin=(xp1 - bev, 0, 0), x_dir=(0, 1, 0), z_dir=(1, 0, 0)) * extrude(rim, amount=bev, taper=45.0)
     femur = (femur & _box((xa - 50.0, C[1] - 50.0, K[2] - 50.0), (xp1 - bev, C[1] + 50.0, C[2] + 50.0))) + slab
-    out["femur"] = femur - horn("hip_pitch", 1) - horn("hip_pitch", -1) - horn("knee", 1) - horn("knee", -1)
+    out["femur"] = femur - horn("hip_pitch", 1) - horn("hip_pitch", -1) - horn("knee", 1) - horn("knee", -1) - _tie(P, (xa, yi - L.arm_t / 2, C[2] - L.tie[3]))
     # 정강이: 무릎 서보를 감싸는 껍데기(옆판까지 한 덩어리) + 발목까지 내려가는 옆판 둘
     sx = g.w / 2 + L.wall + L.gap
     z_floor, z_skirt = K[2] - g.far - L.wall, A[2] + L.skirt
@@ -149,7 +155,7 @@ def parts(P) -> dict:
     arms = _arm_y(P, yo, yo + L.arm_t, top, A) + _arm_y(P, yi - L.arm_t, yi, top, A)
     thick = g.H + L.arm_t - g.t / 2                             # 무릎 서보 면에서 껍데기 바깥 면까지(옆판과 한 덩어리라 두껍다 — 나사 머리 자리를 파 내려간다)
     tibia = (shell + arms) - pocket("knee") - horn_room("knee") - plug("knee") - mount("knee", 1, thick) - mount("knee", -1, thick)
-    out["tibia"] = tibia - horn("ankle_pitch", 1) - horn("ankle_pitch", -1)
+    out["tibia"] = tibia - horn("ankle_pitch", 1) - horn("ankle_pitch", -1) - _tie(P, (K[0], yi - L.arm_t / 2, A[2] + L.tie[4]))
     # 발목 덩어리: 고관절 덩어리를 뒤집은 것(서보는 위로). 피치 서보 쪽은 앞이 열려 있다 — 발을 롤 서보에 단 뒤에 피치 서보를 앞에서 밀어 넣는다
     blk = _block(P, A, 1, g.off_r - g.t / 2 - L.wall, g.w / 2 + R.clearance)
     blk = blk - pocket("ankle_roll") - pocket("ankle_pitch") - horn_room("ankle_roll") - horn_room("ankle_pitch") - plug("ankle_roll") - plug("ankle_pitch")

@@ -1,7 +1,7 @@
 {
  "version": "2.0-draft1",
- "fingerprint": "0f3adc830032b9b0",
- "inner": "1e61aa56f81fb513",
+ "fingerprint": "fe68ae94c1524217",
+ "inner": "f2c7bef948185578",
  "steps": [
   {
    "id": "T1",
@@ -45,7 +45,7 @@
   },
   {
    "id": "T3",
-   "text": "배터리 받침 · 배터리 · 보드 받침을 통에(위에서)",
+   "text": "배터리 받침판을 통 바닥의 기둥 넷에 얹고(뒤 기둥의 못 둘에 구멍을 맞춘다) 배터리 팩을 턱 안에 놓는다 — 팩 위에 폼 패드",
    "path": {
     "ok": true,
     "worst_mm3": 0.0,
@@ -64,14 +64,44 @@
    "screws": []
   },
   {
-   "id": "T3b",
-   "text": "보드 묶음을 통에(위에서 — 앞으로 0.8 mm 붙여 내린 뒤 등 쪽으로 밀어 충전 잭을 벽 구멍에 댄다)",
+   "id": "D1",
+   "text": "책상에서: UNO Q를 보드 받침판의 받침 기둥 넷에 나사로 묶고(위에서), 그 위에 구동 보드를 꽂는다",
    "path": {
     "ok": true,
     "worst_mm3": 0.0,
     "where": null
    },
-   "screws": []
+   "screws": [
+    {
+     "kind": "UNO Q",
+     "servo": "UNO Q 고정 구멍",
+     "face": "위에서",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
+   "id": "T3b",
+   "text": "보드 묶음(받침판 + UNO Q + 구동 보드)을 통에 곧게 내려 받침 턱 넷에 얹고, 벽 밖에서 나사 넷(왼쪽 · 오른쪽 벽에 둘씩)으로 묶는다",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": "controller × tub (40 mm)"
+   },
+   "screws": [
+    {
+     "kind": "받침판",
+     "servo": "보드 받침판의 귀",
+     "face": "벽 밖에서",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
   },
   {
    "id": "T4",
@@ -606,8 +636,28 @@
    ]
   },
   {
+   "id": "D2",
+   "text": "책상에서: 폰 받침을 머리 받침대에 나사 넷으로 묶고(폰 쪽에서), 자석 링을 받침 앞면의 홈에 붙인다",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": [
+    {
+     "kind": "머리",
+     "servo": "폰 받침 → 머리 받침대",
+     "face": "폰 쪽에서",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
    "id": "H4",
-   "text": "머리(받침대 + 폰 받침 — 책상에서 나사 넷으로 먼저 묶는다)를 앞에서 끼워 틸트 혼 둘에",
+   "text": "머리(받침대 + 폰 받침)를 앞에서 끼워 틸트 혼 둘에",
    "path": {
     "ok": true,
     "worst_mm3": 0.0,
@@ -664,10 +714,11 @@
   "horn": 142,
   "lid": 4,
   "head": 4,
-  "total": 238
+  "inner": 8,
+  "total": 246
  },
  "led_cable": {
-  "path_mm": 56,
+  "path_mm": 55,
   "buy_mm": 100,
   "side": "오른쪽"
  }

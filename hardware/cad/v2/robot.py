@@ -149,7 +149,7 @@ def _sheet(ims, title: str, path: Path):
 def look_items(P, sol=None, theme: str | None = None) -> list:
     """겉모양 그림에 쓰는 것들: 몸통 안에 든 것은 빼고, 화면의 얼굴을 더한다."""
     from cad import render
-    inside = set(torso.contents(P)) | {"tray", "deck"}
+    inside = set(torso.contents(P)) | {"tray", "deck", "phone_ring"}
     items = [render.Item(n, s, color_of(n, k, theme)) for n, s, k in (sol or solids(P)) if n not in inside]
     items.append(render.Item("face", upper.face(P), THEMES[theme or THEME]["face"]))
     return items

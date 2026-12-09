@@ -145,10 +145,13 @@ def parts(P) -> dict:
     # 폰 쪽에서 나사 넷으로 묶는다 — 둘 다 평평한 면을 베드에 놓고 받침 없이 뽑힌다
     pw, ph, pt, pr, hole = Hd.pad
     sw, st, lip_h, lip_t = Hd.shelf
-    b_lo, b_hi, bt, (sy, sz1, sz2) = Hd.bracket
+    b_lo, b_hi, bt, bolts = Hd.bracket
+    r_od, r_id, r_t, r_fit, _ = Hd.ring
     px, zb = g.px, g.zb
     zc_pad = zb - st + ph / 2
-    pad = style.plate_x(Pos(0, zc_pad) * RectangleRounded(pw, ph, pr) - Pos(0, g.T[2] + Hd.phone_up) * Circle(hole), px, px + pt)
+    zr = g.T[2] + Hd.phone_up                                 # 폰 가운데 = 자석 링 가운데
+    pad = style.plate_x(Pos(0, zc_pad) * RectangleRounded(pw, ph, pr) - Pos(0, zr) * Circle(hole), px, px + pt)
+    pad = pad - style.plate_x(Pos(0, zr) * (Circle(r_od / 2 + r_fit) - Circle(r_id / 2 - r_fit)), px + pt - r_t, px + pt + 1.0)      # 자석 링 홈(앞면과 같은 높이로 앉는다)
     x_lip = px + pt + Hd.phone[0] + 0.5
     shelf = style.rbox((px, -sw / 2, zb - st), (x_lip + lip_t, sw / 2, zb), 6.0)
     # 앞 턱: 폰 쪽 면이 45° 기운 사다리꼴 단면(받침 판을 베드에 놓고 뽑을 때 받침 없이 나온다 — 폰 케이스의 둥근 모서리가 이 경사에 앉는다)
@@ -156,9 +159,9 @@ def parts(P) -> dict:
     web = Pos(g.T[0], g.T[2]) * Circle(r) + style.poly([(g.T[0], g.T[2] - r), (px - bt - 6.0, g.T[2] - r), (px - bt, zb - st), (px - bt, g.T[2] + Hd.phone_up), (g.T[0], g.T[2] + r)], 3.0)
     cross = _box((px - bt, -g.H - L.arm_t, g.T[2] + b_lo), (px, g.H + L.arm_t, g.T[2] + b_hi))   # 가로판: 폰 받침 뒷면에 붙는다(틸트 서보 위로 지나가는 높이부터)
     screws = None
-    for yy in (sy, -sy):
-        for zz in (sz1, sz2):
-            one = Plane(origin=(px, yy, zz), x_dir=(0, 1, 0), z_dir=(1, 0, 0)).location * sv.screw_cut(Fs, pt)            # 머리는 폰 쪽(받침 앞면)
+    for sy, zz in bolts:
+        for yy in (sy, -sy):
+            one = Plane(origin=(px, yy, zz), x_dir=(0, 1, 0), z_dir=(1, 0, 0)).location * sv.screw_cut(Fs, pt)            # 머리는 폰 쪽(받침 앞면 — 판이 두꺼워 머리 자리를 파 내려간다)
             pilot = Plane(origin=(px - bt / 2, yy, zz), x_dir=(0, 1, 0), z_dir=(1, 0, 0)).location * Cylinder(Fs.d / 2 - 0.15, bt + 1.0)
             screws = one + pilot if screws is None else screws + one + pilot
     out["head_pad"] = (pad + shelf + lip) - screws
@@ -174,6 +177,23 @@ def phone(P):
     x0 = g.px + Hd.pad[2]
     t, w, h = Hd.phone
     return style.plate_x(Pos(0, g.T[2] + Hd.phone_up) * RectangleRounded(w, h, 10.0), x0, x0 + t)
+
+
+def head_bolts(P) -> list:
+    """폰 받침을 머리 받침대(가로판)에 묶는 나사 넷: [{p, n, wall, through, into}] — p = 받침 뒷면(가로판 앞면) 위의 자리, 머리는 폰 쪽."""
+    Hd = P.head
+    g = geom(P)
+    return [{"p": np.array([g.px, s * sy, zz]), "n": np.array([1.0, 0.0, 0.0]), "wall": float(Hd.pad[2]), "through": "head_pad", "into": "head_bracket"}
+            for sy, zz in Hd.bracket[3] for s in (1, -1)]
+
+
+def phone_ring(P):
+    """폰을 붙이는 자석 링(시판 MagSafe 호환 링): 받침 앞면의 홈에 앉은 고리."""
+    Hd = P.head
+    g = geom(P)
+    r_od, r_id, r_t, _, _ = Hd.ring
+    x1 = g.px + Hd.pad[2]
+    return style.plate_x(Pos(0, g.T[2] + Hd.phone_up) * (Circle(r_od / 2) - Circle(r_id / 2)), x1 - r_t, x1)
 
 
 def face(P):
@@ -198,7 +218,7 @@ def link_solids(P) -> dict:
                       ("shoulder_roll_servo", sb["shoulder_roll"], "servo"), ("elbow_servo", sb["elbow"], "servo")],
         "forearm": [("forearm", pr["forearm"], "print")],
         "neck": [("neck_yoke", pr["neck_yoke"], "print"), ("neck_tilt_servo", sb["neck_tilt"], "servo")],
-        "head": [("head_pad", pr["head_pad"], "print"), ("head_bracket", pr["head_bracket"], "print"), ("phone", phone(P), "phone")],
+        "head": [("head_pad", pr["head_pad"], "print"), ("head_bracket", pr["head_bracket"], "print"), ("phone_ring", phone_ring(P), "part"), ("phone", phone(P), "phone")],
     }
 
 

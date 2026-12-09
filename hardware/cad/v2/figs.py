@@ -79,10 +79,40 @@ def chest_figure(P, path: Path = OUT / "chest_led.png"):
     return _sheet(ims, "Mobi v2 가슴 창 — 민트 = 삼각형 조각(레진으로 굳히거나 뽑은 것), 초록 = LED 기판(Arduino Modulino Pixels — Qwiic 케이블로 꽂는다, 납땜 없음)", path)
 
 
+def inner_figure(P, path: Path = OUT / "inner.png"):
+    """몸통 안쪽 고정: 통(위에서 — 받침 기둥 넷 · 받침 턱 넷), 배터리 받침판 + 팩, 보드 받침판(받침 기둥 · 귀), 다 넣은 모습(통을 반 잘라서), 왼쪽 벽의 창 둘."""
+    from PIL import Image, ImageDraw
+    from build123d import Pos
+    from cad import render
+    from cad.scene import font
+    T = P.trunk
+    pr, co = torso.parts(P), torso.contents(P)
+    grey, dark, orange, green, blue = (0.80, 0.83, 0.88, 1.0), (0.45, 0.47, 0.52, 1.0), (0.95, 0.60, 0.20, 1.0), (0.25, 0.65, 0.35, 1.0), (0.20, 0.32, 0.62, 1.0)
+    low = pr["tub"] & torso._box_((-60, -60, -5), (60, 60, T.deck_z + T.deck_t + 9.0))                      # 통의 아래쪽(받침판 높이까지)
+    half = pr["tub"] & torso._box_((-60, -60, -5), (60, 0.0, 200))                                          # 통의 오른쪽 반
+    yaw = [render.Item(n, co[n], blue) for n in ("l_hip_yaw", "r_hip_yaw")]
+    views = [
+        ("통 안(위에서): 받침 기둥 넷 · 받침 턱 넷 · LED 자리", [render.Item("tub", low, grey)] + yaw, (0.25, 0.15, 1.0), None),
+        ("배터리 받침판 + 팩(턱이 모서리를 잡는다)", [render.Item("tray", pr["tray"], grey), render.Item("battery", co["battery"], (0.95, 0.60, 0.20, 0.55))], (0.6, 0.5, 0.7), None),
+        ("보드 받침판: UNO Q 받침 기둥 넷 · 귀 넷", [render.Item("deck", pr["deck"], grey)], (0.5, 0.45, 0.8), None),
+        ("다 넣은 모습(통의 왼쪽 반을 떼고)", [render.Item("tub", half, grey), render.Item("tray", pr["tray"], dark), render.Item("deck", pr["deck"], dark), render.Item("battery", co["battery"], orange),
+                                    render.Item("controller", co["controller"], green), render.Item("led", co["led"], green)] + yaw[1:], (0.25, 1.0, 0.25), None),
+        ("왼쪽 벽: 스위치 창 · USB-C 창 · 나사 둘", [render.Item("tub", pr["tub"], grey), render.Item("controller", co["controller"], green), render.Item("deck", pr["deck"], dark)], (0.1, 1.0, 0.12), None),
+    ]
+    ims = []
+    for cap, its, d, bounds in views:
+        arr, _ = render.render_view(its, d, (0, 0, 1), px=700, bounds=bounds) if bounds else render.render_view(its, d, (0, 0, 1), px=700)
+        im = Image.fromarray(arr)
+        ImageDraw.Draw(im).text((10, 8), cap, fill=(30, 30, 30), font=font(20))
+        ims.append(im)
+    return _sheet(ims, "Mobi v2 몸통 안쪽 고정 — 파랑 = 고관절 요 서보, 주황 = 배터리 팩, 초록 = 보드 묶음(UNO Q + 구동 보드) · LED 기판", path)
+
+
 def main():
     P = load()
     print(hand_figure(P))
     print(chest_figure(P))
+    print(inner_figure(P))
 
 
 if __name__ == "__main__":

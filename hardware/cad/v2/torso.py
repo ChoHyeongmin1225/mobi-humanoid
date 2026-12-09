@@ -6,9 +6,10 @@
 - 고관절 요 서보 2: 혼을 아래로. 앞면이 통 바닥에 앉고, 혼은 바닥 구멍으로 나온다. 바닥 밑에서 나사 넷.
 - 어깨 피치 서보 2: 혼을 옆으로. 앞면이 옆벽 안쪽에 붙고, 혼은 벽 구멍으로 나온다. 벽 밖에서 나사 넷.
 - 목 팬 서보 1: 혼을 위로. 앞면이 덮개 밑에 붙고, 혼은 덮개 구멍으로 나온다. 덮개 위에서 나사 넷.
-- 받침판(tray): 고관절 요 서보 위에 다리 넷으로 서서 배터리 팩을 받친다.
-- 보드 받침판(deck): 배터리 팩 위에 다리 넷으로 서서 보드 묶음(Arduino UNO Q + Luwu 서보 구동 보드)을 받친다. 묶음의 단자 변(서보 단자 셋 ·
-  스위치 · 배터리 단자)은 몸통 왼쪽을 보고, 충전 잭은 뒷벽 구멍으로 나온다. 왼쪽 벽 창으로 스위치와 USB-C에 손이 닿는다.
+- 받침판(tray): 통 바닥에서 올라온 기둥 넷(두 요 서보 사이) 위에 얹혀 배터리 팩을 받친다. 뒤 기둥 둘의 못이 자리를 잡고, 윗면의 낮은 턱이 팩의 모서리를 잡는다.
+- 보드 받침판(deck): 윗면의 받침 기둥 넷에 UNO Q를 나사로 묶고 구동 보드를 꽂은 채로 통에 내려, 통 안쪽 받침 턱 넷에 얹고 벽 밖에서 나사 넷으로 묶는다.
+  묶음(Arduino UNO Q + Luwu 서보 구동 보드)의 단자 변(서보 단자 셋 · 스위치 · 배터리 단자)은 몸통 왼쪽을 보고, 충전 잭은 뒷벽 구멍으로 나온다. 왼쪽 벽 창으로 스위치와 USB-C에 손이 닿는다.
+- 가슴 창 뒤에는 LED 기판(Arduino Modulino Pixels)이 선다 — 나사 없이 기울여 끼운다.
 서보 몸체는 모두 축에서 뒤쪽으로 눕힌다(가까운 끝면이 앞). 납땜하는 곳은 없다(2026-12-09 밤 사용자 결정).
 """
 from __future__ import annotations
@@ -147,6 +148,12 @@ def _lid_tab_holes(P):
     return out
 
 
+def _tab_back_x(P) -> float:
+    """등 쪽 덮개 귀 받침의 안쪽 면이 가장 앞으로 나오는 x(통 윗 가장자리에서)."""
+    T = P.trunk
+    return profile(P, split_z(P))[0] + T.skin + TAB_GAP + T.lid_tab[4] + 0.01
+
+
 def _tab_boss_prisms(P) -> list:
     """통 안쪽 받침 넷이 놓일 자리: [(y–z 밑그림을 x로 뻗은 기둥 — 아래가 45° 뾰족하다, 나사 밑구멍)]."""
     F, T = P.fastener, P.trunk
@@ -156,7 +163,7 @@ def _tab_boss_prisms(P) -> list:
     for (_, y0, front), (p, n) in zip(lid_tabs(P), lid_screws(P)):
         hw, z1 = tw / 2 + 2.0, top - th - 1.5
         shape = style.poly([(y0 - hw, top + 5.0), (y0 + hw, top + 5.0), (y0 + hw, z1), (y0, z1 - hw), (y0 - hw, z1)])       # 위는 속 솔리드의 윗면(top + 1)보다 높게 — 면이 겹치면 불 연산이 틀린다
-        prism = style.plate_x(shape, 0.0 if front else -200.0, 200.0 if front else 0.0)
+        prism = style.plate_x(shape, 0.0 if front else -200.0, 200.0 if front else _tab_back_x(P))        # 등 쪽 받침은 등 벽 앞까지만 — 더 뻗으면 옆벽 안쪽에 얇은 날개가 남는다
         xax = np.cross(n, (0.0, 0.0, 1.0))
         pilot = Plane(origin=tuple(p - n * (T.skin + TAB_GAP + bt / 2)), x_dir=tuple(xax / np.linalg.norm(xax)), z_dir=tuple(n)).location * Cylinder(F.d / 2 - 0.15, bt + 1.0)
         out.append((prism, pilot))
@@ -249,6 +256,8 @@ def tub(P):
     cavity = cavity - (style.plate_x(drop, 0.0, 200.0) - skin(P, T.skin + BOSS_T))
     for keep in _led_mount(P):                                                   # LED 기판 자리: 기둥 넷 · 아래 받침 둘 · 걸쇠
         cavity = cavity - keep
+    for keep in _tray_posts(P) + _deck_rests(P):                                 # 배터리 받침판을 얹는 기둥 넷, 보드 받침판의 귀가 닿는 살 넷
+        cavity = cavity - keep
     bosses = _tab_boss_prisms(P)
     deep = skin(P, T.skin + TAB_GAP + bt)
     for prism, _ in bosses:                                                      # 덮개 귀 뒤의 받침 넷
@@ -266,9 +275,10 @@ def tub(P):
     jw, jh = C.jack_hole
     jack = Pos(jy, jz) * style.poly([(-jw / 2, -jh / 2), (jw / 2, -jh / 2), (jw / 2, jh / 2), (0.0, jh / 2 + jw / 2), (-jw / 2, jh / 2)])
     body = body - style.plate_x(jack, -T.back - 2.0, -T.back + 4.0)                                  # 뒷벽: 충전 잭(위는 45° 지붕 — 받침 없이)
-    x0, x1 = c["x0"] + C.window[0], c["x0"] + C.window[1]
-    body = body - Pos((x0 + x1) / 2, T.w / 2 - 1.5, (c["z0"] + c["z1"]) / 2) * Box(x1 - x0, 7.0, c["z1"] - c["z0"] - 3.0)   # 왼쪽 벽: 스위치 · USB-C 창
+    for (v0, v1, lo, hi), zref in ((C.window, c["z0"] + C.shield_top), (C.usb_window, c["z0"] + 1.6)):          # 왼쪽 벽의 창 둘: 스위치(구동 보드 높이) · USB-C(UNO Q 높이)
+        body = body - _box_((c["x0"] + v0, T.w / 2 - 5.0, zref + lo), (c["x0"] + v1, T.w / 2 + 2.0, zref + hi))
     body = body - _cable_cut(P, ("l_leg", "r_leg", "l_arm", "r_arm"))                                # 케이블 구멍: 다리(바닥) · 팔(옆벽)
+    body = body - _deck_screw_cuts(P)                                                                # 보드 받침판을 묶는 나사 구멍 넷(옆 둘 · 등 둘)
     for _, pilot in bosses:
         body = body - pilot
     return style.tidy(body)
@@ -430,8 +440,101 @@ def stack_box(P) -> dict:
     T, R, C = P.trunk, P.print, P.controller
     x0 = -T.back + T.skin + C.back_gap
     y1 = T.w / 2 - R.wall - C.edge_gap
-    z0 = T.deck_z + T.deck_t
+    z0 = T.deck_z + T.deck_t + C.standoff                     # UNO Q 기판 밑면(받침 기둥 위)
     return {"x0": x0, "x1": x0 + C.pcb[0], "y0": y1 - C.pcb[1], "y1": y1, "z0": z0, "z1": z0 + C.stack_h}
+
+
+EAR_GAP = 0.2          # 받침판 귀의 바깥 면과 통의 받침 면 사이 틈
+
+
+def uno_holes(P) -> list:
+    """UNO Q 고정 구멍 넷의 자리 (x, y) — USB-C 변이 왼쪽(+y), 아날로그 단자 쪽 긴 변이 뒤(−x)."""
+    c = stack_box(P)
+    return [(c["x0"] + v, c["y1"] - u) for u, v in P.controller.holes]
+
+
+def _side_y(P, z: float, x: float, shrink: float = 0.0) -> float:
+    """높이 z · 앞뒤 자리 x에서 옆면까지의 반폭(겉면을 shrink만큼 안으로 들인 것)."""
+    T = P.trunk
+    xb, xf, b = profile(P, z, shrink)
+    pts = np.array(style.ring(xb, xf, b, T.round[1] - shrink, T.round[0] - shrink, T.round_n[1], T.round_n[0], z, 2880))
+    left = pts[pts[:, 1] > 0]
+    return float(left[np.argmin(np.abs(left[:, 0] - x)), 1])
+
+
+def deck_ears(P) -> list:
+    """보드 받침판을 통에 묶는 귀 넷(옆벽에 둘씩). p = 통 안쪽 받침 면 위의 나사 자리, n = 바깥을 향한 방향, wall = 그 자리의 벽 두께.
+
+    받침 면은 통 윗구멍(가장 좁은 곳 — 모서리가 둥글어 앞뒤 끝으로 갈수록 좁다)을 곧게 지나온 귀가 닿을 수 있는 곳에 둔다. 그래서 벽이 그 자리만 두꺼워진다.
+    """
+    T, R = P.trunk, P.print
+    xs, ew, et, eh, sh = T.deck_ear
+    ze = T.deck_z + T.deck_t + eh / 2
+    s = T.skin + R.clearance
+    out = []
+    for ex, fb in zip(xs, ("back", "front")):
+        reach = min(_side_y(P, split_z(P), ex + d, s) for d in (-ew / 2, 0.0, ew / 2)) - 0.03          # 귀 바깥 면이 닿을 수 있는 반폭
+        y_out = min(_side_y(P, ze, ex), T.w / 2)
+        for sgn, sd in ((1, "l"), (-1, "r")):
+            out.append({"name": f"{fb}_{sd}", "p": np.array([ex, sgn * (reach + EAR_GAP), ze]), "n": np.array([0.0, float(sgn), 0.0]), "wall": float(y_out - (reach + EAR_GAP))})
+    return out
+
+
+def _deck_rests(P) -> list:
+    """보드 받침판의 귀 넷이 닿는 통 안쪽 살 — 속에서 빼서 남길 것들: 벽을 그 자리만 두껍게 하고(나사 머리 밑 살), 귀 밑으로 받침 턱을 낸다(밑은 45°)."""
+    T = P.trunk
+    xs, ew, et, eh, sh = T.deck_ear
+    zs, zt = T.deck_z, T.deck_z + T.deck_t + eh + 1.5
+    hw = ew / 2 + 1.0
+    out = []
+    for e in deck_ears(P):
+        px, py = float(e["p"][0]), float(e["p"][1])
+        sg, yb = (1.0 if py > 0 else -1.0), abs(py)
+        pts = [(sg * 80.0, zt), (sg * yb, zt), (sg * yb, zs), (sg * (yb - sh), zs), (sg * (yb - sh), zs - 1.0), (sg * 80.0, zs - 1.0 - (80.0 - (yb - sh)))]
+        out.append(style.plate_x(style.poly(pts), px - hw, px + hw))
+    return out
+
+
+def _deck_screw_cuts(P):
+    """보드 받침판 귀의 나사 구멍 넷(벽 밖에서 — 접시머리 자리는 겉면)."""
+    out = None
+    for e in deck_ears(P):
+        n = e["n"]
+        xax = (1.0, 0.0, 0.0) if abs(n[1]) > 0.5 else (0.0, 1.0, 0.0)
+        hole = Plane(origin=tuple(e["p"]), x_dir=xax, z_dir=tuple(n)).location * sv.screw_cut(P.fastener, e["wall"])
+        out = hole if out is None else out + hole
+    return out
+
+
+def inner_bolts(P) -> dict:
+    """몸통 안쪽을 묶는 나사(서보 나사가 아닌 것): 묶음 이름 → [{p, n, wall, through, into}].
+
+    p = 맞닿는 면 위의 나사 자리, n = 머리 쪽(드라이버가 오는 쪽) 방향, wall = 나사가 지나가는 벽 두께, through = 그 벽이 있는 부품(없으면 None), into = 나사가 물리는 부품.
+    - deck: 보드 받침판의 귀 넷 — 통 벽 밖에서.
+    - uno: UNO Q의 고정 구멍 넷 — 위에서 받침 기둥으로(구동 보드를 꽂기 전에, 책상에서). 기판은 상자로만 그려서 구멍은 보지 않는다.
+    """
+    T, C = P.trunk, P.controller
+    z = T.deck_z + T.deck_t + C.standoff
+    return {"deck": [{"p": e["p"], "n": e["n"], "wall": e["wall"], "through": "tub", "into": "deck"} for e in deck_ears(P)],
+            "uno": [{"p": np.array([hx, hy, z]), "n": np.array([0.0, 0.0, 1.0]), "wall": 1.6, "through": None, "into": "deck"} for hx, hy in uno_holes(P)]}
+
+
+def tray_posts(P) -> list:
+    """통 바닥에서 올라온 받침 기둥 넷의 자리: [(x, y, 못이 있으면 True)]. 뒤 둘에 못."""
+    xs, py = P.trunk.tray_post[0], P.trunk.tray_post[1]
+    return [(px, s * py, px == min(xs)) for px in xs for s in (1, -1)]
+
+
+def _tray_posts(P) -> list:
+    """받침 기둥 넷(+ 뒤 둘의 못) — 속에서 빼서 남길 것들."""
+    T, R = P.trunk, P.print
+    (dx, dy), (pr, ph) = T.tray_post[2], T.tray_post[3]
+    out = []
+    for px, py, peg in tray_posts(P):
+        out.append(_box_((px - dx / 2, py - dy / 2, R.floor - 0.5), (px + dx / 2, py + dy / 2, T.tray_z)))
+        if peg:
+            out.append(Pos(px, py, T.tray_z + ph / 2 - 0.25) * Cylinder(pr, ph + 0.5))
+    return out
 
 
 def _legs(pts, z0: float, z1: float):
@@ -461,7 +564,7 @@ def _room(P):
     inner = style.skin([(z, xb, xf, b, T.round[1] - s, T.round[0] - s, T.round_n[1], T.round_n[0]) for z in (-5.0, T.h / 2, T.h + 30.0)])     # 받침 안쪽 면보다 안
     for _, y0, front in lid_tabs(P):
         hw = tw / 2 + 2.0 + R.clearance + 0.3
-        col = _box_((0.0 if front else -200.0, y0 - hw, -5.0), (200.0 if front else 0.0, y0 + hw, T.h + 30.0))
+        col = _box_((0.0 if front else -200.0, y0 - hw, -5.0), (200.0 if front else _tab_back_x(P) + R.clearance + 0.3, y0 + hw, T.h + 30.0))
         room = room - (col - inner)
     lf = led_frame(P)                                         # LED 기판과 그 받침 · 걸쇠가 선 자리(앞벽 가운데)는 위아래로 비운다
     hw = lf["y"] + 0.3 + P.led.latch[0] + 0.5
@@ -469,27 +572,56 @@ def _room(P):
 
 
 def tray(P):
-    """배터리 받침판: 배터리 팩을 받치는 판(창 셋) + 바닥까지 내려가는 다리 넷(고관절 요 서보 사이)."""
-    S, T, R, B = P.servo, P.trunk, P.print, P.battery
-    plate = Pos(0, 0, T.tray_z + T.tray_t / 2) * Box(200.0, B.pack[1] + 2.0, T.tray_t)
-    xb, xf = -(S.body[1] - S.axis_from_end) - 3.5, S.axis_from_end + 4.5          # 요 서보 몸체의 뒤 · 앞 바깥
-    ly = 12.0                                                                     # 다리의 좌우 자리(두 요 서보 사이)
-    legs = _legs([(x, y) for x in (xb, xf) for y in (-ly, ly)], R.floor, T.tray_z)
-    side = B.pack[1] / 2 - 4.0
-    wins = _windows([(-22.0, 18.0, -ly + 4.0, ly - 4.0), (-22.0, 18.0, ly + 4.0, side), (-22.0, 18.0, -side, -ly - 4.0)], T.tray_z)
-    return ((plate - wins) + legs) & _room(P)
+    """배터리 받침판: 통 바닥의 기둥 넷 위에 얹는 판(뒤 기둥 둘의 못이 구멍에 들어가 자리를 잡는다) + 배터리 팩의 네 모서리를 잡는 낮은 턱. 밑면을 베드에 놓고 뽑는다.
+
+    나사는 없다 — 팩 위의 폼 패드와 보드 받침판이 위에서 누른다.
+    """
+    T, B = P.trunk, P.battery
+    rt, rh, gap = B.rim
+    (dx, dy), (pr, ph) = T.tray_post[2], T.tray_post[3]
+    hx, hy = B.pack[0] / 2 + gap, B.pack[1] / 2 + gap
+    xs = T.tray_post[0]
+    z0, z1 = T.tray_z, T.tray_z + T.tray_t
+    plate = style.rbox((min(min(xs) - dx / 2 - 1.5, -hx - rt), -hy - rt, z0), (max(max(xs) + dx / 2 + 1.5, hx + rt), hy + rt, z1), 2.0)
+    ring = _box_((-hx - rt, -hy - rt, z1 - 0.1), (hx + rt, hy + rt, z1 + rh)) - _box_((-hx, -hy, z1 - 1.0), (hx, hy, z1 + rh + 1.0))
+    ring = ring - _box_((-hx + 9.0, -200.0, z1), (hx - 9.0, 200.0, z1 + rh + 1.0)) - _box_((-200.0, -hy + 12.0, z1), (200.0, hy - 12.0, z1 + rh + 1.0))     # 모서리 넷만 남긴다(가운데는 손가락 · 전선 자리)
+    wins = _windows([(-hx + 5.0, hx - 14.0, s0, s1) for s0, s1 in ((5.0, hy - 5.0), (-hy + 5.0, -5.0))], z0)
+    out = (plate - wins) + ring
+    for px, py, peg in tray_posts(P):
+        if peg:
+            out = out - Pos(px, py, (z0 + z1) / 2) * Cylinder(pr + 0.2, T.tray_t + 1.0)
+    return out & _room(P)
 
 
 def deck(P):
-    """보드 받침판: 보드 묶음을 받치는 판(창 넷) + 배터리 받침판까지 내려가는 다리 넷(배터리 팩 바깥)."""
-    T, R, B = P.trunk, P.print, P.battery
+    """보드 받침판: 윗면의 받침 기둥 넷에 UNO Q를 나사로 묶고(책상에서), 통에 내려 귀 넷을 벽 밖에서 나사로 묶는다. 밑면을 베드에 놓고 뽑는다.
+
+    옆은 보드 묶음 폭만큼만 덮는다 — 그 바깥(벽 쪽)은 케이블이 위아래로 지나가는 자리다. 창 둘은 UNO Q 밑면의 긴 커넥터(5 mm)가 내려오는 자리를 비킨다.
+    """
+    T, R, C, F = P.trunk, P.print, P.controller, P.fastener
     c = stack_box(P)
-    ly = B.pack[1] / 2 + 4.0
-    plate = _box_((-200.0, -ly - 4.0, T.deck_z), (200.0, ly + 4.0, T.deck_z + T.deck_t))
-    legs = _legs([(x, s * ly) for x in (-B.pack[0] / 2 - 3.0, B.pack[0] / 2 - 3.0) for s in (-1, 1)], T.tray_z + T.tray_t, T.deck_z)
-    xm, ym, rib = (c["x0"] + c["x1"]) / 2, (c["y0"] + c["y1"]) / 2, 2.5
-    wins = _windows([(xa, xb, ya, yb) for xa, xb in ((c["x0"] + 6.0, xm - rib), (xm + rib, c["x1"] - 6.0)) for ya, yb in ((c["y0"] + 6.0, ym - rib), (ym + rib, c["y1"] - 6.0))], T.deck_z)
-    return ((plate - wins) + legs) & _room(P)
+    xs, ew, et, eh, sh = T.deck_ear
+    z0, z1 = T.deck_z, T.deck_z + T.deck_t
+    hw = ew / 2 + 1.0
+    plate = _box_((-200.0, c["y0"] - 2.5, z0), (200.0, c["y1"] + 2.5, z1))
+    for e in deck_ears(P):                                                                               # 귀로 가는 팔(귀 바깥 면까지)
+        ex, ye = float(e["p"][0]), float(e["p"][1]) - float(e["n"][1]) * EAR_GAP
+        plate = plate + _box_((ex - hw, min(0.0, ye), z0), (ex + hw, max(0.0, ye), z1))
+    ym, rib = (c["y0"] + c["y1"]) / 2, 5.0                                                               # 가운데 살(폭 10): 밑에 폼 패드를 붙여 배터리 팩을 누른다
+    wins = _windows([(c["x0"] + 5.8, c["x1"] - 5.8, ya, yb) for ya, yb in ((c["y0"] + 6.0, ym - rib), (ym + rib, c["y1"] - 6.0))], z0)
+    out = (plate - wins) & _room(P)
+    for e in deck_ears(P):                                                                               # 귀 덩이(윗면) + 나사 밑구멍
+        p, n = e["p"] - e["n"] * EAR_GAP, e["n"]
+        lo, hi = p - n * et - np.array([ew / 2, 0.0, 0.0]), p + np.array([ew / 2, 0.0, 0.0])
+        blk = _box_((min(lo[0], hi[0]), min(lo[1], hi[1]), z1 - 0.1), (max(lo[0], hi[0]), max(lo[1], hi[1]), z1 + eh))
+        pilot = Plane(origin=tuple(p - n * (et / 2)), x_dir=(1.0, 0.0, 0.0), z_dir=tuple(n)).location * Cylinder(F.d / 2 - 0.15, et + 1.0)
+        out = (out + blk) - pilot
+    for hx, hy in uno_holes(P):                                                                          # UNO Q 받침 기둥 넷
+        out = out + Pos(hx, hy, z1 + C.standoff / 2 - 0.05) * Cylinder(C.boss_r, C.standoff + 0.1)
+    out = out & _room(P)
+    for hx, hy in uno_holes(P):                                                                          # 나사 밑구멍(기둥과 판을 지난다)
+        out = out - Pos(hx, hy, z1 + C.standoff - 2.3) * Cylinder(F.d / 2 - 0.15, 5.0)
+    return out
 
 
 def _box_(lo, hi):
@@ -502,10 +634,22 @@ def contents(P) -> dict:
     T, B, D = P.trunk, P.battery, P.led
     out = {n: sv.place(sv.envelope(P.servo), fr) for n, fr in servo_frames(P).items()}
     out["battery"] = Pos(0, 0, T.tray_z + T.tray_t + B.pack[2] / 2) * Box(*B.pack)
-    c = stack_box(P)
-    out["controller"] = _box_((c["x0"], c["y0"], c["z0"]), (c["x1"], c["y1"], c["z1"]))
+    out["controller"] = controller(P)
     out["led"] = led_board(P)
     return out
+
+
+def controller(P):
+    """보드 묶음의 겉모양: UNO Q 기판 밑면에서 구동 보드 부품 꼭대기까지의 상자 + UNO Q 밑면의 긴 커넥터 둘 + 왼쪽 변 밖으로 나온 스위치."""
+    C = P.controller
+    c = stack_box(P)
+    out = _box_((c["x0"], c["y0"], c["z0"]), (c["x1"], c["y1"], c["z1"]))
+    us, uw, (v0, v1), uh = C.under
+    for u in us:                                                                                         # u = USB-C 변(왼쪽, +y)에서, v = 뒤 긴 변에서
+        out = out + _box_((c["x0"] + v0, c["y1"] - u - uw, c["z0"] - uh), (c["x0"] + v1, c["y1"] - u, c["z0"] + 0.1))
+    w0, w1, lo, hi = C.window
+    zt = c["z0"] + C.shield_top
+    return out + _box_((c["x0"] + w0 + 1.4, c["y1"] - 0.1, zt + lo + 1.3), (c["x0"] + w1 - 1.5, c["y1"] + 3.7, zt + hi - 1.3))      # 스위치(변 밖으로 3.64)
 
 
 def led_board(P):
@@ -525,8 +669,8 @@ def led_board(P):
 
 
 def part_mass(P, name: str) -> float:
-    """서보가 아닌 안쪽 부품의 무게(g)."""
-    return {"battery": P.battery.mass, "controller": P.controller.mass, "led": P.led.mass}[name]
+    """서보가 아닌 사는 부품의 무게(g) — 몸통 안의 셋과 머리의 자석 링."""
+    return {"battery": P.battery.mass, "controller": P.controller.mass, "led": P.led.mass, "phone_ring": P.head.ring[4]}[name]
 
 
 def parts(P) -> dict:

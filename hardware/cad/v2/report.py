@@ -65,7 +65,7 @@ def build() -> str:
     sim = json.loads((ROOT / "software" / "sim" / "v2" / "model_cad.json").read_text(encoding="utf-8"))
     prints = sum(r["g"] * r["count"] for r in M["parts"].values())
     support = sum(r["support_g"] * r["count"] for r in M["parts"].values())
-    servo_g, part_g, phone_g = 20 * P.servo.mass, P.battery.mass + P.controller.mass + P.led.mass, P.head.phone_mass
+    servo_g, part_g, phone_g = 20 * P.servo.mass, P.battery.mass + P.controller.mass + P.led.mass + P.head.ring[4], P.head.phone_mass
     total = prints + servo_g + part_g + phone_g + MISC_G
     old_part_g = P.battery.mass + P.controller.mass
     old_total = OLD_PRINTS_G + servo_g + old_part_g + phone_g + MISC_G
@@ -84,10 +84,10 @@ def build() -> str:
             rng_rows.append(f"| {KO[j]} | {lo:+g} ~ {hi:+g} | {old} | {want[j][0]:+d} ~ {want[j][1]:+d} | {why or '바라는 범위까지 닿는 것 없음'} |".replace("-", "−"))
     pair_rows = "\n".join(f"| {n} | {'닿지 않음' if not r['pairs'] else str(r['pairs']) + '쌍이 닿음 — 가장 크게는 ' + ko_names(r['worst'][0])} |" for n, r in R["both_legs"].items())
     step_rows = []
-    extra = {"T6": f"덮개 {sc['lid']}", "H4": f"머리 {sc['head']}"}
+    extra = {"T6": f"덮개 {sc['lid']}"}
     for s in A["steps"]:
         ok = s["id"] not in bad_steps
-        n = {k: sum(r["n"] for r in s["screws"] if r["kind"] == k) for k in ("몸체", "혼")}
+        n = {k: sum(r["n"] for r in s["screws"] if r["kind"] == k) for k in ("몸체", "혼", "받침판", "UNO Q", "머리")}
         scr = " · ".join([f"{k} {v}" for k, v in n.items() if v] + ([extra[s["id"]]] if s["id"] in extra else [])) or "—"
         step_rows.append(f"| {s['id']} | {s['text']} | {scr} | {'○' if ok else '✕'} |")
     cab = assembly.cables(P)
@@ -109,11 +109,11 @@ def build() -> str:
         "{{servo_g}}": f"{servo_g:.0f}", "{{part_g}}": f"{part_g:.0f}", "{{old_part_g}}": f"{old_part_g:.0f}",
         "{{hand_w}}": f"{2 * P.arm.hand[0]:.0f}", "{{hand_l}}": f"{2 * P.arm.hand[2]:.0f}", "{{fore}}": f"{P.arm.fore:.0f}", "{{plug_t}}": f"{P.trunk.skin + torso.BOSS_T:.1f}",
         "{{led_cable_path}}": str(A["led_cable"]["path_mm"]), "{{led_cable_buy}}": str(A["led_cable"]["buy_mm"]), "{{led_gap}}": f"{P.led.gap - P.led.leds[2]:.2f}".rstrip("0").rstrip("."),
-        "{{led_rear}}": f"{torso.led_frame(P)['xr'] - (torso.stack_box(P)['x1'] + 0.8):.2f}", "{{phone_g}}": f"{phone_g:.0f}", "{{misc_g}}": str(MISC_G), "{{sim_g}}": f"{sim['total_mass'] * 1000:,.0f}",
+        "{{led_rear}}": f"{torso.led_frame(P)['xr'] - torso.stack_box(P)['x1']:.2f}", "{{led_back}}": f"{torso.led_frame(P)['x0'] - torso.stack_box(P)['x1']:.1f}", "{{phone_g}}": f"{phone_g:.0f}", "{{misc_g}}": str(MISC_G), "{{sim_g}}": f"{sim['total_mass'] * 1000:,.0f}",
         "{{mass_rows}}": mass_rows, "{{range_rows}}": "\n".join(rng_rows), "{{pair_rows}}": pair_rows, "{{step_rows}}": "\n".join(step_rows), "{{cable_rows}}": cab_rows, "{{cable_count}}": cab_cnt,
         "{{n_steps}}": str(len(A["steps"])), "{{n_checks}}": str(n_checks), "{{n_bad}}": str(len(bad_steps) + len(bad_conn)),
         "{{assembly_line}}": ("**조립 검사 " + str(n_checks) + "항목이 모두 통과한다**" if not bad_steps and not bad_conn else f"**걸리는 곳이 {len(bad_steps) + len(bad_conn)}곳 남았다**({', '.join(bad_steps + bad_conn)})"),
-        "{{screw_total}}": str(sc["total"]), "{{screw_body}}": str(sc["servo_body"]), "{{screw_horn}}": str(sc["horn"]), "{{screw_lid}}": str(sc["lid"]), "{{screw_head}}": str(sc["head"]),
+        "{{screw_total}}": str(sc["total"]), "{{screw_body}}": str(sc["servo_body"]), "{{screw_horn}}": str(sc["horn"]), "{{screw_lid}}": str(sc["lid"]), "{{screw_head}}": str(sc["head"]), "{{screw_inner}}": str(sc["inner"]), "{{head_up}}": f"{M['parts']['head_pad']['g'] - 9.7 + P.head.ring[4]:.0f}",
         "{{speed_new}}": f"{nw['speed'][2]:.2f} · {nw['speed'][3]:.2f}", "{{speed_old}}": f"{ow['speed'][2]:.2f} · {ow['speed'][3]:.2f}",
         "{{pw_new}}": " · ".join(pct(x) for x in nw["push_walk"][2:5]), "{{pw_old}}": " · ".join(pct(x) for x in ow["push_walk"][2:5]),
         "{{ps_new}}": " · ".join(pct(x) for x in nw["push_stand"][2:5]), "{{ps_old}}": " · ".join(pct(x) for x in ow["push_stand"][2:5]),

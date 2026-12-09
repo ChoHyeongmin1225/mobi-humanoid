@@ -71,7 +71,7 @@ def test_controller_stack_reaches_the_jack_hole_and_leaves_room_for_plugs():
     """보드 묶음(UNO Q + 구동 보드): 충전 잭이 있는 변은 뒷벽에 붙고, 단자 변과 왼쪽 벽 사이에는 플러그 자리가 있다(납땜 없이 꽂기만 한다)."""
     T, R, C = P.trunk, P.print, P.controller
     c = torso.stack_box(P)
-    assert 0.0 <= c["x0"] - (-T.back + T.skin) <= 1.5           # 등 벽 안쪽에 붙는다(충전 잭이 벽 구멍으로 나온다)
+    assert 0.0 <= c["x0"] - (-T.back + T.skin) <= 2.0           # 등 벽 안쪽에 붙는다(충전 잭이 벽 구멍으로 나온다) — 받침판에 묶은 채 곧게 내려가도록 1.8 띄웠다
     assert c["x1"] < T.front[0] - T.skin                        # 앞벽 안쪽에 들어간다
     assert (T.w / 2 - R.wall) - c["y1"] >= 15.0                 # 단자 변 ~ 왼쪽 벽: 플러그 + 케이블
     assert c["y0"] > -(T.w / 2 - R.wall)
@@ -79,6 +79,42 @@ def test_controller_stack_reaches_the_jack_hole_and_leaves_room_for_plugs():
     top = min(sv.to_world(servos[n], (0, 0, 0))[2] for n in ("l_shoulder", "r_shoulder")) - P.servo.body[0] / 2
     assert c["z1"] <= top                                       # 어깨 서보 아래
     assert c["z0"] >= T.tray_z + T.tray_t + P.battery.pack[2]   # 배터리 팩 위
+
+
+def test_inner_parts_are_held_and_reachable():
+    """몸통 안쪽 고정(2026-12-10): 배터리 받침판은 통 바닥의 기둥 넷 위에 얹히고(뒤 둘의 못), 보드 받침판은 귀 넷으로 벽에 묶이고, UNO Q는 받침 기둥 넷에 묶인다.
+
+    제조사 자료로 확인한 것: UNO Q 밑면의 긴 커넥터 둘(5 mm)은 받침판의 창으로 내려오고, 왼쪽 벽의 창 둘이 구동 보드의 스위치와 UNO Q의 USB-C 앞에 뚫려 있다.
+    """
+    from cad.v2 import style
+    T, R, C, B = P.trunk, P.print, P.controller, P.battery
+    pr, co = torso.parts(P), torso.contents(P)
+    tub, tray, deck = pr["tub"], pr["tray"], pr["deck"]
+    box = torso._box_
+    for px, py, peg in torso.tray_posts(P):                                                      # 기둥 꼭대기 = 받침판 밑면, 뒤 둘은 못이 판 구멍에
+        top = style.bbox(tub & box((px - 1.0, py - 1.0, R.floor + 1.0), (px + 1.0, py + 1.0, T.tray_z + 5.0)))[1][2]
+        assert abs(top - (T.tray_z + (T.tray_post[3][1] if peg else 0.0))) < 0.05, (px, py, top)
+        assert style.vol(tray & box((px - 1.0, py - 1.0, T.tray_z), (px + 1.0, py + 1.0, T.tray_z + T.tray_t))) < (0.5 if peg else 1e9)
+    assert abs(style.bbox(tray)[0][2] - T.tray_z) < 0.05 and abs(style.bbox(deck)[0][2] - T.deck_z) < 0.05
+    rt, rh, gap = B.rim                                                                          # 턱이 팩의 네 모서리를 잡는다(옆으로 1 mm 넘게 못 움직인다)
+    for dx, dy in ((1.5, 0.0), (-1.5, 0.0), (0.0, 1.5), (0.0, -1.5)):
+        from build123d import Pos
+        assert style.vol((Pos(dx, dy, 0) * co["battery"]) & tray) > 1.0, (dx, dy)
+    for e in torso.deck_ears(P):                                                                 # 귀 밑에 받침 턱이 있다(나사를 조이기 전에 얹힌다)
+        p, n = e["p"], e["n"]
+        under = box((p[0] - 1.0, min(p[1] - n[1] * 2.0, p[1] - n[1] * 0.4), T.deck_z - 1.0), (p[0] + 1.0, max(p[1] - n[1] * 2.0, p[1] - n[1] * 0.4), T.deck_z - 0.05))
+        assert style.vol(under & tub) > 0.8 * 2.0 * 1.6 * 0.95, e["name"]
+        assert 2.4 <= e["wall"] <= 4.5, e
+    c = torso.stack_box(P)
+    assert style.vol(co["controller"] & deck) < 0.05 and style.bbox(co["controller"])[0][2] < T.deck_z + T.deck_t      # 밑면 커넥터가 판 속(창)으로 내려온다
+    assert style.bbox(co["controller"])[0][2] > T.tray_z + T.tray_t + B.pack[2] + 0.5            # 그래도 배터리 팩 위
+    w0, w1, lo, hi = C.window                                                                    # 스위치 앞: 벽이 뚫려 있다
+    zt = c["z0"] + C.shield_top
+    assert style.vol(box((c["x0"] + w0 + 1.5, T.w / 2 - 4.0, zt + lo + 1.4), (c["x0"] + w1 - 1.5, T.w / 2 + 1.0, zt + hi - 1.4)) & tub) < 0.05
+    u0, u1, lo, hi = C.usb_window                                                                # USB-C 플러그(손잡이 12 × 6.5)가 지나가는 길
+    zu = c["z0"] + 1.6
+    assert style.vol(box((c["x0"] + u0 + 0.5, c["y1"], zu + lo + 0.3), (c["x0"] + u1 - 0.5, T.w / 2 + 1.0, zu + hi - 0.3)) & (tub + deck)) < 0.05
+    assert style.vol(tub & box((-21.0, 44.0, 98.0), (-17.0, 49.9, 102.0))) < 0.01                 # 옆벽 안쪽에 얇은 날개가 없다(덮개 귀 받침이 남기던 것)
 
 
 def test_parts_fit_the_printer():
@@ -150,7 +186,7 @@ def test_print_mass_file_matches_the_shapes():
 def test_chest_window_takes_a_plug_and_an_led_board_behind_it():
     """가슴 삼각형은 벽을 뚫은 창이다: 조각(레진 · 출력)이 밖에서 턱에 걸려 끼고, 뒤에는 LED 기판(Arduino Modulino Pixels)이 선다 — 2026-12-10 사용자.
 
-    기판 자리: 앞은 기둥 넷(위 둘은 못), 아래 변은 낮은 턱 뒤, 왼쪽 위 모서리는 걸쇠의 코 뒤. 기판 뒤로 나온 살은 보드 묶음이 지나가는 길보다 앞에 있다.
+    기판 자리: 앞은 기둥 넷(위 둘은 못), 아래 변은 낮은 턱 뒤, 왼쪽 위 모서리는 걸쇠의 코 뒤. 기판 뒤로 나온 살은 보드 묶음의 앞 가장자리보다 앞에 있다.
     """
     from build123d import Pos
     from cad.v2 import style
@@ -167,13 +203,42 @@ def test_chest_window_takes_a_plug_and_an_led_board_behind_it():
     assert 1.0 < (ex - T.skin - torso.BOSS_T) - (lf["x1"] + D.leds[2]) < 2.5                      # LED 끝에서 조각 뒷면까지(빛이 퍼질 거리)
     c = torso.stack_box(P)
     zone = tub & torso._box_((c["x1"] - 3.0, -lf["y"] - 4.0, lf["z0"] - 12.0), (lf["x1"] + 0.5, lf["y"] + 4.0, lf["z1"] + 1.0))
-    assert style.bbox(zone)[0][0] > c["x1"] + 0.8 + 0.2                                           # 기판 자리의 살은 묶음이 지나가는 길(묶음 앞 + 0.8)보다 0.2 넘게 앞
+    assert style.bbox(zone)[0][0] > c["x1"] + 0.7                                                 # 기판 자리의 살(턱 · 걸쇠)은 보드 묶음 앞 가장자리에서 0.7 넘게 떨어져 있다(묶음은 곧게 내려온다)
     back = Pos(-1.0, 0, 0) * led
     assert style.vol(back & (tub & torso.led_nose_box(P))) > 0.5                                  # 뒤로는 걸쇠의 코에 걸린다
     assert style.vol(back & (tub & torso._box_((0, -30, lf["z0"] - 1.0), (lf["x0"], 30, lf["z0"] + D.lip[1] + 0.1)))) > 5.0     # 아래 변은 턱에 걸린다
     assert style.vol(torso.led_plug_zone(P) & tub) < 0.05                                         # 케이블 플러그 자리는 비어 있다
     mold = torso.emblem_mold(P)
     assert mold.is_valid and len(mold.solids()) == 1 and style.vol(mold) > 3000.0
+
+
+def test_phone_pad_seats_a_magnet_ring_and_leg_plates_have_tie_slots():
+    """폰 받침 앞면에 시판 MagSafe 호환 자석 링이 앞면과 같은 높이로 앉고(v1에서 정한 방식), 받침대와 묶는 나사 넷은 링 홈을 피한다. 허벅지 · 정강이 안쪽 판에는 케이블 타이 홈이 둘씩 있다."""
+    from cad.v2 import leg, style, upper
+    Hd, L = P.head, P.leg
+    g = upper.geom(P)
+    pad, ring, phone = upper.parts(P)["head_pad"], upper.phone_ring(P), upper.phone(P)
+    assert style.vol(ring & pad) < 0.05                                                          # 홈 안에 들어간다
+    front = g.px + Hd.pad[2]
+    assert abs(style.bbox(ring)[1][0] - front) < 0.02 and abs(style.bbox(phone)[0][0] - front) < 0.02     # 링 앞면 = 받침 앞면 = 폰 뒷면
+    assert Hd.pad[2] - Hd.ring[2] >= 1.5                                                          # 홈 밑에 남는 살
+    zr = g.T[2] + Hd.phone_up
+    r_out, r_in = Hd.ring[0] / 2 + Hd.ring[3], Hd.ring[1] / 2 - Hd.ring[3]
+    bolts = upper.head_bolts(P)
+    assert len(bolts) == 4
+    for b in bolts:                                                                               # 나사 머리 자리(반지름 2.5)가 링 홈 · 가운데 창과 겹치지 않는다
+        r = float(np.hypot(b["p"][1], b["p"][2] - zr))
+        assert (r + 2.5 < r_in and r - 2.5 > Hd.pad[4]) or r - 2.5 > r_out, (b["p"], r)
+    lg = leg.geom(P)
+    yi = lg.C[1] - lg.H
+    pl = leg.parts(P)
+    dx, sw, sl, zf, zt = L.tie
+    for name, cx, cz in (("femur", lg.C[0], lg.C[2] - zf), ("tibia", lg.K[0], lg.A[2] + zt)):
+        for sgn in (1, -1):                                                                       # 홈 속은 비어 있고, 두 홈 사이(타이가 걸리는 살)는 차 있다
+            slot = leg._box((cx + sgn * dx - sw / 2 + 0.2, yi - L.arm_t + 0.1, cz - sl / 2 + 0.2), (cx + sgn * dx + sw / 2 - 0.2, yi - 0.1, cz + sl / 2 - 0.2))
+            assert style.vol(slot & pl[name]) < 0.01, (name, sgn)
+        bridge = leg._box((cx - dx + sw, yi - L.arm_t + 0.1, cz - 1.0), (cx + dx - sw, yi - 0.1, cz + 1.0))
+        assert style.vol(bridge & pl[name]) > 0.95 * style.vol(bridge), name
 
 
 def test_hand_is_a_mitten_with_a_thumb_and_three_fingers():
