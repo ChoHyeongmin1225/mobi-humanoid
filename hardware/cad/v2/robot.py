@@ -21,7 +21,7 @@ def solids(P) -> list:
     out = []
     tp = torso.parts(P)
     out += [(n, s, "print") for n, s in tp.items()]
-    out += [(n, s, "part" if n in ("battery", "board") else "servo") for n, s in torso.contents(P).items()]
+    out += [(n, s, "part" if n in ("battery", "controller") else "servo") for n, s in torso.contents(P).items()]
     left = [x for lst in leg.link_solids(P).values() for x in lst]
     arm = upper.link_solids(P)
     left += [x for k in ("shoulder", "upper_arm", "forearm") for x in arm[k]]
@@ -43,7 +43,7 @@ def table(P) -> dict:
         elif k == "phone":
             m = P.head.phone_mass
         else:
-            m = P.battery.mass if n == "battery" else P.board.mass
+            m = P.battery.mass if n == "battery" else P.controller.mass
         tot[k] += m
         rows.append((n, k, s.volume / 1000.0, m))
     return {"rows": rows, "total": tot, "sum": sum(tot.values())}

@@ -39,13 +39,13 @@ def test_servo_envelope_matches_the_manufacturer_step():
 
 def test_everything_fits_inside_the_trunk_without_overlap():
     rows = torso.check(P)
-    assert len(rows) == 42
+    assert len(rows) == 49                                    # 안에 드는 것 일곱끼리 21쌍 + 출력 부품 넷과 28쌍
     assert max(rows.values()) < 1e-3, {k: v for k, v in rows.items() if v >= 1e-3}
     T = P.trunk
     lo, hi = np.array([-T.d / 2, -T.w / 2, 0.0]), np.array([T.d / 2, T.w / 2, T.h])
     for name, solid in torso.contents(P).items():
         bb = solid.bounding_box()
-        if name in ("battery", "board"):
+        if name in ("battery", "controller"):
             assert np.all(np.array([bb.min.X, bb.min.Y, bb.min.Z]) > lo) and np.all(np.array([bb.max.X, bb.max.Y, bb.max.Z]) < hi), name
 
 
@@ -64,6 +64,20 @@ def test_only_the_horns_stick_out():
         for corner in ((sx * S.body[0] / 2, sy, sz * S.body[2] / 2) for sx in (-1, 1) for sy in (S.axis_from_end, S.axis_from_end - S.body[1]) for sz in (-1, 1)):
             w = sv.to_world(fr, corner)
             assert np.all(w > lo - 1e-9) and np.all(w < hi + 1e-9), (name, w)
+
+
+def test_controller_stack_reaches_the_jack_hole_and_leaves_room_for_plugs():
+    """보드 묶음(UNO Q + 구동 보드): 충전 잭이 있는 변은 뒷벽에 붙고, 단자 변과 왼쪽 벽 사이에는 플러그 자리가 있다(납땜 없이 꽂기만 한다)."""
+    T, R, C = P.trunk, P.print, P.controller
+    c = torso.stack_box(P)
+    assert abs(c["x0"] - (-T.d / 2 + R.wall)) <= 0.5            # 뒷벽 안쪽에 붙는다
+    assert c["x1"] < T.d / 2 - R.wall                           # 앞벽 안쪽에 들어간다
+    assert (T.w / 2 - R.wall) - c["y1"] >= 15.0                 # 단자 변 ~ 왼쪽 벽: 플러그 + 케이블
+    assert c["y0"] > -(T.w / 2 - R.wall)
+    servos = torso.servo_frames(P)
+    top = min(sv.to_world(servos[n], (0, 0, 0))[2] for n in ("l_shoulder", "r_shoulder")) - P.servo.body[0] / 2
+    assert c["z1"] <= top                                       # 어깨 서보 아래
+    assert c["z0"] >= T.tray_z + T.tray_t + P.battery.pack[2]   # 배터리 팩 위
 
 
 def test_parts_fit_the_printer():

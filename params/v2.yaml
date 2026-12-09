@@ -28,11 +28,13 @@ print:                      # 출력 규칙(PLA, 노즐 0.4)
 trunk:                      # 몸통: 통 + 덮개. 서보 다섯이 안에 들어간다(2026-12-09 사용자 결정 5)
   w: 104.0                  # 좌우(y)
   d: 62.0                   # 앞뒤(x)
-  h: 86.0                   # 높이(z)
+  h: 114.0                  # 높이(z) — 아래부터 고관절 요 서보 · 배터리 팩 · 보드 묶음 · 어깨와 목 서보(2026-12-09 밤: 보드를 UNO Q로 바꿔 86 → 114)
   hip_y: 36.0               # 고관절 요 축의 좌우 자리
-  shoulder_z: 64.0          # 어깨 피치 축 높이
-  tray_z: 29.0              # 가운데 받침판 밑면(고관절 요 서보 뒤쪽 혼 위)
+  shoulder_z: 93.0          # 어깨 피치 축 높이
+  tray_z: 29.0              # 배터리 받침판 밑면(고관절 요 서보 뒤쪽 혼 위)
   tray_t: 1.6
+  deck_z: 52.0              # 보드 받침판 밑면(배터리 팩 위)
+  deck_t: 1.6
 
 leg:                        # 다리: microban 방식 — 고관절 · 발목은 서보 둘을 한 덩어리에(두 축이 한 점에서 만난다), 모든 관절을 양쪽 혼으로 잡는다
   hip_fwd: 18.0             # 고관절 롤 · 피치 축이 만나는 점이 요 축보다 앞으로 나온 거리(두 서보 덩어리가 요 축 아래 가운데 오게)
@@ -68,13 +70,20 @@ head:                       # 목과 머리: 목 팬(몸통 안) → 목 요크(
   phone_up: 45.0            # 틸트 축에서 폰 가운데까지 높이
   phone_mass: 280.0
 
-battery:                    # 18650 두 개 직렬 홀더(DFRobot FIT0538 치수)
-  holder: [40.1, 77.9, 21.4]   # 앞뒤 · 좌우 · 높이
-  mass: 124.0               # 셀 2개 94 + 홀더 · 보호 회로 · 전선 30(어림)
+battery:                    # 플러그(XH2.54) 달린 8.4 V 배터리 팩 — 18650 두 개를 나란히 묶은 것(Luwu 묶음 3,500 mAh). 크기는 어림(실물로 잰다)
+  pack: [38.0, 70.0, 20.0]  # 앞뒤 · 좌우 · 높이
+  mass: 110.0               # 셀 2개 약 98 + 보호 회로 · 포장 · 전선(어림)
 
-board:                      # Seeed Bus Servo Driver Board for XIAO(42 × 25) + XIAO ESP32S3를 세워서
-  size: [15.0, 42.0, 25.0]  # 앞뒤(두께) · 좌우 · 높이
-  mass: 20.0
+controller:                 # Arduino UNO Q + Luwu 서보 구동 보드 V1.1을 겹친 묶음(2026-12-09 밤 사용자 결정). 구동 보드 치수는 그쪽 STEP에서 쟀다
+  pcb: [53.34, 68.58]       # 기판의 짧은 변(몸통 앞뒤) · 긴 변(몸통 좌우)
+  stack_h: 27.3             # 묶음 높이: UNO Q 기판 1.6 + 사이 11 + 구동 보드 기판 1.6 + 그 위 부품 10.1 + 밑 여유 3
+  standoff: 3.0             # 받침판에서 UNO Q 기판 밑면까지
+  edge_gap: 16.0            # 서보 단자 · 스위치 · 배터리 단자가 있는 변(몸통 왼쪽)과 벽 사이 — 플러그와 케이블 자리
+  shield_top: 14.2          # 묶음 밑면에서 구동 보드 윗면까지
+  jack: [19.0, 4.2]         # 충전 잭 가운데: 단자 변에서 긴 변을 따라 · 구동 보드 윗면에서 위로
+  jack_hole: [11.0, 12.0]   # 뒷벽의 충전 잭 구멍(좌우 · 높이)
+  window: [6.0, 26.0]       # 왼쪽 벽 창(스위치 · USB-C): 뒷벽 안쪽에서 앞으로 이만큼부터 이만큼까지
+  mass: 55.0                # UNO Q 약 30 + 구동 보드 약 25(어림)
 
 grades:
   version: 제안
@@ -105,6 +114,8 @@ grades:
   trunk.shoulder_z: 제안
   trunk.tray_z: 제안
   trunk.tray_t: 제안
+  trunk.deck_z: 제안
+  trunk.deck_t: 제안
   leg.hip_fwd: 제안
   leg.hip_drop: 제안
   leg.thigh: 초기값
@@ -131,7 +142,14 @@ grades:
   head.phone: 초기값
   head.phone_up: 제안
   head.phone_mass: 확정
-  battery.holder: 확정
+  battery.pack: 초기값
   battery.mass: 초기값
-  board.size: 초기값
-  board.mass: 초기값
+  controller.pcb: 확정
+  controller.stack_h: 초기값
+  controller.standoff: 제안
+  controller.edge_gap: 제안
+  controller.shield_top: 초기값
+  controller.jack: 확정
+  controller.jack_hole: 제안
+  controller.window: 제안
+  controller.mass: 초기값
