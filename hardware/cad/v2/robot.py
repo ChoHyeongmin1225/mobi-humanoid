@@ -47,7 +47,7 @@ def solids(P) -> list:
     out = []
     tp = {**torso.parts(P), **torso.trim(P)}
     out += [(n, s, "print") for n, s in tp.items()]
-    out += [(n, s, "part" if n in ("battery", "controller") else "servo") for n, s in torso.contents(P).items()]
+    out += [(n, s, "part" if n in torso.PARTS else "servo") for n, s in torso.contents(P).items()]
     left = [x for lst in leg.link_solids(P).values() for x in lst]
     arm = upper.link_solids(P)
     left += [x for k in ("shoulder", "upper_arm", "forearm") for x in arm[k]]
@@ -66,7 +66,7 @@ def posed_solids(P, q: dict) -> list:
     out = []
     tp = {**torso.parts(P), **torso.trim(P)}
     out += [(n, s, "print") for n, s in tp.items()]
-    out += [(n, s, "part" if n in ("battery", "controller") else "servo") for n, s in torso.contents(P).items()]
+    out += [(n, s, "part" if n in torso.PARTS else "servo") for n, s in torso.contents(P).items()]
     lb, ub = leg.link_solids(P), upper.link_solids(P)
     for side in ("l", "r"):
         sub = {k[2:]: v for k, v in q.items() if k.startswith(side + "_")}
@@ -120,7 +120,7 @@ def table(P, sol=None) -> dict:
         elif k == "phone":
             m = P.head.phone_mass
         else:
-            m = P.battery.mass if n == "battery" else P.controller.mass
+            m = torso.part_mass(P, n)
         tot[k] += m
         rows.append((n, k, style.vol(s) / 1000.0, m))
     return {"rows": rows, "total": tot, "sum": sum(tot.values())}

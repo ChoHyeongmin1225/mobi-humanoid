@@ -4,8 +4,9 @@
 
 보는 것 넷:
 1. 넣는 길 — 서보(혼을 단 채)나 부품을 한 방향으로 밀어 제자리에 넣을 때, 그때 이미 붙어 있는 것들과 겹치지 않는다(조금씩 옮기며 겹침 부피를 잰다).
+   LED 기판만은 기울여 끼운다(아래 변을 축으로 돌린다 — tilt). 그때 걸쇠의 코는 휘어서 비켜나므로 통에서 코를 뺀 것(tub_led)과 견준다.
 2. 나사 — 서보 몸체 나사(모서리 구멍)와 혼 나사 자리에 구멍이 뚫려 있고(나사 기둥이 부품과 겹치지 않는다), 머리 쪽으로 드라이버(굵기 5, 길이 40)가 지나갈 길이 있다.
-3. 커넥터 — 서보마다 플러그 둘과 전선이 들어갈 자리(뒷면 뒤 3 mm 층)를 어떤 출력 부품도 덮지 않는다(영점 자세, 온몸).
+3. 커넥터 — 서보마다 플러그 둘과 전선이 들어갈 자리(뒷면 뒤 3 mm 층)를 어떤 출력 부품도 덮지 않는다(영점 자세, 온몸). LED 기판의 Qwiic 플러그 자리도 같이 본다.
 4. 순서 — 위의 검사는 STEPS의 순서대로, 그 단계에 이미 있는 것만 장애물로 본다. 순서가 곧 조립 순서의 초안이다.
 """
 from __future__ import annotations
@@ -14,7 +15,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from build123d import Cylinder, Plane, Pos
+from build123d import Cylinder, Plane, Pos, Rot
 
 from cad.v2 import hd1910 as sv
 from cad.v2 import leg, style, torso, upper
@@ -51,9 +52,12 @@ class World:
         up = upper.parts(P)
         self.part.update({f"l_{k}": v for k, v in up.items() if k not in ("neck_yoke", "head_pad", "head_bracket")})
         self.part.update({k: up[k] for k in ("neck_yoke", "head_pad", "head_bracket")})
-        self.part.update({k: v for k, v in torso.contents(P).items() if k in ("battery", "controller")})
+        self.part.update({k: v for k, v in torso.contents(P).items() if k in torso.PARTS})
+        self.alt = {"tub_led": self.part["tub"] - torso.led_nose_box(P)}        # 걸쇠의 코를 뺀 통 — LED 기판을 끼우는 길을 볼 때만 쓴다
 
     def get(self, name: str):
+        if name in self.alt:
+            return self.alt[name]
         return self.servo[name[1:]] if name.startswith("@") else self.part[name]
 
 
@@ -64,8 +68,10 @@ STEPS = [
     {"id": "T2", "text": "고관절 요크를 요 혼에(밑에서 나사 다섯 — 앞 귀 밑의 구멍 셋은 쓰지 않는다)", "move": ["l_hip_yoke"], "dir": (0, 0, -1), "dist": 40, "against": ["tub", "@l_hip_yaw"],
      "screws": [("horn", "l_hip_yaw", 1, "yoke_plate", leg.YAW_HORN_ANGLES)]},
     {"id": "T3", "text": "배터리 받침 · 배터리 · 보드 받침을 통에(위에서)", "move": ["tray", "battery", "deck"], "dir": (0, 0, 1), "dist": 100, "against": ["tub", "@l_hip_yaw"]},
+    {"id": "T3a", "text": "LED 기판을 가슴 창 뒤에(Qwiic 케이블을 먼저 꽂는다): 기울여서 아래 변을 턱 뒤에 넣고, 위를 앞으로 밀어 못 둘에 끼운다 — 왼쪽 걸쇠가 기판 뒤로 걸린다", "move": ["led"], "tilt": "led",
+     "path": [((0, 0, 1), 2.0), ((-1, 0, 0), 4.0), ((0, 0, 1), 100)], "against": ["tub_led", "tray", "deck", "battery"]},      # 눕힌 채 턱 위로 2 mm 들고, 뒤로 4 mm 빼고, 위로(더 들면 단자가 못에 닿는다)
     {"id": "T3b", "text": "보드 묶음을 통에(위에서 — 앞으로 0.8 mm 붙여 내린 뒤 등 쪽으로 밀어 충전 잭을 벽 구멍에 댄다)", "move": ["controller"], "path": [((1, 0, 0), 0.8), ((0, 0, 1), 100)],
-     "against": ["tub", "@l_hip_yaw", "tray", "deck", "battery"]},
+     "against": ["tub", "@l_hip_yaw", "tray", "deck", "battery", "led"]},
     {"id": "T4", "text": "어깨 서보를 통에(위에서 내린 뒤 바깥으로 5 mm 밀어 혼을 벽 구멍으로)", "move": ["@l_shoulder"], "path": [((0, -1, 0), 5.5), ((0, 0, 1), 30)],
      "against": ["tub", "tray", "deck", "battery", "controller"], "screws": [("mount", "l_shoulder", 1, "all", "pad")]},
     {"id": "T5", "text": "어깨 요크를 어깨 혼에(바깥에서 나사 넷 — 위팔을 끼우기 전에)", "move": ["l_shoulder_yoke"], "dir": (0, 1, 0), "dist": 40, "against": ["tub", "@l_shoulder"],
@@ -107,7 +113,7 @@ STEPS = [
     {"id": "H4", "text": "머리(받침대 + 폰 받침 — 책상에서 나사 넷으로 먼저 묶는다)를 앞에서 끼워 틸트 혼 둘에", "move": ["head_bracket", "head_pad"], "dir": (1, 0, 0), "dist": 45, "against": ["neck_yoke", "@neck_tilt", "lid"],
      "screws": [("horn", "neck_tilt", 1, "arm_t", 0.0), ("horn", "neck_tilt", -1, "arm_t", 0.0)]},
     {"id": "T6", "text": "덮개(+ 목)를 통에 덮는다(등 둘 · 가슴 위 둘, 벽 밖에서 수평 나사)", "move": ["lid", "@neck_pan"], "dir": (0, 0, 1), "dist": 40,
-     "against": ["tub", "@l_shoulder", "tray", "deck", "battery", "controller"]},
+     "against": ["tub", "@l_shoulder", "tray", "deck", "battery", "controller", "led"]},
 ]
 
 
@@ -122,12 +128,32 @@ def _steps(dist: float) -> list:
     return [d for d in (1.0, 2.0, 4.0, 7.0, 11.0, 16.0, 22.0, 30.0, 40.0, 55.0, 70.0, 100.0) if d < dist] + [float(dist)]
 
 
+TILT_DEG = 11.0      # 기울여 끼우는 부품을 눕히는 각
+
+
+def _tilt(P, name: str) -> tuple:
+    """기울여 끼우는 부품의 회전축: 축 위의 점 (x, z) — y에 나란한 축. 위가 뒤로 눕는다."""
+    lf = torso.led_frame(P)
+    return {"led": (lf["x0"], lf["z0"])}[name]                  # LED 기판: 아래 변의 뒤 모서리
+
+
 def check_path(W: World, st: dict) -> dict:
-    """그 단계의 넣는 길: 옮기는 것들을 빼는 방향으로 조금씩 옮겨 가며 그때 있는 것들과의 겹침."""
+    """그 단계의 넣는 길: 옮기는 것들을 빼는 방향으로 조금씩 옮겨 가며 그때 있는 것들과의 겹침. tilt가 있으면 먼저 그 축으로 눕힌 뒤(조금씩) 옮긴다."""
     moving = [(n, W.get(n)) for n in st["move"]]
     fixed = [(n, W.get(n)) for n in st["against"]]
     path = st.get("path") or [(st["dir"], st["dist"])]
     worst, where = 0.0, None
+    if st.get("tilt"):
+        px, pz = _tilt(W.P, st["tilt"])
+        turn = lambda a: Pos(px, 0, pz) * Rot(Y=-a) * Pos(-px, 0, -pz)
+        for a in (1.5, 3.0, 5.0, 8.0, TILT_DEG):
+            for mn, ms in moving:
+                shifted = turn(a) * ms
+                for fn, fs in fixed:
+                    v = _vol(shifted, fs)
+                    if v > worst:
+                        worst, where = v, f"{mn} × {fn} ({a:g}°)"
+        moving = [(mn, turn(TILT_DEG) * ms) for mn, ms in moving]
     base = np.zeros(3)
     for d, dist in path:
         d = np.asarray(d, float)
@@ -177,10 +203,44 @@ def check_connectors(W: World) -> dict:
     out = {}
     for name, fr in W.frames.items():
         zone = sv.place(sv.connector_zones(S), fr)
-        hit = {n: round(_vol(zone, s), 1) for n, s in W.part.items() if n not in ("battery", "controller")}
+        hit = {n: round(_vol(zone, s), 1) for n, s in W.part.items() if n not in torso.PARTS}
         hit = {n: v for n, v in hit.items() if v > 0.05}
         out[name] = hit
+    zone = torso.led_plug_zone(W.P)                              # LED 기판의 Qwiic 플러그와 전선이 꺾일 자리(케이블 쪽)
+    hit = {n: round(_vol(zone, s), 1) for n, s in W.part.items() if n != "led"}
+    if torso.LED_SIDE < 0:                                       # 오른쪽 어깨 서보는 왼쪽의 거울상 — 자리를 왼쪽으로 비춰 견준다
+        from build123d import mirror
+        hit["@r_shoulder"] = round(_vol(mirror(zone, Plane.XZ), W.servo["l_shoulder"]), 1)
+    else:
+        hit["@l_shoulder"] = round(_vol(zone, W.servo["l_shoulder"]), 1)
+    out["led(Qwiic)"] = {n: v for n, v in hit.items() if v > 0.05}
     return out
+
+
+QWIIC_MM = (50, 100, 200)                                       # 흔히 파는 Qwiic 케이블 길이
+
+
+def led_cable(P) -> dict:
+    """LED 기판에서 UNO Q의 Qwiic 단자까지 케이블 길이 어림: 앞벽을 따라 옆으로 간 뒤 옆벽을 따라 뒤로.
+
+    UNO Q의 Qwiic 단자는 USB-C의 반대쪽 짧은 변에 있다(제조사 핀 그림) — 우리 배치에서는 몸통 오른쪽. 변을 따른 자리(뒤에서 14 mm쯤)는 그림에서 읽은 어림이다.
+    """
+    lf, c, D = torso.led_frame(P), torso.stack_box(P), P.led
+    s = torso.LED_SIDE
+    p0 = np.array([lf["x1"] + D.connector[2] / 2, s * (lf["y"] + D.plug[0]), lf["zc"]])            # 플러그 끝
+    side = c["y0"] if s < 0 else c["y1"]
+    p1 = np.array([c["x0"] + 14.0, side + s * 4.0, c["z0"] + 6.0])                                  # UNO Q 단자에 꽂힌 플러그 끝
+    via = np.array([lf["x0"] - 2.0, side + s * 6.0, (p0[2] + p1[2]) / 2])                           # 앞 모서리 안쪽
+    path = float(np.linalg.norm(via - p0) + np.linalg.norm(p1 - via))
+    need = path + 25.0                                                                             # 꽂고 빼는 여유
+    return {"path_mm": round(path), "buy_mm": next((q for q in QWIIC_MM if q >= need), QWIIC_MM[-1]), "side": "오른쪽" if s < 0 else "왼쪽"}
+
+
+def inner_fingerprint(P) -> str:
+    """몸통 안쪽 배치의 지문: LED 기판 자리 · 가슴 창 · 보드 묶음 · 배터리의 params(관절 범위의 지문에는 들지 않는 것들)."""
+    import hashlib
+    rows = {"led": vars(P.led), "emblem": P.trunk.emblem, "boss": torso.BOSS_T, "side": torso.LED_SIDE, "controller": vars(P.controller), "battery": vars(P.battery), "tilt": TILT_DEG}
+    return hashlib.sha1(json.dumps(rows, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 
 def run(P) -> dict:
@@ -189,7 +249,7 @@ def run(P) -> dict:
     for st in STEPS:
         steps.append({"id": st["id"], "text": st["text"], "path": check_path(W, st), "screws": check_screws(W, st)})
     from cad.v2 import ranges
-    return {"version": P.version, "fingerprint": ranges.fingerprint(P), "steps": steps, "connectors": check_connectors(W), "screws": screw_count(P)}
+    return {"version": P.version, "fingerprint": ranges.fingerprint(P), "inner": inner_fingerprint(P), "steps": steps, "connectors": check_connectors(W), "screws": screw_count(P), "led_cable": led_cable(P)}
 
 
 def screw_count(P) -> dict:
@@ -336,6 +396,8 @@ def main():
     print("케이블 길이 어림(곧은 거리 → 권하는 길이):")
     for line, a_, b_, d, L in cables(P):
         print(f"  {line:4s} {a_:16s} → {b_:16s} {d:4d} mm → {L} mm")
+    lc = D["led_cable"]
+    print(f"  LED  기판({lc['side']} 단자) → UNO Q의 Qwiic 단자: 길 따라 {lc['path_mm']} mm → {lc['buy_mm']} mm Qwiic 케이블")
     c = D["screws"]
     print(f"나사(M2 × {P.fastener.len:g} 접시머리 셀프태핑): 서보 몸체 {c['servo_body']} + 혼 {c['horn']} + 덮개 {c['lid']} + 머리 {c['head']} = {c['total']}개")
     print(f"걸리는 곳 {bad}")

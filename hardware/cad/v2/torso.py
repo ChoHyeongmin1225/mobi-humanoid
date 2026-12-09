@@ -246,13 +246,15 @@ def tub(P):
         cavity = cavity - style.plate_x(keep, pad_lo, pad_hi)
     rb = max(ew, eh) / 2 + 3.0                                                   # 장식 홈 뒤의 덧살: 아래가 45° 뾰족한 물방울 모양(받침 없이 뽑힌다)
     drop = Pos(0, zc) * Circle(rb) + style.poly([(-rb * 0.7071, zc - rb * 0.7071), (rb * 0.7071, zc - rb * 0.7071), (0.0, zc - rb * 1.4142)])
-    cavity = cavity - (style.plate_x(drop, 0.0, 200.0) - skin(P, T.skin + dp + 1.0))
+    cavity = cavity - (style.plate_x(drop, 0.0, 200.0) - skin(P, T.skin + BOSS_T))
+    for keep in _led_mount(P):                                                   # LED 기판 자리: 기둥 넷 · 아래 받침 둘 · 걸쇠
+        cavity = cavity - keep
     bosses = _tab_boss_prisms(P)
     deep = skin(P, T.skin + TAB_GAP + bt)
     for prism, _ in bosses:                                                      # 덮개 귀 뒤의 받침 넷
         cavity = cavity - (prism - deep)
     body = outer - cavity
-    body = body - _emblem_pocket(P)                                              # 삼각형 홈(깊이 dp — 벽이 45° 기울어 받침 없이 뽑히고, 조각이 저절로 가운데에 앉는다)
+    body = body - _emblem_pocket(P)                                              # 삼각형 창(45° 턱 + 벽을 뚫는 창 — 조각을 밖에서 끼우고, LED 빛이 이리로 나온다)
     room = Pos(0, S.axis_from_end - l / 2, -R.clearance / 2) * Box(w + 2 * R.clearance, l + 2 * R.clearance, th + R.clearance)   # 서보 몸체 + 틈(붙는 면 쪽은 딱 맞게)
     for n in ("l_hip_yaw", "r_hip_yaw"):
         body = body - _mount_cuts(P, F[n], R.floor) - sv.place(room, F[n])
@@ -279,8 +281,13 @@ def _emblem_sketch(P, shrink: float = 0.0):
     return style.poly([(-ew / 2 * k, zc + eh / 2 * k), (ew / 2 * k, zc + eh / 2 * k), (0.0, zc - eh / 2 * k)], er * k)
 
 
+BOSS_T = 2.0           # 가슴 창 둘레의 덧살 두께(벽 안쪽으로)
+PLUG_IN = 0.6          # 창의 곧은 부분이 45° 턱의 끝보다 안으로 들어간 양(조각이 걸리는 턱)
+PARTS = ("battery", "controller", "led")      # 몸통 안에 드는 것 가운데 서보가 아닌 것
+
+
 def _emblem_wedge(P, shrink: float = 0.0):
-    """가슴 장식의 자리: 겉면에서 안으로 dp만큼, 들어갈수록 45°로 좁아지는 삼각 쐐기."""
+    """가슴 창의 턱: 겉면에서 안으로 dp만큼, 들어갈수록 45°로 좁아지는 삼각 쐐기."""
     from build123d import extrude
     dp = P.trunk.emblem[4]
     ex = emblem_x(P)
@@ -288,12 +295,114 @@ def _emblem_wedge(P, shrink: float = 0.0):
 
 
 def _emblem_pocket(P):
-    return _emblem_wedge(P) + style.plate_x(_emblem_sketch(P), emblem_x(P) - 0.01, emblem_x(P) + 5.0)
+    """가슴 창: 45° 턱 + 벽과 덧살을 뚫는 곧은 창(턱보다 조금 작다 — 조각이 안으로 빠지지 않는다)."""
+    dp = P.trunk.emblem[4]
+    ex = emblem_x(P)
+    through = style.plate_x(_emblem_sketch(P, dp + PLUG_IN), ex - 12.0, ex - dp + 0.01)
+    return _emblem_wedge(P) + through + style.plate_x(_emblem_sketch(P), ex - 0.01, ex + 5.0)
 
 
 def emblem(P):
-    """가슴 삼각형 장식(색 다른 출력물 — 홈에 끼운다. 반투명 재료로 뽑으면 뒤에서 불을 비출 수 있다)."""
-    return _emblem_wedge(P, 0.2)
+    """가슴 삼각형 조각: 밖에서 창에 끼운다(턱에 걸린다). LED를 달면 반투명 레진으로 굳힌 것(틀은 emblem_mold), 달지 않으면 몸통과 같은 색으로 뽑은 것."""
+    T = P.trunk
+    dp = T.emblem[4]
+    ex = emblem_x(P)
+    body = style.plate_x(_emblem_sketch(P, dp + PLUG_IN + 0.2), ex - T.skin - BOSS_T, ex - dp + 0.01)
+    return _emblem_wedge(P, 0.2) + body
+
+
+def emblem_mold(P):
+    """삼각형 조각을 레진으로 굳히는 틀(선택 — 조립 부품이 아니다): 조각 모양으로 파인 덩어리. 조각의 앞면이 위로 열려 있어 레진을 가득 부으면 앞면이 평평하게 굳는다."""
+    T = P.trunk
+    zc, ew, eh, er, dp = T.emblem
+    ex = emblem_x(P)
+    depth = T.skin + BOSS_T
+    block = _box_((ex - depth - 3.0, -ew / 2 - 5.0, zc - eh / 2 - 5.0), (ex, ew / 2 + 5.0, zc + eh / 2 + 5.0))
+    cavity = _emblem_wedge(P) + style.plate_x(_emblem_sketch(P, dp + PLUG_IN), ex - depth, ex - dp + 0.01)
+    return block - cavity
+
+
+LED_SIDE = -1          # Qwiic 케이블을 꽂는 쪽: 오른쪽(−y) 단자 — UNO Q의 Qwiic 단자가 USB-C의 반대쪽 변(몸통 오른쪽)에 있다. 걸쇠는 그 반대쪽(왼쪽)
+
+
+def led_frame(P) -> dict:
+    """LED 기판(Arduino Modulino Pixels)의 자리: LED 면이 가슴 창을 보게 앞벽 안쪽에 세운다. LED 줄(기판 가운데)이 삼각형의 무게중심 높이에 온다. 끝 좌표와 구멍 자리."""
+    T, D = P.trunk, P.led
+    zc = T.emblem[0] + T.emblem[2] / 6.0                      # 아래로 뾰족한 삼각형의 무게중심
+    x1 = emblem_x(P) - T.skin - BOSS_T - D.gap                # 기판의 LED 면
+    hy, hz = D.holes[0] / 2, D.holes[1] / 2
+    lt, lh, play = D.lip
+    return {"x0": x1 - D.board[2], "x1": x1, "y": D.board[0] / 2, "zc": zc, "z0": zc - D.board[1] / 2, "z1": zc + D.board[1] / 2,
+            "xr": x1 - D.board[2] - play - lt,               # 기판 뒤의 살(턱 · 걸쇠)이 가장 뒤로 나오는 곳 — 보드 묶음이 지나가는 길보다 앞이어야 한다
+            "holes": [(sy * hy, zc + sz * hz) for sy in (1, -1) for sz in (1, -1)]}
+
+
+def _led_nose(P):
+    """걸쇠의 코: 막대 안쪽 면에서 기판 뒤로 나온 작은 턱. 밑은 45°(받침 없이), 뒤 안쪽 모서리는 비스듬하다(기판을 밀면 막대가 옆으로 밀려났다가 기판 뒤로 돌아온다)."""
+    from build123d import extrude
+    D = P.led
+    lf = led_frame(P)
+    lt = D.lip[0]
+    grab, zn = D.latch[2], D.latch[3]
+    s = -LED_SIDE
+    xr, zc, hy = lf["xr"], lf["zc"], lf["y"]
+    yo, yi = hy + 0.4, hy - grab                               # 막대 속으로 0.1 물리고, 기판 가장자리를 grab만큼 덮는다
+    z0, z1 = zc + zn - 3.0, zc + zn + 3.0
+    nose = style.plate_x(style.poly([(s * yo, z0 - (yo - yi)), (s * yi, z0), (s * yi, z1), (s * yo, z1)]), xr, xr + lt)
+    lead = style.poly([(xr - 0.1, s * (yi - 0.1)), (xr - 0.1, s * hy), (xr + 0.65 * lt, s * (yi - 0.1))])
+    return nose - Pos(0, 0, z0 - 3.0) * extrude(lead, amount=z1 - z0 + 4.0)
+
+
+def led_nose_box(P):
+    """걸쇠의 코가 든 상자 — 기판을 끼우는 길을 볼 때 통에서 빼는 곳(코는 휘어서 비켜난다)."""
+    D = P.led
+    lf = led_frame(P)
+    s = -LED_SIDE
+    ya, yb = s * (lf["y"] - D.latch[2] - 0.1), s * (lf["y"] + 0.25)
+    return _box_((lf["xr"] - 0.1, min(ya, yb), lf["zc"] + D.latch[3] - 4.5), (lf["xr"] + D.lip[0] + 0.1, max(ya, yb), lf["zc"] + D.latch[3] + 3.1))
+
+
+def _led_mount(P) -> list:
+    """LED 기판 자리의 살 — 속에서 빼서 남길 것들. 모두 받침 없이 뽑힌다(세로로 선 것이거나 밑이 45°).
+
+    - 앞 받침 기둥 넷: 기판 구멍 둘레의 금색 고리에 닿는다. 위 둘에는 구멍에 끼는 못 — 기판의 높이와 좌우를 잡는다.
+    - 아래 모서리 받침 둘: 기판 아래 변이 앉는 바닥 + 뒤에서 잡는 낮은 턱. 기판은 아래 변을 턱 뒤에 넣고 위를 앞으로 밀어 못에 끼운다.
+    - 걸쇠: 케이블 반대쪽(왼쪽) 가장자리를 따라 선 막대. 끝의 코가 기판 위 모서리를 뒤에서 잡는다.
+    기판 뒤로 나오는 살(턱 · 코)은 0.9 mm뿐이다 — 보드 묶음이 지나가는 길(묶음 앞 + 0.8)보다 앞에 있어야 한다.
+    """
+    from build123d import Cone
+    D = P.led
+    lf = led_frame(P)
+    r = D.post_r
+    r0, r1, pl = D.peg
+    lt, lh, play = D.lip
+    bt, bw = D.latch[:2]
+    x1, xr, zc, hy = lf["x1"], lf["xr"], lf["zc"], lf["y"]
+    zf = lf["z0"] - play                                      # 바닥 윗면
+    out = []
+    for py, pz in lf["holes"]:
+        drop = Pos(py, pz) * Circle(r) + style.poly([(py - r * 0.7071, pz - r * 0.7071), (py + r * 0.7071, pz - r * 0.7071), (py, pz - r * 1.4142)])
+        out.append(style.plate_x(drop, x1, 200.0))
+        if pz > zc:                                           # 위 둘: 못(끝으로 갈수록 가늘다). 뿌리는 기둥 속으로 0.5
+            out.append(Pos(x1 - pl / 2 + 0.25, py, pz) * (Rot(Y=-90) * Cone(r0, r1, pl + 0.5)))
+    wedge = style.poly([(xr, zf + lh + play), (xr + lt, zf + lh + play), (xr + lt, zf), (200.0, zf), (200.0, zf - 1.2 - (200.0 - xr)), (xr, zf - 1.2)])      # (x, z): 턱 + 바닥 + 45° 밑면
+    s = -LED_SIDE                                             # 걸쇠 쪽
+    y_in = D.holes[0] / 2 - r - 0.5
+    for sgn, y_out in ((s, hy + 0.3 + bt), (-s, hy + 0.4)):   # 걸쇠 쪽 받침은 막대의 뿌리까지
+        out.append(style.plate_y(wedge, min(sgn * y_in, sgn * y_out), max(sgn * y_in, sgn * y_out)))
+    ya, yb = s * (hy + 0.3), s * (hy + 0.3 + bt)
+    out.append(_box_((xr, min(ya, yb), zf - 0.5), (xr + bw, max(ya, yb), zc + D.latch[3] + 3.0)))                   # 걸쇠 막대(벽에서 떨어져 서 있다 — 옆으로 휜다)
+    out.append(_led_nose(P))
+    return out
+
+
+def led_plug_zone(P):
+    """LED 기판의 케이블 자리: 케이블 쪽 단자 바깥으로 플러그가 나오고 전선이 꺾이는 곳 — 비어 있어야 한다."""
+    D = P.led
+    lf = led_frame(P)
+    ln, wd, ht = D.plug
+    ya, yb = LED_SIDE * lf["y"], LED_SIDE * (lf["y"] + ln)
+    return _box_((lf["x1"] + 0.3, min(ya, yb), lf["zc"] - wd / 2), (lf["x1"] + 0.3 + ht, max(ya, yb), lf["zc"] + wd / 2))
 
 
 def lid(P):
@@ -354,7 +463,9 @@ def _room(P):
         hw = tw / 2 + 2.0 + R.clearance + 0.3
         col = _box_((0.0 if front else -200.0, y0 - hw, -5.0), (200.0 if front else 0.0, y0 + hw, T.h + 30.0))
         room = room - (col - inner)
-    return room
+    lf = led_frame(P)                                         # LED 기판과 그 받침 · 걸쇠가 선 자리(앞벽 가운데)는 위아래로 비운다
+    hw = lf["y"] + 0.3 + P.led.latch[0] + 0.5
+    return room - _box_((lf["xr"] - 0.5, -hw, -5.0), (200.0, hw, T.h + 30.0))
 
 
 def tray(P):
@@ -387,13 +498,35 @@ def _box_(lo, hi):
 
 
 def contents(P) -> dict:
-    """안에 드는 것: 서보 다섯(겉모양), 배터리 팩, 보드 묶음 — 이름 → 솔리드."""
-    T, B = P.trunk, P.battery
+    """안에 드는 것: 서보 다섯(겉모양), 배터리 팩, 보드 묶음, LED 기판 — 이름 → 솔리드."""
+    T, B, D = P.trunk, P.battery, P.led
     out = {n: sv.place(sv.envelope(P.servo), fr) for n, fr in servo_frames(P).items()}
     out["battery"] = Pos(0, 0, T.tray_z + T.tray_t + B.pack[2] / 2) * Box(*B.pack)
     c = stack_box(P)
     out["controller"] = _box_((c["x0"], c["y0"], c["z0"]), (c["x1"], c["y1"], c["z1"]))
+    out["led"] = led_board(P)
     return out
+
+
+def led_board(P):
+    """LED 기판의 겉모양: 기판(구멍 넷) + LED 면의 Qwiic 단자 둘 + LED 줄."""
+    D = P.led
+    lf = led_frame(P)
+    x0, x1, zc, hy = lf["x0"], lf["x1"], lf["zc"], lf["y"]
+    led = _box_((x0, -hy, lf["z0"]), (x1, hy, lf["z1"]))
+    for py, pz in lf["holes"]:
+        led = led - Pos((x0 + x1) / 2, py, pz) * (Rot(Y=90) * Cylinder(D.holes[2] / 2, D.board[2] + 1.0))
+    cd, cw, ch = D.connector
+    for s in (1, -1):
+        ya, yb = s * (hy - cd), s * hy
+        led = led + _box_((x1 - 0.1, min(ya, yb), zc - cw / 2), (x1 + ch, max(ya, yb), zc + cw / 2))
+    ll, lw, lh = D.leds
+    return led + _box_((x1 - 0.1, -ll / 2, zc - lw / 2), (x1 + lh, ll / 2, zc + lw / 2))
+
+
+def part_mass(P, name: str) -> float:
+    """서보가 아닌 안쪽 부품의 무게(g)."""
+    return {"battery": P.battery.mass, "controller": P.controller.mass, "led": P.led.mass}[name]
 
 
 def parts(P) -> dict:
@@ -424,7 +557,7 @@ def figure(P, path: Path):
     from cad.scene import font
     pr, co = parts(P), contents(P)
     blue, orange, green = (0.20, 0.32, 0.62, 1.0), (0.95, 0.60, 0.20, 1.0), (0.25, 0.65, 0.35, 1.0)
-    inner = [render.Item(n, s, orange if n == "battery" else green if n == "controller" else blue) for n, s in co.items()]
+    inner = [render.Item(n, s, orange if n == "battery" else green if n in ("controller", "led") else blue) for n, s in co.items()]
     shell = [render.Item("tub", pr["tub"], (0.80, 0.83, 0.88, 0.35)), render.Item("lid", pr["lid"], (0.80, 0.83, 0.88, 0.35))]
     tray_i = [render.Item("tray", pr["tray"], (0.70, 0.72, 0.76, 1.0)), render.Item("deck", pr["deck"], (0.70, 0.72, 0.76, 1.0))]
     solid = [render.Item("tub", pr["tub"], (0.80, 0.83, 0.88, 1.0)), render.Item("lid", pr["lid"], (0.72, 0.76, 0.82, 1.0))]

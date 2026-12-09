@@ -38,7 +38,7 @@ def _mass(P, name: str, solid, kind: str) -> float:
         return P.servo.mass / 1000.0
     if kind == "phone":
         return P.head.phone_mass / 1000.0
-    return (P.battery.mass if name == "battery" else P.controller.mass) / 1000.0
+    return torso.part_mass(P, name) / 1000.0
 
 
 def _inertial(P, items: list, extra_kg: float = 0.0) -> dict:
@@ -63,8 +63,8 @@ def _inertial(P, items: list, extra_kg: float = 0.0) -> dict:
 def _boxes(items: list) -> list:
     out = []
     for n, s, k in items:
-        b = s.bounding_box()
-        out.append({"name": n, "lo": [b.min.X * 1e-3, b.min.Y * 1e-3, b.min.Z * 1e-3], "hi": [b.max.X * 1e-3, b.max.Y * 1e-3, b.max.Z * 1e-3], "kind": k})
+        lo, hi = style.bbox(s)                                # 삼각망으로(굽은 면의 OCCT 겉 상자는 크게 나온다)
+        out.append({"name": n, "lo": (lo * 1e-3).tolist(), "hi": (hi * 1e-3).tolist(), "kind": k})
     return out
 
 
@@ -73,10 +73,10 @@ def _mir(items: list) -> list:
 
 
 def _merge_box(solids: list) -> dict:
-    bs = [x.bounding_box() for x in solids]
-    lo = [min(getattr(b.min, a) for b in bs) * 1e-3 for a in "XYZ"]
-    hi = [max(getattr(b.max, a) for b in bs) * 1e-3 for a in "XYZ"]
-    return {"name": "shell", "lo": lo, "hi": hi, "kind": "shell"}
+    bs = [style.bbox(x) for x in solids]
+    lo = np.min([b[0] for b in bs], axis=0) * 1e-3
+    hi = np.max([b[1] for b in bs], axis=0) * 1e-3
+    return {"name": "shell", "lo": lo.tolist(), "hi": hi.tolist(), "kind": "shell"}
 
 
 def build(P, R: dict | None = None) -> dict:
@@ -86,7 +86,7 @@ def build(P, R: dict | None = None) -> dict:
     lim = {**R["leg"], **R["arm"]}
     links = []
     tp, tc = torso.parts(P), torso.contents(P)
-    trunk = [(n, s, "print") for n, s in tp.items()] + [(n, s, "part" if n in ("battery", "controller") else "servo") for n, s in tc.items()]
+    trunk = [(n, s, "print") for n, s in tp.items()] + [(n, s, "part" if n in torso.PARTS else "servo") for n, s in tc.items()]
     c = torso.stack_box(P)
     imu = [(c["x0"] + c["x1"]) / 2e3, (c["y0"] + c["y1"]) / 2e3, (c["z0"] + P.controller.shield_top) / 1e3]
     links.append({"name": "trunk", "parent": None, "inertial": _inertial(P, trunk, MISC_G / 1000.0), "boxes": [_merge_box([tp["tub"], tp["lid"]])], "sites": {"imu": imu}})

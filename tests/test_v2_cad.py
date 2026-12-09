@@ -40,13 +40,13 @@ def test_servo_envelope_matches_the_manufacturer_step():
 
 def test_everything_fits_inside_the_trunk_without_overlap():
     rows = torso.check(P)
-    assert len(rows) == 49                                    # 안에 드는 것 일곱끼리 21쌍 + 출력 부품 넷과 28쌍
+    assert len(rows) == 60                                    # 안에 드는 것 여덟(서보 다섯 · 배터리 · 보드 묶음 · LED 기판)끼리 28쌍 + 출력 부품 넷과 32쌍
     assert max(rows.values()) < 1e-3, {k: v for k, v in rows.items() if v >= 1e-3}
     T = P.trunk
     lo, hi = np.array([-T.back, -T.w / 2, 0.0]), np.array([T.front[0], T.w / 2, T.h])
     for name, solid in torso.contents(P).items():
         bb = solid.bounding_box()
-        if name in ("battery", "controller"):
+        if name in torso.PARTS:
             assert np.all(np.array([bb.min.X, bb.min.Y, bb.min.Z]) > lo) and np.all(np.array([bb.max.X, bb.max.Y, bb.max.Z]) < hi), name
 
 
@@ -143,8 +143,57 @@ def test_print_mass_file_matches_the_shapes():
     assert all(r["fits_bed"] for r in rows.values())            # 놓는 방향 그대로 프린터(240 × 190 × 200)에 들어간다
     support = sum(r["support_g"] * r["count"] for r in rows.values())
     assert support < 60.0, support                              # 슬라이서가 자동으로 세운 받침(45°보다 누운 곳 — 벽의 작은 구멍 밑 기둥까지 센 값이라 위쪽 한계다)
-    assert rows["tub"]["support_g"] < 15.0 and rows["lid"]["support_g"] < 2.0, (rows["tub"]["support_g"], rows["lid"]["support_g"])
+    assert rows["tub"]["support_g"] < 18.0 and rows["lid"]["support_g"] < 2.0, (rows["tub"]["support_g"], rows["lid"]["support_g"])
     assert rows["head_pad"]["support_g"] < 0.5 and rows["foot"]["support_g"] < 0.5
+
+
+def test_chest_window_takes_a_plug_and_an_led_board_behind_it():
+    """가슴 삼각형은 벽을 뚫은 창이다: 조각(레진 · 출력)이 밖에서 턱에 걸려 끼고, 뒤에는 LED 기판(Arduino Modulino Pixels)이 선다 — 2026-12-10 사용자.
+
+    기판 자리: 앞은 기둥 넷(위 둘은 못), 아래 변은 낮은 턱 뒤, 왼쪽 위 모서리는 걸쇠의 코 뒤. 기판 뒤로 나온 살은 보드 묶음이 지나가는 길보다 앞에 있다.
+    """
+    from build123d import Pos
+    from cad.v2 import style
+    T, D = P.trunk, P.led
+    tub, plug, led = torso.tub(P), torso.emblem(P), torso.contents(P)["led"]
+    assert style.vol(plug & tub) < 0.05 and style.vol(led & tub) < 0.05                           # 기판은 단자 둘 · LED 줄까지 넣은 겉모양이다
+    ex, zc = torso.emblem_x(P), T.emblem[0]
+    lo, hi = style.bbox(plug)
+    assert abs(hi[0] - ex) < 0.05 and abs(lo[0] - (ex - T.skin - torso.BOSS_T)) < 0.05            # 겉면에서 덧살 안쪽 면까지 꽉 찬다
+    assert style.vol((Pos(-1.0, 0, 0) * plug) & tub) > 5.0                                        # 안으로는 턱에 걸려 들어가지 않는다
+    assert style.vol((Pos(2.0, 0, 0) * plug) & tub) < 0.05                                        # 밖으로는 빠진다(밖에서 끼운다)
+    lf = torso.led_frame(P)
+    assert abs(lf["zc"] - (zc + T.emblem[2] / 6)) < 1e-6 and len(lf["holes"]) == 4                # LED 줄이 삼각형의 무게중심 높이에
+    assert 1.0 < (ex - T.skin - torso.BOSS_T) - (lf["x1"] + D.leds[2]) < 2.5                      # LED 끝에서 조각 뒷면까지(빛이 퍼질 거리)
+    c = torso.stack_box(P)
+    zone = tub & torso._box_((c["x1"] - 3.0, -lf["y"] - 4.0, lf["z0"] - 12.0), (lf["x1"] + 0.5, lf["y"] + 4.0, lf["z1"] + 1.0))
+    assert style.bbox(zone)[0][0] > c["x1"] + 0.8 + 0.2                                           # 기판 자리의 살은 묶음이 지나가는 길(묶음 앞 + 0.8)보다 0.2 넘게 앞
+    back = Pos(-1.0, 0, 0) * led
+    assert style.vol(back & (tub & torso.led_nose_box(P))) > 0.5                                  # 뒤로는 걸쇠의 코에 걸린다
+    assert style.vol(back & (tub & torso._box_((0, -30, lf["z0"] - 1.0), (lf["x0"], 30, lf["z0"] + D.lip[1] + 0.1)))) > 5.0     # 아래 변은 턱에 걸린다
+    assert style.vol(torso.led_plug_zone(P) & tub) < 0.05                                         # 케이블 플러그 자리는 비어 있다
+    mold = torso.emblem_mold(P)
+    assert mold.is_valid and len(mold.solids()) == 1 and style.vol(mold) > 3000.0
+
+
+def test_hand_is_a_mitten_with_a_thumb_and_three_fingers():
+    """손: 엄지가 따로 있는 벙어리장갑(손가락 셋) — 2026-12-10 사용자('좀 더 소셜 로봇 같은 손'). 뒤(손바닥 쪽)는 평평해서 그 면을 베드에 놓고 뽑는다."""
+    from cad.v2 import style, upper
+    A = P.arm
+    g = upper.geom(P)
+    fore = upper.parts(P)["forearm"]
+    lo, hi = style.bbox(fore)                                                    # 삼각망으로(OCCT 겉 상자는 굽은 면에서 크게 나온다)
+    xb = g.E[0] - A.back
+    assert abs(lo[0] - xb) < 0.05                                                # 평평한 뒤
+    assert abs(lo[2] - (g.E[2] - A.fore)) < 0.3                                  # 손끝
+    hy, hh, hz, out = A.hand
+    yh, z_tip = g.E[1] + out, g.E[2] - A.fore
+    from cad.v2.leg import _box
+    tip = fore & _box((xb + A.fingers[3] + 0.3, yh - 30, z_tip - 1), (xb + 40, yh + 30, z_tip + 6.0))
+    assert len(tip.solids()) == 3                                                # 손끝은 손가락 셋으로 갈라진다(손바닥 쪽에 얇은 살만 남기고)
+    thumb = fore & _box((xb - 1, yh - 40, z_tip - 1), (xb + 40, yh - hy - 0.8, z_tip + 2 * hz))
+    assert style.vol(thumb) > 60.0                                               # 손바닥 밖으로 나온 엄지(몸 쪽)
+    assert lo[1] > P.trunk.w / 2 + 3.0                                           # 몸통 옆(52)에서 3 mm 넘게 떨어져 있다
 
 
 def test_assembly_check_passes_for_every_servo():
@@ -155,14 +204,14 @@ def test_assembly_check_passes_for_every_servo():
     import json
     from cad.v2 import assembly, ranges
     D = json.loads(assembly.OUT.read_text(encoding="utf-8"))
-    assert D["fingerprint"] == ranges.fingerprint(P), "형상이 바뀌었다 — python -m cad.v2.assembly"
+    assert D["fingerprint"] == ranges.fingerprint(P) and D["inner"] == assembly.inner_fingerprint(P), "형상이 바뀌었다 — python -m cad.v2.assembly"
     assert [s["id"] for s in D["steps"]] == [s["id"] for s in assembly.STEPS]
     for st in D["steps"]:
         assert st["path"]["ok"], (st["id"], st["path"])
         for r in st["screws"]:
             assert r["hole_ok"] and r["tool_ok"], (st["id"], r)
     servos = {"l_hip_yaw", "l_shoulder", "neck_pan", "l_hip_roll", "l_hip_pitch", "l_knee", "l_ankle_pitch", "l_ankle_roll", "l_shoulder_roll", "l_elbow", "neck_tilt"}
-    assert set(D["connectors"]) == servos                        # 왼쪽 아홉 + 목 둘(오른쪽은 거울상)
+    assert set(D["connectors"]) == servos | {"led(Qwiic)"}       # 왼쪽 아홉 + 목 둘(오른쪽은 거울상) + LED 기판의 케이블 자리
     assert all(not hit for hit in D["connectors"].values()), D["connectors"]
     assert D["screws"] == assembly.screw_count(P) and 200 <= D["screws"]["total"] <= 300
 

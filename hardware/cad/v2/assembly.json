@@ -1,6 +1,7 @@
 {
  "version": "2.0-draft1",
- "fingerprint": "bf6917691ee5a2dc",
+ "fingerprint": "0f3adc830032b9b0",
+ "inner": "1e61aa56f81fb513",
  "steps": [
   {
    "id": "T1",
@@ -49,6 +50,16 @@
     "ok": true,
     "worst_mm3": 0.0,
     "where": null
+   },
+   "screws": []
+  },
+  {
+   "id": "T3a",
+   "text": "LED 기판을 가슴 창 뒤에(Qwiic 케이블을 먼저 꽂는다): 기울여서 아래 변을 턱 뒤에 넣고, 위를 앞으로 밀어 못 둘에 끼운다 — 왼쪽 걸쇠가 기판 뒤로 걸린다",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": "led × tub_led (2 mm)"
    },
    "screws": []
   },
@@ -645,7 +656,8 @@
   "l_ankle_roll": {},
   "l_shoulder_roll": {},
   "l_elbow": {},
-  "neck_tilt": {}
+  "neck_tilt": {},
+  "led(Qwiic)": {}
  },
  "screws": {
   "servo_body": 88,
@@ -653,5 +665,10 @@
   "lid": 4,
   "head": 4,
   "total": 238
+ },
+ "led_cable": {
+  "path_mm": 56,
+  "buy_mm": 100,
+  "side": "오른쪽"
  }
 }

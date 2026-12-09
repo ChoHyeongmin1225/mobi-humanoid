@@ -193,3 +193,11 @@ def tidy(solid, tol: float = 0.5):
         return solid
     big = [q for q in parts if mesh_props(q)["volume"] > tol]
     return big[0] if len(big) == 1 else solid
+
+
+def bbox(solid, tol: float = 0.02, ang: float = 0.15) -> tuple:
+    """솔리드의 겉 상자 (최솟값 xyz, 최댓값 xyz) — 삼각망의 꼭짓점으로 구한다. 굽은 면이 있으면 solid.bounding_box()는 몇 mm 크게 나온다(아래팔: 뒤가 평평한데 3 mm 뒤로)."""
+    import copy
+    verts, _ = copy.copy(solid).tessellate(tol, ang)
+    V = np.array([tuple(v) for v in verts], dtype=float)
+    return V.min(axis=0), V.max(axis=0)

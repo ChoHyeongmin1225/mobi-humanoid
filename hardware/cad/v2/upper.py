@@ -16,7 +16,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import numpy as np
-from build123d import Axis, Box, Circle, Cylinder, Plane, Pos, Rectangle, RectangleRounded, Rot, revolve
+from build123d import Axis, Box, Circle, Cylinder, Ellipse, Plane, Pos, Rectangle, RectangleRounded, Rot, Sphere, extrude, revolve
 
 from cad.v2 import hd1910 as sv
 from cad.v2 import style
@@ -97,21 +97,42 @@ def parts(P) -> dict:
             arm_body = arm_body - mount(n, face, L.wall, "far") - mount(n, face, half - g.t / 2, "near")
     out["upper_arm_front"] = arm_body & _box((Rp[0], Rp[1] - 50.0, E[2] - 50.0), (Rp[0] + 50.0, Rp[1] + 50.0, Rp[2] + 50.0))
     out["upper_arm_back"] = arm_body & _box((Rp[0] - 50.0, Rp[1] - 50.0, E[2] - 50.0), (Rp[0], Rp[1] + 50.0, Rp[2] + 50.0))
-    # 아래팔: 팔꿈치 통의 양 끝을 잡는 원판 둘 + 손목으로 가늘어지는 달걀꼴 몸 + 둥근 손. 뒤는 평평하다(그 면을 베드에 놓는다)
+    # 아래팔 + 손: 팔꿈치 통의 양 끝을 잡는 원판 둘 + 손목으로 가늘어지는 팔 + 손목 띠 + 엄지가 따로 있는 벙어리장갑 손(손가락 셋).
+    # 모두 뒤 평면(x = 팔꿈치 축 − back, 손바닥 쪽) 위에 엎어 놓은 둥근 언덕 모양이다 — 그 평면을 베드에 놓고 받침 없이 뽑는다
     yo, yi = E[1] + g.H, E[1] - g.H
+    xb = E[0] - A.back                                        # 뒤 평면
+    front = _box((xb, E[1] - 60.0, E[2] - A.fore - 5.0), (xb + 60.0, E[1] + 60.0, E[2] + 60.0))
     fork = style.slot((E[0], E[2]), (E[0], E[2] - jr - 8.0), r) + Pos(E[0], E[2]) * Circle(A.disc_r)
-    z_top, z_hand = E[2] - jr - 1.0, E[2] - A.fore + A.hand[2]
+    wy, wh, wz = A.wrist
+    hy, hh, hz, h_out = A.hand
+    z_top, z_w, z_tip = E[2] - jr - 1.0, E[2] - wz, E[2] - A.fore
+    z_p = z_tip + hz                                          # 손 가운데
     rows = []
-    for z in np.linspace(z_hand, z_top, 13):
-        k = style.smooth((z - z_hand) / (z_top - z_hand))
-        ry, rx = A.wrist[0] + (A.top_r[0] - A.wrist[0]) * k, A.wrist[1] + (A.top_r[1] - A.wrist[1]) * k
-        rows.append((float(z), E[0] - rx, E[0] + rx, ry, rx, rx, 2.0, 2.0))
+    for z in np.linspace(z_w - 6.0, z_top, 15):
+        k = style.smooth((z - z_w) / (z_top - z_w))
+        ry, hx = wy + (A.top_r[0] - wy) * k, wh + (A.top_r[1] - wh) * k
+        rows.append((float(z), xb - hx, xb + hx, ry, hx, hx, 2.0, 2.0))
     limb = Pos(0, E[1], 0) * style.skin(rows, n=48)
     limb = limb - style.barrel_y(E, jr + 0.7, yi + 0.3, yo - 0.3)                    # 팔꿈치 통이 도는 자리
-    hand = style.ellipsoid((E[0], E[1], z_hand), A.hand[1], A.hand[0], A.hand[2])
-    fore = style.plate_y(fork, yo, yo + L.arm_t) + style.plate_y(fork, yi - L.arm_t, yi) + limb + hand
-    fore = fore & _box((E[0] - A.back, E[1] - 50.0, E[2] - A.fore - 5.0), (E[0] + 50.0, E[1] + 50.0, E[2] + 50.0))
-    out["forearm"] = fore - horn(fr["elbow"], 1, phase=45.0) - horn(fr["elbow"], -1, phase=45.0)
+    cy, ch, cw = A.cuff
+    cuff = Pos(xb, E[1], z_w - 1.5) * extrude(Ellipse(ch, cy), amount=cw)
+    yh = E[1] + h_out                                         # 손 가운데의 y(왼팔: 바깥쪽이 +)
+    palm = style.ellipsoid((xb, yh, z_p), hh, hy, hz)
+    tr, (t0y, t0z), (t1y, t1z) = A.thumb
+    thumb = None
+    for i in range(9):                                        # 엄지: 두 점을 잇는 둥근 막대(공을 이어 붙인다)
+        f = i / 8.0
+        ball = Pos(xb + 2.0, yh - (t0y + (t1y - t0y) * f), z_p + t0z + (t1z - t0z) * f) * Sphere(tr)
+        thumb = ball if thumb is None else thumb + ball
+    fy, fw, fl, fb, fg = A.fingers
+    hand = palm + thumb
+    for sy in (fy, -fy):                                      # 손가락 사이 틈 둘(손등 쪽에서 판다 — 손바닥 쪽에 살 fb를 남긴다)
+        hand = hand - _box((xb + fb, yh + sy - fw / 2, z_tip - 1.0), (xb + 60.0, yh + sy + fw / 2, z_tip + fl))
+    fore = style.plate_y(fork, yo, yo + L.arm_t) + style.plate_y(fork, yi - L.arm_t, yi) + limb + cuff + hand
+    fore = (fore & front) - horn(fr["elbow"], 1, phase=45.0) - horn(fr["elbow"], -1, phase=45.0)
+    for sy in (fy, -fy):                                      # 손바닥 쪽(베드에 닿는 평평한 면)의 얕은 홈 — 손을 들었을 때도 손가락이 보인다
+        fore = fore - _box((xb - 1.0, yh + sy - fw / 2, z_tip - 1.0), (xb + fg, yh + sy + fw / 2, z_tip + fl - 1.5))
+    out["forearm"] = fore
     # 목 요크: 팬 혼에 붙는 원판(목 깃) + 틸트 서보 받침. 깃의 나사는 받침 판을 지나 위에서 조인다(틸트 서보를 넣기 전에)
     base = Pos(g.pan[0], g.pan[1], g.pan[2] + 1.5) * Cylinder(Hd.collar_r, 3.0)
     zc = g.T[2] - g.w / 2 - R.clearance

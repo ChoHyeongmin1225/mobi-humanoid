@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from cad.v2 import assembly, leg, upper
+from cad.v2 import assembly, leg, torso, upper
 from cad.v2.params import ROOT, load
 
 HERE = Path(__file__).resolve().parent
@@ -22,7 +22,7 @@ OLD_RANGE = {"hip_yaw": (-40, 40), "hip_roll": (-25, 40), "hip_pitch": (-95, 32.
 MISC_G = 40
 KO = {"hip_yaw": "고관절 요", "hip_roll": "고관절 롤", "hip_pitch": "고관절 피치", "knee": "무릎", "ankle_pitch": "발목 피치", "ankle_roll": "발목 롤", "shoulder_pitch": "어깨 피치",
       "shoulder_roll": "어깨 롤", "elbow": "팔꿈치", "neck_pan": "목 팬", "neck_tilt": "목 틸트"}
-PART_KO = {"tub": "통(몸통)", "lid": "덮개", "tray": "배터리 받침판", "deck": "보드 받침판", "emblem": "가슴 삼각형", "hip_yoke": "고관절 요크", "hip_block": "고관절 덩어리", "femur": "허벅지",
+PART_KO = {"tub": "통(몸통)", "lid": "덮개", "tray": "배터리 받침판", "deck": "보드 받침판", "emblem": "가슴 삼각형 조각", "hip_yoke": "고관절 요크", "hip_block": "고관절 덩어리", "femur": "허벅지",
            "tibia": "정강이", "ankle_block": "발목 덩어리", "foot": "발", "shoulder_yoke": "어깨 요크", "upper_arm_front": "위팔 앞쪽", "upper_arm_back": "위팔 뒤쪽", "forearm": "아래팔 · 손",
            "neck_yoke": "목 요크", "head_pad": "폰 받침", "head_bracket": "머리 받침대"}
 
@@ -65,9 +65,10 @@ def build() -> str:
     sim = json.loads((ROOT / "software" / "sim" / "v2" / "model_cad.json").read_text(encoding="utf-8"))
     prints = sum(r["g"] * r["count"] for r in M["parts"].values())
     support = sum(r["support_g"] * r["count"] for r in M["parts"].values())
-    servo_g, part_g, phone_g = 20 * P.servo.mass, P.battery.mass + P.controller.mass, P.head.phone_mass
+    servo_g, part_g, phone_g = 20 * P.servo.mass, P.battery.mass + P.controller.mass + P.led.mass, P.head.phone_mass
     total = prints + servo_g + part_g + phone_g + MISC_G
-    old_total = OLD_PRINTS_G + servo_g + part_g + phone_g + MISC_G
+    old_part_g = P.battery.mass + P.controller.mass
+    old_total = OLD_PRINTS_G + servo_g + old_part_g + phone_g + MISC_G
     sc = A["screws"]
     bad_steps = [s["id"] for s in A["steps"] if not s["path"]["ok"] or any(not (r["hole_ok"] and r["tool_ok"]) for r in s["screws"])]
     bad_conn = [k for k, v in A["connectors"].items() if v]
@@ -105,7 +106,10 @@ def build() -> str:
     tx = TEXT
     rep = {
         "{{height}}": "390", "{{total}}": f"{total:,.0f}", "{{prints}}": f"{prints:.0f}", "{{old_total}}": f"{old_total:,.0f}", "{{old_prints}}": str(OLD_PRINTS_G), "{{support}}": f"{support:.0f}",
-        "{{servo_g}}": f"{servo_g:.0f}", "{{part_g}}": f"{part_g:.0f}", "{{phone_g}}": f"{phone_g:.0f}", "{{misc_g}}": str(MISC_G), "{{sim_g}}": f"{sim['total_mass'] * 1000:,.0f}",
+        "{{servo_g}}": f"{servo_g:.0f}", "{{part_g}}": f"{part_g:.0f}", "{{old_part_g}}": f"{old_part_g:.0f}",
+        "{{hand_w}}": f"{2 * P.arm.hand[0]:.0f}", "{{hand_l}}": f"{2 * P.arm.hand[2]:.0f}", "{{fore}}": f"{P.arm.fore:.0f}", "{{plug_t}}": f"{P.trunk.skin + torso.BOSS_T:.1f}",
+        "{{led_cable_path}}": str(A["led_cable"]["path_mm"]), "{{led_cable_buy}}": str(A["led_cable"]["buy_mm"]), "{{led_gap}}": f"{P.led.gap - P.led.leds[2]:.2f}".rstrip("0").rstrip("."),
+        "{{led_rear}}": f"{torso.led_frame(P)['xr'] - (torso.stack_box(P)['x1'] + 0.8):.2f}", "{{phone_g}}": f"{phone_g:.0f}", "{{misc_g}}": str(MISC_G), "{{sim_g}}": f"{sim['total_mass'] * 1000:,.0f}",
         "{{mass_rows}}": mass_rows, "{{range_rows}}": "\n".join(rng_rows), "{{pair_rows}}": pair_rows, "{{step_rows}}": "\n".join(step_rows), "{{cable_rows}}": cab_rows, "{{cable_count}}": cab_cnt,
         "{{n_steps}}": str(len(A["steps"])), "{{n_checks}}": str(n_checks), "{{n_bad}}": str(len(bad_steps) + len(bad_conn)),
         "{{assembly_line}}": ("**조립 검사 " + str(n_checks) + "항목이 모두 통과한다**" if not bad_steps and not bad_conn else f"**걸리는 곳이 {len(bad_steps) + len(bad_conn)}곳 남았다**({', '.join(bad_steps + bad_conn)})"),
