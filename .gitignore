@@ -20,3 +20,6 @@ refs_private/
 vendor/fukuchi2018/
 # 보행 연구 RL 환경(mjlab — mujoco 3.11 계열이라 설계용 .venv와 따로 둔다)
 .venv-rl/
+
+# 참고용으로 받은 남의 저장소(microban 등 — 라이선스가 달라 커밋하지 않는다, 2026-12-09)
+vendor/reference/
