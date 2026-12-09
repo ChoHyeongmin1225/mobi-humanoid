@@ -1,0 +1,102 @@
+# Mobi v2 크기 정하기(단계 B) — 후보 몸의 치수·질량 어림과 서보 값. 단위 mm, g, °, V, N·m.
+# 이 파일의 값은 '어림'이다(등급: 초기값). 단계 D에서 CAD가 생기면 params로 옮기고 이 파일은 기록으로 남는다.
+# 좌표: x 앞, y 왼쪽, z 위. 몸통 원점 = 두 고관절 요 서보의 출력면(몸통 밑면) 가운데.
+
+servos:
+  HD1910:                 # FEETECH HD-1910-C001 — 제조사 표(FEETECH 위키 2026-10-02 확인본)
+    mass: 22.5            # 21 ± 2 ~ 22.5 ± 2 g 가운데 무거운 쪽
+    size: [34.0, 20.0, 23.0]      # 길이 · 폭 · 두께(축 방향). 양쪽 혼까지는 29
+    horn_to_horn: 29.0
+    axis_from_end: 9.5
+    R: 4.0                # 4.8 V 스톨 1.2 A
+    kt: 0.735             # KT 7.5 kg·cm/A
+    ke: 0.628             # 4.8 V 무부하 73 rpm(7.64 rad/s)에서 — 마찰 전류는 무시
+    torque_limit: 0.98    # 제조사 6 V 값(10 kg·cm)을 상한으로 둔다. 2셀 전압에서 더 나오는지는 실물로 잰다(단계 C)
+    armature: 0.0020      # 어림 — XL330 0.0018(감속 288), 이 서보는 감속 320
+    friction: 0.025       # 어림 — 금속 기어
+  XL330:                  # Dynamixel XL330-M288-T — microban이 쓰는 값(BAM m6 모델: kt 0.366, R 2.811, 펌웨어 전류 한계 1.75 A)
+    mass: 18.0
+    size: [34.0, 20.0, 26.0]
+    horn_to_horn: 29.5
+    axis_from_end: 9.5
+    R: 2.811
+    kt: 0.366
+    ke: 0.366
+    torque_limit: 0.6405  # 1.75 A × kt
+    armature: 0.0018
+    friction: 0.013
+
+battery: {volts: 7.4, volts_range: [6.6, 8.2]}     # 18650 2개 직렬. 학습 때 벌마다 이 범위에서 뽑는다
+control:
+  err_at_limit: 1.8       # 무른 위치 제어: 각도 오차가 이 값(rad)일 때 토크 상한에 닿는다(microban 0.64 ÷ 0.351 = 1.8)
+  action_scale: 1.0       # 정책 출력 1이 관절 목표 1 rad(microban과 같다)
+  policy_hz: 50
+  lag_steps: [1, 4]       # 명령 지연(물리 단계 5 ms 단위 — 5~20 ms)
+
+# 관절 범위(°) — Mobi 부호 규칙: y축은 앞으로 = −, 무릎 굽힘 = +, 발끝 올림 = −. x축은 왼쪽 바깥 = +, 오른쪽 바깥 = −(오른쪽은 코드가 뒤집는다).
+ranges:
+  hip_yaw: [-40, 40]
+  hip_roll: [-25, 40]
+  hip_pitch: [-95, 45]
+  knee: [0, 130]
+  ankle_pitch: [-50, 50]
+  ankle_roll: [-35, 35]
+  shoulder_pitch: [-150, 90]
+  shoulder_roll: [-10, 120]
+  elbow: [-120, 5]
+  neck_pan: [-90, 90]
+  neck_tilt: [-50, 20]
+
+stance: {knee: 12.0, hip_roll: 3.0, shoulder_roll: 10.0, elbow: -20.0}    # 서기 자세(°). 고관절·발목 피치는 무게중심이 발 가운데 오게 푼다
+
+# 후보 공통값 — 후보마다 아래 bodies에서 덮어쓴다
+common:
+  servo: HD1910
+  leg: {hip_y: 36.0, hip_drop: 24.0, hip_fwd: 0.0, thigh: 62.0, shank: 62.0, ankle_h: 24.0}
+  foot: {len: 90.0, wid: 46.0, fwd: 4.0, thick: 4.0}          # fwd: 발판 가운데가 발목 축보다 앞으로 나온 거리
+  # 몸통: 서보 다섯(고관절 요 2 · 어깨 피치 2 · 목 팬 1)이 안에 들어간다(사용자 결정 5). 아래층 = 고관절 요 서보, 가운데 = 배터리, 위층 = 어깨·목 서보와 보드
+  trunk: {w: 104.0, d: 62.0, h: 86.0, shoulder_z: 70.0, wall: 2.0}
+  arm: {roll_out: 16.0, roll_down: 20.0, upper: 52.0, fore: 80.0}
+  neck: {tilt_up: 24.0}
+  head: {phone: [12.0, 167.0, 82.0], phone_g: 280.0, mount_g: 35.0, up: 55.0, fwd: 12.0}    # phone: 두께 · 가로 · 세로(케이스 포함), up·fwd: 틸트 축에서 폰 가운데까지
+  mass:                   # g — 서보는 servos의 값으로 따로 센다
+    shell: 105.0          # 몸통 껍데기(벽 2 mm) + 안쪽 받침
+    battery: 94.0         # 18650 2개
+    battery_misc: 30.0    # 홀더 · BMS · 전선
+    board: 35.0           # XIAO ESP32S3 + 서보 버스 보드 + IMU + 스위치 · 충전 모듈
+    screws: 15.0
+    hip_yoke: 10.0
+    hip_block: 13.0
+    thigh: 15.0           # 허벅지 62 mm 기준 — 길이에 비례
+    shin: 12.0            # 정강이 62 mm 기준 — 길이에 비례
+    ankle_block: 12.0
+    foot: 17.0            # 90 × 46 기준 — 넓이에 비례
+    shoulder_yoke: 9.0
+    upper_arm: 6.0
+    forearm: 12.0
+    neck_yoke: 9.0
+
+bodies:
+  S: {label: "v2-S 다리 62 + 62", leg: {thigh: 62.0, shank: 62.0}}
+  M: {label: "v2-M 다리 72 + 72", leg: {thigh: 72.0, shank: 72.0}, foot: {len: 100.0, wid: 50.0}}
+  L: {label: "v2-L 다리 82 + 82", leg: {thigh: 82.0, shank: 82.0}, foot: {len: 110.0, wid: 54.0}}
+  S0: {label: "v2-S 폰 없이", leg: {thigh: 62.0, shank: 62.0}, head: {phone_g: 0.0}}      # 폰 무게의 영향만 보려는 비교용
+
+# 학습 조건 — 보상·명령·교육 과정은 같은 급의 작은 이족 로봇(Microduck, mjlab 속도 추종 작업)이 쓰는 값을 따랐다(task.py 머리말)
+train:
+  envs: 4096
+  iters: 3000
+  command:
+    vx: [-0.4, 0.4]
+    vy: [-0.3, 0.3]
+    wz: [-1.0, 1.0]
+    standing: [[0, 0.02], [500, 0.05], [750, 0.10], [1000, 0.15], [1500, 0.20], [2000, 0.25]]     # [학습 번째, 서 있으라는 명령의 비율]
+  action_rate_stages: [[0, -0.1], [500, -0.2], [750, -0.4], [1000, -0.6], [1250, -0.8], [1500, -1.0]]   # [학습 번째, 행동 변화율 벌점]
+  push: {interval_s: [3.0, 6.0], v: 0.3}               # 밀기: 3~6초마다 몸 전체 속도에 ±v m/s(수평)를 더한다
+  foot_clearance: 0.02                                   # 발을 드는 높이 목표(m)
+  episode_s: 20.0
+
+evaluate:
+  speeds: [0.1, 0.2, 0.3, 0.4]
+  push_v: [0.2, 0.3, 0.4, 0.5, 0.6, 0.8]             # 걷는 중(0.2 m/s)에 한 번 미는 세기 — 넘어지는 비율을 센다
+  runs: 512
