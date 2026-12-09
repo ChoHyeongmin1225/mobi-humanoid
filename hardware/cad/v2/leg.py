@@ -232,6 +232,35 @@ def limits(P, step: float = 2.5, trunk=None) -> dict:
     return out
 
 
+def both_legs(P, cases=None) -> dict:
+    """두 다리 사이의 겹침. 경우 이름 → 겹친 쌍(없으면 빈 것). 오른 다리는 왼 다리의 거울상이고, 각도 부호도 거울로 뒤집는다(x · z축 관절)."""
+    from build123d import Plane, mirror
+    base = link_solids(P)
+    cases = cases or {
+        "둘 다 요 안쪽 20°": {"hip_yaw": -20.0}, "둘 다 요 안쪽 40°": {"hip_yaw": -40.0},
+        "둘 다 롤 안쪽 15°": {"hip_roll": -15.0}, "둘 다 롤 안쪽 25°": {"hip_roll": -25.0},
+        "요 안쪽 20° + 롤 안쪽 15°": {"hip_yaw": -20.0, "hip_roll": -15.0},
+        "발목 롤 35° + 롤 안쪽 15°": {"hip_roll": -15.0, "ankle_roll": 15.0},
+    }
+    out = {}
+    for name, q in cases.items():
+        left = [(n, s) for lst in posed(P, q, base).values() for n, s, _ in lst]
+        right = [(n, mirror(s, Plane.XZ)) for n, s in left]            # 왼쪽 자세를 거울에 비춘 것 = 오른쪽이 같은 만큼 안쪽으로
+        hit = {}
+        for na, sa in left:
+            ba = sa.bounding_box()
+            for nb, sb in right:
+                bb = sb.bounding_box()
+                if ba.min.Y > bb.max.Y or bb.min.Y > ba.max.Y or ba.min.X > bb.max.X or bb.min.X > ba.max.X or ba.min.Z > bb.max.Z or bb.min.Z > ba.max.Z:
+                    continue
+                inter = sa & sb
+                vol = float(inter.volume) if inter is not None else 0.0
+                if vol > 0.05:
+                    hit[f"왼 {na} × 오른 {nb}"] = vol
+        out[name] = hit
+    return out
+
+
 def figure(P, path: Path, q: dict | None = None):
     from PIL import Image, ImageDraw
     from cad import render
@@ -280,6 +309,9 @@ def main():
     print("관절을 하나씩 돌렸을 때 겹치지 않는 범위(°) / 바라는 범위:")
     for j in JOINTS:
         print(f"  {j:12s} {lim[j][0]:+6.1f} ~ {lim[j][1]:+6.1f}   / {WANT[j][0]:+d} ~ {WANT[j][1]:+d}")
+    print("두 다리 사이:")
+    for name, hit in both_legs(P).items():
+        print(f"  {name}: " + (f"{len(hit)}쌍이 닿음(가장 큰 겹침 {max(hit.values()):.0f} mm³ — {max(hit, key=hit.get)})" if hit else "닿지 않음"))
     print(figure(P, OUT / "leg_draft.png"))
 
 

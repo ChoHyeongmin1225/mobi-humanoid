@@ -25,12 +25,12 @@ def geom(P) -> SimpleNamespace:
     w, l, t = S.body
     H = t / 2 + S.horn_t
     horn_y = T.w / 2 + S.horn_t - R.wall                       # 어깨 피치 혼의 바깥 면
-    Rp = np.array([0.0, horn_y + A.roll_out, T.shoulder_z])   # 어깨 롤 축 위의 점(피치 축과 만나는 점)
+    Rp = np.array([T.shoulder_x, horn_y + A.roll_out, T.shoulder_z])   # 어깨 롤 축 위의 점(피치 축과 만나는 점)
     E = Rp + [0, 0, -A.upper]
     pan = np.array([0.0, 0.0, T.h + S.horn_t - R.lid])         # 목 팬 혼의 윗면
     Tt = np.array([Hd.tilt_x, 0.0, T.h + Hd.tilt_up])
     return SimpleNamespace(w=w, l=l, t=t, H=H, far=l - S.axis_from_end, horn_y=horn_y, R=Rp, E=E, pan=pan, T=Tt,
-                           sh=np.array([0.0, horn_y, T.shoulder_z]))
+                           sh=np.array([T.shoulder_x, horn_y, T.shoulder_z]))
 
 
 def servo_frames(P) -> dict:
@@ -51,9 +51,9 @@ def parts(P) -> dict:
     out = {}
     r = L.arm_w / 2
     # 어깨 요크: 피치 혼에 붙는 뒤판 + 롤 서보의 앞뒤 혼을 잡는 팔 둘(바깥쪽으로 뻗는다)
-    back = _box((-g.H - L.arm_t, g.horn_y, g.sh[2] - 12.0), (g.H + L.arm_t, g.horn_y + L.arm_t, g.sh[2] + 12.0))
+    back = _box((g.R[0] - g.H - L.arm_t, g.horn_y, g.sh[2] - 12.0), (g.R[0] + g.H + L.arm_t, g.horn_y + L.arm_t, g.sh[2] + 12.0))
     arms = None
-    for x0 in (g.H, -g.H - L.arm_t):
+    for x0 in (g.R[0] + g.H, g.R[0] - g.H - L.arm_t):
         disc = Pos(x0 + L.arm_t / 2, g.R[1], g.R[2]) * (Rot(Y=90) * Cylinder(r, L.arm_t))
         bar = _box((x0, g.horn_y, g.R[2] - r), (x0 + L.arm_t, g.R[1], g.R[2] + r))
         arms = disc + bar if arms is None else arms + disc + bar

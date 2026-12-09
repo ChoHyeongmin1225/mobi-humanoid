@@ -31,6 +31,7 @@ trunk:                      # 몸통: 통 + 덮개. 서보 다섯이 안에 들�
   h: 114.0                  # 높이(z) — 아래부터 고관절 요 서보 · 배터리 팩 · 보드 묶음 · 어깨와 목 서보(2026-12-09 밤: 보드를 UNO Q로 바꿔 86 → 114)
   hip_y: 36.0               # 고관절 요 축의 좌우 자리
   shoulder_z: 93.0          # 어깨 피치 축 높이
+  shoulder_x: 10.0          # 어깨 피치 축의 앞뒤 자리 — 앞으로 10 옮겨 내린 팔이 왼쪽 벽의 스위치 창을 가리지 않게
   tray_z: 29.0              # 배터리 받침판 밑면(고관절 요 서보 뒤쪽 혼 위)
   tray_t: 1.6
   deck_z: 52.0              # 보드 받침판 밑면(배터리 팩 위)
@@ -112,6 +113,7 @@ grades:
   trunk.h: 제안
   trunk.hip_y: 제안
   trunk.shoulder_z: 제안
+  trunk.shoulder_x: 제안
   trunk.tray_z: 제안
   trunk.tray_t: 제안
   trunk.deck_z: 제안

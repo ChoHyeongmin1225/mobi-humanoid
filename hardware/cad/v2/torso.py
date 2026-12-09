@@ -32,8 +32,8 @@ def servo_frames(P) -> dict:
     return {
         "l_hip_yaw": sv.frame((0, T.hip_y, R.floor + t / 2), (0, 0, -1), near),
         "r_hip_yaw": sv.frame((0, -T.hip_y, R.floor + t / 2), (0, 0, -1), near),
-        "l_shoulder": sv.frame((0, T.w / 2 - R.wall - t / 2, T.shoulder_z), (0, 1, 0), near),
-        "r_shoulder": sv.frame((0, -(T.w / 2 - R.wall - t / 2), T.shoulder_z), (0, -1, 0), near),
+        "l_shoulder": sv.frame((T.shoulder_x, T.w / 2 - R.wall - t / 2, T.shoulder_z), (0, 1, 0), near),
+        "r_shoulder": sv.frame((T.shoulder_x, -(T.w / 2 - R.wall - t / 2), T.shoulder_z), (0, -1, 0), near),
         "neck_pan": sv.frame((0, 0, T.h - R.lid - t / 2), (0, 0, 1), near),
     }
 
