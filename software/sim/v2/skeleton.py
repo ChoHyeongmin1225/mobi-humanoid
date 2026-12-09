@@ -25,6 +25,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 OUT = ROOT / "out" / "v2"
 REF_JSON = OUT / "ref_microban.json"
+CAD_JSON = HERE / "model_cad.json"          # CAD에서 뽑은 설계 모델(몸 'D') — python -m cad.v2.sim_export
 MM, G = 0.001, 9.81
 LEG = ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle_pitch", "ankle_roll")
 ARM = ("shoulder_pitch", "shoulder_roll", "elbow")
@@ -52,7 +53,7 @@ def body_params(name: str, Y: dict | None = None) -> dict:
 
 
 def body_names(Y: dict | None = None) -> tuple:
-    return ("ref",) + tuple((Y or sizing())["bodies"])
+    return ("ref",) + tuple((Y or sizing())["bodies"]) + (("D",) if CAD_JSON.exists() else ())
 
 
 @dataclass
@@ -213,16 +214,42 @@ def links_ref(Y: dict, path: Path = REF_JSON) -> list:
     return out
 
 
+def links_cad(path: Path = CAD_JSON) -> list:
+    """설계 모델 'D': CAD(hardware/cad/v2)에서 뽑은 질량 · 무게중심 · 관성 · 관절 자리. 형상은 부품마다 겉 상자 하나."""
+    D = json.loads(path.read_text(encoding="utf-8"))
+    leg = ("hip_yaw_link", "hip_roll_link", "thigh", "shin", "ankle_link", "foot")
+    out = []
+    for l in D["links"]:
+        nm = l["name"]
+        lk = Link(nm, l["parent"], l.get("joint"), l.get("axis", 0), np.array(l.get("anchor", [0, 0, 0]), dtype=float), tuple(l.get("range", (0, 0))))
+        I = l["inertial"]
+        lk.inertial = {"mass": I["mass"], "com": np.array(I["com"]), "inertia": np.array(I["inertia"])}
+        is_leg = nm[:2] in ("l_", "r_") and nm[2:] in leg
+        for b in l["boxes"]:
+            lo, hi = np.array(b["lo"]), np.array(b["hi"])
+            kind, col, bn = b["kind"], "leg" if is_leg else "ground", b["name"]
+            if nm.endswith("_foot") and kind == "print":
+                kind, col, bn = "foot", "foot", "plate"
+            lk.boxes.append(Box(bn, (lo + hi) / 2, (hi - lo) / 2, 0.0, kind, col))
+        lk.sites = {k: np.array(x) for k, x in l.get("sites", {}).items()}
+        out.append(lk)
+    return out
+
+
 def links(name: str, Y: dict | None = None) -> list:
     Y = Y or sizing()
-    return links_ref(Y) if name == "ref" else links_v2(body_params(name, Y), Y)
+    if name == "ref":
+        return links_ref(Y)
+    if name == "D":
+        return links_cad()
+    return links_v2(body_params(name, Y), Y)
 
 
 def servo_of(name: str, Y: dict | None = None) -> dict:
     """그 몸이 쓰는 서보 값. 환경 변수 V2_SERVO_AS="HD1910:HD1910_fit"이 있으면 그 서보를 다른 값 묶음으로 바꿔 읽는다(평가에서 모터 값을 바꿔 볼 때)."""
     import os
     Y = Y or sizing()
-    key = "XL330" if name == "ref" else body_params(name, Y)["servo"]
+    key = "XL330" if name == "ref" else json.loads(CAD_JSON.read_text(encoding="utf-8"))["servo"] if name == "D" else body_params(name, Y)["servo"]
     swap = dict(x.split(":") for x in os.environ.get("V2_SERVO_AS", "").split(",") if x)
     return Y["servos"][swap.get(key, key)]
 
@@ -406,7 +433,7 @@ def summary(name: str, Y: dict | None = None) -> dict:
             "thigh_mm": float(np.linalg.norm(by["l_shin"].anchor - by["l_thigh"].anchor)) * 1000,
             "shank_mm": float(np.linalg.norm(by["l_ankle_link"].anchor - by["l_shin"].anchor)) * 1000,
             "foot_mm": [float(plate.h[0] * 2000), float(plate.h[1] * 2000)], "stand_z_mm": st["base_z"] * 1000,
-            "servo": "XL330" if name == "ref" else body_params(name, Y)["servo"], "torque_limit": servo_of(name, Y)["torque_limit"],
+            "servo": {"ref": "XL330", "D": "HD1910_fit"}.get(name) or body_params(name, Y)["servo"], "torque_limit": servo_of(name, Y)["torque_limit"],
             "one_leg_knee30": one, "stand_pose_deg": {j: math.degrees(x) for j, x in st["joint_pos"].items() if abs(x) > 1e-9}}
 
 

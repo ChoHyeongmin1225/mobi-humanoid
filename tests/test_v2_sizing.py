@@ -86,3 +86,18 @@ def test_reference_body_matches_the_measured_mass():
         pytest.skip("out/v2/ref_microban.json 없음 — python -m sim.v2.ref_microban(vendor/reference/microban 필요)")
     r = sk.summary("ref", Y)
     assert abs(r["mass_g"] - 818.9) < 0.5 and r["servo"] == "XL330"
+
+
+def test_design_body_from_cad_builds_and_stands():
+    if not sk.CAD_JSON.exists():
+        pytest.skip("software/sim/v2/model_cad.json 없음 — python -m cad.v2.sim_export")
+    lks = sk.links("D", Y)
+    assert len(sk.joints(lks)) == 20
+    st = sk.stand(lks, Y)
+    assert 1.05 < st["mass"] < 1.35 and 0.36 < st["height"] < 0.42
+    xml, _ = sk.model_xml("D", Y)
+    m = mujoco.MjModel.from_xml_string(xml)
+    assert m.nq == 27
+    names = [mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, g) for g in range(m.ngeom)]
+    assert "l_foot_plate" in names and "r_foot_plate" in names                      # 발 마찰을 흔드는 대상
+    assert sk.servo_of("D", Y)["torque_limit"] == Y["servos"]["HD1910_fit"]["torque_limit"]

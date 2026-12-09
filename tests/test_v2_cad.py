@@ -85,3 +85,18 @@ def test_parts_fit_the_printer():
         bb = solid.bounding_box().size
         assert bb.X < PRINTER[0] and bb.Y < PRINTER[1] and bb.Z < PRINTER[2], name
         assert solid.volume > 1000.0
+
+
+def test_sim_model_json_is_up_to_date_with_the_cad():
+    """software/sim/v2/model_cad.json(학습이 쓰는 설계 모델 'D')은 CAD에서 다시 뽑은 값과 같다 — CAD나 params를 바꾸면 python -m cad.v2.sim_export."""
+    import json
+    from cad.v2 import sim_export
+    stored = json.loads(sim_export.OUT.read_text(encoding="utf-8"))
+    lim = {j: tuple(v) for j, v in stored["leg_limits_deg"].items()}
+    fresh = sim_export.build(P, limits=lim)
+    assert [l["name"] for l in fresh["links"]] == [l["name"] for l in stored["links"]]
+    assert abs(fresh["total_mass"] - stored["total_mass"]) < 1e-6
+    for a, b in zip(fresh["links"], stored["links"]):
+        assert np.allclose(a["inertial"]["com"], b["inertial"]["com"], atol=1e-7), a["name"]
+        assert np.allclose(a.get("anchor", [0, 0, 0]), b.get("anchor", [0, 0, 0]), atol=1e-9), a["name"]
+    assert 1.05 < stored["total_mass"] < 1.35 and len(stored["links"]) == 21
