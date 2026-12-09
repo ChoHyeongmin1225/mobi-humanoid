@@ -1,5 +1,5 @@
 {
- "fingerprint": "fe68ae94c1524217",
+ "fingerprint": "d5b254575b292405",
  "step_deg": 2.5,
  "version": "2.0-draft1",
  "leg": {
@@ -38,7 +38,7 @@
    120.0
   ],
   "elbow": [
-   -105.0,
+   -100.0,
    5.0
   ],
   "neck_pan": [
@@ -69,12 +69,12 @@
   "shoulder_roll -": [
    -5.0,
    "forearm × tub",
-   868.5
+   938.0
   ],
   "elbow -": [
-   -107.5,
+   -102.5,
    "upper_arm_front × forearm",
-   5.6
+   10.3
   ]
  },
  "both_legs": {
@@ -112,5 +112,5 @@
    ]
   }
  },
- "seconds": 162
+ "seconds": 166
 }

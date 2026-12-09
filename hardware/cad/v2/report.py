@@ -56,7 +56,7 @@ def walk_summary() -> dict:
 
 def walk_table(Wk: dict) -> str:
     """걷기 다시 확인 표: 지금 모델(있으면) · 겉모양 직후 모델 · 예전 설계 모델."""
-    cols = ([(f"지금 모델({Wk['now']['mass_g']:,} g)", Wk["now"])] if "now" in Wk else []) + [("겉모양을 다시 그린 직후(1,249 g)", Wk["new"]), ("예전 설계 모델(1,171 g으로 낮게 잡았던 것)", Wk["old"])]
+    cols = ([(f"몸통 안쪽 고정 · 폰 자석 링까지 넣은 모델({Wk['now']['mass_g']:,} g)", Wk["now"])] if "now" in Wk else []) + [("겉모양을 다시 그린 직후(1,249 g)", Wk["new"]), ("예전 설계 모델(1,171 g으로 낮게 잡았던 것)", Wk["old"])]
     rows = [("0.3 · 0.4 m/s 명령의 속도(m/s)", lambda w: f"{w['speed'][2]:.2f} · {w['speed'][3]:.2f}"),
             ("걷는 중 0.4 · 0.5 · 0.6 m/s로 밀었을 때 넘어진 비율", lambda w: " · ".join(pct(x) for x in w["push_walk"][2:5])),
             ("서 있을 때 0.4 · 0.5 · 0.6 m/s", lambda w: " · ".join(pct(x) for x in w["push_stand"][2:5])),
@@ -132,7 +132,8 @@ def build() -> str:
     rep = {
         "{{height}}": "390", "{{total}}": f"{total:,.0f}", "{{prints}}": f"{prints:.0f}", "{{old_total}}": f"{old_total:,.0f}", "{{old_prints}}": str(OLD_PRINTS_G), "{{support}}": f"{support:.0f}",
         "{{servo_g}}": f"{servo_g:.0f}", "{{part_g}}": f"{part_g:.0f}", "{{old_part_g}}": f"{old_part_g:.0f}",
-        "{{hand_w}}": f"{2 * P.arm.hand[0]:.0f}", "{{hand_l}}": f"{2 * P.arm.hand[2]:.0f}", "{{fore}}": f"{P.arm.fore:.0f}", "{{plug_t}}": f"{P.trunk.skin + torso.BOSS_T:.1f}",
+        "{{hand_w}}": f"{2 * P.arm.hand[0]:.0f}", "{{hand_l}}": f"{2 * P.arm.hand[2]:.0f}", "{{fore}}": f"{P.arm.fore:.0f}", "{{hand_t}}": f"{P.arm.hand[1]:g}", "{{fore_t}}": f"{P.arm.top_r[1]:g}", "{{wrist_t}}": f"{P.arm.wrist[1]:g}",
+        "{{fore_g}}": f"{M['parts']['forearm']['g']:.1f}", "{{elbow_abs}}": f"{abs(R['arm']['elbow'][0]):g}", "{{plug_t}}": f"{P.trunk.skin + torso.BOSS_T:.1f}",
         "{{led_cable_path}}": str(A["led_cable"]["path_mm"]), "{{led_cable_buy}}": str(A["led_cable"]["buy_mm"]), "{{led_gap}}": f"{P.led.gap - P.led.leds[2]:.2f}".rstrip("0").rstrip("."),
         "{{led_rear}}": f"{torso.led_frame(P)['xr'] - torso.stack_box(P)['x1']:.2f}", "{{led_back}}": f"{torso.led_frame(P)['x0'] - torso.stack_box(P)['x1']:.1f}", "{{phone_g}}": f"{phone_g:.0f}", "{{misc_g}}": str(MISC_G), "{{sim_g}}": f"{sim['total_mass'] * 1000:,.0f}",
         "{{mass_rows}}": mass_rows, "{{range_rows}}": "\n".join(rng_rows), "{{pair_rows}}": pair_rows, "{{step_rows}}": "\n".join(step_rows), "{{cable_rows}}": cab_rows, "{{cable_count}}": cab_cnt,
@@ -140,10 +141,13 @@ def build() -> str:
         "{{assembly_line}}": ("**조립 검사 " + str(n_checks) + "항목이 모두 통과한다**" if not bad_steps and not bad_conn else f"**걸리는 곳이 {len(bad_steps) + len(bad_conn)}곳 남았다**({', '.join(bad_steps + bad_conn)})"),
         "{{screw_total}}": str(sc["total"]), "{{screw_body}}": str(sc["servo_body"]), "{{screw_horn}}": str(sc["horn"]), "{{screw_lid}}": str(sc["lid"]), "{{screw_head}}": str(sc["head"]), "{{screw_inner}}": str(sc["inner"]), "{{head_up}}": f"{M['parts']['head_pad']['g'] - 9.7 + P.head.ring[4]:.0f}",
         "{{walk_table}}": walk_table(Wk),
-        "{{walk_line}}": (f"지금 모델({Wk['now']['mass_g']:,} g)로 다시 학습했다" if "now" in Wk else f"1,249 g 모델로 다시 학습했다(지금 모델은 {sim['total_mass'] * 1000:,.0f} g — 이 무게로는 아직 돌리지 않았다)"),
-        "{{walk_now_note}}": (f" 손 · LED · 몸통 안쪽 고정 · 폰 자석 링까지 넣은 지금 모델({Wk['now']['mass_g']:,} g)로도 두 번 학습했다." if "now" in Wk else ""),
+        "{{walk_line}}": ((f"{Wk['now']['mass_g']:,} g 모델로 다시 학습했다" + (f"(그 뒤 손 · 아래팔을 두껍게 해 지금 모델은 {sim['total_mass'] * 1000:,.0f} g)" if abs(sim['total_mass'] * 1000 - Wk['now']['mass_g']) > 3 else ""))
+                          if "now" in Wk else f"1,249 g 모델로 다시 학습했다(지금 모델은 {sim['total_mass'] * 1000:,.0f} g — 이 무게로는 아직 돌리지 않았다)"),
+        "{{walk_now_note}}": (f" 새 손 · LED · 몸통 안쪽 고정 · 폰 자석 링까지 넣은 모델({Wk['now']['mass_g']:,} g)로도 두 번 학습했다"
+                              + (f"(그 뒤 손 · 아래팔을 두껍게 해 지금 모델은 {sim['total_mass'] * 1000:,.0f} g이다 — 본 학습 때 다시 본다)." if abs(sim['total_mass'] * 1000 - Wk['now']['mass_g']) > 3 else ".") if "now" in Wk else ""),
         "{{tau_new}}": pct(lw["tau_p99"]), "{{tau_old}}": pct(ow["tau_p99"]), "{{tau_joint}}": KO.get(lw["tau_joint"], lw["tau_joint"]),
         "{{margin_new}}": pct(1 - lw["tau_p99"]), "{{margin_old}}": pct(1 - ow["tau_p99"]),
+        "{{tau_range}}": "~".join(dict.fromkeys(pct(f(Wk[k]["tau_p99"] for k in ("now", "new", "old") if k in Wk)) for f in (min, max))),
         "{{knee}}": f"{R['leg']['knee'][1]:g}", "{{ankle_plantar}}": f"{R['leg']['ankle_pitch'][1]:g}", "{{hip_ext}}": f"{R['leg']['hip_pitch'][1]:g}", "{{roll_in}}": f"{abs(R['arm']['shoulder_roll'][0]):g}",
         "{{elbow}}": f"{R['arm']['elbow'][0]:g}", "{{sh_pitch}}": f"{R['arm']['shoulder_pitch'][0]:g}",
         "{{tub_support}}": f"{M['parts']['tub']['support_g']:.1f}", "{{arm_support}}": f"{2 * (M['parts']['upper_arm_front']['support_g'] + M['parts']['upper_arm_back']['support_g']):.0f}",

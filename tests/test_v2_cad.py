@@ -175,7 +175,7 @@ def test_print_mass_file_matches_the_shapes():
         assert abs(v - rows[name]["volume_cm3"]) <= 0.02 * rows[name]["volume_cm3"], (name, v, rows[name]["volume_cm3"])
         assert 0.6 < rows[name]["g"] / robot.estimate_mass(solid) < 1.15, name          # 어림 식과 크게 다르지 않다
         total += rows[name]["g"] * n
-    assert total < 330.0, total                                 # 출력물 합계(서포트 빼고)
+    assert total < 348.0, total                                 # 출력물 합계(서포트 빼고) — 예전 네모 모양(348 g)보다 가볍게 지킨다. 손 · 아래팔을 두껍게 하고(2026-12-10 사용자) 339 g
     assert all(r["fits_bed"] for r in rows.values())            # 놓는 방향 그대로 프린터(240 × 190 × 200)에 들어간다
     support = sum(r["support_g"] * r["count"] for r in rows.values())
     assert support < 60.0, support                              # 슬라이서가 자동으로 세운 받침(45°보다 누운 곳 — 벽의 작은 구멍 밑 기둥까지 센 값이라 위쪽 한계다)
@@ -259,6 +259,22 @@ def test_hand_is_a_mitten_with_a_thumb_and_three_fingers():
     thumb = fore & _box((xb - 1, yh - 40, z_tip - 1), (xb + 40, yh - hy - 0.8, z_tip + 2 * hz))
     assert style.vol(thumb) > 60.0                                               # 손바닥 밖으로 나온 엄지(몸 쪽)
     assert lo[1] > P.trunk.w / 2 + 3.0                                           # 몸통 옆(52)에서 3 mm 넘게 떨어져 있다
+    # 두께(2026-12-10 사용자: "팔과 손의 두께가 비슷했으면") — 반쪽이 아니다: 손과 아래팔 위쪽이 위팔 두께의 0.7을 넘는다
+    pu = upper.parts(P)
+    arm_t = style.bbox(pu["upper_arm_front"])[1][0] - style.bbox(pu["upper_arm_back"])[0][0]
+    hand = fore & _box((xb - 1, yh - 40, z_tip - 1), (xb + 60, yh + 40, z_tip + 2 * hz))
+    top = fore & _box((xb - 1, g.E[1] - 12.0, g.E[2] - A.joint_r - 12.0), (xb + 60, g.E[1] + 12.0, g.E[2] - A.joint_r - 3.0))
+    for part, want in ((hand, hh), (top, None)):
+        t = style.bbox(part)[1][0] - xb
+        assert t > 0.7 * arm_t, (t, arm_t)
+        if want:
+            assert abs(t - want) < 0.3
+    # 그래도 받침 없이 뽑힌다: 베드(뒤 평면)에서 1 mm 올라가는 동안 가장자리가 1 mm 넘게 밖으로 나가지 않는다(45°)
+    for part in (hand, fore & _box((xb - 1, g.E[1] - 40, g.E[2] - A.wrist[2] - 8.0), (xb + 60, g.E[1] + 40, g.E[2] - A.joint_r - 2.0))):
+        s0 = style.bbox(part & _box((xb - 1, -200, -200), (xb + 0.25, 200, 200)))
+        s1 = style.bbox(part & _box((xb + 1.0, -200, -200), (xb + 1.25, 200, 200)))
+        grow = max(float(np.max(s1[1][1:] - s0[1][1:])), float(np.max(s0[0][1:] - s1[0][1:])))
+        assert grow < 1.0 + 0.3, grow
 
 
 def test_assembly_check_passes_for_every_servo():

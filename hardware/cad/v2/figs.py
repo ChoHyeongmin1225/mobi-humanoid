@@ -46,7 +46,7 @@ def hand_figure(P, path: Path = OUT / "hand.png"):
         im = Image.fromarray(arr)
         ImageDraw.Draw(im).text((10, 8), cap, fill=(30, 30, 30), font=font(20))
         ims.append(im)
-    return _sheet(ims, f"Mobi v2 왼손 — 엄지가 따로 있는 벙어리장갑(손가락 셋), 손목 띠. 손 폭 {2 * A.hand[0]:.0f} · 길이 {2 * A.hand[2]:.0f} mm", path)
+    return _sheet(ims, f"Mobi v2 왼손 — 엄지가 따로 있는 벙어리장갑(손가락 셋), 손목 띠. 손 폭 {2 * A.hand[0]:.0f} · 길이 {2 * A.hand[2]:.0f} · 두께 {A.hand[1]:g} mm(아래팔 {A.top_r[1]:g} → 손목 {A.wrist[1]:g}, 위팔 32)", path)
 
 
 def chest_figure(P, path: Path = OUT / "chest_led.png"):

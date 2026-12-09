@@ -53,6 +53,23 @@ def servo_frames(P) -> dict:
     }
 
 
+def _dome(half: float, thick: float) -> tuple:
+    """평면 위에 놓인 둥근 단면(타원)의 앞뒤 반지름 rho와 평면 밑으로 숨는 깊이 — 평면에서 잘린 가장자리가 꼭 45°로 올라오게.
+
+    좌우 반지름 half, 평면에서 꼭대기까지 thick. 타원을 평면에서 자른 자리의 기울기가 45°이려면 가운데가 평면 위 rho² / √(rho² + half²)에 있어야 한다
+    → rho · (1 + rho / √(rho² + half²)) = thick을 푼다(받침 없이 뽑히는 가장 통통한 모양).
+    """
+    import math
+    lo, hi = 0.0, thick
+    for _ in range(60):
+        rho = (lo + hi) / 2
+        if rho * (1.0 + rho / math.hypot(rho, half)) < thick:
+            lo = rho
+        else:
+            hi = rho
+    return rho, 2.0 * rho - thick
+
+
 def _drum(c, r: float, half: float, axis: str, cut: float = 1.5):
     """관절 통: 축 위의 점 c 둘레의 원통(반 길이 half)에서 양 끝 둘레를 같은 가운데의 공 모양으로 둥글린 것. 옆모습 밑그림을 축 둘레로 돌려 만든다."""
     rho = float(np.hypot(r, half)) - cut
@@ -98,31 +115,37 @@ def parts(P) -> dict:
     out["upper_arm_front"] = arm_body & _box((Rp[0], Rp[1] - 50.0, E[2] - 50.0), (Rp[0] + 50.0, Rp[1] + 50.0, Rp[2] + 50.0))
     out["upper_arm_back"] = arm_body & _box((Rp[0] - 50.0, Rp[1] - 50.0, E[2] - 50.0), (Rp[0], Rp[1] + 50.0, Rp[2] + 50.0))
     # 아래팔 + 손: 팔꿈치 통의 양 끝을 잡는 원판 둘 + 손목으로 가늘어지는 팔 + 손목 띠 + 엄지가 따로 있는 벙어리장갑 손(손가락 셋).
-    # 모두 뒤 평면(x = 팔꿈치 축 − back, 손바닥 쪽) 위에 엎어 놓은 둥근 언덕 모양이다 — 그 평면을 베드에 놓고 받침 없이 뽑는다
+    # 모두 뒤 평면(x = 팔꿈치 축 − back, 손바닥 쪽) 위에 놓인 둥근 덩어리다 — 그 평면을 베드에 놓고 받침 없이 뽑는다.
+    # 둥근 단면을 한가운데에서 자르면 반쪽(얇다)이 된다. 평면에서 45°로 올라오는 자리에서 자르면 받침 없이 뽑히면서 두께가 거의 다 남는다(_dome)
     yo, yi = E[1] + g.H, E[1] - g.H
     xb = E[0] - A.back                                        # 뒤 평면
     front = _box((xb, E[1] - 60.0, E[2] - A.fore - 5.0), (xb + 60.0, E[1] + 60.0, E[2] + 60.0))
     fork = style.slot((E[0], E[2]), (E[0], E[2] - jr - 8.0), r) + Pos(E[0], E[2]) * Circle(A.disc_r)
-    wy, wh, wz = A.wrist
-    hy, hh, hz, h_out = A.hand
+    wy, wt, wz = A.wrist
+    hy, ht, hz, h_out = A.hand
     z_top, z_w, z_tip = E[2] - jr - 1.0, E[2] - wz, E[2] - A.fore
     z_p = z_tip + hz                                          # 손 가운데
+
+    def row(z, half, thick):                                  # 높이 z의 단면: 좌우 반지름 half, 뒤 평면에서 앞으로 thick
+        rho, hide = _dome(half, thick)
+        return (float(z), xb - hide, xb + thick, half, rho, rho, 2.0, 2.0)
+
     rows = []
     for z in np.linspace(z_w - 6.0, z_top, 15):
         k = style.smooth((z - z_w) / (z_top - z_w))
-        ry, hx = wy + (A.top_r[0] - wy) * k, wh + (A.top_r[1] - wh) * k
-        rows.append((float(z), xb - hx, xb + hx, ry, hx, hx, 2.0, 2.0))
+        rows.append(row(z, wy + (A.top_r[0] - wy) * k, wt + (A.top_r[1] - wt) * k))
     limb = Pos(0, E[1], 0) * style.skin(rows, n=48)
     limb = limb - style.barrel_y(E, jr + 0.7, yi + 0.3, yo - 0.3)                    # 팔꿈치 통이 도는 자리
-    cy, ch, cw = A.cuff
-    cuff = Pos(xb, E[1], z_w - 1.5) * extrude(Ellipse(ch, cy), amount=cw)
+    cy, ct, cw = A.cuff
+    cuff = Pos(0, E[1], 0) * style.skin([row(z_w - 1.5, cy, ct), row(z_w - 1.5 + cw, cy, ct)], n=48)
     yh = E[1] + h_out                                         # 손 가운데의 y(왼팔: 바깥쪽이 +)
-    palm = style.ellipsoid((xb, yh, z_p), hh, hy, hz)
+    ha, _ = _dome(max(hy, hz), ht)                            # 손: 타원체. 앞뒤 반지름 ha, 가운데는 뒤 평면에서 ht − ha 앞
+    palm = style.ellipsoid((xb + ht - ha, yh, z_p), ha, hy, hz)
     tr, (t0y, t0z), (t1y, t1z) = A.thumb
     thumb = None
-    for i in range(9):                                        # 엄지: 두 점을 잇는 둥근 막대(공을 이어 붙인다)
+    for i in range(9):                                        # 엄지: 두 점을 잇는 둥근 막대(공을 이어 붙인다 — 공도 45° 자리에서 평면에 앉는다)
         f = i / 8.0
-        ball = Pos(xb + 2.0, yh - (t0y + (t1y - t0y) * f), z_p + t0z + (t1z - t0z) * f) * Sphere(tr)
+        ball = Pos(xb + 0.7071 * tr, yh - (t0y + (t1y - t0y) * f), z_p + t0z + (t1z - t0z) * f) * Sphere(tr)
         thumb = ball if thumb is None else thumb + ball
     fy, fw, fl, fb, fg = A.fingers
     hand = palm + thumb
