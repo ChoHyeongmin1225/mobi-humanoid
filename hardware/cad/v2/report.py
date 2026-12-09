@@ -28,19 +28,43 @@ PART_KO = {"tub": "통(몸통)", "lid": "덮개", "tray": "배터리 받침판",
 
 
 def walk_summary() -> dict:
-    """걷기 다시 확인의 요약(두 번 학습한 평균). out/의 평가 결과가 있으면 다시 뽑아 walk.json에 적는다."""
-    runs = [ROOT / "out" / "v2" / "rl" / f"D_s{k}_style" / "eval.json" for k in (1, 2)]
-    if all(p.exists() for p in runs):
-        def avg(tag):
-            rows = [json.loads((ROOT / "out" / "v2" / "rl" / f"D_s{k}{tag}" / "eval.json").read_text()) for k in (1, 2)]
-            m = lambda f: [round(sum(f(r)[i] for r in rows) / len(rows), 3) for i in range(len(f(rows[0])))]
-            return {"speed": m(lambda r: [x["speed"] for x in r["speeds"]]), "push_walk": m(lambda r: [x["fell"] for x in r["push_walk"]]), "push_stand": m(lambda r: [x["fell"] for x in r["push_stand"]]),
-                    "tau_p99": round(max(max(v["tau_p99"] for v in r["servo_at_0.3"].values()) for r in rows), 3), "w_p99": round(max(max(v["w_p99"] for v in r["servo_at_0.3"].values()) for r in rows), 3),
-                    "tau_joint": max(((v["tau_p99"], j) for r in rows for j, v in r["servo_at_0.3"].items()))[1]}
-        D = {"new": avg("_style"), "old": avg(""), "note": "new = 겉모양을 다시 그리고 슬라이서 무게를 넣은 모델(1,249 g), old = 예전 설계 모델(1,171 g으로 낮게 잡았던 것). 씨앗 1 · 2의 평균"}
-        FIG.mkdir(parents=True, exist_ok=True)
-        WALK.write_text(json.dumps(D, indent=1, ensure_ascii=False), encoding="utf-8")
-    return json.loads(WALK.read_text(encoding="utf-8"))
+    """걷기 다시 확인의 요약(두 번 학습한 평균). out/의 평가 결과가 있으면 다시 뽑아 walk.json에 적는다.
+
+    new = 겉모양을 다시 그린 직후의 모델(D_s*_style), old = 예전 설계 모델(D_s*), now = 손 · LED · 몸통 안쪽 고정 · 폰 자석 링까지 넣은 모델(D_s*_style2 — 있으면).
+    """
+    rl = ROOT / "out" / "v2" / "rl"
+
+    def avg(tag):
+        rows = [json.loads((rl / f"D_s{k}{tag}" / "eval.json").read_text()) for k in (1, 2)]
+        m = lambda f: [round(sum(f(r)[i] for r in rows) / len(rows), 3) for i in range(len(f(rows[0])))]
+        return {"speed": m(lambda r: [x["speed"] for x in r["speeds"]]), "push_walk": m(lambda r: [x["fell"] for x in r["push_walk"]]), "push_stand": m(lambda r: [x["fell"] for x in r["push_stand"]]),
+                "tau_p99": round(max(max(v["tau_p99"] for v in r["servo_at_0.3"].values()) for r in rows), 3), "w_p99": round(max(max(v["w_p99"] for v in r["servo_at_0.3"].values()) for r in rows), 3),
+                "tau_joint": max(((v["tau_p99"], j) for r in rows for j, v in r["servo_at_0.3"].items()))[1]}
+
+    have = lambda tag: all((rl / f"D_s{k}{tag}" / "eval.json").exists() for k in (1, 2))
+    D = json.loads(WALK.read_text(encoding="utf-8")) if WALK.exists() else {}
+    if have("_style") and have(""):
+        D.update({"new": avg("_style"), "old": avg("")})
+        D["note"] = "new = 겉모양을 다시 그리고 슬라이서 무게를 넣은 모델(1,249 g), old = 예전 설계 모델(1,171 g으로 낮게 잡았던 것), now = 손 · LED · 몸통 안쪽 고정 · 폰 자석 링까지 넣은 모델. 씨앗 1 · 2의 평균(토크 · 속도는 둘 가운데 큰 값)"
+    if have("_style2") and "now" not in D:                   # 그때의 모델 무게를 같이 적어 둔다(뒤에 모델이 바뀌어도 이 결과의 무게는 그대로)
+        sim = json.loads((ROOT / "software" / "sim" / "v2" / "model_cad.json").read_text(encoding="utf-8"))
+        D["now"] = {**avg("_style2"), "mass_g": round(sim["total_mass"] * 1000)}
+    FIG.mkdir(parents=True, exist_ok=True)
+    WALK.write_text(json.dumps(D, indent=1, ensure_ascii=False), encoding="utf-8")
+    return D
+
+
+def walk_table(Wk: dict) -> str:
+    """걷기 다시 확인 표: 지금 모델(있으면) · 겉모양 직후 모델 · 예전 설계 모델."""
+    cols = ([(f"지금 모델({Wk['now']['mass_g']:,} g)", Wk["now"])] if "now" in Wk else []) + [("겉모양을 다시 그린 직후(1,249 g)", Wk["new"]), ("예전 설계 모델(1,171 g으로 낮게 잡았던 것)", Wk["old"])]
+    rows = [("0.3 · 0.4 m/s 명령의 속도(m/s)", lambda w: f"{w['speed'][2]:.2f} · {w['speed'][3]:.2f}"),
+            ("걷는 중 0.4 · 0.5 · 0.6 m/s로 밀었을 때 넘어진 비율", lambda w: " · ".join(pct(x) for x in w["push_walk"][2:5])),
+            ("서 있을 때 0.4 · 0.5 · 0.6 m/s", lambda w: " · ".join(pct(x) for x in w["push_stand"][2:5])),
+            ("걸을 때 서보 토크(상한 대비, 가장 센 1% 순간)", lambda w: f"{pct(w['tau_p99'])}({KO.get(w['tau_joint'], w['tau_joint'])})"),
+            ("걸을 때 서보 속도(무부하 대비, 가장 빠른 1% 순간)", lambda w: pct(w["w_p99"]))]
+    out = ["| | " + " | ".join(c for c, _ in cols) + " |", "| --- |" + " --- |" * len(cols)]
+    out += [f"| {name} | " + " | ".join(f(w) for _, w in cols) + " |" for name, f in rows]
+    return "\n".join(out)
 
 
 def ko_names(text: str) -> str:
@@ -102,7 +126,8 @@ def build() -> str:
     cab_rows = "\n".join(f"| {line} | {servo_ko(a)} → {servo_ko(b)} | {d} | {L} |" for line, a, b, d, L in cab)
     from collections import Counter
     cab_cnt = " · ".join(f"{L} mm × {n}" for L, n in sorted(Counter(L for *_, L in cab).items()))
-    nw, ow = Wk["new"], Wk["old"]
+    ow = Wk["old"]
+    lw = Wk.get("now", Wk["new"])                             # 가장 뒤에 확인한 모델
     tx = TEXT
     rep = {
         "{{height}}": "390", "{{total}}": f"{total:,.0f}", "{{prints}}": f"{prints:.0f}", "{{old_total}}": f"{old_total:,.0f}", "{{old_prints}}": str(OLD_PRINTS_G), "{{support}}": f"{support:.0f}",
@@ -114,11 +139,11 @@ def build() -> str:
         "{{n_steps}}": str(len(A["steps"])), "{{n_checks}}": str(n_checks), "{{n_bad}}": str(len(bad_steps) + len(bad_conn)),
         "{{assembly_line}}": ("**조립 검사 " + str(n_checks) + "항목이 모두 통과한다**" if not bad_steps and not bad_conn else f"**걸리는 곳이 {len(bad_steps) + len(bad_conn)}곳 남았다**({', '.join(bad_steps + bad_conn)})"),
         "{{screw_total}}": str(sc["total"]), "{{screw_body}}": str(sc["servo_body"]), "{{screw_horn}}": str(sc["horn"]), "{{screw_lid}}": str(sc["lid"]), "{{screw_head}}": str(sc["head"]), "{{screw_inner}}": str(sc["inner"]), "{{head_up}}": f"{M['parts']['head_pad']['g'] - 9.7 + P.head.ring[4]:.0f}",
-        "{{speed_new}}": f"{nw['speed'][2]:.2f} · {nw['speed'][3]:.2f}", "{{speed_old}}": f"{ow['speed'][2]:.2f} · {ow['speed'][3]:.2f}",
-        "{{pw_new}}": " · ".join(pct(x) for x in nw["push_walk"][2:5]), "{{pw_old}}": " · ".join(pct(x) for x in ow["push_walk"][2:5]),
-        "{{ps_new}}": " · ".join(pct(x) for x in nw["push_stand"][2:5]), "{{ps_old}}": " · ".join(pct(x) for x in ow["push_stand"][2:5]),
-        "{{tau_new}}": pct(nw["tau_p99"]), "{{tau_old}}": pct(ow["tau_p99"]), "{{w_new}}": pct(nw["w_p99"]), "{{w_old}}": pct(ow["w_p99"]), "{{tau_joint}}": KO.get(nw["tau_joint"], nw["tau_joint"]),
-        "{{margin_new}}": pct(1 - nw["tau_p99"]), "{{margin_old}}": pct(1 - ow["tau_p99"]),
+        "{{walk_table}}": walk_table(Wk),
+        "{{walk_line}}": (f"지금 모델({Wk['now']['mass_g']:,} g)로 다시 학습했다" if "now" in Wk else f"1,249 g 모델로 다시 학습했다(지금 모델은 {sim['total_mass'] * 1000:,.0f} g — 이 무게로는 아직 돌리지 않았다)"),
+        "{{walk_now_note}}": (f" 손 · LED · 몸통 안쪽 고정 · 폰 자석 링까지 넣은 지금 모델({Wk['now']['mass_g']:,} g)로도 두 번 학습했다." if "now" in Wk else ""),
+        "{{tau_new}}": pct(lw["tau_p99"]), "{{tau_old}}": pct(ow["tau_p99"]), "{{tau_joint}}": KO.get(lw["tau_joint"], lw["tau_joint"]),
+        "{{margin_new}}": pct(1 - lw["tau_p99"]), "{{margin_old}}": pct(1 - ow["tau_p99"]),
         "{{knee}}": f"{R['leg']['knee'][1]:g}", "{{ankle_plantar}}": f"{R['leg']['ankle_pitch'][1]:g}", "{{hip_ext}}": f"{R['leg']['hip_pitch'][1]:g}", "{{roll_in}}": f"{abs(R['arm']['shoulder_roll'][0]):g}",
         "{{elbow}}": f"{R['arm']['elbow'][0]:g}", "{{sh_pitch}}": f"{R['arm']['shoulder_pitch'][0]:g}",
         "{{tub_support}}": f"{M['parts']['tub']['support_g']:.1f}", "{{arm_support}}": f"{2 * (M['parts']['upper_arm_front']['support_g'] + M['parts']['upper_arm_back']['support_g']):.0f}",
