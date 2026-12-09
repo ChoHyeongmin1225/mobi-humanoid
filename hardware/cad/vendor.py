@@ -89,6 +89,13 @@ FILES = {
         "what": "Seeed XIAO ESP32S3 공식 3D 모델 묶음(zip 안 'XIAO-ESP32S3 v2.step', 2023-05-27) — params torso_parts.xiao를 잰 파일"
                 "(2026-11-14 받음, python -m cad.bought measure가 다시 견준다)",
     },
+    "vendor/feetech/HD-1910-C001.step": {
+        "page": "https://ftservo.github.io/ftservo-wiki/en/products/models/hd-1910-c001/main/",
+        "direct": "https://ftservo.github.io/ftservo-wiki/en/products/models/hd-1910-c001/images/HD-1910-C001-20260902.stp",
+        "sha256": "80f956c93e65bd091f49888c4178dc5c4fbf3049cea2a1449085f5e68088c5a2",
+        "what": "FEETECH HD-1910-C001 STEP(FEETECH 위키, 20260902) — 파일 안 이름은 HL-2915-C002-20260409_ASM이지만 치수는 HD-1910 도면과 같다"
+                "(몸체 20 × 34 × 23, 혼까지 29). v2 서보(2026-12-09 받음) — cad.v2.hd1910의 겉모양을 견주는 파일",
+    },
 }
 # 로그인해야 받을 수 있어 fetch가 받지 못하는 파일(사용자가 받아 준 것). 있으면 sha256을 확인하고, 없어도 check는 실패로 치지 않는다 — 잰 값은 params에 있다
 MANUAL = {

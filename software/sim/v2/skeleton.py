@@ -219,8 +219,12 @@ def links(name: str, Y: dict | None = None) -> list:
 
 
 def servo_of(name: str, Y: dict | None = None) -> dict:
+    """그 몸이 쓰는 서보 값. 환경 변수 V2_SERVO_AS="HD1910:HD1910_fit"이 있으면 그 서보를 다른 값 묶음으로 바꿔 읽는다(평가에서 모터 값을 바꿔 볼 때)."""
+    import os
     Y = Y or sizing()
-    return Y["servos"]["XL330" if name == "ref" else body_params(name, Y)["servo"]]
+    key = "XL330" if name == "ref" else body_params(name, Y)["servo"]
+    swap = dict(x.split(":") for x in os.environ.get("V2_SERVO_AS", "").split(",") if x)
+    return Y["servos"][swap.get(key, key)]
 
 
 # ---------------------------------------------------------------- MJCF

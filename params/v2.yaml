@@ -1,0 +1,77 @@
+# Mobi v2 치수 — 단계 D 초안. 단위 mm, g, °. 좌표: x 앞, y 왼쪽, z 위. 몸통 원점 = 밑면 가운데(두 고관절 요 축의 가운데).
+# 등급(grades 표): 확정 = 제조사 자료·사용자 결정, 제안 = 이 파일이 고른 설계, 초기값 = 어림, TBD = 실물로 재야 함.
+version: "2.0-draft1"
+project: {name: Mobi, generation: 2}
+
+servo:                      # FEETECH HD-1910-C001 — 제조사 도면(FEETECH 위키, 2026-10-02 확인본)과 STEP(20260902)
+  model: HD-1910-C001
+  body: [20.0, 34.0, 23.0]  # 폭 · 길이 · 두께(축 방향)
+  axis_from_end: 9.5        # 출력축에서 가까운 끝면까지
+  horn_d: 16.0
+  horn_t: 3.0               # 몸체 면에서 혼 끝까지(양쪽 같다 — 혼에서 혼까지 29)
+  horn_bolt_circle: 12.0
+  horn_bolt_n: 8
+  hole_d: 1.6               # 몸체 모서리 나사 구멍 · 혼 나사 구멍
+  mount_pitch: [16.0, 30.0] # 모서리 나사 구멍 간격: 폭 방향 · 길이 방향(앞면 · 뒷면 같다)
+  mass: 22.5
+
+print:                      # 출력 규칙(PLA, 노즐 0.4)
+  wall: 2.0
+  floor: 2.4
+  lid: 2.4
+  clearance: 0.3            # 서보·부속과 출력물 사이
+  horn_hole_d: 17.0         # 혼이 지나가는 구멍
+  screw_hole_d: 2.2         # M2 나사가 지나가는 구멍
+  chamfer: 5.0              # 몸통 세로 모서리 깎기(6이면 어깨 서보의 뒤쪽 모서리가 안쪽 깎인 면에 0.3 mm 걸린다)
+  edge: 1.0                 # 그 밖의 모서리 깎기
+
+trunk:                      # 몸통: 통 + 덮개. 서보 다섯이 안에 들어간다(2026-12-09 사용자 결정 5)
+  w: 104.0                  # 좌우(y)
+  d: 62.0                   # 앞뒤(x)
+  h: 86.0                   # 높이(z)
+  hip_y: 36.0               # 고관절 요 축의 좌우 자리
+  shoulder_z: 64.0          # 어깨 피치 축 높이
+  tray_z: 29.0              # 가운데 받침판 밑면(고관절 요 서보 뒤쪽 혼 위)
+  tray_t: 1.6
+
+battery:                    # 18650 두 개 직렬 홀더(DFRobot FIT0538 치수)
+  holder: [40.1, 77.9, 21.4]   # 앞뒤 · 좌우 · 높이
+  mass: 124.0               # 셀 2개 94 + 홀더 · 보호 회로 · 전선 30(어림)
+
+board:                      # Seeed Bus Servo Driver Board for XIAO(42 × 25) + XIAO ESP32S3를 세워서
+  size: [15.0, 42.0, 25.0]  # 앞뒤(두께) · 좌우 · 높이
+  mass: 20.0
+
+grades:
+  version: 제안
+  project.name: 확정
+  project.generation: 확정
+  servo.model: 확정
+  servo.body: 확정
+  servo.axis_from_end: 확정
+  servo.horn_d: 확정
+  servo.horn_t: 확정
+  servo.horn_bolt_circle: 확정
+  servo.horn_bolt_n: 확정
+  servo.hole_d: 확정
+  servo.mount_pitch: 확정
+  servo.mass: 확정
+  print.wall: 제안
+  print.floor: 제안
+  print.lid: 제안
+  print.clearance: 초기값
+  print.horn_hole_d: 제안
+  print.screw_hole_d: 제안
+  print.chamfer: 제안
+  print.edge: 제안
+  trunk.w: 제안
+  trunk.d: 제안
+  trunk.h: 제안
+  trunk.hip_y: 제안
+  trunk.shoulder_z: 제안
+  trunk.tray_z: 제안
+  trunk.tray_t: 제안
+  battery.holder: 확정
+  battery.mass: 초기값
+  board.size: 초기값
+  board.mass: 초기값

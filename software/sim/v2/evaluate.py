@@ -68,7 +68,7 @@ class Rig:
         self.env.close()
 
 
-def evaluate(run, runs=None, device="cuda:0", seed=7) -> dict:
+def evaluate(run, runs=None, device="cuda:0", seed=7, name="eval") -> dict:
     run = Path(run)
     meta = json.loads((run / "run.json").read_text(encoding="utf-8"))
     body = meta["body"]
@@ -122,7 +122,8 @@ def evaluate(run, runs=None, device="cuda:0", seed=7) -> dict:
             out[key].append(row)
             print(f"[eval] {run.name} {key} {pv:.2f} m/s: 넘어짐 {None if row['fell'] is None else round(100 * row['fell'], 1)}%", flush=True)
         rig.close()
-    (run / "eval.json").write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
+    out["servo_values"] = sv
+    (run / f"{name}.json").write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
     return out
 
 
@@ -130,9 +131,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("run", nargs="+")
     ap.add_argument("--runs", type=int, default=None)
+    ap.add_argument("--name", default="eval", help="결과 파일 이름(<run>/<name>.json) — 서보 값을 바꿔 평가할 때 다른 이름으로")
     a = ap.parse_args()
     for r in a.run:
-        evaluate(r, a.runs)
+        evaluate(r, a.runs, name=a.name)
 
 
 if __name__ == "__main__":
