@@ -1,23 +1,32 @@
-"""v2 팔과 머리 초안(왼팔 — 오른팔은 거울상). 좌표는 몸통 틀.
+"""v2 팔과 머리(왼팔 — 오른팔은 거울상). 좌표는 몸통 틀.
 
-팔: 어깨 피치 서보(몸통 안)의 혼 → 요크(shoulder_yoke) → 위팔 덩어리(upper_arm: 어깨 롤 서보는 위에서 아래로, 팔꿈치 서보는 아래에서 위로) → 아래팔(forearm).
+팔: 어깨 피치 서보(몸통 안)의 혼 → 요크(shoulder_yoke) → 위팔(upper_arm: 어깨 롤 서보는 위에서 아래로, 팔꿈치 서보는 아래에서 위로) → 아래팔(forearm).
      어깨 롤 축은 어깨 피치 축과 한 점에서 만난다.
-머리: 목 팬 서보(몸통 안)의 혼 → 목 요크(neck_yoke: 틸트 서보를 받친다) → 머리 받침(head_mount: 틸트 서보의 양쪽 혼을 잡고 폰 받침판을 든다) → 폰.
+머리: 목 팬 서보(몸통 안)의 혼 → 목 요크(neck_yoke: 틸트 서보를 받친다) → 머리 받침(head_mount: 틸트 서보의 양쪽 혼을 잡고 폰 받침을 든다) → 폰.
+
+겉모양(2026-12-09 밤 — 네모 상자가 아니게):
+- 위팔은 서보 둘을 품은 둥근 덩어리다. 위 끝은 어깨 롤 축 둘레의 통, 아래 끝은 팔꿈치 축 둘레의 통(서보의 가까운 끝을 감싸는 얇은 껍데기)이고,
+  통의 양 끝은 공으로 깎아 둥글다. 통은 제 축으로 돌아도 자리가 바뀌지 않아 요크 · 아래팔 포크와 닿지 않는다.
+- 요크와 아래팔 포크는 그 통의 양 끝을 원판으로 잡는다. 앞에서 보면 어깨가, 옆에서 보면 팔꿈치가 둥근 원으로 보인다.
+- 아래팔은 팔꿈치에서 손목으로 가늘어지는 달걀꼴 단면이고 끝은 둥근 손(벙어리장갑)이다.
+- 폰 받침은 모서리가 크게 둥근 판(가운데 창)이고, 밑에 폰을 받치는 턱이 있다. 옆의 세모꼴 판이 틸트 혼에서 받침 뒤로 올라가 폰 무게를 받는다.
 """
 from __future__ import annotations
 
 from types import SimpleNamespace
 
 import numpy as np
-from build123d import Box, Cylinder, Pos, Rot
+from build123d import Axis, Box, Circle, Cylinder, Plane, Pos, Rectangle, RectangleRounded, Rot, revolve
 
 from cad.v2 import hd1910 as sv
-from cad.v2.leg import _arm_x, _arm_y, _box
+from cad.v2 import style
+from cad.v2.leg import _box
 
 ARM_JOINTS = ("shoulder_pitch", "shoulder_roll", "elbow")
 ARM_LINKS = ("trunk", "shoulder", "upper_arm", "forearm")
 HEAD_JOINTS = ("neck_pan", "neck_tilt")
 HEAD_LINKS = ("trunk", "neck", "head")
+WANT = {"shoulder_pitch": (-150, 90), "shoulder_roll": (-10, 120), "elbow": (-120, 5), "neck_pan": (-90, 90), "neck_tilt": (-50, 20)}   # 바라는 범위(°)
 
 
 def geom(P) -> SimpleNamespace:
@@ -29,74 +38,132 @@ def geom(P) -> SimpleNamespace:
     E = Rp + [0, 0, -A.upper]
     pan = np.array([0.0, 0.0, T.h + S.horn_t - R.lid])         # 목 팬 혼의 윗면
     Tt = np.array([Hd.tilt_x, 0.0, T.h + Hd.tilt_up])
-    return SimpleNamespace(w=w, l=l, t=t, H=H, far=l - S.axis_from_end, horn_y=horn_y, R=Rp, E=E, pan=pan, T=Tt,
+    px = float(Tt[0] + Hd.plate_fwd)                           # 폰 받침 뒷면의 x
+    zb = float(Tt[2] + Hd.phone_up - Hd.phone[2] / 2)          # 폰 밑변의 z
+    return SimpleNamespace(w=w, l=l, t=t, H=H, far=l - S.axis_from_end, horn_y=horn_y, R=Rp, E=E, pan=pan, T=Tt, px=px, zb=zb,
                            sh=np.array([T.shoulder_x, horn_y, T.shoulder_z]))
 
 
 def servo_frames(P) -> dict:
     g = geom(P)
     return {
-        "shoulder_roll": sv.frame(g.R, (-1, 0, 0), (0, 0, 1)),       # 몸체는 아래로, 구동 혼은 뒤
+        "shoulder_roll": sv.frame(g.R, (1, 0, 0), (0, 0, 1)),        # 몸체는 아래로, 구동 혼은 앞 — 커넥터가 있는 뒷면이 팔 뒤로 간다(플러그가 앞에서 보이지 않는다)
         "elbow": sv.frame(g.E, (0, 1, 0), (0, 0, -1)),               # 몸체는 위로, 구동 혼은 바깥
         "neck_tilt": sv.frame(g.T, (0, 1, 0), (1, 0, 0)),            # 몸체는 뒤로 눕힘, 구동 혼은 왼쪽
     }
 
 
+def _drum(c, r: float, half: float, axis: str, cut: float = 1.5):
+    """관절 통: 축 위의 점 c 둘레의 원통(반 길이 half)에서 양 끝 둘레를 같은 가운데의 공 모양으로 둥글린 것. 옆모습 밑그림을 축 둘레로 돌려 만든다."""
+    rho = float(np.hypot(r, half)) - cut
+    half_profile = (Pos(0, r / 2) * Rectangle(2 * half, r)) & Circle(rho)          # (축 방향, 반지름) 평면의 위쪽 반
+    drum = revolve(half_profile, Axis.X)
+    return Pos(*c) * (drum if axis == "x" else Rot(Z=90) * drum)
+
+
 def parts(P) -> dict:
-    S, L, A, Hd, R = P.servo, P.leg, P.arm, P.head, P.print
+    from cad.v2 import torso
+    S, L, A, Hd, R, Fs = P.servo, P.leg, P.arm, P.head, P.print, P.fastener
     g = geom(P)
     fr = servo_frames(P)
+    tf = torso.servo_frames(P)
     pocket = lambda n: sv.place(Pos(0, S.axis_from_end - g.l / 2, 0) * Box(g.w + 2 * R.clearance, g.l + 2 * R.clearance, g.t + 2 * R.clearance), fr[n])
     horn_room = lambda n: sv.place(Cylinder(S.horn_d / 2 + 1.0, 2 * g.H + 2.0), fr[n])
+    plug = lambda n: sv.place(sv.connector_zones(S, R.clearance), fr[n])                                   # 커넥터에 플러그 · 전선이 들어갈 자리
+    mount = lambda n, face, wall, which="far": sv.place(sv.mount_cut(S, Fs, face, wall, which), fr[n])    # 몸체를 잡는 나사 구멍
+    horn = lambda f, face, plate=L.arm_t, phase=0.0: sv.place(sv.horn_cut(S, Fs, face, plate, phase), f)  # 혼에 붙는 판의 나사 구멍
     out = {}
     r = L.arm_w / 2
-    # 어깨 요크: 피치 혼에 붙는 뒤판 + 롤 서보의 앞뒤 혼을 잡는 팔 둘(바깥쪽으로 뻗는다)
-    back = _box((g.R[0] - g.H - L.arm_t, g.horn_y, g.sh[2] - 12.0), (g.R[0] + g.H + L.arm_t, g.horn_y + L.arm_t, g.sh[2] + 12.0))
-    arms = None
-    for x0 in (g.R[0] + g.H, g.R[0] - g.H - L.arm_t):
-        disc = Pos(x0 + L.arm_t / 2, g.R[1], g.R[2]) * (Rot(Y=90) * Cylinder(r, L.arm_t))
-        bar = _box((x0, g.horn_y, g.R[2] - r), (x0 + L.arm_t, g.R[1], g.R[2] + r))
-        arms = disc + bar if arms is None else arms + disc + bar
-    out["shoulder_yoke"] = back + arms
-    # 위팔 덩어리: 롤 서보와 팔꿈치 서보를 가운데서 감싼다(혼이 도는 자리는 비운다)
-    hw = g.t / 2 + L.wall
-    blk = _box((g.R[0] - hw, g.R[1] - hw, g.E[2] + L.cradle_top), (g.R[0] + hw, g.R[1] + hw, g.R[2] - L.cradle_top))
-    out["upper_arm"] = blk - pocket("shoulder_roll") - pocket("elbow") - horn_room("shoulder_roll") - horn_room("elbow")
-    # 아래팔: 팔꿈치 서보의 양쪽 혼을 잡는 옆판 둘 + 손 막대
-    yo, yi = g.E[1] + g.H, g.E[1] - g.H
-    low = g.E + [0, 0, -(r + 9.0)]
-    fork = _arm_y(P, yo, yo + L.arm_t, g.E, low) + _arm_y(P, yi - L.arm_t, yi, g.E, low)
-    tie = _box((g.E[0] - r, yi - L.arm_t, low[2] - r), (g.E[0] + r, yo + L.arm_t, low[2] - r + 5.0))
-    hand = _box((g.E[0] - A.hand[0] / 2, g.E[1] - A.hand[1] / 2, g.E[2] - A.fore), (g.E[0] + A.hand[0] / 2, g.E[1] + A.hand[1] / 2, low[2] - r + 5.0))
-    out["forearm"] = fork + tie + hand
-    # 목 요크: 팬 혼에 붙는 원판 + 틸트 서보 받침
-    base = Pos(g.pan[0], g.pan[1], g.pan[2] + 1.5) * Cylinder(12.0, 3.0)
+    Rp, E = g.R, g.E
+    jr, ji = A.joint_r, A.joint_r - A.joint_t
+    hw = g.t / 2 + L.wall                                     # 위팔 몸체의 반폭
+    inner = g.t / 2 + R.clearance                             # 서보 두께의 반 + 틈
+    half = g.H - 0.6                                          # 관절 통의 반 길이(양 끝 원판 사이)
+    # 어깨 요크: 피치 혼에 붙는 둥근 뒤판 + 롤 서보의 앞뒤 혼을 잡는 원판 둘(바깥쪽으로 뻗는다)
+    back = style.plate_y(Pos(g.sh[0], g.sh[2]) * RectangleRounded(2 * (g.H + L.arm_t), 22.0, 8.0), g.horn_y, g.horn_y + L.arm_t)
+    arm = style.slot((g.horn_y + 11.0, Rp[2]), (Rp[1], Rp[2]), 11.0) + Pos(Rp[1], Rp[2]) * Circle(A.disc_r)
+    yoke = back + style.plate_x(arm, Rp[0] + g.H, Rp[0] + g.H + L.arm_t) + style.plate_x(arm, Rp[0] - g.H - L.arm_t, Rp[0] - g.H)
+    out["shoulder_yoke"] = yoke - horn(tf["l_shoulder"], 1) - horn(fr["shoulder_roll"], 1) - horn(fr["shoulder_roll"], -1)
+    # 위팔: 몸체(둥근 사각 기둥) + 위 통(롤 축) + 아래 통(팔꿈치 축). 통 안은 서보의 가까운 끝이 도는 자리라 얇은 껍데기만 남긴다.
+    # 서보 둘을 통째로 품으므로 앞 · 뒤 두 쪽으로 나눠 뽑고, 서보 몸체 나사(롤 서보의 앞 · 뒷면, 팔꿈치 서보의 안 · 바깥 면)가 두 쪽을 묶는다
+    body = style.rbox((Rp[0] - hw, Rp[1] - hw, E[2]), (Rp[0] + hw, Rp[1] + hw, Rp[2]), A.body_r)
+    top = _drum(Rp, jr, half, "x")
+    bot = _drum(E, jr, half, "y")
+    hollow = style.barrel_x(Rp, ji, Rp[0] - inner, Rp[0] + inner) + style.barrel_y(E, ji, E[1] - inner, E[1] + inner)
+    arm_body = (body + top + bot) - hollow - pocket("shoulder_roll") - pocket("elbow") - horn_room("shoulder_roll") - horn_room("elbow")
+    arm_body = arm_body - plug("shoulder_roll") - plug("elbow")
+    for n in ("shoulder_roll", "elbow"):
+        for face in (1, -1):
+            arm_body = arm_body - mount(n, face, L.wall, "far") - mount(n, face, half - g.t / 2, "near")
+    out["upper_arm_front"] = arm_body & _box((Rp[0], Rp[1] - 50.0, E[2] - 50.0), (Rp[0] + 50.0, Rp[1] + 50.0, Rp[2] + 50.0))
+    out["upper_arm_back"] = arm_body & _box((Rp[0] - 50.0, Rp[1] - 50.0, E[2] - 50.0), (Rp[0], Rp[1] + 50.0, Rp[2] + 50.0))
+    # 아래팔: 팔꿈치 통의 양 끝을 잡는 원판 둘 + 손목으로 가늘어지는 달걀꼴 몸 + 둥근 손. 뒤는 평평하다(그 면을 베드에 놓는다)
+    yo, yi = E[1] + g.H, E[1] - g.H
+    fork = style.slot((E[0], E[2]), (E[0], E[2] - jr - 8.0), r) + Pos(E[0], E[2]) * Circle(A.disc_r)
+    z_top, z_hand = E[2] - jr - 1.0, E[2] - A.fore + A.hand[2]
+    rows = []
+    for z in np.linspace(z_hand, z_top, 13):
+        k = style.smooth((z - z_hand) / (z_top - z_hand))
+        ry, rx = A.wrist[0] + (A.top_r[0] - A.wrist[0]) * k, A.wrist[1] + (A.top_r[1] - A.wrist[1]) * k
+        rows.append((float(z), E[0] - rx, E[0] + rx, ry, rx, rx, 2.0, 2.0))
+    limb = Pos(0, E[1], 0) * style.skin(rows, n=48)
+    limb = limb - style.barrel_y(E, jr + 0.7, yi + 0.3, yo - 0.3)                    # 팔꿈치 통이 도는 자리
+    hand = style.ellipsoid((E[0], E[1], z_hand), A.hand[1], A.hand[0], A.hand[2])
+    fore = style.plate_y(fork, yo, yo + L.arm_t) + style.plate_y(fork, yi - L.arm_t, yi) + limb + hand
+    fore = fore & _box((E[0] - A.back, E[1] - 50.0, E[2] - A.fore - 5.0), (E[0] + 50.0, E[1] + 50.0, E[2] + 50.0))
+    out["forearm"] = fore - horn(fr["elbow"], 1, phase=45.0) - horn(fr["elbow"], -1, phase=45.0)
+    # 목 요크: 팬 혼에 붙는 원판(목 깃) + 틸트 서보 받침. 깃의 나사는 받침 판을 지나 위에서 조인다(틸트 서보를 넣기 전에)
+    base = Pos(g.pan[0], g.pan[1], g.pan[2] + 1.5) * Cylinder(Hd.collar_r, 3.0)
     zc = g.T[2] - g.w / 2 - R.clearance
-    stem = _box((g.T[0] - 12.0, -8.0, g.pan[2] + 3.0), (g.pan[0] + 8.0, 8.0, zc - L.wall))
-    cradle = _box((g.T[0] - g.far - L.wall, -g.t / 2 - L.wall, zc - L.wall), (g.T[0] - L.cradle_top, g.t / 2 + L.wall, g.T[2] + 4.0))
-    out["neck_yoke"] = (base + stem + cradle) - pocket("neck_tilt") - horn_room("neck_tilt")
-    # 머리 받침: 틸트 서보의 양쪽 혼을 잡는 팔 둘 + 폰 받침판
-    px = g.T[0] + Hd.plate_fwd
-    pt, pw, ph = Hd.plate
-    pz = g.T[2] + Hd.phone_up
-    plate = _box((px, -pw / 2, pz - ph / 2), (px + pt, pw / 2, pz + ph / 2))
-    harms = None
-    for y0 in (g.H, -g.H - L.arm_t):
-        a = np.array([g.T[0], 0.0, g.T[2]])
-        disc = Pos(a[0], y0 + L.arm_t / 2, a[2]) * (Rot(X=90) * Cylinder(r, L.arm_t))
-        bar = _box((a[0], y0, a[2] - r), (px, y0 + L.arm_t, a[2] + r))
-        up = _box((px - 4.0, y0, a[2] - r), (px, y0 + L.arm_t, pz))
-        harms = disc + bar + up if harms is None else harms + disc + bar + up
-    out["head_mount"] = plate + harms
+    stem = style.rbox((g.T[0] - 12.0, -8.0, g.pan[2] + 3.0), (g.pan[0] + 8.0, 8.0, zc - L.wall), 4.0)
+    cradle = style.rbox((g.T[0] - g.far - L.wall, -g.t / 2 - L.wall, zc - L.wall), (g.T[0] - L.cradle_top, g.t / 2 + L.wall, g.T[2] + 4.0), L.block_r)
+    neck = (base + stem + cradle) - pocket("neck_tilt") - horn_room("neck_tilt") - plug("neck_tilt")
+    neck = neck - mount("neck_tilt", 1, L.wall) - mount("neck_tilt", -1, L.wall)
+    out["neck_yoke"] = neck - horn(tf["neck_pan"], 1, plate=zc - L.wall - g.pan[2], phase=45.0)
+    # 머리: 폰 받침(둥근 판 + 가운데 창 + 밑 턱)과 받침대(틸트 서보의 양쪽 혼에서 판 뒤로 올라가는 세모꼴 옆판 둘 + 가로판)를 따로 뽑아
+    # 폰 쪽에서 나사 넷으로 묶는다 — 둘 다 평평한 면을 베드에 놓고 받침 없이 뽑힌다
+    pw, ph, pt, pr, hole = Hd.pad
+    sw, st, lip_h, lip_t = Hd.shelf
+    b_lo, b_hi, bt, (sy, sz1, sz2) = Hd.bracket
+    px, zb = g.px, g.zb
+    zc_pad = zb - st + ph / 2
+    pad = style.plate_x(Pos(0, zc_pad) * RectangleRounded(pw, ph, pr) - Pos(0, g.T[2] + Hd.phone_up) * Circle(hole), px, px + pt)
+    x_lip = px + pt + Hd.phone[0] + 0.5
+    shelf = style.rbox((px, -sw / 2, zb - st), (x_lip + lip_t, sw / 2, zb), 6.0)
+    # 앞 턱: 폰 쪽 면이 45° 기운 사다리꼴 단면(받침 판을 베드에 놓고 뽑을 때 받침 없이 나온다 — 폰 케이스의 둥근 모서리가 이 경사에 앉는다)
+    lip = style.plate_y(style.poly([(x_lip - lip_h, zb - 0.1), (x_lip + lip_t, zb - 0.1), (x_lip + lip_t, zb + lip_h), (x_lip, zb + lip_h)]), -sw / 2 + 6.0, sw / 2 - 6.0)
+    web = Pos(g.T[0], g.T[2]) * Circle(r) + style.poly([(g.T[0], g.T[2] - r), (px - bt - 6.0, g.T[2] - r), (px - bt, zb - st), (px - bt, g.T[2] + Hd.phone_up), (g.T[0], g.T[2] + r)], 3.0)
+    cross = _box((px - bt, -g.H - L.arm_t, g.T[2] + b_lo), (px, g.H + L.arm_t, g.T[2] + b_hi))   # 가로판: 폰 받침 뒷면에 붙는다(틸트 서보 위로 지나가는 높이부터)
+    screws = None
+    for yy in (sy, -sy):
+        for zz in (sz1, sz2):
+            one = Plane(origin=(px, yy, zz), x_dir=(0, 1, 0), z_dir=(1, 0, 0)).location * sv.screw_cut(Fs, pt)            # 머리는 폰 쪽(받침 앞면)
+            pilot = Plane(origin=(px - bt / 2, yy, zz), x_dir=(0, 1, 0), z_dir=(1, 0, 0)).location * Cylinder(Fs.d / 2 - 0.15, bt + 1.0)
+            screws = one + pilot if screws is None else screws + one + pilot
+    out["head_pad"] = (pad + shelf + lip) - screws
+    bracket = cross + style.plate_y(web, g.H, g.H + L.arm_t) + style.plate_y(web, -g.H - L.arm_t, -g.H)
+    out["head_bracket"] = bracket - screws - horn(fr["neck_tilt"], 1) - horn(fr["neck_tilt"], -1)
     return out
 
 
 def phone(P):
+    """폰(케이스 포함): 모서리가 둥근 판."""
     Hd = P.head
     g = geom(P)
-    px = g.T[0] + Hd.plate_fwd + Hd.plate[0]
+    x0 = g.px + Hd.pad[2]
     t, w, h = Hd.phone
-    return _box((px, -w / 2, g.T[2] + Hd.phone_up - h / 2), (px + t, w / 2, g.T[2] + Hd.phone_up + h / 2))
+    return style.plate_x(Pos(0, g.T[2] + Hd.phone_up) * RectangleRounded(w, h, 10.0), x0, x0 + t)
+
+
+def face(P):
+    """그림에만 쓰는 얼굴(화면의 고리 눈 둘) — 부품이 아니다."""
+    Hd = P.head
+    g = geom(P)
+    x0 = g.px + Hd.pad[2] + Hd.phone[0]
+    zc = g.T[2] + Hd.phone_up
+    ring = Circle(14.0) - Circle(8.2)                        # 처음 참고 그림의 얼굴: 빛나는 고리 눈 둘
+    eyes = Pos(-34.0, zc) * ring + Pos(34.0, zc) * ring
+    return style.plate_x(eyes, x0, x0 + 0.3)
 
 
 def link_solids(P) -> dict:
@@ -106,8 +173,73 @@ def link_solids(P) -> dict:
     sb = {n: sv.place(sv.envelope(S), f) for n, f in servo_frames(P).items()}
     return {
         "shoulder": [("shoulder_yoke", pr["shoulder_yoke"], "print")],
-        "upper_arm": [("upper_arm", pr["upper_arm"], "print"), ("shoulder_roll_servo", sb["shoulder_roll"], "servo"), ("elbow_servo", sb["elbow"], "servo")],
+        "upper_arm": [("upper_arm_front", pr["upper_arm_front"], "print"), ("upper_arm_back", pr["upper_arm_back"], "print"),
+                      ("shoulder_roll_servo", sb["shoulder_roll"], "servo"), ("elbow_servo", sb["elbow"], "servo")],
         "forearm": [("forearm", pr["forearm"], "print")],
         "neck": [("neck_yoke", pr["neck_yoke"], "print"), ("neck_tilt_servo", sb["neck_tilt"], "servo")],
-        "head": [("head_mount", pr["head_mount"], "print"), ("phone", phone(P), "phone")],
+        "head": [("head_pad", pr["head_pad"], "print"), ("head_bracket", pr["head_bracket"], "print"), ("phone", phone(P), "phone")],
     }
+
+
+def joint_frames(P) -> dict:
+    """관절 → (축 번호, 축 위의 점)."""
+    g = geom(P)
+    return {"shoulder_pitch": (1, g.sh), "shoulder_roll": (0, g.R), "elbow": (1, g.E), "neck_pan": (2, g.pan), "neck_tilt": (1, g.T)}
+
+
+def posed(P, q: dict, base: dict | None = None) -> dict:
+    """관절 각 q(°)로 놓은 링크별 솔리드(왼팔 · 머리). 정운동학: 몸통에서 차례로 관절 변환을 곱한다."""
+    base = base or link_solids(P)
+    jf = joint_frames(P)
+    out = {}
+    for joints, links in ((ARM_JOINTS, ARM_LINKS[1:]), (HEAD_JOINTS, HEAD_LINKS[1:])):
+        loc = Pos(0, 0, 0)
+        for j, link in zip(joints, links):
+            ax, p = jf[j]
+            ang = float(q.get(j, 0.0))
+            rot = Rot(X=ang) if ax == 0 else Rot(Y=ang) if ax == 1 else Rot(Z=ang)
+            loc = loc * Pos(*p) * rot * Pos(*(-np.asarray(p)))
+            out[link] = [(n, loc * s, k) for n, s, k in base[link]]
+    return out
+
+
+def clashes(P, q: dict, base: dict, fixed: list, tol: float = 0.05) -> dict:
+    """그 자세에서 겹친 부피(mm³): 팔 · 머리의 서로 다른 링크끼리, 그리고 고정된 것(fixed = [(이름, 솔리드)] — 몸통 · 다리)과."""
+    ps = posed(P, q, base)
+    items = [(link, n, s) for link, lst in ps.items() for n, s, _ in lst] + [("fixed", n, s) for n, s in fixed]
+    out = {}
+    for i, (la, na, sa) in enumerate(items):
+        ba = sa.bounding_box()
+        for lb, nb, sb in items[i + 1:]:
+            if la == lb:
+                continue
+            bb = sb.bounding_box()
+            if (ba.min.X > bb.max.X or bb.min.X > ba.max.X or ba.min.Y > bb.max.Y or bb.min.Y > ba.max.Y or ba.min.Z > bb.max.Z or bb.min.Z > ba.max.Z):
+                continue
+            inter = sa & sb
+            vol = style.vol(inter)
+            if vol > tol:
+                out[f"{na} × {nb}"] = vol
+    return out
+
+
+def limits(P, fixed: list, step: float = 2.5, hold: dict | None = None) -> dict:
+    """관절마다 0에서 바깥으로 step씩 돌려 처음 겹치기 직전까지의 범위(°) — 다른 관절은 hold(없으면 0). 바라는 범위(WANT) 안에서만 본다."""
+    base = link_solids(P)
+    hold = hold or {}
+    out, why = {}, {}
+    for j in ARM_JOINTS + HEAD_JOINTS:
+        lim = []
+        for end in WANT[j]:
+            sgn = 1.0 if end > 0 else -1.0
+            a, ok = 0.0, 0.0
+            while abs(a) < abs(end) - 1e-9:
+                a = sgn * min(abs(a) + step, abs(end))
+                hit = clashes(P, {**hold, j: a}, base, fixed)
+                if hit:
+                    why[(j, sgn)] = (a, max(hit, key=hit.get))
+                    break
+                ok = a
+            lim.append(ok)
+        out[j] = (min(lim), max(lim))
+    return {"limits": out, "why": why}

@@ -1,4 +1,5 @@
-"""v2 CAD(단계 D 초안): 서보 겉모양이 제조사 치수와 맞고, 몸통 안에 서보 다섯 · 배터리 · 보드가 겹치지 않고 들어가고, 혼만 밖으로 나온다."""
+"""v2 CAD(단계 D): 서보 겉모양이 제조사 치수와 맞고, 몸통 안에 서보 다섯 · 배터리 · 보드가 겹치지 않고 들어가고, 혼만 밖으로 나온다.
+겉모양(2026-12-09 밤 — 네모 상자가 아니게): 몸통은 곡면이고, 부품은 모두 한 덩어리의 올바른 솔리드이며, 관절 범위 · 출력물 무게 표 · 시뮬 모델이 지금 형상과 맞는다."""
 import numpy as np
 import pytest
 
@@ -42,7 +43,7 @@ def test_everything_fits_inside_the_trunk_without_overlap():
     assert len(rows) == 49                                    # 안에 드는 것 일곱끼리 21쌍 + 출력 부품 넷과 28쌍
     assert max(rows.values()) < 1e-3, {k: v for k, v in rows.items() if v >= 1e-3}
     T = P.trunk
-    lo, hi = np.array([-T.d / 2, -T.w / 2, 0.0]), np.array([T.d / 2, T.w / 2, T.h])
+    lo, hi = np.array([-T.back, -T.w / 2, 0.0]), np.array([T.front[0], T.w / 2, T.h])
     for name, solid in torso.contents(P).items():
         bb = solid.bounding_box()
         if name in ("battery", "controller"):
@@ -52,7 +53,7 @@ def test_everything_fits_inside_the_trunk_without_overlap():
 def test_only_the_horns_stick_out():
     """서보 몸체는 몸통 안에 있고 출력 혼만 벽 밖으로 나온다(0.3 mm 이상 — 혼에 붙는 부품이 벽에 닿지 않게)."""
     S, T = P.servo, P.trunk
-    lo, hi = np.array([-T.d / 2, -T.w / 2, 0.0]), np.array([T.d / 2, T.w / 2, T.h])
+    lo, hi = np.array([-T.back, -T.w / 2, 0.0]), np.array([T.front[0], T.w / 2, T.h])
     frames = torso.servo_frames(P)
     assert sorted(frames) == ["l_hip_yaw", "l_shoulder", "neck_pan", "r_hip_yaw", "r_shoulder"]
     for name, fr in frames.items():
@@ -70,8 +71,8 @@ def test_controller_stack_reaches_the_jack_hole_and_leaves_room_for_plugs():
     """보드 묶음(UNO Q + 구동 보드): 충전 잭이 있는 변은 뒷벽에 붙고, 단자 변과 왼쪽 벽 사이에는 플러그 자리가 있다(납땜 없이 꽂기만 한다)."""
     T, R, C = P.trunk, P.print, P.controller
     c = torso.stack_box(P)
-    assert abs(c["x0"] - (-T.d / 2 + R.wall)) <= 0.5            # 뒷벽 안쪽에 붙는다
-    assert c["x1"] < T.d / 2 - R.wall                           # 앞벽 안쪽에 들어간다
+    assert 0.0 <= c["x0"] - (-T.back + T.skin) <= 1.5           # 등 벽 안쪽에 붙는다(충전 잭이 벽 구멍으로 나온다)
+    assert c["x1"] < T.front[0] - T.skin                        # 앞벽 안쪽에 들어간다
     assert (T.w / 2 - R.wall) - c["y1"] >= 15.0                 # 단자 변 ~ 왼쪽 벽: 플러그 + 케이블
     assert c["y0"] > -(T.w / 2 - R.wall)
     servos = torso.servo_frames(P)
@@ -84,19 +85,130 @@ def test_parts_fit_the_printer():
     for name, solid in torso.parts(P).items():
         bb = solid.bounding_box().size
         assert bb.X < PRINTER[0] and bb.Y < PRINTER[1] and bb.Z < PRINTER[2], name
-        assert solid.volume > 1000.0
+        assert __import__("cad.v2.style", fromlist=["vol"]).vol(solid) > 1000.0
+
+
+def test_the_trunk_is_a_curved_body_not_a_box():
+    """몸통 겉모양: 가슴이 볼록하고(가운데가 옆보다 앞으로), 위아래 둘레가 안으로 들어가고, 옆에서 보면 배가 안으로 말린다 — 2026-12-09 밤 사용자 결정."""
+    T = P.trunk
+    xb, xf, b = torso.profile(P, 75.0)
+    assert np.isclose(xb, -T.back) and np.isclose(xf, T.front[0]) and np.isclose(b, T.w / 2)       # 가슴 높이: 가장 넓고 가장 나온 곳
+    assert torso.profile(P, 0.0)[1] <= xf - 10.0 and torso.profile(P, 0.0)[2] <= b - 4.0             # 밑: 배가 10 mm 넘게 들어가고 폭도 줄어든다
+    assert torso.profile(P, T.h)[1] <= xf - 8.0 and torso.profile(P, T.h)[2] <= b - 6.0              # 위: 가슴 위와 어깨선이 안으로 넘어간다
+    sk = torso.skin(P)
+    bb = sk.bounding_box()
+    box = (bb.max.X - bb.min.X) * (bb.max.Y - bb.min.Y) * (bb.max.Z - bb.min.Z)
+    from cad.v2 import style
+    assert 0.72 < style.vol(sk) / box < 0.90                         # 겉 상자의 9할을 넘지 않는다(상자면 1, 조약돌 모양이면 0.8 안팎)
+    ring = np.array(__import__("cad.v2.style", fromlist=["ring"]).ring(xb, xf, b, T.round[1], T.round[0], T.round_n[1], T.round_n[0], 75.0))
+    front_mid = ring[np.abs(ring[:, 1]) < 1.0, 0].max()
+    front_side = ring[(np.abs(np.abs(ring[:, 1]) - 45.0) < 2.5) & (ring[:, 0] > 0), 0].max()
+    assert front_mid - front_side >= 4.0                         # 가슴 가운데가 옆(y = 45)보다 4 mm 넘게 앞에 있다
+
+
+def test_every_printed_part_is_one_valid_solid():
+    from cad.v2 import leg, upper
+    for mod in (torso, leg, upper):
+        for name, solid in mod.parts(P).items():
+            assert solid.is_valid, name
+            assert len(solid.solids()) == 1, name
+
+
+def test_joint_ranges_file_matches_the_shapes_and_covers_walking():
+    """ranges.json(겹치지 않는 관절 범위)은 지금 형상으로 잰 것이고, 걷는 데 쓰는 범위를 덮는다 — 형상을 바꾸면 python -m cad.v2.ranges."""
+    from cad.v2 import ranges
+    R = ranges.load_ranges()
+    assert R["fingerprint"] == ranges.fingerprint(P), "형상이 바뀌었다 — python -m cad.v2.ranges"
+    need = {"hip_yaw": (-25, 25), "hip_roll": (-20, 25), "hip_pitch": (-60, 25), "knee": (0, 70), "ankle_pitch": (-35, 20), "ankle_roll": (-25, 25)}
+    for j, (lo, hi) in need.items():
+        assert R["leg"][j][0] <= lo and R["leg"][j][1] >= hi, (j, R["leg"][j])
+    arm = {"shoulder_pitch": (-90, 60), "shoulder_roll": (0, 90), "elbow": (-80, 0), "neck_pan": (-60, 60), "neck_tilt": (-20, 15)}
+    for j, (lo, hi) in arm.items():
+        assert R["arm"][j][0] <= lo and R["arm"][j][1] >= hi, (j, R["arm"][j])
+
+
+def test_print_mass_file_matches_the_shapes():
+    """print_mass.json(슬라이서로 잰 부품 무게)의 부피가 지금 형상과 2% 안으로 같다 — 형상을 바꾸면 python -m cad.v2.slice."""
+    from cad.v2 import robot, slice as slicer, style
+    rows = robot.sliced()
+    assert rows, "print_mass.json 없음 — python -m cad.v2.slice"
+    total = 0.0
+    for name, solid, n in slicer.unique_prints(P):
+        assert name in rows, name
+        v = style.vol(solid) / 1000.0
+        assert abs(v - rows[name]["volume_cm3"]) <= 0.02 * rows[name]["volume_cm3"], (name, v, rows[name]["volume_cm3"])
+        assert 0.6 < rows[name]["g"] / robot.estimate_mass(solid) < 1.15, name          # 어림 식과 크게 다르지 않다
+        total += rows[name]["g"] * n
+    assert total < 330.0, total                                 # 출력물 합계(서포트 빼고)
+    assert all(r["fits_bed"] for r in rows.values())            # 놓는 방향 그대로 프린터(240 × 190 × 200)에 들어간다
+    support = sum(r["support_g"] * r["count"] for r in rows.values())
+    assert support < 60.0, support                              # 슬라이서가 자동으로 세운 받침(45°보다 누운 곳 — 벽의 작은 구멍 밑 기둥까지 센 값이라 위쪽 한계다)
+    assert rows["tub"]["support_g"] < 15.0 and rows["lid"]["support_g"] < 2.0, (rows["tub"]["support_g"], rows["lid"]["support_g"])
+    assert rows["head_pad"]["support_g"] < 0.5 and rows["foot"]["support_g"] < 0.5
+
+
+def test_assembly_check_passes_for_every_servo():
+    """assembly.json(조립 검사 결과): 서보마다 넣는 길이 있고, 나사 구멍이 뚫려 있고 드라이버가 닿고, 커넥터 자리를 덮는 부품이 없다 — 형상을 바꾸면 python -m cad.v2.assembly.
+
+    2026-12-10 사용자: "실제로 저렇게 뽑아서 모터랑 결합 가능한지 체크".
+    """
+    import json
+    from cad.v2 import assembly, ranges
+    D = json.loads(assembly.OUT.read_text(encoding="utf-8"))
+    assert D["fingerprint"] == ranges.fingerprint(P), "형상이 바뀌었다 — python -m cad.v2.assembly"
+    assert [s["id"] for s in D["steps"]] == [s["id"] for s in assembly.STEPS]
+    for st in D["steps"]:
+        assert st["path"]["ok"], (st["id"], st["path"])
+        for r in st["screws"]:
+            assert r["hole_ok"] and r["tool_ok"], (st["id"], r)
+    servos = {"l_hip_yaw", "l_shoulder", "neck_pan", "l_hip_roll", "l_hip_pitch", "l_knee", "l_ankle_pitch", "l_ankle_roll", "l_shoulder_roll", "l_elbow", "neck_tilt"}
+    assert set(D["connectors"]) == servos                        # 왼쪽 아홉 + 목 둘(오른쪽은 거울상)
+    assert all(not hit for hit in D["connectors"].values()), D["connectors"]
+    assert D["screws"] == assembly.screw_count(P) and 200 <= D["screws"]["total"] <= 300
+
+
+def test_servo_details_match_the_manufacturer_step():
+    """나사 구멍 · 혼 구멍 · 커넥터 자리(params servo)가 제조사 STEP과 맞는다."""
+    path = ROOT / "vendor" / "feetech" / "HD-1910-C001.step"
+    if not path.exists():
+        pytest.skip("제조사 STEP 없음 — python -m cad.vendor fetch")
+    from build123d import GeomType, import_step
+    S = P.servo
+    solids = import_step(str(path)).solids()
+    z0 = -8.0                                                    # STEP의 z = 우리 서보 좌표 z − 8(몸체 두께 가운데가 −8)
+    holes, horn = set(), set()
+    for s in solids:
+        for f in s.faces():
+            if f.geom_type != GeomType.CYLINDER or abs(f.radius - S.hole_d / 2) > 0.02:
+                continue
+            ax = f.axis_of_rotation
+            if abs(abs(ax.direction.Z) - 1.0) > 1e-6:
+                continue
+            on_horn = abs(np.hypot(ax.position.X, ax.position.Y) - S.horn_bolt_circle / 2) < 0.05
+            (horn if on_horn else holes).add((round(ax.position.X, 1), round(ax.position.Y, 1)))
+    assert {(8.0, 7.5), (-8.0, 7.5), (8.0, -22.5), (-8.0, -22.5)} <= holes          # 몸체 모서리 나사 구멍
+    assert {(round(p[0], 1), round(p[1], 1)) for p in sv.mount_points(S, 1)} <= holes
+    assert len(horn) == S.horn_bolt_n
+    conn = [s for s in solids if 50.0 < s.volume < 120.0 and abs(abs(s.center().X) - 6.9) < 1.0]      # 커넥터 둘
+    assert len(conn) == 2
+    for c in conn:
+        b = c.bounding_box()
+        assert S.connector.y[0] - 1.0 <= b.min.Y and b.max.Y <= S.connector.y[1] + 1.0
+        assert S.connector.x[0] - 0.1 <= abs(c.center().X) <= S.connector.x[1]
+        assert b.min.Z - z0 < -S.body[2] / 2 + 3.0               # 뒷면 쪽에 있다
 
 
 def test_sim_model_json_is_up_to_date_with_the_cad():
     """software/sim/v2/model_cad.json(학습이 쓰는 설계 모델 'D')은 CAD에서 다시 뽑은 값과 같다 — CAD나 params를 바꾸면 python -m cad.v2.sim_export."""
     import json
-    from cad.v2 import sim_export
+    from cad.v2 import ranges, sim_export
     stored = json.loads(sim_export.OUT.read_text(encoding="utf-8"))
-    lim = {j: tuple(v) for j, v in stored["leg_limits_deg"].items()}
-    fresh = sim_export.build(P, limits=lim)
+    assert stored["ranges_fingerprint"] == ranges.load_ranges()["fingerprint"]
+    fresh = sim_export.build(P)
     assert [l["name"] for l in fresh["links"]] == [l["name"] for l in stored["links"]]
     assert abs(fresh["total_mass"] - stored["total_mass"]) < 1e-6
     for a, b in zip(fresh["links"], stored["links"]):
         assert np.allclose(a["inertial"]["com"], b["inertial"]["com"], atol=1e-7), a["name"]
         assert np.allclose(a.get("anchor", [0, 0, 0]), b.get("anchor", [0, 0, 0]), atol=1e-9), a["name"]
-    assert 1.05 < stored["total_mass"] < 1.35 and len(stored["links"]) == 21
+        assert np.allclose(a.get("range", [0, 0]), b.get("range", [0, 0]), atol=1e-9), a["name"]
+    assert 1.15 < stored["total_mass"] < 1.35 and len(stored["links"]) == 21

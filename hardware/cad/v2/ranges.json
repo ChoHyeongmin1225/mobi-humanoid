@@ -1,0 +1,116 @@
+{
+ "fingerprint": "bf6917691ee5a2dc",
+ "step_deg": 2.5,
+ "version": "2.0-draft1",
+ "leg": {
+  "hip_yaw": [
+   -40.0,
+   40.0
+  ],
+  "hip_roll": [
+   -25.0,
+   40.0
+  ],
+  "hip_pitch": [
+   -95.0,
+   45.0
+  ],
+  "knee": [
+   0.0,
+   82.5
+  ],
+  "ankle_pitch": [
+   -50.0,
+   25.0
+  ],
+  "ankle_roll": [
+   -35.0,
+   35.0
+  ]
+ },
+ "arm": {
+  "shoulder_pitch": [
+   -147.5,
+   90.0
+  ],
+  "shoulder_roll": [
+   -2.5,
+   120.0
+  ],
+  "elbow": [
+   -105.0,
+   5.0
+  ],
+  "neck_pan": [
+   -90.0,
+   90.0
+  ],
+  "neck_tilt": [
+   -50.0,
+   20.0
+  ]
+ },
+ "why": {
+  "knee +": [
+   85.0,
+   "hip_block × ankle_block",
+   114.1
+  ],
+  "ankle_pitch +": [
+   27.5,
+   "tibia × ankle_block",
+   19.0
+  ],
+  "shoulder_pitch -": [
+   -150.0,
+   "upper_arm_front × phone",
+   19.8
+  ],
+  "shoulder_roll -": [
+   -5.0,
+   "forearm × tub",
+   870.0
+  ],
+  "elbow -": [
+   -107.5,
+   "upper_arm_front × forearm",
+   7.5
+  ]
+ },
+ "both_legs": {
+  "둘 다 요 안쪽 10°": {
+   "pairs": 0,
+   "worst": null
+  },
+  "둘 다 요 안쪽 20°": {
+   "pairs": 0,
+   "worst": null
+  },
+  "둘 다 롤 안쪽 5°": {
+   "pairs": 0,
+   "worst": null
+  },
+  "둘 다 롤 안쪽 10°": {
+   "pairs": 5,
+   "worst": [
+    "왼 foot × 오른 foot",
+    5742.9
+   ]
+  },
+  "둘 다 롤 안쪽 15°": {
+   "pairs": 15,
+   "worst": [
+    "왼 foot × 오른 foot",
+    9358.0
+   ]
+  },
+  "요 안쪽 20° + 롤 안쪽 10°": {
+   "pairs": 15,
+   "worst": [
+    "왼 foot × 오른 foot",
+    8397.7
+   ]
+  }
+ },
+ "seconds": 148
+}

@@ -16,9 +16,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
-from build123d import Axis, Box, Cylinder, Plane, Pos, chamfer
+from build123d import Box, Circle, Cylinder, Plane, Pos, Rot
 
 from cad.v2 import hd1910 as sv
+from cad.v2 import style
 from cad.v2.params import ROOT, load
 
 OUT = ROOT / "out" / "v2" / "cad"
@@ -38,87 +39,346 @@ def servo_frames(P) -> dict:
     }
 
 
+def profile(P, z: float, shrink: float = 0.0) -> tuple:
+    """높이 z의 단면 값 (xb, xf, b): 등 · 앞 · 반폭. shrink만큼 안으로 들인다."""
+    T = P.trunk
+
+    def low(e, h, p=2.0):
+        return e * (1.0 - z / h) ** p if z < h else 0.0
+
+    def high(e, h):
+        return e * ((z - (T.h - h)) / h) ** T.top_p if z > T.h - h else 0.0
+
+    xf = T.front[0] - low(T.front[1], T.front[2], T.front[3]) - high(*T.top[0])
+    b = T.side[0] - low(T.side[1], T.side[2], T.side[3]) - low(*T.bottom[0]) - high(*T.top[1])
+    xb = -T.back + low(*T.bottom[1]) + high(*T.top[2])
+    return xb + shrink, xf - shrink, b - shrink
+
+
+_SKIN = {}
+
+
+def skin(P, shrink: float = 0.0):
+    """몸통 겉모양(곡면) 전체 솔리드(z 0 ~ h). shrink만큼 안으로 들인 것은 속 빈 자리를 만들 때 쓴다."""
+    key = (id(P), round(shrink, 4))
+    if key not in _SKIN:
+        T = P.trunk
+        zs = np.linspace(0.0, T.h, int(round(T.h / 3.0)) + 1)
+        rows = []
+        for z in zs:
+            xb, xf, b = profile(P, float(z), shrink)
+            rows.append((float(z), xb, xf, b, T.round[1] - shrink, T.round[0] - shrink, T.round_n[1], T.round_n[0]))
+        _SKIN[key] = style.skin(rows)
+    return _SKIN[key]
+
+
+def _slab(z0: float, z1: float):
+    return Pos(0, 0, (z0 + z1) / 2) * Box(400.0, 400.0, z1 - z0)
+
+
 def _outer(P, z0: float, z1: float, shrink: float = 0.0):
-    """몸통 겉모양(세로 모서리를 깎은 기둥)의 z0~z1 조각. shrink만큼 안으로 들인다."""
-    T, R = P.trunk, P.print
-    b = Pos(0, 0, (z0 + z1) / 2) * Box(T.d - 2 * shrink, T.w - 2 * shrink, z1 - z0)
-    return chamfer(b.edges().filter_by(Axis.Z), max(R.chamfer - shrink * 0.6, 0.5))
+    """몸통 겉모양의 z0~z1 조각. shrink만큼 안으로 들인다."""
+    return skin(P, shrink) & _slab(z0, z1)
 
 
-def _mount_cuts(P, fr, depth: float):
-    """서보 하나를 벽에 잡는 구멍: 혼이 지나가는 큰 구멍 + 모서리 나사 구멍 넷. 벽을 출력 쪽으로 depth만큼 뚫는다."""
+def _mount_cuts(P, fr, depth: float, up=None):
+    """서보 하나를 벽에 잡는 구멍: 혼이 지나가는 큰 구멍 + 모서리 나사 구멍 넷(접시머리 자리는 벽 바깥 면). 벽 두께 depth.
+
+    up = 서보 좌표에서 '위'가 되는 방향 (x, y)(세로 벽에 뚫는 구멍일 때) — 큰 구멍의 위를 45°로 뾰족하게 해서(물방울 모양) 받침 없이 뽑히게 한다.
+    """
+    from build123d import extrude
     S, R = P.servo, P.print
     t = S.body[2]
-    pl = Plane(origin=tuple(sv.to_world(fr, (0, 0, t / 2 + depth / 2 - 0.5))), x_dir=sv.vec(fr.x_dir), z_dir=sv.vec(fr.z_dir))
-    cut = pl.location * Cylinder(R.horn_hole_d / 2, depth + 1.0)
-    for p in sv.mount_points(S, 1):
-        q = Plane(origin=tuple(sv.to_world(fr, (p[0], p[1], t / 2 + depth / 2 - 0.5))), x_dir=sv.vec(fr.x_dir), z_dir=sv.vec(fr.z_dir))
-        cut = cut + q.location * Cylinder(R.screw_hole_d / 2, depth + 1.0)
-    return cut
+    r = R.horn_hole_d / 2
+    hole = Pos(0, 0, t / 2 + depth / 2 - 0.5) * Cylinder(r, depth + 1.0)
+    if up is not None:
+        ux, uy = up
+        k = 0.7071 * r
+        roof = style.poly([(k * ux - k * uy, k * uy + k * ux), (2 * k * ux, 2 * k * uy), (k * ux + k * uy, k * uy - k * ux)])
+        hole = hole + Pos(0, 0, t / 2 - 0.5) * extrude(roof, amount=depth + 1.0)
+    return sv.place(hole + sv.mount_cut(S, P.fastener, 1, depth, "all"), fr)
+
+
+def _surface(P, z: float, y: float, front: bool) -> tuple:
+    """겉면 위의 점과 바깥을 향한 법선(높이 z · 좌우 y, 앞 또는 뒤)."""
+    T = P.trunk
+
+    def pt(zz, yy):
+        xb, xf, b = profile(P, zz)
+        pts = np.array(style.ring(xb, xf, b, T.round[1], T.round[0], T.round_n[1], T.round_n[0], zz, 1440))
+        side = pts[(pts[:, 0] > (xb + xf) / 2) == front]
+        return np.array([side[np.argmin(np.abs(side[:, 1] - yy)), 0], yy, zz])
+
+    p = pt(z, y)
+    ty, tz = pt(z, y + 1.0) - pt(z, y - 1.0), pt(z + 1.0, y) - pt(z - 1.0, y)
+    n = np.cross(ty, tz)
+    n = n / np.linalg.norm(n)
+    return p, (n if (n[0] > 0) == front else -n)
+
+
+def lid_tabs(P) -> list:
+    """덮개 귀 넷: [(이름, y 가운데, 앞이면 True)]."""
+    yb, yf = P.trunk.lid_tab[:2]
+    return [("back_l", yb, False), ("back_r", -yb, False), ("front_l", yf, True), ("front_r", -yf, True)]
+
+
+def lid_screws(P) -> list:
+    """덮개를 통에 묶는 나사 넷: [(귀 바깥 면 위의 점, 바깥을 향한 방향)] — 귀 가운데에서 겉면에 수직으로."""
+    th = P.trunk.lid_tab[3]
+    return [_surface(P, split_z(P) - th / 2, y0, front) for _, y0, front in lid_tabs(P)]
+
+
+def _tab_zone(P, y0: float, front: bool, grow: float = 0.0, down: float = 0.0, up: float = 0.5):
+    """귀 하나가 차지하는 구역(상자): 좌우 폭 + grow, 통 윗 가장자리에서 아래로 높이 + down."""
+    tw, th = P.trunk.lid_tab[2:4]
+    top = split_z(P)
+    x0, x1 = (0.0, 200.0) if front else (-200.0, 0.0)
+    return _box_((x0, y0 - tw / 2 - grow, top - th - down), (x1, y0 + tw / 2 + grow, top + up))
+
+
+def _lid_tab_holes(P):
+    """덮개 귀의 나사 구멍 넷(접시머리 자리는 귀 바깥 면)."""
+    F, T = P.fastener, P.trunk
+    out = None
+    for p, n in lid_screws(P):
+        xax = np.cross(n, (0.0, 0.0, 1.0))
+        hole = Plane(origin=tuple(p - n * T.skin), x_dir=tuple(xax / np.linalg.norm(xax)), z_dir=tuple(n)).location * sv.screw_cut(F, T.skin)
+        out = hole if out is None else out + hole
+    return out
+
+
+def _tab_boss_prisms(P) -> list:
+    """통 안쪽 받침 넷이 놓일 자리: [(y–z 밑그림을 x로 뻗은 기둥 — 아래가 45° 뾰족하다, 나사 밑구멍)]."""
+    F, T = P.fastener, P.trunk
+    tw, th, bt = T.lid_tab[2:5]
+    top = split_z(P)
+    out = []
+    for (_, y0, front), (p, n) in zip(lid_tabs(P), lid_screws(P)):
+        hw, z1 = tw / 2 + 2.0, top - th - 1.5
+        shape = style.poly([(y0 - hw, top + 5.0), (y0 + hw, top + 5.0), (y0 + hw, z1), (y0, z1 - hw), (y0 - hw, z1)])       # 위는 속 솔리드의 윗면(top + 1)보다 높게 — 면이 겹치면 불 연산이 틀린다
+        prism = style.plate_x(shape, 0.0 if front else -200.0, 200.0 if front else 0.0)
+        xax = np.cross(n, (0.0, 0.0, 1.0))
+        pilot = Plane(origin=tuple(p - n * (T.skin + TAB_GAP + bt / 2)), x_dir=tuple(xax / np.linalg.norm(xax)), z_dir=tuple(n)).location * Cylinder(F.d / 2 - 0.15, bt + 1.0)
+        out.append((prism, pilot))
+    return out
+
+
+TAB_GAP = 0.2          # 덮개 귀 안쪽 면과 통의 받침 사이 틈
+
+
+_PASS = {}
+
+
+def _passage(P):
+    """통 윗구멍을 지나갈 수 있는 자리: 윗 가장자리(가장 좁은 곳)의 안쪽 단면을 틈만큼 줄여 위아래로 뻗은 기둥. 안에 넣는 출력물은 이 안에 들어야 한다."""
+    if id(P) not in _PASS:
+        T, R = P.trunk, P.print
+        s = T.skin + R.clearance
+        xb, xf, b = profile(P, split_z(P), s)
+        row = lambda z: (z, xb, xf, b, T.round[1] - s, T.round[0] - s, T.round_n[1], T.round_n[0])
+        _PASS[id(P)] = style.skin([row(-5.0), row(T.h / 2), row(T.h + 30.0)])
+    return _PASS[id(P)]
+
+
+def cable_holes(P) -> dict:
+    """케이블 구멍: 이름 → (가운데 점, 축 방향)."""
+    T, R = P.trunk, P.print
+    out = {}
+    for s, sd in ((1, "l"), (-1, "r")):
+        out[f"{sd}_leg"] = ((T.cable_floor_x, s * T.hip_y, R.floor / 2), (0, 0, 1))
+        out[f"{sd}_arm"] = ((T.shoulder_x, s * (T.w / 2 - T.skin / 2), T.shoulder_z - T.cable_side_drop), (0, 1, 0))
+        out[f"{sd}_neck"] = ((T.cable_lid[0], s * T.cable_lid[1], T.h - R.lid / 2), (0, 0, 1))
+    return out
+
+
+def _cable_cut(P, names):
+    T = P.trunk
+    out = None
+    for n in names:
+        c, ax = cable_holes(P)[n]
+        if ax == (0, 0, 1):
+            one = Pos(*c) * Cylinder(T.cable_d / 2, 8.0)
+        else:                                                                    # 옆벽 구멍은 위가 45° 뾰족한 물방울 모양(받침 없이 뽑힌다)
+            r = T.cable_d / 2
+            drop = Pos(c[0], c[2]) * Circle(r) + style.poly([(c[0] - r * 0.7071, c[2] + r * 0.7071), (c[0] + r * 0.7071, c[2] + r * 0.7071), (c[0], c[2] + r * 1.4142)])
+            one = style.plate_y(drop, c[1] - 4.0, c[1] + 4.0)
+        out = one if out is None else out + one
+    return out
+
+
+def split_z(P) -> float:
+    """통과 덮개가 만나는 높이."""
+    return P.trunk.h - P.trunk.lid_h
+
+
+def emblem_x(P) -> float:
+    """가슴 고리 장식이 놓이는 앞면의 x(몸통 가운데 선)."""
+    return profile(P, P.trunk.emblem[0])[1]
 
 
 def tub(P):
-    """통: 바닥 + 네 벽. 위가 열려 있어 받침 없이 바닥을 아래로 두고 뽑는다."""
-    T, R = P.trunk, P.print
-    top = T.h - R.lid
-    body = _outer(P, 0.0, top) - _outer(P, R.floor, top + 1.0, R.wall)
+    """통: 바닥 + 둘레 벽. 위가 열려 있어 받침 없이 바닥을 아래로 두고 뽑는다. 벽은 얇은 껍데기(trunk.skin)이고 서보가 붙는 자리 · 장식 뒤 · 덮개 귀 뒤만 두껍다.
+
+    짓는 법: (겉 솔리드를 자른 것) − (속 솔리드). 곡면끼리 겹치거나 0.1 mm 안쪽으로 붙은 솔리드를 합치고 빼면 불 연산이 조용히 틀린 결과를 내서(귀 자리가 파이지 않았다),
+    두꺼운 곳은 '속을 덜 판다'로 만든다 — 곡면은 늘 평평한 면(상자 · 기둥)과만 만난다.
+    """
+    S, T, R = P.servo, P.trunk, P.print
+    top = split_z(P)
     F = servo_frames(P)
+    w, l, th = S.body
+    zc, ew, eh, er, dp = T.emblem
+    ex = emblem_x(P)
+    bt = T.lid_tab[4]
+    # 겉: z 0 ~ top, 옆은 폭 w에서 평평하게(어깨 혼이 나오는 면). 덮개 귀가 들어갈 자리는 벽 안쪽으로 물린 면까지만 남긴다
+    zones = None
+    for _, y0, front in lid_tabs(P):
+        z = _tab_zone(P, y0, front, grow=0.25, down=0.25, up=1.0)
+        zones = z if zones is None else zones + z
+    clip = _slab(0.0, top) & Box(400.0, T.w, 400.0)
+    outer = (skin(P) & (clip - zones)) + (skin(P, T.skin + TAB_GAP) & (clip & zones))
+    # 속: 껍데기 두께 안쪽, 바닥 위. 살로 남길 자리(keep)는 속에서 뺀다
+    cavity = skin(P, T.skin) & _slab(R.floor, top + 1.0)
+    pad_lo, pad_hi = T.shoulder_x + S.axis_from_end - S.body[1] - 1.5, T.shoulder_x + S.axis_from_end + 1.5
+    z_pad = T.shoulder_z - S.body[0] / 2 - 1.5
+    for sgn in (1, -1):                                                          # 어깨 서보가 붙는 자리: 벽을 print.wall 두께로(안쪽 면이 평평하다). 밑은 45°로 시작한다(받침 없이)
+        yi, yo = sgn * (T.w / 2 - R.wall), sgn * (T.w / 2 + 20.0)
+        keep = style.poly([(yi, z_pad), (yi + sgn * 1.0, z_pad - 1.0), (yo, z_pad - 1.0), (yo, top + 2.0), (yi, top + 2.0)])
+        cavity = cavity - style.plate_x(keep, pad_lo, pad_hi)
+    rb = max(ew, eh) / 2 + 3.0                                                   # 장식 홈 뒤의 덧살: 아래가 45° 뾰족한 물방울 모양(받침 없이 뽑힌다)
+    drop = Pos(0, zc) * Circle(rb) + style.poly([(-rb * 0.7071, zc - rb * 0.7071), (rb * 0.7071, zc - rb * 0.7071), (0.0, zc - rb * 1.4142)])
+    cavity = cavity - (style.plate_x(drop, 0.0, 200.0) - skin(P, T.skin + dp + 1.0))
+    bosses = _tab_boss_prisms(P)
+    deep = skin(P, T.skin + TAB_GAP + bt)
+    for prism, _ in bosses:                                                      # 덮개 귀 뒤의 받침 넷
+        cavity = cavity - (prism - deep)
+    body = outer - cavity
+    body = body - _emblem_pocket(P)                                              # 삼각형 홈(깊이 dp — 벽이 45° 기울어 받침 없이 뽑히고, 조각이 저절로 가운데에 앉는다)
+    room = Pos(0, S.axis_from_end - l / 2, -R.clearance / 2) * Box(w + 2 * R.clearance, l + 2 * R.clearance, th + R.clearance)   # 서보 몸체 + 틈(붙는 면 쪽은 딱 맞게)
     for n in ("l_hip_yaw", "r_hip_yaw"):
-        body = body - _mount_cuts(P, F[n], R.floor)
-    for n in ("l_shoulder", "r_shoulder"):
-        body = body - _mount_cuts(P, F[n], R.wall)
+        body = body - _mount_cuts(P, F[n], R.floor) - sv.place(room, F[n])
+    for n, up in (("l_shoulder", (1.0, 0.0)), ("r_shoulder", (-1.0, 0.0))):      # 서보 좌표의 x가 왼쪽 서보에서는 위, 오른쪽에서는 아래를 본다
+        body = body - _mount_cuts(P, F[n], R.wall, up) - sv.place(room, F[n])
     c = stack_box(P)
     C = P.controller
     jy, jz = c["y1"] - C.jack[0], c["z0"] + C.shield_top + C.jack[1]
     jw, jh = C.jack_hole
-    body = body - Pos(-T.d / 2 + R.wall / 2, jy, jz) * Box(R.wall + 2.0, jw, jh)                    # 뒷벽: 충전 잭
+    jack = Pos(jy, jz) * style.poly([(-jw / 2, -jh / 2), (jw / 2, -jh / 2), (jw / 2, jh / 2), (0.0, jh / 2 + jw / 2), (-jw / 2, jh / 2)])
+    body = body - style.plate_x(jack, -T.back - 2.0, -T.back + 4.0)                                  # 뒷벽: 충전 잭(위는 45° 지붕 — 받침 없이)
     x0, x1 = c["x0"] + C.window[0], c["x0"] + C.window[1]
-    body = body - Pos((x0 + x1) / 2, T.w / 2 - R.wall / 2, (c["z0"] + c["z1"]) / 2) * Box(x1 - x0, R.wall + 2.0, c["z1"] - c["z0"] - 3.0)   # 왼쪽 벽: 스위치 · USB-C 창
-    return body
+    body = body - Pos((x0 + x1) / 2, T.w / 2 - 1.5, (c["z0"] + c["z1"]) / 2) * Box(x1 - x0, 7.0, c["z1"] - c["z0"] - 3.0)   # 왼쪽 벽: 스위치 · USB-C 창
+    body = body - _cable_cut(P, ("l_leg", "r_leg", "l_arm", "r_arm"))                                # 케이블 구멍: 다리(바닥) · 팔(옆벽)
+    for _, pilot in bosses:
+        body = body - pilot
+    return style.tidy(body)
+
+
+def _emblem_sketch(P, shrink: float = 0.0):
+    """가슴 장식의 앞모습(y, z): 아래로 뾰족한 둥근 삼각형. shrink만큼 작게(끼우는 조각)."""
+    zc, ew, eh, er, _ = P.trunk.emblem
+    k = 1.0 - 2.0 * shrink / min(ew, eh)
+    return style.poly([(-ew / 2 * k, zc + eh / 2 * k), (ew / 2 * k, zc + eh / 2 * k), (0.0, zc - eh / 2 * k)], er * k)
+
+
+def _emblem_wedge(P, shrink: float = 0.0):
+    """가슴 장식의 자리: 겉면에서 안으로 dp만큼, 들어갈수록 45°로 좁아지는 삼각 쐐기."""
+    from build123d import extrude
+    dp = P.trunk.emblem[4]
+    ex = emblem_x(P)
+    return Plane(origin=(ex, 0, 0), x_dir=(0, -1, 0), z_dir=(-1, 0, 0)) * extrude(_emblem_sketch(P, shrink), amount=dp, taper=45.0)
+
+
+def _emblem_pocket(P):
+    return _emblem_wedge(P) + style.plate_x(_emblem_sketch(P), emblem_x(P) - 0.01, emblem_x(P) + 5.0)
+
+
+def emblem(P):
+    """가슴 삼각형 장식(색 다른 출력물 — 홈에 끼운다. 반투명 재료로 뽑으면 뒤에서 불을 비출 수 있다)."""
+    return _emblem_wedge(P, 0.2)
 
 
 def lid(P):
-    """덮개: 판 + 통 안쪽에 끼는 테. 목 팬 서보가 밑에 매달린다."""
-    T, R = P.trunk, P.print
-    top = T.h - R.lid
-    plate = _outer(P, top, T.h)
-    lip = _outer(P, top - 3.0, top, R.wall + R.clearance) - _outer(P, top - 4.0, top + 1.0, R.wall + R.clearance + 1.6)
-    return (plate + lip) - _mount_cuts(P, servo_frames(P)["neck_pan"], R.lid)
+    """덮개: 둘레가 안으로 넘어가는 뚜껑(안은 비어 있다) + 통 안쪽에 끼는 테 + 통 바깥으로 내려오는 귀 넷. 목 팬 서보가 밑에 매달린다. 윗면을 베드에 놓고 뒤집어 뽑는다.
+
+    귀는 겉 껍데기 그대로(두께 trunk.skin)라 통 벽의 홈에 들어가면 겉면이 이어진다. 겉면이 겹치는 솔리드끼리 합치면 실패하므로, 겉 솔리드에서 구역을 한 번에 잘라 낸다.
+    """
+    S, T, R = P.servo, P.trunk, P.print
+    top = split_z(P)
+    th = T.lid_tab[3]
+    region = _slab(top, T.h)
+    for _, y0, front in lid_tabs(P):
+        region = region + _tab_zone(P, y0, front, up=1.0)
+    body = (skin(P) & region) - (skin(P, 1.5 * T.skin) & _slab(top - 1.0, T.h - R.lid)) - (skin(P, T.skin) & _slab(top - th - 1.0, top + 0.01))
+    lip0 = T.shoulder_z + S.body[0] / 2 + R.clearance
+    lip = ((skin(P, T.skin + R.clearance) - skin(P, 2 * T.skin + R.clearance)) & _slab(lip0, top + 0.5)) & _passage(P)
+    for _, y0, front in lid_tabs(P):                                                                 # 통 안쪽 받침이 있는 곳은 테를 비운다
+        lip = lip - _tab_zone(P, y0, front, grow=2.6, down=12.0)
+    body = (body + lip) - _lid_tab_holes(P)
+    return style.tidy(body - _mount_cuts(P, servo_frames(P)["neck_pan"], R.lid) - _cable_cut(P, ("l_neck", "r_neck")))
 
 
 def stack_box(P) -> dict:
     """보드 묶음(UNO Q + 구동 보드)이 차지하는 상자의 끝 좌표. 단자 변은 왼쪽(+y), 충전 잭이 있는 변은 뒤(−x)."""
     T, R, C = P.trunk, P.print, P.controller
-    x0 = -T.d / 2 + R.wall + R.clearance
+    x0 = -T.back + T.skin + C.back_gap
     y1 = T.w / 2 - R.wall - C.edge_gap
     z0 = T.deck_z + T.deck_t
     return {"x0": x0, "x1": x0 + C.pcb[0], "y0": y1 - C.pcb[1], "y1": y1, "z0": z0, "z1": z0 + C.stack_h}
 
 
-def _legs(P, x: float, y: float, z0: float, z1: float):
+def _legs(pts, z0: float, z1: float):
     legs = None
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            leg = Pos(sx * x, sy * y, (z0 + z1) / 2) * Box(4.0, 6.0, z1 - z0)
-            legs = leg if legs is None else legs + leg
+    for x, y in pts:
+        leg = Pos(x, y, (z0 + z1) / 2) * Box(4.0, 6.0, z1 - z0)
+        legs = leg if legs is None else legs + leg
     return legs
 
 
+def _windows(rects: list, z: float):
+    """받침판의 무게를 더는 창들. rects = [(x0, x1, y0, y1)] — 다리가 서는 자리와 둘레 살은 남긴다."""
+    out = None
+    for x0, x1, y0, y1 in rects:
+        win = style.rbox((x0, y0, z - 1.0), (x1, y1, z + 4.0), 3.0)
+        out = win if out is None else out + win
+    return out
+
+
+def _room(P):
+    """안쪽 부품(받침판)이 들어갈 수 있는 자리: 껍데기 안쪽에서 틈만큼 더 들어간 곳이면서 통 윗구멍과 덮개 귀 받침 넷 사이를 지나갈 수 있는 곳."""
+    T, R = P.trunk, P.print
+    tw, bt = T.lid_tab[2], T.lid_tab[4]
+    room = skin(P, T.skin + R.clearance) & _passage(P)
+    s = T.skin + TAB_GAP + bt + R.clearance + 0.3
+    xb, xf, b = profile(P, split_z(P), s)
+    inner = style.skin([(z, xb, xf, b, T.round[1] - s, T.round[0] - s, T.round_n[1], T.round_n[0]) for z in (-5.0, T.h / 2, T.h + 30.0)])     # 받침 안쪽 면보다 안
+    for _, y0, front in lid_tabs(P):
+        hw = tw / 2 + 2.0 + R.clearance + 0.3
+        col = _box_((0.0 if front else -200.0, y0 - hw, -5.0), (200.0 if front else 0.0, y0 + hw, T.h + 30.0))
+        room = room - (col - inner)
+    return room
+
+
 def tray(P):
-    """배터리 받침판: 배터리 팩을 받치는 판 + 바닥까지 내려가는 다리 넷(고관절 요 서보 사이)."""
-    T, R, B = P.trunk, P.print, P.battery
-    d = T.d - 2 * (R.wall + R.clearance)
-    plate = Pos(0, 0, T.tray_z + T.tray_t / 2) * Box(d, B.pack[1] + 2.0, T.tray_t)
-    return plate + _legs(P, d / 2 - 2.0, 12.0, R.floor, T.tray_z)
+    """배터리 받침판: 배터리 팩을 받치는 판(창 셋) + 바닥까지 내려가는 다리 넷(고관절 요 서보 사이)."""
+    S, T, R, B = P.servo, P.trunk, P.print, P.battery
+    plate = Pos(0, 0, T.tray_z + T.tray_t / 2) * Box(200.0, B.pack[1] + 2.0, T.tray_t)
+    xb, xf = -(S.body[1] - S.axis_from_end) - 3.5, S.axis_from_end + 4.5          # 요 서보 몸체의 뒤 · 앞 바깥
+    ly = 12.0                                                                     # 다리의 좌우 자리(두 요 서보 사이)
+    legs = _legs([(x, y) for x in (xb, xf) for y in (-ly, ly)], R.floor, T.tray_z)
+    side = B.pack[1] / 2 - 4.0
+    wins = _windows([(-22.0, 18.0, -ly + 4.0, ly - 4.0), (-22.0, 18.0, ly + 4.0, side), (-22.0, 18.0, -side, -ly - 4.0)], T.tray_z)
+    return ((plate - wins) + legs) & _room(P)
 
 
 def deck(P):
-    """보드 받침판: 보드 묶음을 받치는 판 + 배터리 받침판까지 내려가는 다리 넷(배터리 팩 바깥)."""
+    """보드 받침판: 보드 묶음을 받치는 판(창 넷) + 배터리 받침판까지 내려가는 다리 넷(배터리 팩 바깥)."""
     T, R, B = P.trunk, P.print, P.battery
-    d = T.d - 2 * (R.wall + R.clearance)
     c = stack_box(P)
-    plate = _box_((-d / 2, c["y0"] - 1.0, T.deck_z), (d / 2, c["y1"] + 1.0, T.deck_z + T.deck_t))
-    return plate + _legs(P, d / 2 - 2.0, B.pack[1] / 2 + 4.0, T.tray_z + T.tray_t, T.deck_z)
+    ly = B.pack[1] / 2 + 4.0
+    plate = _box_((-200.0, -ly - 4.0, T.deck_z), (200.0, ly + 4.0, T.deck_z + T.deck_t))
+    legs = _legs([(x, s * ly) for x in (-B.pack[0] / 2 - 3.0, B.pack[0] / 2 - 3.0) for s in (-1, 1)], T.tray_z + T.tray_t, T.deck_z)
+    xm, ym, rib = (c["x0"] + c["x1"]) / 2, (c["y0"] + c["y1"]) / 2, 2.5
+    wins = _windows([(xa, xb, ya, yb) for xa, xb in ((c["x0"] + 6.0, xm - rib), (xm + rib, c["x1"] - 6.0)) for ya, yb in ((c["y0"] + 6.0, ym - rib), (ym + rib, c["y1"] - 6.0))], T.deck_z)
+    return ((plate - wins) + legs) & _room(P)
 
 
 def _box_(lo, hi):
@@ -140,6 +400,11 @@ def parts(P) -> dict:
     return {"tub": tub(P), "lid": lid(P), "tray": tray(P), "deck": deck(P)}
 
 
+def trim(P) -> dict:
+    """색 다른 장식 출력물(구조와 상관없다)."""
+    return {"emblem": emblem(P)}
+
+
 def check(P) -> dict:
     """겹침(부피 mm³): 안에 드는 것끼리, 안에 드는 것과 출력 부품. 혼이 지나가는 자리는 뚫려 있어야 하므로 모두 0이어야 한다."""
     pr, co = parts(P), contents(P)
@@ -147,11 +412,9 @@ def check(P) -> dict:
     names = list(co)
     for i, a in enumerate(names):
         for b in names[i + 1:]:
-            v = (co[a] & co[b]).volume if (co[a] & co[b]) is not None else 0.0
-            rows[f"{a} × {b}"] = float(v)
+            rows[f"{a} × {b}"] = style.vol(co[a] & co[b])
         for pn, ps in pr.items():
-            inter = co[a] & ps
-            rows[f"{a} × {pn}"] = float(inter.volume) if inter is not None else 0.0
+            rows[f"{a} × {pn}"] = style.vol(co[a] & ps)
     return rows
 
 
@@ -182,7 +445,7 @@ def figure(P, path: Path):
         out.paste(im, (x, 60))
         x += im.size[0]
     T = P.trunk
-    ImageDraw.Draw(out).text((14, 12), f"Mobi v2 몸통 초안 — {T.w:.0f} × {T.d:.0f} × {T.h:.0f} mm, 통 + 덮개. 파랑 = 서보 다섯, 주황 = 배터리 팩, 초록 = 보드 묶음(UNO Q + 구동 보드)",
+    ImageDraw.Draw(out).text((14, 12), f"Mobi v2 몸통 — {T.w:.0f} × {T.back + T.front[1]:.0f} × {T.h:.0f} mm, 통 + 덮개. 파랑 = 서보 다섯, 주황 = 배터리 팩, 초록 = 보드 묶음(UNO Q + 구동 보드)",
                              fill=(20, 20, 20), font=font(30))
     path.parent.mkdir(parents=True, exist_ok=True)
     out.save(path)
@@ -199,7 +462,7 @@ def main():
     pr = parts(P)
     for n, s in pr.items():
         bb = s.bounding_box().size
-        print(f"  {n}: {bb.X:.1f} × {bb.Y:.1f} × {bb.Z:.1f} mm, 부피 {s.volume / 1000:.1f} cm³")
+        print(f"  {n}: {bb.X:.1f} × {bb.Y:.1f} × {bb.Z:.1f} mm, 부피 {style.vol(s) / 1000:.1f} cm³")
     print(figure(P, OUT / "torso_draft.png"))
 
 

@@ -1,0 +1,657 @@
+{
+ "version": "2.0-draft1",
+ "fingerprint": "bf6917691ee5a2dc",
+ "steps": [
+  {
+   "id": "T1",
+   "text": "고관절 요 서보를 통에(가운데 쪽으로 8 mm 붙여 내린 뒤 제자리로 밀고 혼을 바닥 구멍에)",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": [
+    {
+     "kind": "몸체",
+     "servo": "l_hip_yaw",
+     "face": "출력 쪽",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
+   "id": "T2",
+   "text": "고관절 요크를 요 혼에(밑에서 나사 다섯 — 앞 귀 밑의 구멍 셋은 쓰지 않는다)",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": [
+    {
+     "kind": "혼",
+     "servo": "l_hip_yaw",
+     "face": "출력 쪽",
+     "n": 5,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
+   "id": "T3",
+   "text": "배터리 받침 · 배터리 · 보드 받침을 통에(위에서)",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": []
+  },
+  {
+   "id": "T3b",
+   "text": "보드 묶음을 통에(위에서 — 앞으로 0.8 mm 붙여 내린 뒤 등 쪽으로 밀어 충전 잭을 벽 구멍에 댄다)",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": []
+  },
+  {
+   "id": "T4",
+   "text": "어깨 서보를 통에(위에서 내린 뒤 바깥으로 5 mm 밀어 혼을 벽 구멍으로)",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": [
+    {
+     "kind": "몸체",
+     "servo": "l_shoulder",
+     "face": "출력 쪽",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
+   "id": "T5",
+   "text": "어깨 요크를 어깨 혼에(바깥에서 나사 넷 — 위팔을 끼우기 전에)",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": [
+    {
+     "kind": "혼",
+     "servo": "l_shoulder",
+     "face": "출력 쪽",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
+   "id": "L1",
+   "text": "고관절 롤 서보를 덩어리에(위에서) — 먼저 케이블 둘을 꽂는다",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": [
+    {
+     "kind": "몸체",
+     "servo": "l_hip_roll",
+     "face": "출력 쪽",
+     "n": 2,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
+   "id": "L2",
+   "text": "덩어리(+ 롤 서보)를 요크 밑에서 끼운다 — 뒤 귀(구동 혼)는 뒤에서, 앞 귀(따라 도는 혼)는 앞에서 빈 피치 서보 자리를 지나 조인다",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": [
+    {
+     "kind": "혼",
+     "servo": "l_hip_roll",
+     "face": "출력 쪽",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    },
+    {
+     "kind": "혼",
+     "servo": "l_hip_roll",
+     "face": "뒷면",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
+   "id": "L3",
+   "text": "고관절 피치 서보를 앞에서 밀어 넣는다(케이블 먼저)",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": [
+    {
+     "kind": "몸체",
+     "servo": "l_hip_pitch",
+     "face": "출력 쪽",
+     "n": 2,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    },
+    {
+     "kind": "몸체",
+     "servo": "l_hip_pitch",
+     "face": "뒷면",
+     "n": 2,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
+   "id": "L4",
+   "text": "허벅지를 앞에서 끼워 피치 혼 둘에",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": [
+    {
+     "kind": "혼",
+     "servo": "l_hip_pitch",
+     "face": "출력 쪽",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    },
+    {
+     "kind": "혼",
+     "servo": "l_hip_pitch",
+     "face": "뒷면",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
+   "id": "L5",
+   "text": "무릎 서보를 정강이 껍데기에(위에서, 케이블 먼저)",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": [
+    {
+     "kind": "몸체",
+     "servo": "l_knee",
+     "face": "출력 쪽",
+     "n": 2,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    },
+    {
+     "kind": "몸체",
+     "servo": "l_knee",
+     "face": "뒷면",
+     "n": 2,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
+   "id": "L6",
+   "text": "정강이(+ 무릎 서보)를 허벅지 밑에서 끼워 무릎 혼 둘에",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": [
+    {
+     "kind": "혼",
+     "servo": "l_knee",
+     "face": "출력 쪽",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    },
+    {
+     "kind": "혼",
+     "servo": "l_knee",
+     "face": "뒷면",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
+   "id": "L7",
+   "text": "발목 롤 서보를 발목 덩어리에(밑에서, 케이블 먼저)",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": [
+    {
+     "kind": "몸체",
+     "servo": "l_ankle_roll",
+     "face": "출력 쪽",
+     "n": 2,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
+   "id": "L8",
+   "text": "발을 밑에서 끼워 롤 혼 둘에 — 뒤 귀는 뒤에서, 앞 귀는 앞에서 빈 피치 서보 자리를 지나 조인다",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": [
+    {
+     "kind": "혼",
+     "servo": "l_ankle_roll",
+     "face": "출력 쪽",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    },
+    {
+     "kind": "혼",
+     "servo": "l_ankle_roll",
+     "face": "뒷면",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
+   "id": "L9",
+   "text": "발목 피치 서보를 앞에서 밀어 넣는다(케이블 먼저)",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": [
+    {
+     "kind": "몸체",
+     "servo": "l_ankle_pitch",
+     "face": "출력 쪽",
+     "n": 2,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    },
+    {
+     "kind": "몸체",
+     "servo": "l_ankle_pitch",
+     "face": "뒷면",
+     "n": 2,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
+   "id": "L10",
+   "text": "발목 묶음을 정강이 옆판 밑에서 끼워 발목 피치 혼 둘에",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": [
+    {
+     "kind": "혼",
+     "servo": "l_ankle_pitch",
+     "face": "출력 쪽",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    },
+    {
+     "kind": "혼",
+     "servo": "l_ankle_pitch",
+     "face": "뒷면",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
+   "id": "A1",
+   "text": "어깨 롤 서보와 팔꿈치 서보를 위팔 뒤쪽에 앉힌다(앞에서, 케이블 먼저)",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": []
+  },
+  {
+   "id": "A2",
+   "text": "위팔 앞쪽을 덮고 서보 몸체 나사로 두 쪽을 묶는다",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": [
+    {
+     "kind": "몸체",
+     "servo": "l_shoulder_roll",
+     "face": "출력 쪽",
+     "n": 2,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    },
+    {
+     "kind": "몸체",
+     "servo": "l_shoulder_roll",
+     "face": "뒷면",
+     "n": 2,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    },
+    {
+     "kind": "몸체",
+     "servo": "l_shoulder_roll",
+     "face": "출력 쪽",
+     "n": 2,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    },
+    {
+     "kind": "몸체",
+     "servo": "l_shoulder_roll",
+     "face": "뒷면",
+     "n": 2,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    },
+    {
+     "kind": "몸체",
+     "servo": "l_elbow",
+     "face": "출력 쪽",
+     "n": 2,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    },
+    {
+     "kind": "몸체",
+     "servo": "l_elbow",
+     "face": "뒷면",
+     "n": 2,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    },
+    {
+     "kind": "몸체",
+     "servo": "l_elbow",
+     "face": "출력 쪽",
+     "n": 2,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    },
+    {
+     "kind": "몸체",
+     "servo": "l_elbow",
+     "face": "뒷면",
+     "n": 2,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
+   "id": "A3",
+   "text": "아래팔을 밑에서 끼워 팔꿈치 혼 둘에(팔을 몸에 달기 전에 — 안쪽 나사는 몸통 옆이라 달고 나면 손이 안 닿는다)",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": [
+    {
+     "kind": "혼",
+     "servo": "l_elbow",
+     "face": "출력 쪽",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    },
+    {
+     "kind": "혼",
+     "servo": "l_elbow",
+     "face": "뒷면",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
+   "id": "A4",
+   "text": "팔을 바깥에서 요크 원판 사이로 밀어 넣어 롤 혼 둘에(앞뒤에서 나사)",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": [
+    {
+     "kind": "혼",
+     "servo": "l_shoulder_roll",
+     "face": "출력 쪽",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    },
+    {
+     "kind": "혼",
+     "servo": "l_shoulder_roll",
+     "face": "뒷면",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
+   "id": "H1",
+   "text": "목 팬 서보를 덮개 밑에(위에서 나사 넷)",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": [
+    {
+     "kind": "몸체",
+     "servo": "neck_pan",
+     "face": "출력 쪽",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
+   "id": "H2",
+   "text": "목 요크를 팬 혼에(위에서 받침 판을 지나 나사 넷 — 틸트 서보를 넣기 전에)",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": [
+    {
+     "kind": "혼",
+     "servo": "neck_pan",
+     "face": "출력 쪽",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
+   "id": "H3",
+   "text": "목 틸트 서보를 앞에서 받침에 밀어 넣는다(케이블 먼저)",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": [
+    {
+     "kind": "몸체",
+     "servo": "neck_tilt",
+     "face": "출력 쪽",
+     "n": 2,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    },
+    {
+     "kind": "몸체",
+     "servo": "neck_tilt",
+     "face": "뒷면",
+     "n": 2,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
+   "id": "H4",
+   "text": "머리(받침대 + 폰 받침 — 책상에서 나사 넷으로 먼저 묶는다)를 앞에서 끼워 틸트 혼 둘에",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": [
+    {
+     "kind": "혼",
+     "servo": "neck_tilt",
+     "face": "출력 쪽",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    },
+    {
+     "kind": "혼",
+     "servo": "neck_tilt",
+     "face": "뒷면",
+     "n": 4,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
+   "id": "T6",
+   "text": "덮개(+ 목)를 통에 덮는다(등 둘 · 가슴 위 둘, 벽 밖에서 수평 나사)",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "screws": []
+  }
+ ],
+ "connectors": {
+  "l_hip_yaw": {},
+  "l_shoulder": {},
+  "neck_pan": {},
+  "l_hip_roll": {},
+  "l_hip_pitch": {},
+  "l_knee": {},
+  "l_ankle_pitch": {},
+  "l_ankle_roll": {},
+  "l_shoulder_roll": {},
+  "l_elbow": {},
+  "neck_tilt": {}
+ },
+ "screws": {
+  "servo_body": 88,
+  "horn": 142,
+  "lid": 4,
+  "head": 4,
+  "total": 238
+ }
+}
