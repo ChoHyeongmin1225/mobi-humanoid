@@ -34,6 +34,40 @@ trunk:                      # 몸통: 통 + 덮개. 서보 다섯이 안에 들�
   tray_z: 29.0              # 가운데 받침판 밑면(고관절 요 서보 뒤쪽 혼 위)
   tray_t: 1.6
 
+leg:                        # 다리: microban 방식 — 고관절 · 발목은 서보 둘을 한 덩어리에(두 축이 한 점에서 만난다), 모든 관절을 양쪽 혼으로 잡는다
+  hip_fwd: 18.0             # 고관절 롤 · 피치 축이 만나는 점이 요 축보다 앞으로 나온 거리(두 서보 덩어리가 요 축 아래 가운데 오게)
+  hip_drop: 24.0            # 몸통 밑면에서 그 점까지
+  thigh: 62.0               # 고관절 피치 축 ~ 무릎 축
+  shank: 62.0               # 무릎 축 ~ 발목 축
+  ankle_h: 24.0             # 발목 축 ~ 발바닥
+  arm_t: 3.0                # 혼을 잡는 팔의 두께
+  arm_w: 18.0               # 그 팔의 폭
+  gap: 0.5                  # 서로 움직이는 부품 사이 틈
+  wall: 2.0                 # 서보를 감싸는 벽
+  cradle_top: 10.0          # 서보를 감싸는 벽이 축에서 떨어진 거리(혼과 팔이 지나갈 자리)
+  yoke_plate: 3.0           # 고관절 요 혼에 붙는 판 두께
+
+foot:
+  len: 96.0
+  wid: 46.0
+  heel: 50.0                # 발목 축에서 뒤꿈치 끝까지
+  plate: 3.0
+
+arm:                        # 팔: 어깨 피치(몸통 안) → 요크 → 위팔 덩어리(어깨 롤 서보 + 팔꿈치 서보) → 아래팔
+  roll_out: 17.5            # 어깨 피치 혼 면에서 어깨 롤 축까지(롤 서보 몸체가 돌 자리)
+  upper: 52.0               # 어깨 롤 축 ~ 팔꿈치 축(서보 둘이 위아래로 들어가는 길이)
+  fore: 80.0                # 팔꿈치 축 ~ 손끝
+  hand: [16.0, 14.0]        # 아래팔 막대의 앞뒤 · 좌우 굵기
+
+head:                       # 목과 머리: 목 팬(몸통 안) → 목 요크(틸트 서보를 받친다) → 머리 받침(폰을 자석으로 붙이는 판)
+  tilt_up: 18.0             # 몸통 윗면에서 틸트 축까지
+  tilt_x: -8.0              # 틸트 축의 앞뒤 자리(팬 축 기준)
+  plate_fwd: 14.5           # 틸트 축에서 폰 받침판 뒷면까지
+  plate: [3.0, 60.0, 56.0]  # 받침판 두께 · 좌우 · 높이
+  phone: [12.0, 167.0, 82.0]   # 폰(케이스 포함) 두께 · 가로 · 세로 — 가장 큰 대상 폰에 가까운 값(v1의 1호기 폰 어림)
+  phone_up: 45.0            # 틸트 축에서 폰 가운데까지 높이
+  phone_mass: 280.0
+
 battery:                    # 18650 두 개 직렬 홀더(DFRobot FIT0538 치수)
   holder: [40.1, 77.9, 21.4]   # 앞뒤 · 좌우 · 높이
   mass: 124.0               # 셀 2개 94 + 홀더 · 보호 회로 · 전선 30(어림)
@@ -71,6 +105,32 @@ grades:
   trunk.shoulder_z: 제안
   trunk.tray_z: 제안
   trunk.tray_t: 제안
+  leg.hip_fwd: 제안
+  leg.hip_drop: 제안
+  leg.thigh: 초기값
+  leg.shank: 초기값
+  leg.ankle_h: 제안
+  leg.arm_t: 제안
+  leg.arm_w: 제안
+  leg.gap: 제안
+  leg.wall: 제안
+  leg.cradle_top: 제안
+  leg.yoke_plate: 제안
+  foot.len: 초기값
+  foot.wid: 초기값
+  foot.heel: 제안
+  foot.plate: 제안
+  arm.roll_out: 제안
+  arm.upper: 제안
+  arm.fore: 초기값
+  arm.hand: 초기값
+  head.tilt_up: 제안
+  head.tilt_x: 제안
+  head.plate_fwd: 제안
+  head.plate: 초기값
+  head.phone: 초기값
+  head.phone_up: 제안
+  head.phone_mass: 확정
   battery.holder: 확정
   battery.mass: 초기값
   board.size: 초기값
