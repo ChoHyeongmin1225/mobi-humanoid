@@ -362,3 +362,28 @@ def test_sim_model_json_is_up_to_date_with_the_cad():
         assert np.allclose(a.get("anchor", [0, 0, 0]), b.get("anchor", [0, 0, 0]), atol=1e-9), a["name"]
         assert np.allclose(a.get("range", [0, 0]), b.get("range", [0, 0]), atol=1e-9), a["name"]
     assert 1.15 < stored["total_mass"] < 1.35 and len(stored["links"]) == 21
+
+
+def test_manual_servo_table_matches_servos_yaml():
+    """조립 설명서 1-1의 서보 번호 표가 펌웨어의 서보 표(software/firmware/v2/servos.yaml)와 같다 — 번호 · 관절 · P · 줄(왼다리 6 · 오른다리 6 · 상체 8)
+    · Monitor 비트(펌웨어 관절 순서). 표나 servos.yaml을 바꾸면 python -m cad.v2.manual."""
+    import re
+    import yaml
+    from cad.v2 import manual
+    Y = yaml.safe_load(manual.SERVOS_YAML.read_text(encoding="utf-8"))
+    text = manual.OUT.read_text(encoding="utf-8")
+    sec = text[text.index("### 1-1."):text.index("### 1-2.")]
+    rows = re.findall(r"^\| (\S+) (\d+) \| (\d+) \| [^|]+ \| `(\w+)` \| (\d+) \| 0x([0-9A-F]+) \|$", sec, re.M)
+    assert len(rows) == len(Y["joints"]) == 20
+    want = {r["joint"]: r for r in Y["joints"]}
+    order = manual.joint_order()
+    for line, pos, sid, joint, kp, bit in rows:
+        assert int(sid) == want[joint]["id"], joint
+        assert int(kp) == Y["groups"][want[joint]["group"]]["kp"], joint
+        assert int(bit, 16) == 1 << order.index(joint), joint
+    assert {j for *_, j, _kp, _b in rows} == set(want)
+    lines = [line for line, *_ in rows]
+    assert {l: lines.count(l) for l in lines} == {"왼다리": 6, "오른다리": 6, "상체": 8}
+    for l in set(lines):
+        assert sorted(int(p) for line, p, *_ in rows if line == l) == list(range(1, lines.count(l) + 1))
+    assert text == manual.build(), "설명서가 지금 자료와 다르다 — python -m cad.v2.manual"
