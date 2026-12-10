@@ -1,0 +1,282 @@
+{
+ "run": "D_s3_e",
+ "ckpt": "model_5999.pt",
+ "body": "D",
+ "profile": "e",
+ "eps": 0.01,
+ "activation": "elu",
+ "layers": 4,
+ "hidden": [
+  512,
+  256,
+  128
+ ],
+ "obs": [
+  [
+   "base_ang_vel",
+   3
+  ],
+  [
+   "projected_gravity",
+   3
+  ],
+  [
+   "joint_pos",
+   20
+  ],
+  [
+   "joint_vel",
+   20
+  ],
+  [
+   "actions",
+   12
+  ],
+  [
+   "command",
+   3
+  ],
+  [
+   "gesture",
+   8
+  ]
+ ],
+ "obs_meaning": {
+  "base_ang_vel": "몸통 각속도(rad/s, 몸통 좌표)",
+  "projected_gravity": "몸통 좌표에서 본 중력 방향(길이 1)",
+  "joint_pos": "관절 각 − 서기 자세(rad)",
+  "joint_vel": "관절 속도(rad/s)",
+  "actions": "직전 행동",
+  "command": "걷기 명령(앞 m/s · 옆 m/s · 돌기 rad/s)",
+  "gesture": "팔 · 목의 목표 각 − 서기 자세(rad)"
+ },
+ "joints": [
+  "l_hip_yaw",
+  "l_hip_roll",
+  "l_hip_pitch",
+  "l_knee",
+  "l_ankle_pitch",
+  "l_ankle_roll",
+  "l_shoulder_pitch",
+  "l_shoulder_roll",
+  "l_elbow",
+  "r_hip_yaw",
+  "r_hip_roll",
+  "r_hip_pitch",
+  "r_knee",
+  "r_ankle_pitch",
+  "r_ankle_roll",
+  "r_shoulder_pitch",
+  "r_shoulder_roll",
+  "r_elbow",
+  "neck_pan",
+  "neck_tilt"
+ ],
+ "action_joints": [
+  "l_hip_yaw",
+  "l_hip_roll",
+  "l_hip_pitch",
+  "l_knee",
+  "l_ankle_pitch",
+  "l_ankle_roll",
+  "r_hip_yaw",
+  "r_hip_roll",
+  "r_hip_pitch",
+  "r_knee",
+  "r_ankle_pitch",
+  "r_ankle_roll"
+ ],
+ "gesture_joints": [
+  "l_shoulder_pitch",
+  "l_shoulder_roll",
+  "l_elbow",
+  "r_shoulder_pitch",
+  "r_shoulder_roll",
+  "r_elbow",
+  "neck_pan",
+  "neck_tilt"
+ ],
+ "default_pose": [
+  0.0,
+  0.05235987901687622,
+  -0.02752695605158806,
+  0.20943951606750488,
+  -0.18191255629062653,
+  -0.05235987901687622,
+  0.0,
+  0.1745329201221466,
+  -0.3490658402442932,
+  0.0,
+  -0.05235987901687622,
+  -0.02752695605158806,
+  0.20943951606750488,
+  -0.18191255629062653,
+  0.05235987901687622,
+  0.0,
+  -0.1745329201221466,
+  -0.3490658402442932,
+  0.0,
+  0.0
+ ],
+ "action_scale": 0.5,
+ "policy_hz": 50,
+ "frame": "x 앞 · y 왼쪽 · z 위(몸통). 관절 각의 부호는 CLAUDE.md '좌표계'",
+ "command_range": {
+  "vx": [
+   -0.3,
+   0.35
+  ],
+  "vy": [
+   -0.2,
+   0.2
+  ],
+  "wz": [
+   -1.0,
+   1.0
+  ]
+ },
+ "servo": {
+  "kp_leg": 1.0316742081447965,
+  "kd": 0.07922912423625254,
+  "torque_limit": 0.912,
+  "err_at_limit": 0.884,
+  "gesture_err_at_limit": 0.276
+ },
+ "trained_with": {
+  "lag_ms": [
+   10.0,
+   35.0
+  ],
+  "volts": [
+   6.4,
+   8.2
+  ],
+  "encoder_bias_rad": 0.015,
+  "noise": {
+   "gyro": 0.2,
+   "gravity": 0.05,
+   "joint_pos": 0.01,
+   "joint_vel": 1.5
+  },
+  "imu": {
+   "tilt_deg": 3.0,
+   "gyro_bias": 0.05
+  },
+  "head_mass": [
+   0.75,
+   1.05
+  ]
+ },
+ "action_std": [
+  0.13008283078670502,
+  0.15281715989112854,
+  0.13580375909805298,
+  0.16596351563930511,
+  0.15238738059997559,
+  0.167683407664299,
+  0.12911854684352875,
+  0.16464833915233612,
+  0.13694646954536438,
+  0.1624089479446411,
+  0.15117377042770386,
+  0.16783177852630615
+ ],
+ "plant": {
+  "physics_dt": 0.005,
+  "decimation": 4,
+  "opt": {
+   "integrator": 3,
+   "cone": 0,
+   "solver": 2,
+   "iterations": 10,
+   "ls_iterations": 20,
+   "ccd_iterations": 50,
+   "impratio": 1.0
+  },
+  "floor_friction": [
+   1.0,
+   0.005,
+   0.0001
+  ],
+  "groups": [
+   {
+    "joints": [
+     "l_hip_yaw",
+     "l_hip_roll",
+     "l_hip_pitch",
+     "l_knee",
+     "l_ankle_pitch",
+     "l_ankle_roll",
+     "r_hip_yaw",
+     "r_hip_roll",
+     "r_hip_pitch",
+     "r_knee",
+     "r_ankle_pitch",
+     "r_ankle_roll"
+    ],
+    "kp": 1.0316742081447965,
+    "kd": 0.07922912423625254,
+    "limit": 0.912,
+    "stall": 0.9118126272912424,
+    "w0": 11.508553654743391,
+    "armature": 0.00178,
+    "frictionloss": 0.0254,
+    "lag_steps": [
+     2,
+     7
+    ]
+   },
+   {
+    "joints": [
+     "l_shoulder_pitch",
+     "l_shoulder_roll",
+     "l_elbow",
+     "r_shoulder_pitch",
+     "r_shoulder_roll",
+     "r_elbow",
+     "neck_pan",
+     "neck_tilt"
+    ],
+    "kp": 3.3043478260869565,
+    "kd": 0.07922912423625254,
+    "limit": 0.912,
+    "stall": 0.9118126272912424,
+    "w0": 11.508553654743391,
+    "armature": 0.00178,
+    "frictionloss": 0.0254,
+    "lag_steps": [
+     2,
+     7
+    ]
+   }
+  ],
+  "friction_model": {
+   "base": 0.0158,
+   "stribeck": 0.0096,
+   "load": 0.2267,
+   "load_stribeck": 0.2007,
+   "w_stribeck": 0.9465,
+   "alpha": 1.522,
+   "load_scale": [
+    0.6,
+    1.2
+   ]
+  },
+  "volts": 7.4,
+  "foot_shape": null,
+  "sizing_profile": "e",
+  "contact": {
+   "foot_priority": 1,
+   "foot_friction": [
+    0.3,
+    1.2
+   ]
+  }
+ },
+ "check": {
+  "action": 6.571696036239416e-07,
+  "action_gpu": 0.001058340072631836,
+  "obs": 2.384185791015625e-07,
+  "target": 0.0
+ }
+}

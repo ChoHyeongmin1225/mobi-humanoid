@@ -52,3 +52,18 @@ def test_exported_policy_walks_on_cpu():
     assert not r["fell"] and r["vx"] > 0.12, r
     r = walk(POLICY, (0.2, 0.0, 0.0), seconds=8.0, imu_tilt_deg=(2.0, 2.0), push=0.2)            # IMU가 2°씩 기울어 달렸고 옆에서 민다
     assert not r["fell"], r
+
+
+def test_report_is_rendered_from_the_summary():
+    """보고서 md는 틀(walk_report_text.md)과 요약 파일에서 만든 것 그대로다 — 손으로 고치지 않는다(`python -m sim.v2.walk_report write`). 고른 정책 = 내보낸 정책."""
+    import re
+
+    from sim.v2 import walk_report as wr
+    S = json.loads((wr.DOC / "summary.json").read_text(encoding="utf-8"))
+    text = wr.TEXT.read_text(encoding="utf-8")
+    for k, v in wr.fills(S).items():
+        text = text.replace(f"@@{k}@@", v)
+    assert not re.findall(r"@@[A-Z_0-9]+@@", text)
+    assert text == (wr.DOC.parent / "v2_walk.md").read_text(encoding="utf-8")
+    assert S["main"]["picked"] == S["policy"]["run"] == spec()["run"]
+    assert all(c["all"] for c in S["main"]["runs"] if c["run"] == S["main"]["picked"]) and S["policy"]["cpu"]["pass"]

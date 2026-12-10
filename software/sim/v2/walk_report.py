@@ -182,8 +182,19 @@ def fills(S: dict) -> dict:
     F["TABLE_FEET"] = _set_table(S, ["cad", "r0", "f2", "f1"], FOOT_KO)
     if "r2" in S:
         F["TABLE_R2"] = _set_table(S, ["cad", "r0", "r2"], FOOT_KO)
-    if "ref" in S:
+    yk = "ref" if "ref" in S else "ref_box"                      # 잣대: 실제 충돌 모양으로 다시 학습한 것이 있으면 그것과, 없으면 예전의 상자 모양과
+    A, B = S["cad"]["eval"], S[yk]["eval"]
+    vs = (0.4, 0.5, 0.6)
+    gap = sum(_num(A[k], v) - _num(B[k], v) for k in ("push_walk", "push_stand") for v in vs) / 6
+    verdict = "**잣대와 같거나 더 잘 버틴다**" if gap <= 0.05 else "잣대와 비슷하다(차이가 학습 간 흔들림 안)" if gap <= 0.10 else "**잣대보다 못 버틴다**"
+    both = lambda k: " · ".join(_pct(_num(A[k], v)) for v in vs) + " 대 " + " · ".join(_pct(_num(B[k], v)) for v in vs)
+    note = "" if yk == "ref" else " 잣대는 아직 상자 모양으로 학습한 값이다(실제 충돌 모양으로 다시 학습하는 중)."
+    F["YARD_LINE"] = (f"{verdict} — 같은 조건(이상적인 서보 · 단계 B)에서 걷는 중 0.4 · 0.5 · 0.6 m/s 밀림에 넘어진 비율이 설계 모델 {both('push_walk')}, 서 있을 때 {both('push_stand')}.{note} "
+                      "본 학습의 정책은 더 나쁜 조건(실물 서보)에서 잰 값이라 잣대와 바로 견주지 않는다")
+    if yk == "ref":
         F["YARDSTICK"] = ("**잣대(microban 치수의 모델)와 같은 조건으로 견주면** — 둘 다 실제 충돌 모양 · 단계 B 조건 · 두 번씩 학습(맨 오른쪽은 예전의 상자 모양 잣대):\n\n" + _set_table(S, ["cad", "ref", "ref_box"], {"cad": "Mobi v2 설계 모델", "ref": "잣대(실제 충돌 모양)", "ref_box": "잣대(상자 모양, 예전)"}))
+    else:
+        F["YARDSTICK"] = ("**잣대(microban 치수의 모델)와 견주면** — 단계 B 조건 · 두 번씩 학습. 잣대는 아직 상자 모양으로 학습한 값이다(실제 충돌 모양으로 다시 학습하는 중):\n\n" + _set_table(S, ["cad", "ref_box"], {"cad": "Mobi v2 설계 모델", "ref_box": "잣대(상자 모양)"}))
     if "main" in S:
         M = S["main"]
         rows = ["| 학습 | 0.1 · 0.2 · 0.3 · 0.4 m/s 명령의 속도 | 걷는 중 0.3 · 0.4 · 0.5 · 0.6 m/s 밀림에 넘어진 비율 | 서 있을 때 〃 | 몸짓 중 넘어짐 | 서보 토크(가장 센 1%) | 기준 ①~④ |", "| --- | --- | --- | --- | --- | --- | --- |"]
@@ -231,6 +242,7 @@ def fills(S: dict) -> dict:
         F["S_IMU4"] = _pct(max(R["imu_pitch"][-4.0], R["imu_pitch"][4.0], R["imu_roll"][4.0]))
         F["S_IMU6"] = _pct(max(R["imu_pitch"][-6.0], R["imu_pitch"][6.0], R["imu_roll"][6.0]))
         F["S_GYRO10"], F["S_ENC4"], F["S_VOLT60"] = _pct(R["gyro"][10.0]), _pct(R["enc"][4.0]), _pct(R["volts"][6.0])
+        F["S_ENC2"] = _pct(R["enc"][2.0])
     if all(k in S for k in ("sensitivity", "sensitivity_pilot", "cpu_pushes", "cpu_pushes_pilot_new")):
         A = {k: {float(x): r["fell"] for x, r in v["rows"].items()} for k, v in S["sensitivity_pilot"]["sweeps"].items()}
         B = {k: {float(x): r["fell"] for x, r in v["rows"].items()} for k, v in S["sensitivity"]["sweeps"].items()}
