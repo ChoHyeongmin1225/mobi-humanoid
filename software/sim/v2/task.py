@@ -264,6 +264,46 @@ def load_friction(env, env_ids, action_name: str, stages: list) -> dict:
     return {"load_scale_hi": torch.tensor(term.load_range[1])}
 
 
+def _imu_err(env) -> tuple:
+    """벌마다의 IMU 오차(달린 각의 회전 행렬 · 자이로 치우침) — 아직 없으면 오차 0으로 만든다."""
+    if not hasattr(env, "_imu_R"):
+        env._imu_R = torch.eye(3, device=env.device).repeat(env.num_envs, 1, 1)
+        env._imu_b = torch.zeros(env.num_envs, 3, device=env.device)
+    return env._imu_R, env._imu_b
+
+
+def imu_error(env, env_ids, tilt: float, gyro_bias: float) -> None:
+    """IMU가 몸통에 기울어 달린 각(앞뒤 · 좌우 · 돌림 — 각각 ±tilt rad)과 자이로의 치우침(±gyro_bias rad/s)을 다시 시작하는 벌마다 새로 뽑는다.
+
+    실물의 IMU는 보드 · 받침의 공차와 가속도계 영점 오차만큼 기울어 읽는다(보정한 뒤에도 1~2°). 학습에서 흔들지 않은 정책은 4° 기울면 걷지 못했다(sim.v2.sensitivity).
+    읽는 값 = R · 참값(+ 치우침), R = Ry(앞뒤) · Rx(좌우) · Rz(돌림) — sim.v2.cpu_walk의 imu_tilt_deg와 같은 식.
+    """
+    R, b = _imu_err(env)
+    if env_ids is None:
+        env_ids = torch.arange(env.num_envs, device=env.device)
+    n = len(env_ids)
+    a = (torch.rand(n, 3, device=env.device) * 2 - 1) * tilt
+    c, sn = torch.cos(a), torch.sin(a)
+    one, zero = torch.ones(n, device=env.device), torch.zeros(n, device=env.device)
+    Ry = torch.stack([c[:, 0], zero, sn[:, 0], zero, one, zero, -sn[:, 0], zero, c[:, 0]], dim=1).reshape(n, 3, 3)
+    Rx = torch.stack([one, zero, zero, zero, c[:, 1], -sn[:, 1], zero, sn[:, 1], c[:, 1]], dim=1).reshape(n, 3, 3)
+    Rz = torch.stack([c[:, 2], -sn[:, 2], zero, sn[:, 2], c[:, 2], zero, zero, zero, one], dim=1).reshape(n, 3, 3)
+    R[env_ids] = Ry @ Rx @ Rz
+    b[env_ids] = (torch.rand(n, 3, device=env.device) * 2 - 1) * gyro_bias
+
+
+def imu_gyro(env, sensor_name: str) -> torch.Tensor:
+    """보드가 읽는 각속도: 기울어 달린 IMU의 축으로 + 치우침."""
+    R, b = _imu_err(env)
+    return torch.einsum("nij,nj->ni", R, mdp.builtin_sensor(env, sensor_name)) + b
+
+
+def imu_gravity(env) -> torch.Tensor:
+    """보드가 읽는 중력 방향: 기울어 달린 IMU의 축으로."""
+    R, _b = _imu_err(env)
+    return torch.einsum("nij,nj->ni", R, mdp.projected_gravity(env))
+
+
 def gesture_mix(env, env_ids, command_name: str, stages: list) -> dict:
     """교육 과정: 몸짓의 섞임(가만히 · 작은 몸짓의 비율)을 학습 걸음 수에 따라 바꾼다. 처음에는 팔 · 목을 가만히 두고 걸음을 먼저 배우게 한다 —
     처음부터 몸짓을 겪게 하니 2,000번이 지나도 발을 떼지 않았다(시험 학습 e0: 탐색 잡음이 일찍 줄어 서 있기만 배웠다)."""
@@ -350,8 +390,14 @@ def make_env_cfg(name: str, num_envs: int = 4096, play: bool = False, command=No
     }
     if legs_only:                                              # 지금 내는 몸짓 목표(서기 자세 기준) — 실물에서는 폰 앱이 낸 팔 · 목 목표
         actor["gesture"] = ObservationTermCfg(func=mdp.generated_commands, params={"command_name": "gesture"})
+    IM = K.get("imu")                                          # 본 학습: IMU가 기울어 달린 각 · 자이로 치우침(행위자만 — 평가자는 참값을 본다)
+    true_imu = {"base_ang_vel": actor["base_ang_vel"], "projected_gravity": actor["projected_gravity"]}
+    if IM:
+        actor["base_ang_vel"] = ObservationTermCfg(func=imu_gyro, params={"sensor_name": "robot/imu_ang_vel"}, noise=Unoise(n_min=-0.2, n_max=0.2))
+        actor["projected_gravity"] = ObservationTermCfg(func=imu_gravity, noise=Unoise(n_min=-0.05, n_max=0.05))
     critic = {
         **actor,
+        **true_imu,
         "joint_pos": ObservationTermCfg(func=mdp.joint_pos_rel),
         "base_lin_vel": ObservationTermCfg(func=mdp.builtin_sensor, params={"sensor_name": "robot/imu_lin_vel"}),
         "foot_height": ObservationTermCfg(func=mdp.foot_height, params={"sensor_name": "foot_height_scan"}),
@@ -373,7 +419,8 @@ def make_env_cfg(name: str, num_envs: int = 4096, play: bool = False, command=No
         "servo": EventTermCfg(func=randomize_servo, mode="reset", params={"volts": tuple(Y["battery"]["volts_range"]), "nominal": Y["battery"]["volts"], "lag": tuple(lag),
                                                                          "gain": bool(Y.get("servo_model"))}),
         "foot_friction": EventTermCfg(mode="startup", func=dr.geom_friction,
-                                      params={"asset_cfg": SceneEntityCfg("robot", geom_names=FOOT_GEOMS), "operation": "abs", "ranges": (0.4, 1.2), "shared_random": True}),
+                                      params={"asset_cfg": SceneEntityCfg("robot", geom_names=FOOT_GEOMS), "operation": "abs",
+                                              "ranges": tuple((Y.get("contact") or {}).get("foot_friction", (0.4, 1.2))), "shared_random": True}),
         "encoder_bias": EventTermCfg(mode="startup", func=dr.encoder_bias, params={"asset_cfg": SceneEntityCfg("robot"), "bias_range": (-0.015, 0.015)}),
         "armature": EventTermCfg(mode="startup", func=dr.joint_armature,
                                  params={"asset_cfg": SceneEntityCfg("robot", joint_names=(".*",)), "operation": "scale", "ranges": (0.8, 1.2)}),
@@ -385,6 +432,8 @@ def make_env_cfg(name: str, num_envs: int = 4096, play: bool = False, command=No
         "base_mass": EventTermCfg(mode="startup", func=dr.pseudo_inertia,
                                   params={"asset_cfg": SceneEntityCfg("robot", body_names=("trunk", "head")), "alpha_range": (0.5 * math.log(0.92), 0.5 * math.log(1.08))}),
     }
+    if IM:
+        cfg.events["imu_error"] = EventTermCfg(func=imu_error, mode="reset", params={"tilt": math.radians(float(IM["tilt_deg"])), "gyro_bias": float(IM["gyro_bias"])})
     if K.get("head_mass"):                                     # 머리(폰 + 받침)는 따로 넓게 — 폰마다 무게가 다르다
         lo, hi = K["head_mass"]
         cfg.events["base_mass"].params["asset_cfg"] = SceneEntityCfg("robot", body_names=("trunk",))

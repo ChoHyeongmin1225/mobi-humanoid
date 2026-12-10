@@ -1,0 +1,217 @@
+"""v2: 내보낸 걷기 정책을 CPU MuJoCo에서 걷게 한다 — 보드가 할 계산(`policy_net`)만으로 닫힌 고리가 도는지, 학습 환경(GPU · MuJoCo Warp)과 다른 물리 구현에서도 걷는지 본다.
+
+    python -m sim.v2.cpu_walk software/sim/v2/policy --vx 0.2 [--vy 0] [--wz 0] [--seconds 10] [--lag 4] [--load 0.9] [--volts 7.4] [--gesture] [--push 0.3]
+
+학습 환경을 쓰지 않는다(torch · GPU 없이 돈다): 모델은 `skeleton.model_xml`, 물리 값은 policy.json의 `plant`(서보 묶음마다의 위치 제어 세기 · 모터 곡선 · 지연, 마찰 모델, 풀이 설정 —
+`sim.v2.export`가 학습 환경에서 읽어 적은 것). 흔드는 값(지연 · 마찰 배율 · 전압)은 한 값으로 고정한다. 단계 F의 펌웨어 시험(SIL)이 이 `Plant`를 로봇 대신 쓴다.
+
+`Plant`의 한 걸음(5 ms): 지연된 목표 각 → 위치 제어 토크(kp · kd) → 모터 곡선으로 자름(속도가 빠를수록 낼 수 있는 토크가 준다) → 부하에 비례하는 마찰을 다시 씀 → 물리 한 걸음.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from collections import deque
+from pathlib import Path
+
+import mujoco
+import numpy as np
+
+from sim.v2 import skeleton as sk
+from sim.v2.policy_net import Policy
+
+FLOOR = '<geom name="floor" type="plane" size="0 0 0.05" contype="1" conaffinity="1" condim="3" friction="{f}"/>'
+
+
+def _profile_config(spec: dict) -> dict:
+    """그 정책을 학습한 조건(발 모양 등)을 다시 읽는다 — 모양은 지금의 `model_cad.json`에서 온다."""
+    Y = sk.sizing(spec["plant"].get("sizing_profile"))
+    if spec["plant"].get("foot_shape") is not None:
+        Y["foot_shape"] = spec["plant"]["foot_shape"]
+    return Y
+
+
+class Plant:
+    """로봇 한 대의 물리(CPU). read() = 보드가 재는 값, write(목표 각) = 서보에 주는 명령, step() = 5 ms."""
+
+    def __init__(self, spec: dict, lag: int | None = None, load: float | None = None, volts: float | None = None, floor: float | None = None,
+                 mass_scale: dict | None = None):
+        P = spec["plant"]
+        self.spec, self.P = spec, P
+        xml, self.stance = sk.model_xml(spec["body"], _profile_config(spec))
+        fr = list(P["floor_friction"])
+        if floor is not None:                                      # 바닥 마찰(미끄러운 바닥을 볼 때) — 닿는 두 면 가운데 큰 값이 쓰이므로 발 쪽도 같이 낮춘다
+            fr[0] = float(floor)
+        xml = xml.replace("<worldbody>", "<worldbody>\n    " + FLOOR.format(f=" ".join(str(x) for x in fr)), 1)
+        self.m = m = mujoco.MjModel.from_xml_string(xml)
+        o = P["opt"]
+        m.opt.timestep = P["physics_dt"]
+        m.opt.integrator, m.opt.cone, m.opt.solver = o["integrator"], o["cone"], o["solver"]
+        m.opt.iterations, m.opt.ls_iterations, m.opt.ccd_iterations, m.opt.impratio = o["iterations"], o["ls_iterations"], o["ccd_iterations"], o["impratio"]
+        if floor is not None:
+            m.geom_friction[:, 0] = float(floor)
+        for name, k in (mass_scale or {}).items():                 # 몸 하나의 질량 · 관성을 k배로(폰 무게가 다를 때 — {"head": 0.8})
+            b = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, name)
+            m.body_mass[b] *= k
+            m.body_inertia[b] *= k
+        self.d = mujoco.MjData(m)
+        self.joints = list(spec["joints"])
+        jid = [mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, j) for j in self.joints]
+        assert min(jid) >= 0, "정책의 관절이 모델에 없다"
+        self.qadr = np.array([m.jnt_qposadr[j] for j in jid])
+        self.dof = np.array([m.jnt_dofadr[j] for j in jid])
+        n = len(self.joints)
+        self.kp, self.kd, self.limit, self.stall, self.w0 = (np.zeros(n) for _ in range(5))
+        lags = []
+        for g in P["groups"]:
+            ids = [self.joints.index(j) for j in g["joints"]]
+            self.kp[ids], self.kd[ids], self.limit[ids], self.stall[ids], self.w0[ids] = g["kp"], g["kd"], g["limit"], g["stall"], g["w0"]
+            m.dof_armature[self.dof[ids]] = g["armature"]
+            m.dof_frictionloss[self.dof[ids]] = g["frictionloss"]
+            lags.append(g["lag_steps"])
+        v = (volts / P["volts"]) if (volts and P.get("volts")) else 1.0          # 전압이 낮으면 위치 제어 세기 · 스톨 토크 · 무부하 속도가 같이 준다
+        self.kp, self.stall, self.w0 = self.kp * v, self.stall * v, self.w0 * v
+        self.lag = int(round(sum(lags[0]) / 2)) if lag is None else int(lag)
+        F = P.get("friction_model")
+        self.F = F
+        self.load = (sum(F["load_scale"]) / 2 if load is None else float(load)) if F else 0.0
+        self.base_fl = m.dof_frictionloss[self.dof].copy()
+        self.imu = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SENSOR, "imu_ang_vel")
+        self.trunk = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "trunk")
+        self.reset()
+
+    def reset(self):
+        m, d = self.m, self.d
+        mujoco.mj_resetDataKeyframe(m, d, mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_KEY, "stand"))
+        mujoco.mj_forward(m, d)
+        self.target = d.qpos[self.qadr].copy()
+        self.line = deque([self.target.copy()] * (self.lag + 1), maxlen=self.lag + 1)
+        self.tau = np.zeros(len(self.joints))
+
+    # ---- 보드가 재는 값
+    def read(self) -> dict:
+        d = self.d
+        R = d.xmat[self.trunk].reshape(3, 3)
+        a = self.m.sensor_adr[self.imu]
+        return {"gyro": d.sensordata[a:a + 3].copy(), "gravity": R.T @ np.array([0.0, 0.0, -1.0]), "q": d.qpos[self.qadr].copy(), "qd": d.qvel[self.dof].copy()}
+
+    def write(self, joints: list, target) -> None:
+        self.target[[self.joints.index(j) for j in joints]] = np.asarray(target, float)
+
+    def step(self) -> None:
+        m, d = self.m, self.d
+        q, qd = d.qpos[self.qadr], d.qvel[self.dof]
+        if self.F:                                                 # 부하에 비례하는 기어 마찰(직전 걸음의 모터 토크로)
+            F = self.F
+            e = np.exp(-(np.abs(qd) / F["w_stribeck"]) ** F["alpha"])
+            still = (F["base"] + F["stribeck"] * e) / (F["base"] + F["stribeck"])
+            m.dof_frictionloss[self.dof] = self.base_fl * still + self.load * (F["load"] + F["load_stribeck"] * e) * np.abs(self.tau)
+        self.line.append(self.target.copy())                       # 명령 지연: lag 걸음 전의 목표를 쓴다
+        tau = self.kp * (self.line[0] - q) - self.kd * qd
+        edge = self.w0 * (1.0 + self.limit / self.stall)           # 모터 곡선: 멈춰 있을 때 스톨 토크, 무부하 속도에서 0
+        w = np.clip(qd, -edge, edge)
+        tau = np.clip(tau, np.maximum(self.stall * (-1.0 - w / self.w0), -self.limit), np.minimum(self.stall * (1.0 - w / self.w0), self.limit))
+        self.tau = tau
+        d.qfrc_applied[self.dof] = tau
+        mujoco.mj_step(m, d)
+
+    # ---- 기록
+    def base(self) -> tuple:
+        d = self.d
+        R = d.xmat[self.trunk].reshape(3, 3)
+        return d.qpos[:3].copy(), R.T @ d.qvel[:3], float(-(R.T @ np.array([0.0, 0.0, -1.0]))[2])     # 자리 · 몸통 좌표의 속도 · 곧게 선 정도(1 = 똑바로)
+
+    def push(self, dv) -> None:
+        """몸 전체의 속도를 dv(m/s, 세계 좌표 x · y)만큼 바꾼다."""
+        self.d.qvel[:2] += np.asarray(dv, float)
+
+
+def walk(folder, command=(0.2, 0.0, 0.0), seconds: float = 10.0, lag: int | None = None, load: float | None = None, volts: float | None = None,
+         gesture: bool = False, push=0.0, settle: float = 2.0, record: bool = False, push_t: float | None = None, floor: float | None = None,
+         imu_tilt_deg=(0.0, 0.0), enc_bias_deg: float = 0.0, seed: int = 1, gyro_bias=(0.0, 0.0, 0.0), obs_lag: int = 0, mass_scale: dict | None = None,
+         fall_deg: float = 70.0) -> dict:
+    """정책을 seconds 동안 걷게 한다. 돌려주는 값: 넘어졌는지, 평균 속도(몸통 좌표 — settle 초 뒤부터), 가장 크게 기운 각, 토크의 가장 센 1%.
+
+    push: 미는 속도(m/s) — 숫자 하나면 옆으로(+y), (앞, 옆)이면 그 방향. push_t초에(없으면 가운데 시각). 실물 쪽 오차를 흉내 내는 값: imu_tilt_deg = IMU가 (앞뒤, 좌우)로
+    기울어 달린 각(중력 방향 · 각속도 읽기를 그만큼 돌린다), enc_bias_deg = 서보 영점 오차(관절마다 ±그 값 안의 고정 값), floor = 바닥 마찰 계수,
+    gyro_bias = 자이로의 치우침(rad/s), obs_lag = 센서 값이 늦게 오는 정도(물리 걸음 수 — 1 = 5 ms. IMU · 관절 값 모두).
+    """
+    pol = Policy(folder)
+    S = pol.spec
+    plant = Plant(S, lag, load, volts, floor, mass_scale)
+    up_min = math.cos(math.radians(fall_deg))                     # 넘어짐 = 몸통이 fall_deg보다 더 기움(학습 환경의 판정과 같다)
+    rng0 = np.random.default_rng(100 + seed)
+    bias = np.radians(rng0.uniform(-enc_bias_deg, enc_bias_deg, len(S["joints"]))) if enc_bias_deg else 0.0
+    ap, ar = (math.radians(x) for x in imu_tilt_deg)
+    Rimu = (np.array([[math.cos(ap), 0, math.sin(ap)], [0, 1, 0], [-math.sin(ap), 0, math.cos(ap)]])
+            @ np.array([[1, 0, 0], [0, math.cos(ar), -math.sin(ar)], [0, math.sin(ar), math.cos(ar)]]))
+    kick = (0.0, float(push)) if np.isscalar(push) else tuple(float(x) for x in push)
+    hz, dec = S["policy_hz"], S["plant"]["decimation"]
+    ges = S.get("gesture_joints", [])
+    gid = [S["joints"].index(j) for j in ges]
+    limit = float(np.max(plant.limit[[S["joints"].index(j) for j in S["action_joints"]]]))
+    rng = np.random.default_rng(seed)
+    g_goal = g_cur = pol.default[gid].astype(float)
+    lo, hi = None, None
+    if gesture and ges:
+        jid = [mujoco.mj_name2id(plant.m, mujoco.mjtObj.mjOBJ_JOINT, j) for j in ges]
+        lo, hi = plant.m.jnt_range[jid, 0] + 0.1, plant.m.jnt_range[jid, 1] - 0.1
+    vel, tilt, taus, frames, fell = [], 0.0, [], [], False
+    n = int(round(seconds * hz))
+    k_push = n // 2 if push_t is None else int(round(push_t * hz))
+    gb = np.asarray(gyro_bias, float)
+    old = deque(maxlen=obs_lag + 1)                               # 늦게 오는 센서 값(물리 걸음마다 한 칸)
+    old.append(plant.read())
+    for k in range(n):
+        s = old[0]
+        t = pol.step(Rimu @ s["gyro"] + gb, Rimu @ s["gravity"], s["q"] + bias, s["qd"], command, g_cur if ges else None)
+        plant.write(S["action_joints"], t)
+        if ges:
+            plant.write(ges, g_cur)
+        if any(kick) and k == k_push:
+            plant.push(kick)
+        for _ in range(dec):
+            plant.step()
+            old.append(plant.read())
+            taus.append(np.abs(plant.tau[[S["joints"].index(j) for j in S["action_joints"]]]).max())
+        if gesture and ges:                                        # 2초마다 새 몸짓 목표로 초당 2 rad씩 다가간다
+            if k % (2 * hz) == 0:
+                g_goal = rng.uniform(lo, hi)
+            g_cur = g_cur + np.clip(g_goal - g_cur, -2.0 / hz, 2.0 / hz)
+        pos, vb, up = plant.base()
+        tilt = max(tilt, math.degrees(math.acos(max(-1.0, min(1.0, up)))))
+        if k >= settle * hz:
+            vel.append([vb[0], vb[1], plant.d.qvel[5]])
+        if record:
+            frames.append(plant.d.qpos.copy())
+        if up < up_min:
+            fell = True
+            break
+    v = np.mean(vel, axis=0) if vel else np.zeros(3)
+    out = {"fell": fell, "seconds": (k + 1) / hz, "vx": float(v[0]), "vy": float(v[1]), "wz": float(v[2]), "tilt_max_deg": tilt, "tau_p99": float(np.quantile(taus, 0.99) / limit),
+           "lag_ms": 1000 * plant.lag * S["plant"]["physics_dt"], "load": plant.load, "mujoco": mujoco.__version__}
+    if record:
+        out["qpos"] = np.array(frames)
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("folder")
+    ap.add_argument("--vx", type=float, default=0.2)
+    ap.add_argument("--vy", type=float, default=0.0)
+    ap.add_argument("--wz", type=float, default=0.0)
+    ap.add_argument("--seconds", type=float, default=10.0)
+    ap.add_argument("--lag", type=int, default=None, help="명령 지연(물리 걸음 수 — 1 = 5 ms). 없으면 학습 범위의 가운데")
+    ap.add_argument("--load", type=float, default=None, help="부하 비례 마찰의 배율. 없으면 학습 범위의 가운데")
+    ap.add_argument("--volts", type=float, default=None)
+    ap.add_argument("--gesture", action="store_true")
+    ap.add_argument("--push", type=float, default=0.0, help="가운데 시각에 옆으로 미는 속도(m/s)")
+    a = ap.parse_args()
+    r = walk(a.folder, (a.vx, a.vy, a.wz), a.seconds, a.lag, a.load, a.volts, a.gesture, a.push)
+    print(json.dumps(r, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

@@ -251,6 +251,9 @@ def foot_hull(hull: np.ndarray, lo: np.ndarray, hi: np.ndarray, ankle_x: float, 
     - outline squircle: 같은 겉 상자에 내접하는 둥근 네모(|x/a|^n + |y/b|^n = 1 — 변이 살짝 볼록해 꼭짓점이 촘촘히 남는다). 지금 발처럼 기울어도 여러 점으로 닿는다
       (물리 엔진은 가장 깊은 꼭짓점에서 1 mm 안의 꼭짓점들을 접촉점으로 쓴다 — 얇은 고무 밑창처럼 군다). 윤곽만의 차이를 볼 때 쓴다.
     - rocker: 가운데(flat)만 평평하고 앞뒤는 호(굴림발). 뒤꿈치 호는 heel_deg에서 끝나고 그 뒤는 그 기울기로 곧게 올라간다(v1의 굴림 발판과 같은 꼴).
+      sole이 없으면 발판이 그 호를 따라 위로 굽은 것으로 친다(이상적인 모양 — 뒤꿈치 쪽은 발목 롤 서보 밑이라 실제로는 그렇게 굽힐 수 없다).
+    - sole(mm): 만들 수 있는 굴림발 — 지금 발판은 그대로 두고 그 밑에 두께 sole의 밑창을 덧댄다(옆으로 눕혀 뽑는 부품). 밑창은 가운데에서 가장 두껍고, 호가 발판 밑면에
+      닿는 곳에서 끝난다. 로봇은 그만큼 키가 커진다(발 자리 site도 같이 내린다 — links_cad). outline oct(chamfer mm)는 그 밑창의 윤곽(모서리를 딴 네모 — 눕혀 뽑을 수 있는 꼴).
     """
     from scipy.spatial import ConvexHull
     z0 = float(hull[:, 2].min())
@@ -258,6 +261,9 @@ def foot_hull(hull: np.ndarray, lo: np.ndarray, hi: np.ndarray, ankle_x: float, 
     upper = hull[hull[:, 2] >= z0 + 1e-4]
     if shape.get("outline") == "box":
         ring = np.array([[lo[0], lo[1]], [hi[0], lo[1]], [hi[0], hi[1]], [lo[0], hi[1]]])
+    elif shape.get("outline") == "oct":                        # 모서리를 딴 네모
+        c = float(shape.get("chamfer", 8.0)) * 1e-3
+        ring = np.array([[lo[0] + c, lo[1]], [hi[0] - c, lo[1]], [hi[0], lo[1] + c], [hi[0], hi[1] - c], [hi[0] - c, hi[1]], [lo[0] + c, hi[1]], [lo[0], hi[1] - c], [lo[0], lo[1] + c]])
     elif shape.get("outline") == "squircle":
         n = float(shape.get("n", 8))
         c, h = (lo[:2] + hi[:2]) / 2, (hi[:2] - lo[:2]) / 2
@@ -294,6 +300,11 @@ def foot_hull(hull: np.ndarray, lo: np.ndarray, hi: np.ndarray, ankle_x: float, 
         if ys:
             pts += [(x, min(ys)), (x, max(ys))]
     pts = np.vstack([np.array(pts), ring])
+    t0 = float(shape.get("sole", 0.0)) * 1e-3
+    if t0 > 0:                                                 # 덧댄 밑창: 발판(원래 껍질)은 그대로, 그 밑에 밑창의 아랫면
+        bottom = np.c_[pts, z0 - t0 + np.minimum(lift(pts[:, 0]), t0)]
+        P = np.vstack([bottom, hull])
+        return P[ConvexHull(P).vertices]
     bottom = np.c_[pts, z0 + lift(pts[:, 0])]
     upper = upper.copy()
     upper[:, 2] = np.maximum(upper[:, 2], z0 + lift(upper[:, 0]) + 1e-4)       # 굽은 발바닥보다 낮은 윗부분은 그 위로 올린다
@@ -328,8 +339,19 @@ def links_cad(path: Path = CAD_JSON, shapes: str | None = None, foot: dict | Non
             hull = np.array(b["hull"].split(), dtype=float).reshape(-1, 3) if (b.get("hull") and shapes == "cad") else None
             if foot and hull is not None and bn == "plate":
                 hull = foot_hull(hull, lo, hi, float(lk.anchor[0]), foot)
+                if foot.get("sole"):                           # 덧댄 밑창: 겉 상자도 그만큼 아래로, 밑창의 무게를 발에 더한다(밑창 가운데의 점 질량으로)
+                    t0, ms = float(foot["sole"]) * 1e-3, float(foot.get("sole_mass", 0.0))
+                    lo = lo - np.array([0.0, 0.0, t0])
+                    if ms > 0:
+                        pt = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2] + t0 / 2])
+                        M, c0, I0 = lk.inertial["mass"], lk.inertial["com"], lk.inertial["inertia"]
+                        c1 = (M * c0 + ms * pt) / (M + ms)
+                        shift = lambda mass, dv: mass * (float(dv @ dv) * np.eye(3) - np.outer(dv, dv))
+                        lk.inertial = {"mass": M + ms, "com": c1, "inertia": I0 + shift(M, c0 - c1) + shift(ms, pt - c1)}
             lk.boxes.append(Box(bn, (lo + hi) / 2, (hi - lo) / 2, 0.0, kind, col, hull, b.get("mesh")))
         lk.sites = {k: np.array(x) for k, x in l.get("sites", {}).items()}
+        if foot and foot.get("sole") and nm.endswith("_foot"):
+            lk.sites = {k: (x - np.array([0.0, 0.0, float(foot["sole"]) * 1e-3]) if k.endswith("_foot_site") else x) for k, x in lk.sites.items()}
         out.append(lk)
     return out
 
@@ -370,11 +392,13 @@ def _bits(col: str, link: str) -> tuple:
 MESH_DIR = OUT / "sim_mesh"         # 보이는 모양(STL) — python -m cad.v2.sim_export가 쓴다
 
 
-def mjcf(lks: list, model: str = "mobi_v2", base_z: float = 0.3, joint_pos: dict | None = None, visual: bool = False) -> str:
+def mjcf(lks: list, model: str = "mobi_v2", base_z: float = 0.3, joint_pos: dict | None = None, visual: bool = False, foot_priority: int = 0) -> str:
     """링크 목록 → MJCF 글자. 구동기는 넣지 않는다(학습 환경이 붙인다). joint_pos를 주면 그 자세를 keyframe 'stand'로 적는다.
 
     충돌 모양: 볼록 껍질이 있는 것은 그 꼭짓점으로 만든 mesh(MuJoCo가 볼록 껍질로 쓴다), 없으면 상자.
     visual: 보이는 모양(CAD 삼각망)을 더하고 충돌 모양은 감춘다 — 영상을 그릴 때(학습에는 쓰지 않는다. STL이 없는 부품은 충돌 모양이 그대로 보인다).
+    foot_priority: 발판 geom의 접촉 우선순위. 1이면 발 – 바닥 접촉에 발판의 마찰 계수가 쓰인다(0이면 MuJoCo가 두 면 가운데 큰 값을 쓴다 — 바닥이 1.0이라
+    발 마찰을 낮게 흔들어도 1.0 아래로 내려가지 않는다). 조건 파일의 contact.foot_priority.
     """
     by = {l.name: l for l in lks}
     kids: dict = {}
@@ -409,6 +433,8 @@ def mjcf(lks: list, model: str = "mobi_v2", base_z: float = 0.3, joint_pos: dict
                 continue
             seen = visual and b.mesh and (MESH_DIR / b.mesh).exists()                # 보이는 모양이 따로 있으면 충돌 모양은 감춘다(무리 3)
             hide = ' group="3"' if seen else ""
+            if foot_priority and b.kind == "foot":
+                hide += f' priority="{int(foot_priority)}"'
             if b.hull is not None:
                 assets.append(f'    <mesh name="{gname}" vertex="{" ".join(f"{x:.5f}" for x in (b.hull - l.anchor).ravel())}"/>')
                 L.append(f'{sp}  <geom name="{gname}" type="mesh" mesh="{gname}"{mass}{hide} rgba="{COLOR[b.kind]}" contype="{ct}" conaffinity="{ca}"/>')
@@ -502,7 +528,7 @@ def model_xml(name: str, Y: dict | None = None, visual: bool = False) -> tuple:
     Y = Y or sizing()
     lks = links(name, Y)
     st = stand(lks, Y)
-    return mjcf(lks, f"mobi_v2_{name}", st["base_z"] + 0.002, st["joint_pos"], visual=visual), st
+    return mjcf(lks, f"mobi_v2_{name}", st["base_z"] + 0.002, st["joint_pos"], visual=visual, foot_priority=int((Y.get("contact") or {}).get("foot_priority", 0))), st
 
 
 def one_leg(name: str, Y: dict | None = None, knee_deg: float = 30.0) -> dict:

@@ -73,6 +73,20 @@ def export(run, out=None, device: str = "cuda:0", seconds: float = 4.0, n: int =
         arrs[f"W{i}"], arrs[f"b{i}"] = sd[f"mlp.{k}.weight"].numpy(), sd[f"mlp.{k}.bias"].numpy()
     assert arrs["mean"].shape[0] == sum(obs_dims)
     C, sv = Y["control"], meta["servo"]
+    # ---- 학습 환경의 물리(CPU에서 같은 물리를 다시 만들 때 — sim.v2.cpu_walk): 서보 묶음마다의 위치 제어 · 모터 곡선 · 지연, 마찰 모델, 풀이 설정
+    mo = env.sim.mj_model.opt
+    floor = [g for g in range(env.sim.mj_model.ngeom) if env.sim.mj_model.geom_bodyid[g] != 0 and env.sim.mj_model.body_rootid[env.sim.mj_model.geom_bodyid[g]] == env.sim.mj_model.geom_bodyid[g]
+             and env.sim.mj_model.geom_type[g] == 0] or [g for g in range(env.sim.mj_model.ngeom) if env.sim.mj_model.geom_type[g] == 0]
+    cfgv = lambda a, k: float(getattr(a.cfg, k)) if getattr(a.cfg, k, None) is not None else None
+    plant = {"physics_dt": float(env.physics_dt), "decimation": int(round(env.step_dt / env.physics_dt)),
+             "opt": {"integrator": int(mo.integrator), "cone": int(mo.cone), "solver": int(mo.solver), "iterations": int(mo.iterations), "ls_iterations": int(mo.ls_iterations),
+                     "ccd_iterations": int(mo.ccd_iterations), "impratio": float(mo.impratio)},
+             "floor_friction": [float(x) for x in env.sim.mj_model.geom_friction[floor[0]]] if floor else None,
+             "groups": [{"joints": list(a.target_names), "kp": cfgv(a, "stiffness"), "kd": cfgv(a, "damping"), "limit": cfgv(a, "effort_limit"), "stall": cfgv(a, "saturation_effort"),
+                         "w0": cfgv(a, "velocity_limit"), "armature": cfgv(a, "armature"), "frictionloss": cfgv(a, "frictionloss"),
+                         "lag_steps": [int(getattr(a.cfg, "delay_min_lag", 0)), int(getattr(a.cfg, "delay_max_lag", 0))]} for a in robot.actuators],
+             "friction_model": ({**Y["servo_model"]["friction"], "load_scale": list(Y["servo_model"]["load_scale"])} if Y.get("servo_model") else None),
+             "volts": sv.get("volts"), "foot_shape": Y.get("foot_shape"), "sizing_profile": meta.get("profile"), "contact": Y.get("contact")}
     spec = {"run": run.name, "ckpt": ck.name, "body": body, "profile": meta.get("profile"), "eps": 1e-2, "activation": "elu", "layers": len(layers),
             "hidden": [int(arrs[f"b{i}"].shape[0]) for i in range(len(layers) - 1)], "obs": [[a, b] for a, b in zip(obs_names, obs_dims)],
             "obs_meaning": {k: OBS_KO.get(k, k) for k in obs_names}, "joints": names, "action_joints": action_joints, "gesture_joints": ges,
@@ -80,8 +94,9 @@ def export(run, out=None, device: str = "cuda:0", seconds: float = 4.0, n: int =
             "frame": "x 앞 · y 왼쪽 · z 위(몸통). 관절 각의 부호는 CLAUDE.md '좌표계'", "command_range": {k: list(v) for k, v in Y["train"]["command"].items() if k in ("vx", "vy", "wz")},
             "servo": {"kp_leg": sv["kp"], "kd": sv["kd"], "torque_limit": sv["limit"], "err_at_limit": C.get("err_at_limit"), "gesture_err_at_limit": C.get("gesture_err_at_limit")},
             "trained_with": {"lag_ms": [1000 * x * env.physics_dt for x in C.get("lag_steps", [])], "volts": Y.get("battery", {}).get("volts_range"),
-                             "encoder_bias_rad": 0.015, "noise": {"gyro": 0.2, "gravity": 0.05, "joint_pos": 0.01, "joint_vel": 1.5}},
-            "action_std": [float(x) for x in sd["distribution.std_param"].numpy().flatten()]}
+                             "encoder_bias_rad": 0.015, "noise": {"gyro": 0.2, "gravity": 0.05, "joint_pos": 0.01, "joint_vel": 1.5},
+                             "imu": Y.get("task", {}).get("imu"), "head_mass": Y.get("task", {}).get("head_mass")},
+            "action_std": [float(x) for x in sd["distribution.std_param"].numpy().flatten()], "plant": plant}
     np.savez(dst / "policy.npz", **arrs)
     (dst / "policy.json").write_text(json.dumps(spec, ensure_ascii=False, indent=1), encoding="utf-8")
     # ---- 대조: 학습 환경에서 걷게 하며
@@ -99,7 +114,11 @@ def export(run, out=None, device: str = "cuda:0", seconds: float = 4.0, n: int =
         worst["action"] = max(worst["action"], float(np.abs(P.act(xn) - _exact(arrs, len(layers), xn, spec["eps"])).max()))
         worst["action_gpu"] = max(worst["action_gpu"], float(np.abs(P.act(xn) - act.cpu().numpy()).max()))
         d = robot.data
-        mine = P.observe(d.root_link_ang_vel_b.cpu().numpy(), d.projected_gravity_b.cpu().numpy(), d.joint_pos_biased.cpu().numpy(), d.joint_vel.cpu().numpy(),
+        gyro, grav = d.root_link_ang_vel_b, d.projected_gravity_b
+        if hasattr(env, "_imu_R"):                                 # 학습 환경이 넣은 IMU 오차(달린 각 · 자이로 치우침)를 센서 값에 그대로 넣는다
+            gyro = torch.einsum("nij,nj->ni", env._imu_R, gyro) + env._imu_b
+            grav = torch.einsum("nij,nj->ni", env._imu_R, grav)
+        mine = P.observe(gyro.cpu().numpy(), grav.cpu().numpy(), d.joint_pos_biased.cpu().numpy(), d.joint_vel.cpu().numpy(),
                          cm.get_command("twist").cpu().numpy(), (cm.get_command("gesture") + d.default_joint_pos[:, gid]).cpu().numpy() if ges else None,
                          prev=env.action_manager.action.cpu().numpy())
         worst["obs"] = max(worst["obs"], float(np.abs(mine - xn).max()))
