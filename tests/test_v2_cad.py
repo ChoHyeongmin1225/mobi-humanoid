@@ -175,7 +175,7 @@ def test_print_mass_file_matches_the_shapes():
         assert abs(v - rows[name]["volume_cm3"]) <= 0.02 * rows[name]["volume_cm3"], (name, v, rows[name]["volume_cm3"])
         assert 0.6 < rows[name]["g"] / robot.estimate_mass(solid) < 1.15, name          # 어림 식과 크게 다르지 않다
         total += rows[name]["g"] * n
-    assert total < 360.0, total                                 # 출력물 합계(서포트 빼고) — 예전 네모 모양은 348 g이었다. 팔 · 손을 리쿠처럼 굵은 소매 + 따로 뽑는 손으로 바꿔(2026-12-10 사용자) 356 g
+    assert total < 370.0, total                                 # 출력물 합계(서포트 빼고) — 예전 네모 모양은 348 g이었다. 팔 · 손을 리쿠처럼 굵은 소매 + 따로 뽑는 손으로 바꿔(2026-12-10 사용자) 356 g, 다리 강도 보강(2026-12-10, cad.v2.strength)으로 368 g
     assert all(r["fits_bed"] for r in rows.values())            # 놓는 방향 그대로 프린터(240 × 190 × 200)에 들어간다
     support = sum(r["support_g"] * r["count"] for r in rows.values())
     assert support < 60.0, support                              # 슬라이서가 자동으로 세운 받침(45°보다 누운 곳 — 벽의 작은 구멍 밑 기둥까지 센 값이라 위쪽 한계다)

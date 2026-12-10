@@ -41,7 +41,7 @@ def geom(P) -> SimpleNamespace:
     C = np.array([L.hip_fwd, T.hip_y, -L.hip_drop])
     K = C + [0, 0, -L.thigh]
     A = K + [0, 0, -L.shank]
-    g1 = L.arm_t + 2 * L.gap                           # 피치 서보 몸체와 롤 서보 혼 사이(팔 하나 + 틈)
+    g1 = L.ear_t + 2 * L.gap                           # 피치 서보 몸체와 롤 서보 혼 사이(귀 하나 + 틈)
     off_i = -(w / 2 + g1)                              # 축이 만나는 점에서 롤 서보 앞쪽(따라 도는) 혼 바깥 면까지(x)
     off_r = off_i - H                                  # 롤 서보 원점
     off_d = off_r - H                                  # 롤 서보 뒤쪽(구동) 혼 바깥 면
@@ -64,12 +64,13 @@ def servo_frames(P) -> dict:
 
 def _box(lo, hi):
     lo, hi = np.asarray(lo, float), np.asarray(hi, float)
+    lo, hi = np.minimum(lo, hi), np.maximum(lo, hi)
     return Pos(*((lo + hi) / 2)) * Box(*(hi - lo))
 
 
 def _ear(P, x0, x1, c, z_end, w_end: float):
-    """x에 수직인 귀(판): 축 위의 점 c 둘레는 둥글게(혼을 덮는다), z_end로 가며 폭 w_end까지 넓어진다."""
-    r = P.leg.arm_w / 2
+    """x에 수직인 귀(판): 축 위의 점 c 둘레는 둥글게(혼을 덮는다 — 반지름 boss_r, 혼 나사 구멍에서 가장자리까지 3 mm 넘게), z_end로 가며 폭 w_end까지 넓어진다."""
+    r = P.leg.boss_r
     sk = Pos(c[1], c[2]) * Circle(r) + style.poly([(c[1] - r, c[2]), (c[1] + r, c[2]), (c[1] + w_end / 2, z_end), (c[1] - w_end / 2, z_end)])
     return style.plate_x(sk, x0, x1)
 
@@ -80,23 +81,44 @@ def _tie(P, c):
     return _box((c[0] - dx - sw / 2, c[1] - 3.0, c[2] - sl / 2), (c[0] - dx + sw / 2, c[1] + 3.0, c[2] + sl / 2)) + _box((c[0] + dx - sw / 2, c[1] - 3.0, c[2] - sl / 2), (c[0] + dx + sw / 2, c[1] + 3.0, c[2] + sl / 2))
 
 
-def _arm_y(P, y0, y1, a, b):
-    """y에 수직인 옆판: 두 축 a · b를 잇는 긴 둥근 판(xz 평면에서)."""
-    return style.plate_y(style.slot((a[0], a[2]), (b[0], b[2]), P.leg.arm_w / 2), y0, y1)
+def _arm_y(P, y0, y1, a, b, w: float | None = None, boss=None):
+    """y에 수직인 옆판: 두 축 a · b를 잇는 긴 둥근 판(xz 평면에서, 폭 w). boss = 혼 둘레를 boss_r로 넓힐 축 점들."""
+    sk = style.slot((a[0], a[2]), (b[0], b[2]), (w or P.leg.arm_w) / 2)
+    for c in boss or ():
+        sk = sk + Pos(c[0], c[2]) * Circle(P.leg.boss_r)
+    return style.plate_y(sk, y0, y1)
+
+
+def _root_fillet(P, x_face: float, side: int, z_face: float, down: int, y0: float, y1: float, r: float):
+    """x에 수직인 귀가 z에 수직인 판(요크 판 · 발판)과 만나는 모서리의 덧살: 귀 면 x_face에서 side(±1, x 방향)로, 판 면 z_face에서 down(±1, z 방향)으로 r만큼의
+    오목한 사분원 띠(y0 ~ y1)."""
+    sq = Pos(x_face + side * r / 2, z_face + down * r / 2) * Rectangle(r, r)
+    return style.plate_y(sq - Pos(x_face + side * r, z_face + down * r) * Circle(r), y0, y1)
 
 
 def _block(P, c, sign: int, x_lo, x_hi):
-    """서보 둘(또는 하나)을 감싸는 틀: 축에서 먼 쪽에 바닥판, 축 쪽으로 cradle_top까지 벽. 세로 모서리와 먼 쪽 둘레를 둥글린다.
+    """서보 둘(또는 하나)을 감싸는 틀: 축에서 먼 쪽에 바닥판, 축 쪽으로 block_top까지 벽. 세로 모서리와 먼 쪽 둘레를 둥글린다(block_corner — 몸체 나사의
+    접시머리 둘레에 살이 남게 작게).
 
     sign = −1이면 서보가 축 아래로(고관절 · 무릎), +1이면 위로(발목).
     """
     L, g = P.leg, geom(P)
     hw = g.t / 2 + L.wall
     z_far = c[2] + sign * (g.far + L.wall)
-    z_top = c[2] + sign * L.cradle_top
+    z_top = c[2] + sign * L.block_top
     lo, hi = (z_far, z_top) if sign < 0 else (z_top, z_far)
-    edge = L.wall - 0.5
-    return style.rbox((c[0] + x_lo, c[1] - hw, lo), (c[0] + x_hi, c[1] + hw, hi), L.block_r, top=edge if sign > 0 else 0.0, bottom=edge if sign < 0 else 0.0)
+    r, edge = L.block_corner
+    return style.rbox((c[0] + x_lo, c[1] - hw, lo), (c[0] + x_hi, c[1] + hw, hi), r, top=edge if sign > 0 else 0.0, bottom=edge if sign < 0 else 0.0)
+
+
+def _front_channel(P, c, sign: int):
+    """피치 서보 자리의 열린 앞: 더 내민 벽(block_front) 사이로 서보가 앞에서 들어오는 길 — 자리와 같은 단면을 앞으로 뚫는다."""
+    L, R, g = P.leg, P.print, geom(P)
+    x0 = c[0] + g.w / 2 + R.clearance - 0.05
+    hy = g.t / 2 + R.clearance
+    z_far = c[2] + sign * (g.far + R.clearance)
+    z_near = c[2] - sign * (g.near + R.clearance + 10.0)
+    return _box((x0, c[1] - hy, min(z_far, z_near)), (x0 + L.block_front + 2.0, c[1] + hy, max(z_far, z_near)))
 
 
 def parts(P) -> dict:
@@ -109,19 +131,29 @@ def parts(P) -> dict:
     horn_room = lambda n: sv.place(Cylinder(S.horn_d / 2 + 1.0, 2 * g.H + 2.0), fr[n])
     plug = lambda n: sv.place(sv.connector_zones(S, R.clearance), fr[n])                                   # 커넥터에 플러그 · 전선이 들어갈 자리
     mount = lambda n, face, wall, which="far": sv.place(sv.mount_cut(S, Fs, face, wall, which), fr[n])    # 몸체를 잡는 나사 구멍
-    horn = lambda n, face, phase=0.0: sv.place(sv.horn_cut(S, Fs, face, L.arm_t, phase), fr[n])           # 혼에 붙는 판의 나사 구멍
+    horn = lambda n, face, phase=0.0, t=L.arm_t: sv.place(sv.horn_cut(S, Fs, face, t, phase), fr[n])      # 혼에 붙는 판(두께 t)의 나사 구멍
     out = {}
     r = L.arm_w / 2
     # 요크: 요 혼에 붙는 판 + 롤 서보의 앞뒤 혼을 잡는 귀. 판은 요 혼에(나사 넷, 45° 돌린 자리), 뒤 귀는 롤 서보의 구동 혼에, 앞 귀는 따라 도는 혼에
     C = g.C
     zt = float(g.yaw[2])
     xi, xd = C[0] + g.off_i, C[0] + g.off_d
-    plate = style.rbox((xd - L.arm_t, C[1] - 12.0, zt - L.yoke_plate), (xi + L.arm_t + 2.0, C[1] + 12.0, zt), 6.0)
-    yoke = plate + _ear(P, xi, xi + L.arm_t, C, zt - 1.0, 24.0) + _ear(P, xd - L.arm_t, xd, C, zt - 1.0, 24.0)
+    wt, wz = L.yoke_wall
+    yin = g.w / 2 + R.clearance                               # 옆벽 안쪽 면(롤 서보 폭 20 + 틈)
+    half = yin + wt                                           # 판의 반폭 — 옆벽 바깥 면과 같게
+    zb = zt - L.yoke_plate
+    plate = style.rbox((xd - L.ear_t, C[1] - half, zb), (xi + L.ear_t + 2.0, C[1] + half, zt), 4.0)
+    yoke = plate + _ear(P, xi, xi + L.ear_t, C, zt - 1.0, 24.0) + _ear(P, xd - L.ear_t, xd, C, zt - 1.0, 24.0)
+    # 판 밑 양옆 벽(두 귀 사이 — ㄷ자): 롤 토크로 판이 비틀리고 뒤 귀가 판을 끌어내리는 것을 받는다(강도 점검 2026-12-10)
+    for sgn in (1, -1):
+        yoke = yoke + _box((xd - 0.1, C[1] + sgn * yin, C[2] + wz), (xi + 0.1, C[1] + sgn * half, zb + 0.5))
+    rf = L.ear_fillet
+    yoke = yoke + _root_fillet(P, xd, 1, zb, -1, C[1] - half, C[1] + half, rf)            # 뒤 귀 안쪽 뿌리
+    yoke = yoke + _root_fillet(P, xi, -1, zb, -1, C[1] - half, C[1] + half, 1.0)           # 앞 귀 안쪽 — 요 혼 나사(x = 0)의 드라이버 길(굵기 5)을 비우려고 작게
     yaw = sv.place(sv.horn_cut(S, Fs, 1, L.yoke_plate, YAW_HORN_ANGLES), torso.servo_frames(P)["l_hip_yaw"])
-    out["hip_yoke"] = yoke - yaw - horn("hip_roll", 1) - horn("hip_roll", -1)
+    out["hip_yoke"] = yoke - yaw - horn("hip_roll", 1, t=L.ear_t) - horn("hip_roll", -1, t=L.ear_t)
     # 고관절 덩어리: 롤 · 피치 서보를 감싸는 틀(서보는 아래로). 피치 서보 쪽은 앞이 열려 있다 — 서보를 앞에서 밀어 넣는다(요크의 앞 귀 나사를 먼저 조일 수 있게)
-    blk = _block(P, C, -1, g.off_r - g.t / 2 - L.wall, g.w / 2 + R.clearance)
+    blk = _block(P, C, -1, g.off_r - g.t / 2 - L.wall, g.w / 2 + R.clearance + L.block_front) - _front_channel(P, C, -1)
     blk = blk - pocket("hip_roll") - pocket("hip_pitch") - horn_room("hip_roll") - horn_room("hip_pitch") - plug("hip_roll") - plug("hip_pitch")
     out["hip_block"] = blk - mount("hip_roll", 1, L.wall) - mount("hip_pitch", 1, L.wall) - mount("hip_pitch", -1, L.wall)
     # 허벅지: 옆판 둘 + 앞 덮개. 옆판은 앞으로 넓어져 덮개와 만난다(덮개는 고관절 덩어리와 무릎 서보가 도는 자리 밖에 있다)
@@ -132,7 +164,7 @@ def parts(P) -> dict:
     xp0, xp1 = xa + px0, xa + px0 + pt
     z_hi, z_lo = C[2] - ptop, K[2] - pbot
     wing = style.poly([(xa + 2.0, C[2] - 4.0), (xp1, z_hi), (xp1, z_lo), (xa + r + L.gap, z_lo), (xa + r + L.gap, K[2] + 2.0), (xa + 2.0, K[2] + 2.0)], 3.0)
-    side = style.slot((xa, C[2]), (xa, K[2]), r) + wing
+    side = style.slot((xa, C[2]), (xa, K[2]), r) + wing + Pos(xa, C[2]) * Circle(L.boss_r) + Pos(xa, K[2]) * Circle(L.boss_r)
     wide = yo - yi + 2 * L.arm_t
     face = Pos(C[1], (z_hi + z_lo) / 2) * Rectangle(wide, z_hi - z_lo)
     femur = style.plate_y(side, yo, yo + L.arm_t) + style.plate_y(side, yi - L.arm_t, yi) + style.plate_x(face, xp0, xp1)
@@ -149,15 +181,16 @@ def parts(P) -> dict:
     # 정강이: 무릎 서보를 감싸는 껍데기(옆판까지 한 덩어리) + 발목까지 내려가는 옆판 둘
     sx = g.w / 2 + L.wall + L.gap
     z_floor, z_skirt = K[2] - g.far - L.wall, A[2] + L.skirt
-    shell = style.rbox((K[0] - sx, yi - L.arm_t, z_skirt), (K[0] + sx, yo + L.arm_t, K[2] - L.cradle_top), L.shell_r, bottom=L.wall)
+    st = L.shin_t                                               # 옆판 두께(바깥으로 — params 주석: 두껍게 하면 혼 나사 머리 자리 때문에 받침이 는다). 껍데기 옆벽은 arm_t
+    shell = style.rbox((K[0] - sx, yi - L.arm_t, z_skirt), (K[0] + sx, yo + L.arm_t, K[2] - L.block_top), L.shell_r, bottom=L.wall)
     shell = shell - _box((K[0] - sx - 1.0, yi - L.arm_t - 1.0, z_skirt - 1.0), (K[0] + sx - L.wall - L.gap, yo + L.arm_t + 1.0, z_floor))   # 앞벽만 아래로 내려온다(정강이 앞 가리개)
-    top = np.array([K[0], K[1], K[2] - L.arm_w - L.gap])
-    arms = _arm_y(P, yo, yo + L.arm_t, top, A) + _arm_y(P, yi - L.arm_t, yi, top, A)
+    top = np.array([K[0], K[1], K[2] - L.block_top - L.shin_w / 2])        # 옆판 위 끝이 껍데기 윗면을 넘지 않게(허벅지 혼 둘레가 그 위로 돈다)
+    arms = _arm_y(P, yo, yo + st, top, A, L.shin_w, [A]) + _arm_y(P, yi - st, yi, top, A, L.shin_w, [A])
     thick = g.H + L.arm_t - g.t / 2                             # 무릎 서보 면에서 껍데기 바깥 면까지(옆판과 한 덩어리라 두껍다 — 나사 머리 자리를 파 내려간다)
     tibia = (shell + arms) - pocket("knee") - horn_room("knee") - plug("knee") - mount("knee", 1, thick) - mount("knee", -1, thick)
-    out["tibia"] = tibia - horn("ankle_pitch", 1) - horn("ankle_pitch", -1) - _tie(P, (K[0], yi - L.arm_t / 2, A[2] + L.tie[4]))
+    out["tibia"] = tibia - horn("ankle_pitch", 1, t=st) - horn("ankle_pitch", -1, t=st) - _tie(P, (K[0], yi - st / 2, A[2] + L.tie[4]))
     # 발목 덩어리: 고관절 덩어리를 뒤집은 것(서보는 위로). 피치 서보 쪽은 앞이 열려 있다 — 발을 롤 서보에 단 뒤에 피치 서보를 앞에서 밀어 넣는다
-    blk = _block(P, A, 1, g.off_r - g.t / 2 - L.wall, g.w / 2 + R.clearance)
+    blk = _block(P, A, 1, g.off_r - g.t / 2 - L.wall, g.w / 2 + R.clearance + L.block_front) - _front_channel(P, A, 1)
     blk = blk - pocket("ankle_roll") - pocket("ankle_pitch") - horn_room("ankle_roll") - horn_room("ankle_pitch") - plug("ankle_roll") - plug("ankle_pitch")
     out["ankle_block"] = blk - mount("ankle_roll", 1, L.wall) - mount("ankle_pitch", 1, L.wall) - mount("ankle_pitch", -1, L.wall)
     # 발(장화): 둥근 발판 + 롤 서보의 앞뒤 혼을 잡는 귀 + 발등 덮개
@@ -172,8 +205,19 @@ def parts(P) -> dict:
     cap = style.ellipsoid((x_cap, A[1], zs + F.plate), xt - x_cap, F.wid / 2, h_cap)
     cap = cap & (Pos(0, 0, zs + F.plate) * extrude(plan, amount=h_cap + 1.0)) & _box((x_cap, A[1] - F.wid, zs), (xt + 1.0, A[1] + F.wid, zs + F.plate + h_cap + 1.0))
     base = zs + F.plate
-    foot = sole + cap + _ear(P, xi, xi + L.arm_t, A, base, 26.0) + _ear(P, xd - L.arm_t, xd, A, base, 26.0)
-    out["foot"] = foot - horn("ankle_roll", 1) - horn("ankle_roll", -1)
+    foot = sole + cap + _ear(P, xi, xi + L.ear_t, A, base, 26.0) + _ear(P, xd - L.ear_t, xd, A, base, 26.0)
+    # 보강(강도 점검 2026-12-10): 귀 뿌리 덧살(앞뒤 양쪽) + 발판 윗면 양옆의 세로 턱 — 발바닥 밑면 · 윤곽은 그대로(윤곽 안으로 자른다)
+    inside = Pos(0, 0, zs) * extrude(plan, amount=base + L.ear_fillet + F.rib[1] + 1.0 - zs)
+    rf, hw = L.ear_fillet, 13.0
+    extra = None
+    for xf, sd in ((xi, -1), (xi + L.ear_t, 1), (xd - L.ear_t, -1), (xd, 1)):
+        f = _root_fillet(P, xf, sd, base, 1, A[1] - hw, A[1] + hw, rf)
+        extra = f if extra is None else extra + f
+    rw, rh, ry = F.rib
+    for sgn in (1, -1):
+        extra = extra + _box((xh + 3.0, A[1] + sgn * ry, base - 0.1), (x_cap + 2.0, A[1] + sgn * (ry + rw), base + rh))
+    foot = foot + (extra & inside)
+    out["foot"] = foot - horn("ankle_roll", 1, t=L.ear_t) - horn("ankle_roll", -1, t=L.ear_t)
     return out
 
 

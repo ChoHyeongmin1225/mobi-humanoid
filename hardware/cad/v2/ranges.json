@@ -1,5 +1,5 @@
 {
- "fingerprint": "5d5c9377ce8f8dbc",
+ "fingerprint": "48c64c64e7966250",
  "step_deg": 2.5,
  "version": "2.0-draft1",
  "leg": {
@@ -17,7 +17,7 @@
   ],
   "knee": [
    0.0,
-   82.5
+   80.0
   ],
   "ankle_pitch": [
    -50.0,
@@ -52,14 +52,14 @@
  },
  "why": {
   "knee +": [
-   85.0,
+   82.5,
    "hip_block × ankle_block",
-   114.1
+   11.7
   ],
   "ankle_pitch +": [
    27.5,
    "tibia × ankle_block",
-   19.0
+   19.6
   ],
   "shoulder_pitch -": [
    -147.5,
@@ -69,7 +69,7 @@
   "shoulder_roll -": [
    -2.5,
    "forearm × femur",
-   134.9
+   193.5
   ],
   "elbow -": [
    -105.0,
@@ -94,23 +94,23 @@
    "pairs": 5,
    "worst": [
     "왼 foot × 오른 foot",
-    5742.9
+    6089.5
    ]
   },
   "둘 다 롤 안쪽 15°": {
-   "pairs": 15,
+   "pairs": 19,
    "worst": [
     "왼 foot × 오른 foot",
-    9358.0
+    10516.1
    ]
   },
   "요 안쪽 20° + 롤 안쪽 10°": {
-   "pairs": 15,
+   "pairs": 17,
    "worst": [
     "왼 foot × 오른 foot",
-    8397.7
+    9001.3
    ]
   }
  },
- "seconds": 150
+ "seconds": 182
 }

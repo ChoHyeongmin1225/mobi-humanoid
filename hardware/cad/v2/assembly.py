@@ -88,7 +88,7 @@ STEPS = [
      "screws": [("mount", "l_hip_roll", 1, "far", "wall")]},
     {"id": "L2", "text": "덩어리(+ 롤 서보)를 요크 밑에서 끼운다 — 뒤 귀(구동 혼)는 뒤에서, 앞 귀(따라 도는 혼)는 앞에서 빈 피치 서보 자리를 지나 조인다",
      "move": ["l_hip_block", "@l_hip_roll"], "dir": (0, 0, -1), "dist": 45, "against": ["l_hip_yoke", "tub"],
-     "screws": [("horn", "l_hip_roll", 1, "arm_t", 0.0), ("horn", "l_hip_roll", -1, "arm_t", 0.0)]},
+     "screws": [("horn", "l_hip_roll", 1, "ear_t", 0.0), ("horn", "l_hip_roll", -1, "ear_t", 0.0)]},
     {"id": "L3", "text": "고관절 피치 서보를 앞에서 밀어 넣는다(케이블 먼저)", "move": ["@l_hip_pitch"], "dir": (1, 0, 0), "dist": 45, "against": ["l_hip_block", "@l_hip_roll", "l_hip_yoke", "tub"],
      "screws": [("mount", "l_hip_pitch", 1, "far", "wall"), ("mount", "l_hip_pitch", -1, "far", "wall")]},
     {"id": "L4", "text": "허벅지를 앞에서 끼워 피치 혼 둘에", "move": ["l_femur"], "dir": (1, 0, 0), "dist": 45, "against": ["l_hip_block", "@l_hip_roll", "@l_hip_pitch", "l_hip_yoke", "tub"],
@@ -100,11 +100,11 @@ STEPS = [
     {"id": "L7", "text": "발목 롤 서보를 발목 덩어리에(밑에서, 케이블 먼저)", "move": ["@l_ankle_roll"], "dir": (0, 0, -1), "dist": 45, "against": ["l_ankle_block"],
      "screws": [("mount", "l_ankle_roll", 1, "far", "wall")]},
     {"id": "L8", "text": "발을 밑에서 끼워 롤 혼 둘에 — 뒤 귀는 뒤에서, 앞 귀는 앞에서 빈 피치 서보 자리를 지나 조인다", "move": ["l_foot"], "dir": (0, 0, -1), "dist": 40, "against": ["l_ankle_block", "@l_ankle_roll"],
-     "screws": [("horn", "l_ankle_roll", 1, "arm_t", 0.0), ("horn", "l_ankle_roll", -1, "arm_t", 0.0)]},
+     "screws": [("horn", "l_ankle_roll", 1, "ear_t", 0.0), ("horn", "l_ankle_roll", -1, "ear_t", 0.0)]},
     {"id": "L9", "text": "발목 피치 서보를 앞에서 밀어 넣는다(케이블 먼저)", "move": ["@l_ankle_pitch"], "dir": (1, 0, 0), "dist": 70, "against": ["l_ankle_block", "@l_ankle_roll", "l_foot"],
      "screws": [("mount", "l_ankle_pitch", 1, "far", "wall"), ("mount", "l_ankle_pitch", -1, "far", "wall")]},
     {"id": "L10", "text": "발목 묶음을 정강이 옆판 밑에서 끼워 발목 피치 혼 둘에", "move": ["l_ankle_block", "@l_ankle_roll", "@l_ankle_pitch", "l_foot"], "dir": (0, 0, -1), "dist": 40, "against": ["l_tibia", "@l_knee"],
-     "screws": [("horn", "l_ankle_pitch", 1, "arm_t", 0.0), ("horn", "l_ankle_pitch", -1, "arm_t", 0.0)]},
+     "screws": [("horn", "l_ankle_pitch", 1, "shin_t", 0.0), ("horn", "l_ankle_pitch", -1, "shin_t", 0.0)]},
     {"id": "A1", "text": "어깨 롤 서보와 팔꿈치 서보를 위팔 뒤쪽에 앉힌다(앞에서, 케이블 먼저)", "move": ["@l_shoulder_roll", "@l_elbow"], "dir": (1, 0, 0), "dist": 40, "against": ["l_upper_arm_back"]},
     {"id": "A2", "text": "위팔 앞쪽을 덮고 서보 몸체 나사로 두 쪽을 묶는다", "move": ["l_upper_arm_front"], "dir": (1, 0, 0), "dist": 40, "against": ["l_upper_arm_back", "@l_shoulder_roll", "@l_elbow"],
      "screws": [("mount", "l_shoulder_roll", 1, "far", "wall"), ("mount", "l_shoulder_roll", -1, "far", "wall"), ("mount", "l_shoulder_roll", 1, "near", "drum"), ("mount", "l_shoulder_roll", -1, "near", "drum"),
@@ -133,6 +133,7 @@ def _wall(P, key: str) -> float:
     L, R, S, T = P.leg, P.print, P.servo, P.trunk
     H = S.body[2] / 2 + S.horn_t
     return {"floor": R.floor, "pad": R.wall, "lid": R.lid, "wall": L.wall, "arm_t": L.arm_t, "sleeve_out": L.arm_t + P.arm.cheek[0], "yoke_plate": L.yoke_plate, "thick": H + L.arm_t - S.body[2] / 2,
+            "ear_t": L.ear_t, "shin_t": L.shin_t,
             "drum": H - 0.6 - S.body[2] / 2, "neck": float(upper.geom(P).T[2] - S.body[0] / 2 - R.clearance - L.wall - upper.geom(P).pan[2])}[key]
 
 

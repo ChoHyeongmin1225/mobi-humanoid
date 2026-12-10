@@ -17,7 +17,7 @@
    "support_g": 11.4,
    "estimate_g": 79.81,
    "volume_cm3": 64.362,
-   "time": "8h 12m 39s",
+   "time": "8h 12m 36s",
    "size": [
     66.0,
     104.0,
@@ -88,56 +88,56 @@
   },
   "hip_yoke": {
    "count": 2,
-   "g": 5.13,
-   "support_g": 2.34,
-   "estimate_g": 5.87,
-   "volume_cm3": 4.735,
-   "time": "43m 45s",
+   "g": 7.04,
+   "support_g": 2.26,
+   "estimate_g": 7.87,
+   "volume_cm3": 6.349,
+   "time": "53m 52s",
    "size": [
     35.8,
-    24.0,
-    32.4
+    24.6,
+    33.9
    ],
    "orient": "판을 베드에(귀가 위로)",
    "fits_bed": true
   },
   "hip_block": {
    "count": 2,
-   "g": 9.12,
-   "support_g": 0.34,
-   "estimate_g": 10.06,
-   "volume_cm3": 8.111,
-   "time": "52m 18s",
+   "g": 8.86,
+   "support_g": 0.35,
+   "estimate_g": 9.91,
+   "volume_cm3": 7.995,
+   "time": "51m 26s",
    "size": [
-    51.7,
+    54.2,
     27.0,
-    16.5
+    15.0
    ],
    "orient": "바닥판을 베드에",
    "fits_bed": true
   },
   "femur": {
    "count": 2,
-   "g": 12.15,
-   "support_g": 1.37,
-   "estimate_g": 12.6,
-   "volume_cm3": 10.161,
-   "time": "1h 10m 23s",
+   "g": 12.76,
+   "support_g": 1.21,
+   "estimate_g": 13.23,
+   "volume_cm3": 10.667,
+   "time": "1h 16m 8s",
    "size": [
-    80.0,
+    83.0,
     33.8,
-    25.5
+    27.0
    ],
    "orient": "앞 덮개를 베드에",
    "fits_bed": true
   },
   "tibia": {
    "count": 2,
-   "g": 12.43,
-   "support_g": 0.66,
-   "estimate_g": 12.36,
-   "volume_cm3": 9.967,
-   "time": "1h 47m 50s",
+   "g": 12.94,
+   "support_g": 0.54,
+   "estimate_g": 13.02,
+   "volume_cm3": 10.501,
+   "time": "1h 41m 0s",
    "size": [
     25.0,
     33.8,
@@ -148,30 +148,30 @@
   },
   "ankle_block": {
    "count": 2,
-   "g": 8.94,
-   "support_g": 0.34,
-   "estimate_g": 10.06,
-   "volume_cm3": 8.111,
-   "time": "53m 36s",
+   "g": 8.69,
+   "support_g": 0.35,
+   "estimate_g": 9.91,
+   "volume_cm3": 7.995,
+   "time": "52m 44s",
    "size": [
-    51.7,
+    54.2,
     27.0,
-    16.5
+    15.0
    ],
    "orient": "바닥판을 베드에(뒤집어서)",
    "fits_bed": true
   },
   "foot": {
    "count": 2,
-   "g": 15.46,
-   "support_g": 0.17,
-   "estimate_g": 20.09,
-   "volume_cm3": 22.173,
-   "time": "1h 43m 12s",
+   "g": 19.22,
+   "support_g": 0.16,
+   "estimate_g": 23.5,
+   "volume_cm3": 25.399,
+   "time": "1h 57m 53s",
    "size": [
     96.0,
     46.0,
-    33.0
+    34.5
    ],
    "orient": "발바닥을 베드에",
    "fits_bed": true
@@ -182,7 +182,7 @@
    "support_g": 0.25,
    "estimate_g": 5.37,
    "volume_cm3": 4.333,
-   "time": "47m 4s",
+   "time": "47m 1s",
    "size": [
     33.8,
     26.0,
@@ -257,7 +257,7 @@
    "support_g": 3.13,
    "estimate_g": 5.12,
    "volume_cm3": 4.129,
-   "time": "42m 3s",
+   "time": "42m 2s",
    "size": [
     47.5,
     21.4,
@@ -297,8 +297,8 @@
    "fits_bed": true
   }
  },
- "total_g": 355.6,
- "estimate_total_g": 390.6,
+ "total_g": 368.2,
+ "estimate_total_g": 403.4,
  "extras": {
   "emblem_mold": {
    "g": 3.65,
@@ -335,6 +335,18 @@
    ],
    "orient": "손목 끝 면을 베드에(아래팔과 같은 방향)",
    "volume_cm3": 7.805
+  },
+  "zero_jig": {
+   "g": 135.25,
+   "support_g": 0.0,
+   "time": "11h 58m 57s",
+   "size": [
+    234.0,
+    124.4,
+    99.5
+   ],
+   "orient": "바닥을 베드에(로봇이 눕는 쪽이 위로 — 받침면이 모두 위를 본다)",
+   "volume_cm3": 145.559
   }
  }
 }
