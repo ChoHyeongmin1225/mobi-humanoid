@@ -4,7 +4,8 @@
     python -m cad.v2.export release   # → hardware/exports/v2/(저장소에 넣는 것 — 설계가 끝나 GitHub에 올릴 때만)
 
 - 왼쪽 · 오른쪽에 하나씩 쓰는 부품은 오른쪽 것(거울상)을 `_r`로 따로 낸다.
-- 조립 부품이 아닌 것 셋도 같이 낸다: 가슴 삼각형을 레진으로 굳힐 틀(emblem_mold), 통을 뽑기 전에 먼저 뽑아 볼 가슴 창 둘레 조각(test_chest_window), 아래팔 끝 조각(test_cuff — 손을 묶어 본다).
+- 조립 부품이 아닌 것 넷도 같이 낸다: 가슴 삼각형을 레진으로 굳힐 틀(emblem_mold), 통을 뽑기 전에 먼저 뽑아 볼 가슴 창 둘레 조각(test_chest_window), 아래팔 끝 조각(test_cuff — 손을 묶어 본다),
+  다리 영점 지그(zero_jig — 바닥을 베드에, 받침 없이. 치수 · 검사는 python -m cad.v2.jig).
 - 무게 · 받침 · 시간은 슬라이서 결과(print_mass.json — python -m cad.v2.slice)에서 README에 옮겨 적는다.
 """
 from __future__ import annotations
@@ -35,7 +36,11 @@ def extras(P) -> dict:
     A, g = P.arm, upper.geom(P)
     z_cuff = g.E[2] - A.fore + A.hand[2] + A.cuff[0]                 # 아래팔(소매)의 끝 면
     cuff = upper.parts(P)["forearm"] & torso._box_((g.E[0] - 40.0, g.E[1] - 40.0, z_cuff - 1.0), (g.E[0] + 40.0, g.E[1] + 40.0, z_cuff + CUFF_H))
-    return {"emblem_mold": torso.emblem_mold(P), "test_chest_window": cut, "test_cuff": cuff}
+    out = {"emblem_mold": torso.emblem_mold(P), "test_chest_window": cut, "test_cuff": cuff}
+    from cad.v2 import jig
+    if jig.OUT.exists():                                             # 다리 영점 지그 — jig.json의 치수로 짓는다(python -m cad.v2.jig가 쓴다)
+        out["zero_jig"] = jig.solid(P)
+    return out
 
 
 def _stl(path: Path, solid) -> int:
@@ -65,13 +70,22 @@ def run(P, OUT: Path) -> list:
     for name, solid in extras(P).items():
         rot, how = slicer.ORIENT[name]
         _stl(OUT / "stl" / f"{name}.stl", rot * solid)
-        x = X.get(name, {})
+        x = X.get(name) or _jig_mass(name)
         rows.append((name, 0, [f"{name}.stl"], how, x.get("g"), x.get("support_g"), x.get("time")))
     return rows
 
 
+def _jig_mass(name: str) -> dict:
+    """영점 지그의 무게 · 시간은 jig.json에 있다(python -m cad.v2.jig가 슬라이서로 잰다)."""
+    from cad.v2 import jig
+    if name != "zero_jig" or not jig.OUT.exists():
+        return {}
+    return json.loads(jig.OUT.read_text(encoding="utf-8")).get("mass", {})
+
+
 EXTRA_KO = {"emblem_mold": "가슴 삼각형을 레진으로 굳힐 틀(선택)", "test_chest_window": "시험 출력: 통의 가슴 창 둘레(LED 기판 자리 · 삼각형 조각 맞춤 확인)",
-            "test_cuff": "시험 출력: 아래팔(소매)의 끝 8 mm — 손(hand.stl)을 나사 둘로 묶어 본다(밑구멍 · 접시머리 자리 · 윤곽 맞춤)"}
+            "test_cuff": "시험 출력: 아래팔(소매)의 끝 8 mm — 손(hand.stl)을 나사 둘로 묶어 본다(밑구멍 · 접시머리 자리 · 윤곽 맞춤)",
+            "zero_jig": "다리 영점 지그: 다 조립한 로봇을 등으로 눕혀 얹고 다리 서보의 가운데를 맞춘다(조립 설명서 6-2의 3번 — cad.v2.jig)"}
 
 
 def readme(P, rows: list) -> str:

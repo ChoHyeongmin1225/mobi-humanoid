@@ -54,7 +54,7 @@ TEXT = """# Mobi v2 조립 설명서(초안)
 | --- | --- | --- | --- | --- | --- |
 {{print_rows}}
 
-선택: 가슴 삼각형을 레진으로 굳힐 틀(`torso.emblem_mold`) 하나.
+선택: 가슴 삼각형을 레진으로 굳힐 틀(`torso.emblem_mold`) 하나. 도구: 다리 영점 지그(`zero_jig` — {{jig_size}} mm, {{jig_g}} g, {{jig_time}}, 받침 없음 — 6-3절).
 
 **먼저 뽑아 볼 것**: ① 고관절 덩어리 하나 — 서보가 들어가고 나사가 물리는지(틈 0.3 mm) ② 통의 가슴 창 둘레 — LED 기판이 걸쇠에 걸리고 삼각형 조각이 맞는지 ③ 손 하나 + 아래팔 끝 조각(`test_cuff` — 소매의 끝 8 mm) — 나사 둘이 물리고 두 윤곽이 맞는지. 파일은 `python -m cad.v2.export`가 내고, 조각마다 볼 것은 [시험 출력 점검표](test_prints.md)에 있다.
 
@@ -226,7 +226,7 @@ TEXT = """# Mobi v2 조립 설명서(초안)
 | 1 | 구동 보드가 V1.1인지 본다(보드에 적힌 판). 서보를 꽂지 않은 채 멀티미터로: 스위치를 끈 채 단자 셋의 핀마다 배터리 단자(XH)의 − 쪽과 통하는지 보고(통하는 핀이 GND), 배터리를 꽂고 스위치를 켠 뒤 가운데 핀과 GND 사이를 잰다 | GND · 전원(배터리 전압) · 신호의 자리가 서보 케이블(서보 사양서: 1 신호 · 2 전원 · 3 GND)과 맞는다 | 꽂지 않는다 — 옛 판(2026-10-02 전)은 신호와 GND가 뒤바뀌어 있다 |
 | | **나. 어댑터로 — 줄마다**(보드는 꺼 둔다. 덮개 T6을 덮기 전이 편하다) | | |
 | 2 | 서보 줄 하나를 보드에서 빼 USB 어댑터에 꽂는다(1-2와 같은 연결, 전류 한도 2 A). `python -m bench.hd1910.scan --port <포트>` | 그 줄의 번호가 모두 답한다(6-3 표) | 빠진 번호 앞뒤의 케이블, 스티커와 1-1 표 |
-| 3 | **가운데 맞추기를 한 번 더**: 6-3 표의 묶음마다 관절을 영점 자세(1-3)로 붙들고 `python -m bench.hd1910.centre --port <포트> --ids <번호들>` | 모두 '2° 안' 예 | 그 묶음을 다시. 손으로 붙들기 어려우면 7장 7번 |
+| 3 | **가운데 맞추기를 한 번 더**: 6-3 표의 묶음마다 관절을 영점 자세(1-3)에 두고 — 다리 두 묶음은 영점 지그에 얹어서, 팔 · 목은 손으로 붙들고 — `python -m bench.hd1910.centre --port <포트> --ids <번호들>` | 모두 '2° 안' 예 | 그 묶음을 다시 |
 | 4 | 관절 방향: 힘이 꺼진 채 6-4 표의 관절을 '돌려 볼 쪽'으로 손으로 20°쯤 돌려 붙들고 `scan` | 그 번호의 위치가 표의 '서보 값'처럼 {{centre}}보다 커지거나 작아진다 | 걷지 않는다. 스티커와 번호가 맞는지 먼저 보고, 맞으면 `servos.yaml`의 그 관절 `dir`이 틀린 것이다 — 알린다 |
 | 5 | 설정 대조: `python -m bench.hd1910.config --port <포트> --ids <그 줄의 번호들> --check` | 모두 같다 | `config --joint <이름>`으로 다시 쓴다 |
 | 6 | 줄을 보드에 다시 꽂는다. 세 줄 모두 2~6을 되풀이한다 | — | — |
@@ -262,6 +262,8 @@ TEXT = """# Mobi v2 조립 설명서(초안)
 | --- | --- | --- | --- |
 {{centre_rows}}
 
+{{jig_text}}
+
 ### 6-4. 관절 방향 표(6-2의 4번)
 
 '돌려 볼 쪽'은 관절 범위 안쪽으로 고른 방향이다(왼쪽 · 오른쪽은 로봇의 왼쪽 · 오른쪽). 서보 값은 가운데({{centre}})에서 그쪽으로 돌렸을 때. 서보가 세는 방향의 가정(`ccw_positive: {{ccw}}`)이 바뀌면 이 표도 바뀐다.
@@ -280,7 +282,7 @@ TEXT = """# Mobi v2 조립 설명서(초안)
 | 4 | LED 기판과 삼각형 조각 — 가슴 창 둘레 시험 출력으로 확인 |
 | 5 | 끼우는 자리의 틈(0-1-1) — 고관절 덩어리 시험 출력으로 프린터의 치수 오차를 본 뒤 필요하면 보정 |
 | 6 | 명령 도구 — 보드의 명령 콘솔(`mobi_console.py`)과 PC 연습(`python -m bench.mobi_tool --sil`)이 생겼다(6장). 실물로 써 본 적은 없다(콘솔은 가짜 라우터 · 시뮬로만). PC 블루투스 길(`--ble`)은 bleak가 있어야 하고 가짜 손님으로만 시험했다. 폰 앱은 보류 중 |
-| 7 | 영점 지그 — 다 조립한 뒤의 가운데 맞추기(6장 3번)를 지금은 손으로 붙들고 한다. 2° 안에 붙들기 어려우면 다리 · 팔을 곧게 잡는 받침을 그린다 |
+| 7 | 영점 지그 — 다리 열두 관절은 지그를 그렸다(6-3절. 형상 검사: 관절 하나가 2° 틀어지면 지그에 걸리거나 틈이 벌어진다). 실물로 써 본 적은 없다. 팔 · 목은 손으로 붙든다 |
 | 8 | 첫 서보로 정할 것: 서보가 세는 방향(`ccw_positive`), 가운데 값(2047 · 2048), 번호 · 가운데 맞추기가 전원을 꺼도 남는지, 혼이 반듯할 때 부품의 구멍과 맞는지 |
 | 9 | 보드로 정할 것: 단자의 핀 순서, 버스 방향 전환 · 켤 때 버스로 나가는 글, 정책 계산 시간(15 ms 안), IMU가 놓인 방향, 꺼져도 남는 값, 켜지는 데 걸리는 시간, 서보 전원이 늦게 들어올 때 다시 찾는지(시뮬에서는 64 ms에 찾고 1.1초 뒤 서기를 받는다 — 6장 12번) — 전체 18항은 `software/firmware/v2/board/README.md` |
 | 10 | 걸을 때 전류(어림 4 A)와 보드의 배터리 단자(XH, 3 A급) — 판매처에 묻거나 잰다(`docs/reports/v2_electronics_notes.md` 9-4절) |
@@ -322,7 +324,7 @@ def build() -> str:
     dir_rows = "\n".join(f"| {r['id']} | {r['ko']} | {r['try']} | {r['value']} |" for r in sorted(T, key=lambda r: r["id"]))
     B, cmd = C["battery"], C["command"]
     rep_fw = {
-        "{{servo_rows}}": servo_rows, "{{centre_rows}}": centre_rows, "{{dir_rows}}": dir_rows,
+        "{{servo_rows}}": servo_rows, "{{centre_rows}}": centre_rows, "{{dir_rows}}": dir_rows, **jig_fills(),
         "{{srv_verified}}": str(Y["verified"]).lower(), "{{ccw}}": str(Y["ccw_positive"]).lower(), "{{centre}}": str(Y["centre_steps"]),
         "{{phone_g}}": f"{P.head.phone_mass:.0f}", "{{fall_deg}}": f"{C['fall']['tilt_deg']:g}", "{{fall_s}}": f"{C['fall']['hold_s']:g}",
         "{{batt_warn}}": f"{B['warn_v']:.1f}", "{{batt_walk}}": f"{B['walk_min_v']:.1f}", "{{batt_cut}}": f"{B['cut_v']:.1f}", "{{batt_hold}}": f"{B['hold_s']:g}",
@@ -414,6 +416,20 @@ def _minutes(t: str) -> int:
     return h * 60 + m + (1 if sec >= 30 else 0)
 
 
+def jig_fills() -> dict:
+    """다리 영점 지그의 글(cad.v2.jig.MANUAL_TEXT)과 숫자(jig.json — python -m cad.v2.jig가 쓴다)."""
+    from cad.v2.jig import MANUAL_TEXT
+    J = json.loads((ROOT / "hardware" / "cad" / "v2" / "jig.json").read_text(encoding="utf-8"))
+    m, st = J["mass"], J["stack"]
+    lo, hi = min(v["jig_robot_deg"] for v in st.values()), max(v["jig_robot_deg"] for v in st.values())
+    text = (MANUAL_TEXT.rstrip() + "\n\n"
+            f"![다리 영점 지그]({FIG}/jig.png)\n\n"
+            f"- 지그의 크기 {m['size'][0]:.0f} × {m['size'][1]:.0f} × {m['size'][2]:.0f} mm · {m['g']:.0f} g · {m['time']}(슬라이서) — 로봇 부품이 아니라 도구다.\n"
+            f"- 남는 오차(계산): 지그의 출력 오차 ±0.2 mm에서 오는 몫은 관절마다 {max(v['jig_deg'] for v in st.values()):.1f}° 안, 로봇 부품의 출력 오차까지 치면 {lo:.1f}~{hi:.1f}°"
+            "(`hardware/cad/v2/jig.json`의 `stack`) — 걷기 정책이 바라는 2° 안이다. 서보 기어의 놀이는 여기에 들어 있지 않다.")
+    return {"{{jig_text}}": text, "{{jig_size}}": f"{m['size'][0]:.0f} × {m['size'][1]:.0f} × {m['size'][2]:.0f}", "{{jig_g}}": f"{m['g']:.0f}", "{{jig_time}}": m["time"]}
+
+
 def build_tests() -> str:
     from cad.v2 import export, upper
     P = load()
@@ -475,7 +491,7 @@ TURN = {"hip_yaw": ("발끝이 왼쪽으로 돈다", "발끝이 오른쪽으로 
         "shoulder_pitch": ("팔이 뒤로", "팔이 앞으로"), "shoulder_roll": ("팔이 왼쪽으로", "팔이 오른쪽으로"),
         "elbow": ("팔꿈치가 뒤로 젖혀진다", "팔꿈치가 굽는다(아래팔이 앞으로)"), "neck_pan": ("고개가 왼쪽으로", "고개가 오른쪽으로"),
         "neck_tilt": ("고개를 숙인다", "고개를 든다")}
-HOLD = {"왼다리": "로봇을 등으로 눕히고 다리를 곧게 — 발끝은 곧게 위로, 발바닥은 세워 둔 책 같은 평평한 면에 댄다",
+HOLD = {"왼다리": "영점 지그에 얹는다(아래). 지그가 없으면: 로봇을 등으로 눕히고 다리를 곧게 — 발끝은 곧게 위로, 발바닥은 세워 둔 책 같은 평평한 면에 댄다",
         "오른다리": "왼다리와 같다",
         "목": "머리가 정면을 보게(숙이거나 들지 않게)",
         "왼팔": "팔을 곧게 펴서 몸통 옆에 붙인다",

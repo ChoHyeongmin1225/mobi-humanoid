@@ -163,6 +163,27 @@ controller:                 # Arduino UNO Q + Luwu 서보 구동 보드 V1.1을 
   under: [[10.18, 57.04], 3.01, [7.43, 45.93], 5.0]   # UNO Q 밑면의 긴 커넥터 둘(확장 보드용): USB-C 변에서의 자리 둘 · 폭 · 뒤 긴 변에서의 범위 · 높이(UNO Q 도면) — 받침판에 창을 내서 비킨다
   mass: 55.0                # UNO Q 약 30 + 구동 보드 약 25(어림)
 
+jig:                        # 다리 영점 지그(조립 부품이 아닌 출력물 — cad.v2.jig): 로봇을 등으로 눕혀 얹으면 다리 관절 열둘이 0°에 놓인다. 자리 · 크기는 모두 영점 자세의 CAD 형상에서 재고, 여기에는 틈과 두께만 둔다
+  seat_gap: 0.1             # 받침면(몸통 등 · 뒤꿈치 · 허벅지 · 정강이 · 끝 벽)과 로봇 사이 — 모든 받침면에 같은 값이라 각도에는 영향이 없다(로봇이 그만큼 내려앉을 뿐)
+  fit: 0.2                  # 옆 안내(발 주머니 · 몸통 옆)와 로봇 사이 한쪽 틈 — 힘 없이 들어가는 맞춤(조립 검사의 옆 틈 0.2 이상)
+  post_gap: 1.0             # 받침 기둥과 그 옆을 지나는 다른 링크 사이
+  arm_gap: 2.0              # 몸통 옆 안내의 윗끝과 팔 사이
+  head_clear: 1.0           # 지그 밖으로 나온 머리 쪽(목 요크가 등보다 2.5 mm 낮다)이 탁자에 닿지 않는 여유 — 바닥 판 밑면을 그만큼 낮춘다
+  base_t: 2.4               # 바닥(레일) 두께
+  wall: 3.0                 # 끝 벽 두께
+  guide_w: 3.0              # 옆 안내 벽 두께
+  guide_h: 2.4              # 발 주머니의 깊이(발바닥에서 — 발판 두께 안)
+  rail_w: 16.0              # 다리 밑 레일 폭
+  rail_margin: 1.5          # 허벅지 받침 레일이 옆판 뒤 끝보다 양옆으로 넓은 양
+  cable: 4.0                # 받침 기둥의 두 레일 사이를 파낸 깊이(케이블이 지나간다 — 버팀벽이 그만큼 낮다)
+  post_w: 5.0               # 넓은 받침면(정강이 껍데기 뒤 · 서보 덩어리 뒤) 밑 기둥을 양 끝 레일 둘로 나눌 때 레일 폭(가볍게)
+  slice: 4.0                # 몸통 옆 안내를 나누는 높이 간격(구간마다 그 높이의 단면 폭에 맞춘다 — 몸통 옆이 밑으로 좁아진다)
+  lead: 1.0                 # 넣는 쪽 모서리의 45° 모따기
+  bed_margin: 3.0           # 베드 가장자리 여유(지그 길이 = 베드 길이 − 두 배)
+  tol: 0.2                  # 출력 오차(어느 출력면이든 ±) — 오차 쌓임 계산에 쓴다
+  detect: 0.5               # 알아챌 수 있는 틈 · 겹침(이보다 크면 '자리에 앉지 않는다')
+  test_deg: 2.0             # 검사하는 관절 어긋남(걷기 정책이 견디는 서보 영점 오차 — docs/reports/v2_walk.md 8-4)
+
 grades:
   version: 제안
   project.name: 확정
@@ -311,3 +332,22 @@ grades:
   controller.usb_window: 제안
   controller.under: 확정
   controller.mass: 초기값
+  jig.seat_gap: 제안
+  jig.fit: 초기값
+  jig.post_gap: 제안
+  jig.arm_gap: 제안
+  jig.head_clear: 제안
+  jig.base_t: 제안
+  jig.wall: 제안
+  jig.guide_w: 제안
+  jig.guide_h: 제안
+  jig.rail_w: 제안
+  jig.rail_margin: 제안
+  jig.cable: 제안
+  jig.post_w: 제안
+  jig.slice: 제안
+  jig.lead: 제안
+  jig.bed_margin: 제안
+  jig.tol: 초기값
+  jig.detect: 제안
+  jig.test_deg: 제안
