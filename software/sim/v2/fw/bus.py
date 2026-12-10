@@ -7,6 +7,8 @@
 시간: 바이트 하나 = 10비트(1 Mbps면 10 µs). 보낸 · 받은 바이트를 세고 그만큼 시계(self.t, 초)를 보낸다 — 제어 주기의 통신 시간 어림.
 고장 넣기: drop(id) 답 하나 잃기 · corrupt(id) 답 하나의 체크섬 깨기 · offline(id) 아무것도 안 함 · need_ff(id) 머리 앞 0xFF가 더 있어야 들음 ·
 wrong_id(id, 다른 id) 답의 ID 바꾸기 · error_bits[id] 답의 ERR 바이트 · echo 보낸 바이트가 되돌아옴(반이중).
+전원: power(False, ids) 서보 전원을 끊는다(아무것도 듣지 않음) · power(True, ids) 다시 넣는다 — RAM 레지스터는 처음 값으로(토크 끔, 임시 P · D는
+EEPROM 값에서 옮겨 옴), EEPROM(번호 · offset 등)은 남는다. ids를 안 주면 버스의 모든 서보.
 ScsLib: 펌웨어의 Scs를 ctypes로 이 버스에 거는 얇은 감싸개.
 """
 from __future__ import annotations
@@ -97,6 +99,7 @@ class FakeBus:
         self.providers = {}             # 'position' 등 → (id) → 정수
         # 고장
         self.offline, self.need_ff = set(), set()
+        self.unpowered = set()         # 전원이 없는 서보(power)
         self.drops, self.corrupts, self.wrong = {}, {}, {}
         self.error_bits = {}
         self.echo = False
@@ -111,6 +114,22 @@ class FakeBus:
 
     def wrong_id(self, sid, other, n=1):
         self.wrong[sid] = (other, n)
+
+    def power(self, on: bool, ids=None):
+        """서보 전원 스위치. 다시 켜면 RAM 레지스터가 처음 값으로 돌아간다(실물 서보와 같게 — 가정: 임시 P · D는 EEPROM 21 · 22 · 23에서 옮겨 온다)."""
+        for i in (list(self.servos) if ids is None else [int(x) for x in ids]):
+            s = self.servos.get(i)
+            if s is None:
+                continue
+            if not on:
+                self.unpowered.add(i)
+            elif i in self.unpowered:
+                self.unpowered.discard(i)
+                for r in MAP["registers"]:
+                    if r["area"] == "ram":
+                        s.put(r["name"], r["default"])
+                for ram, rom in (("kp_ram", "kp"), ("kd_ram", "kd"), ("ki_ram", "ki")):
+                    s.put(ram, s.get(rom))
 
     # ------------------------------------------------------------ 시간
     def byte_s(self, n=1) -> float:
@@ -196,7 +215,7 @@ class FakeBus:
 
     def _hears(self, sid, nff):
         s = self.servos.get(sid)
-        if s is None or sid in self.offline:
+        if s is None or sid in self.offline or sid in self.unpowered:
             return None
         if sid in self.need_ff and nff < 3:
             return None

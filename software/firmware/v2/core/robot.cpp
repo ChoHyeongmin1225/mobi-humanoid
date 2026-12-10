@@ -494,6 +494,60 @@ void Robot::control() {
   for (int j = 0; j < SRV_NJ; j++) target[j] = tg[j];
 }
 
+void Robot::servo_watch() {
+  if (act != ACT_OFF && act != ACT_FALLEN) return;     // 서보를 몰고 있는 동안에는 하지 않는다(그때 끊기면 safety가 힘을 뺀다)
+  // 1. 답이 끊긴 서보를 '없음'으로 — 계속 읽으면 주기마다 답 기다림(6 ms × 2)을 쓰고, 지난 전압을 배터리로 읽는다
+  uint32_t gone = 0;
+  for (int j = 0; j < SRV_NJ; j++)
+    if ((servos.present & (1u << j)) && servos.stale[j] >= SERVO_SILENT_CYCLES) gone |= 1u << j;
+  if (gone) {
+    servos.drop(gone);
+    for (int j = 0; j < SRV_NJ; j++)                     // 힘이 켜진 채 끊긴 것(lost)은 safety가 이미 알렸다
+      if ((gone & ~lost) & (1u << j)) event(EVENT_SERVO_ERROR, (uint16_t)(SRV_TABLE[j].id | 0xFF00));
+  }
+  // 2. 빠진 서보를 다시 부른다: 낮은 빈도로(전압 · 온도 읽기와 다른 주기에), 이번 주기의 읽기가 깨끗했을 때만(이미 답 기다림을 썼으면 넘긴다)
+  if (!servos.missing) {
+    search_hot = false;
+    return;
+  }
+  if (!search_hot && cycle % CFG_SEARCH_DIV != CFG_SEARCH_DIV / 2) return;
+  if (servos.fresh != servos.present) return;
+  const uint32_t t0 = hal.micros();
+  const uint32_t cost = bus.reply_timeout_us + 1000u;   // 한 번 부르는 데 드는 가장 긴 시간(답 기다림 + 부르기 · P · D 쓰기)
+  uint32_t found = 0;
+  int tried = 0;
+  for (int k = 0; k < SRV_NJ && servos.missing; k++) {
+    const int j = (servos.search_next + k) % SRV_NJ;
+    if (!(servos.missing & (1u << j))) continue;
+    if (tried && hal.micros() - t0 + cost > CFG_SEARCH_BUDGET_US) break;
+    tried++;
+    servos.search_next = (uint8_t)((j + 1) % SRV_NJ);
+    const int rc = servos.probe(j);
+    if (rc != SCS_OK && rc != SCS_SERVO_ERROR) break;   // 답이 없다 — 이번에는 여기까지(기다림은 한 번만)
+    found |= 1u << j;
+  }
+  search_hot = found != 0;
+  if (!found) return;
+  lost &= ~found;
+  fault_seen &= ~found;                                  // 다시 찾은 서보가 새로 알리는 오류는 다시 알린다
+  if (!servos.missing) servos_ready();
+}
+
+void Robot::servos_ready() {
+  // 서보의 RAM(P · D · 토크)은 전원이 꺼지면 지워진다 — 묶음의 P · D는 찾을 때 썼고(probe), 나머지는 켤 때(begin)와 같게
+  set_leg_p(CFG_LEG_P);
+  servos.torque(ALL_JOINTS, false);
+  lost = 0;
+  search_hot = false;
+  n_ready++;
+  // 자이로 영점을 다시 잡는다: 서보 전원이 들어온 지금이 '켠 직후'다(보드는 몇 분 전부터 켜져 있었을 수 있다 — 그 사이의 온도 변화를 지운다).
+  // 서기는 영점이 끝날 때까지 기다린다(1초, 가만히 — 켤 때와 같다)
+  imu.zero_begin();
+  zero_job |= ZERO_GYRO;
+  zero_n = 0;
+  gyro_ok = false;
+}
+
 bool Robot::loop() {
   now = hal.micros();
   if (!started) begin();
@@ -538,6 +592,8 @@ bool Robot::loop() {
     }
     ev_n--;
   }
+  // 8 서보 다시 찾기(힘을 넣지 않은 동안만)
+  servo_watch();
   if (hal.micros() - t0 > CFG_CYCLE_US) overruns++;   // 한 주기가 20 ms를 넘었다
   return true;
 }

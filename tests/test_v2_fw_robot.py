@@ -400,3 +400,103 @@ def test_core_builds_without_dev_flag(tmp_path):
     flags = [f for f in build.FLAGS if f not in ("-DFW_DEV", "-shared", "-fPIC")]
     r = subprocess.run(["g++", *flags, "-c", *src], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-3000:]
+
+
+# ------------------------------------------------------------ 서보 전원이 늦게 · 다시 들어올 때(스스로 정한 것 197)
+
+def _search_cycles(s, i0=0):
+    """다시 찾기가 도는 동안(힘 없음 · 빠진 서보 있음)의 주기 길이(ms)."""
+    return np.array([c[7] for c in s.cycles[i0:] if c[6] in (0, 6)], float) / 1e3
+
+
+def test_servo_power_late_then_stand_and_walk():
+    """보드만 먼저 켜진 채(USB-C) 서보 전원이 3초 뒤에 들어온다: 그동안은 OFF · SERVO_ERROR이고 STAND는 받지 않는다(힘 없음),
+    전원이 들어오면 1초 남짓 안에 20개를 다시 찾고(설정을 다시 쓰고 자이로 영점을 다시 잡는다) STAND → 서기 → WALK로 걷는다.
+    다시 찾기는 스스로 힘을 넣지 않는다. 찾는 동안의 주기는 20 ms 안."""
+    s = Sil(unpowered="all")
+    s.run(2.0)
+    d = s.dev()
+    assert d["act"] == "OFF" and d["present"] == 0 and d["missing"] == (1 << 20) - 1 and d["flags"] & FLAGS["SERVO_ERROR"]
+    assert d["gyro_ok"] and s.events()[0] == "SERVO_ERROR"
+    s.phone.set_mode("STAND")                                  # 서보가 없으니 받지 않는다
+    s.run(1.0)
+    d = s.dev()
+    assert d["act"] == "OFF" and d["want"] == "OFF" and d["torque_on"] == 0
+    s.power(True)
+    t0 = s.t
+    assert s.run_until(lambda s: s.dev()["missing"] == 0, 1.0)
+    t_found = s.t - t0
+    d = s.dev()
+    assert d["present"] == (1 << 20) - 1 and not d["flags"] & FLAGS["SERVO_ERROR"] and d["torque_on"] == 0 and not d["gyro_ok"]
+    assert all(s.bus.servos[i].get("kp_ram") == (5 if i >= 9 else 16) for i in s.pb.T.ids)   # 다리 P 5 · 팔과 목 16을 다시 썼다
+    assert s.run_until(lambda s: s.dev()["gyro_ok"], 2.0)
+    t_ready = s.t - t0
+    s.run(1.0)
+    d = s.dev()
+    assert d["act"] == "OFF" and d["torque_on"] == 0 and np.all(s.kp() == 0.0)   # 스스로 힘을 넣지 않는다
+    worst = _search_cycles(s).max()
+    s.phone.set_mode("STAND")
+    assert s.run_until(lambda s: s.dev()["act"] == "POLICY", 6.0)
+    s.release()
+    s.run(1.0)
+    s.phone.set_mode("WALK")
+    s.phone.walk(0.2)
+    x0 = s.pos()[0]
+    s.run(4.0)
+    d = s.dev()
+    vx = (s.pos()[0] - x0) / 4.0
+    print(f"\n  서보 전원 3초 뒤: {t_found * 1e3:.0f} ms 뒤 20개 다시 찾음, {t_ready:.2f} s 뒤 서기를 받을 수 있음(자이로 영점 포함), "
+          f"찾는 동안 가장 긴 주기 {worst:.2f} ms, 걷기 {vx:.3f} m/s")
+    assert t_found < 0.3 and t_ready < 1.5 and worst < 15.0 and d["overruns"] == 0
+    assert d["mode"] == "WALK" and 0.12 < vx < 0.26
+
+
+def test_servo_power_lost_while_walking_comes_back():
+    """걷는 중 서보 전원이 끊긴다: 예전처럼 힘을 빼고 OFF(SERVO_ERROR). 답 없는 서보를 '없음'으로 돌려 주기가 다시 가벼워지고 배터리 값은 지운다.
+    로봇을 들어 붙든 채 전원을 다시 넣으면 다시 찾아 서기를 받는다(보드를 다시 켜지 않고)."""
+    s = walking(2.0)
+    s.power(False)
+    t0 = s.t
+    assert s.run_until(lambda s: s.dev()["act"] == "OFF", 1.0)
+    t_off = s.t - t0
+    s.run(0.5)
+    d = s.dev()
+    assert d["torque_on"] == 0 and d["lost"] == (1 << 20) - 1 and d["missing"] == (1 << 20) - 1 and d["present"] == 0
+    assert d["flags"] & FLAGS["SERVO_ERROR"] and d["battery_v"] == 0.0 and "SERVO_ERROR" in s.events()
+    i0 = len(s.cycles)
+    s.run(1.0)
+    s.pick_up()
+    s.run(1.0)
+    worst_off = _search_cycles(s, i0).max()
+    s.power(True)
+    t1 = s.t
+    assert s.run_until(lambda s: s.dev()["missing"] == 0 and s.dev()["gyro_ok"], 2.0)
+    t_ready = s.t - t1
+    d = s.dev()
+    assert d["lost"] == 0 and not d["flags"] & FLAGS["SERVO_ERROR"] and d["act"] == "OFF" and d["torque_on"] == 0
+    s.phone.set_mode("STAND")
+    assert s.run_until(lambda s: s.dev()["act"] == "POLICY", 6.0)
+    s.release()
+    s.run(2.0)
+    print(f"\n  걷다가 전원 끊김 → {t_off * 1e3:.0f} ms 뒤 힘 빼기, 찾는 동안 가장 긴 주기 {worst_off:.2f} ms, 전원을 다시 넣고 {t_ready:.2f} s 뒤 준비")
+    assert s.dev()["act"] == "POLICY" and s.tilt_deg() < 10.0 and worst_off < 15.0 and t_ready < 1.5
+
+
+def test_one_servo_answers_late():
+    """서보 하나(18 = 왼무릎)만 2초 늦게 답한다: 그때까지 SERVO_ERROR · STAND 거절, 답하면 그 서보의 P · D를 쓰고 서기를 받는다.
+    나머지 19개는 다시 부르지 않는다(이미 있다)."""
+    s = Sil(unpowered=[18])
+    s.run(1.5)
+    d = s.dev()
+    assert d["missing"] == 1 << s.pb.T.index[18] and d["flags"] & FLAGS["SERVO_ERROR"]
+    pings = sum(1 for _t, inst, sid, _n in s.bus.log if inst == 0x01 and sid != 18)
+    s.power(True, [18])
+    t0 = s.t
+    assert s.run_until(lambda s: s.dev()["missing"] == 0 and s.dev()["gyro_ok"], 2.0)
+    t_ready = s.t - t0
+    assert s.bus.servos[18].get("kp_ram") == 5
+    assert sum(1 for _t, inst, sid, _n in s.bus.log if inst == 0x01 and sid != 18) == pings
+    s.phone.set_mode("STAND")
+    assert s.run_until(lambda s: s.dev()["act"] == "POLICY", 6.0)
+    print(f"\n  서보 18이 늦게 답함 → {t_ready:.2f} s 뒤 준비, 서기 됨")
+    assert t_ready < 1.5

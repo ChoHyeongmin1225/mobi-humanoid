@@ -28,7 +28,7 @@ float servo_clamp(int j, float q) {
 
 void Servos::clear() {
   present = missing = gain_bad = torque_on = fresh = fault = 0;
-  health_next = 0;
+  health_next = search_next = 0;
   for (int j = 0; j < SRV_NJ; j++) {
     pos[j] = vel[j] = 0.0f;
     goal[j] = SRV_CENTRE + SRV_TABLE[j].offset;
@@ -36,27 +36,55 @@ void Servos::clear() {
   }
 }
 
+void Servos::adopt(int j, uint8_t e) {
+  const uint32_t bit = 1u << j;
+  const ServoRow& r = SRV_TABLE[j];
+  present |= bit;
+  missing &= ~bit;
+  stale[j] = 0;
+  err[j] = e;
+  if (e) fault |= bit; else fault &= ~bit;
+  const ServoGroup& g = SRV_GROUPS[r.group];
+  const uint8_t pd[2] = {g.kp, g.kd};   // 50 임시 KP, 51 임시 KD(이어져 있다) — 서보의 RAM이라 전원이 꺼지면 지워진다
+  const int wr = bus.write(r.id, SCS_REG_KP_RAM, pd, 2, &e);
+  if (wr != SCS_OK && wr != SCS_SERVO_ERROR) gain_bad |= bit; else gain_bad &= ~bit;
+}
+
 int Servos::boot() {
   present = missing = gain_bad = torque_on = fresh = fault = 0;
   int n = 0;
   for (int j = 0; j < SRV_NJ; j++) {
-    const ServoRow& r = SRV_TABLE[j];
     uint8_t e = 0;
-    const int rc = bus.ping(r.id, &e);   // ping은 bus.retries만큼 다시 묻는다. ERR가 선 답도 '있음'
+    const int rc = bus.ping(SRV_TABLE[j].id, &e);   // ping은 bus.retries만큼 다시 묻는다. ERR가 선 답도 '있음'
     if (rc != SCS_OK && rc != SCS_SERVO_ERROR) {
       missing |= 1u << j;
       continue;
     }
-    present |= 1u << j;
     n++;
-    err[j] = e;
-    if (e) fault |= 1u << j;
-    const ServoGroup& g = SRV_GROUPS[r.group];
-    const uint8_t pd[2] = {g.kp, g.kd};   // 50 임시 KP, 51 임시 KD(이어져 있다)
-    const int wr = bus.write(r.id, SCS_REG_KP_RAM, pd, 2, &e);
-    if (wr != SCS_OK && wr != SCS_SERVO_ERROR) gain_bad |= 1u << j;
+    adopt(j, e);
   }
   return n;
+}
+
+int Servos::probe(int j) {
+  if (j < 0 || j >= SRV_NJ || !(missing & (1u << j))) return SCS_BAD_ARG;
+  uint8_t e = 0;
+  const uint8_t keep = bus.retries;
+  bus.retries = 0;                       // 한 번만 묻는다 — 주기 안에서 기다림을 하나로
+  const int rc = bus.ping(SRV_TABLE[j].id, &e);
+  bus.retries = keep;
+  if (rc == SCS_OK || rc == SCS_SERVO_ERROR) adopt(j, e);
+  return rc;
+}
+
+void Servos::drop(uint32_t mask) {
+  mask &= present;
+  present &= ~mask;
+  missing |= mask;
+  torque_on &= ~mask;
+  fresh &= ~mask;
+  for (int j = 0; j < SRV_NJ; j++)
+    if (mask & (1u << j)) volt_dv[j] = temp_c[j] = err[j] = 0;
 }
 
 int Servos::torque(uint32_t mask, bool on) {

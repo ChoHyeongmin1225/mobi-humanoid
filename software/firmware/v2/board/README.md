@@ -7,14 +7,17 @@ Arduino UNO Q + Luwu "Robot Driver Board for Arduino UNO Q" V1.1에 올리는 �
 | `mcu/` | 마이크로컨트롤러(STM32U585, Zephyr) 스케치 — 펌웨어 코어 전체(`../core` · `../gen`, 정책 포함)를 돌린다. 이 폴더의 파일은 HAL(`hal_unoq.h`) · IMU 드라이버(`qmi8658.*`) · 플래시 store(`store_flash.*`) · 스레드(`mcu.ino`)뿐 |
 | `mcu/src/core` · `mcu/src/gen` | 복사본이 아니라 `software/firmware/v2/core` · `gen`으로 가는 링크(v1 opencr 스케치와 같은 방식 — 늘 같다) |
 | `linux/bridge.py` | 리눅스 쪽 다리: 폰(BLE GATT, `software/protocol/ble.yaml` 그대로) ↔ 코어의 바이트 흐름(Bridge RPC). 판단은 하지 않는다 |
+| `linux/mobi_console.py` | 명령 콘솔: 폰 없이 보드의 셸에서 서기 · 걷기 · 끄기(다리와 같은 라우터 길). 아래 '명령 콘솔' |
+| `linux/mobi_proto.py` | 콘솔이 쓰는 규약(프레임 만들기 · 풀기) — 생성 파일(`python -m sim.v2.fw.gen`, 손으로 고치지 않는다), 파이썬 표준 모듈만 |
 | `build.sh` | arduino-cli로 컴파일(`--dev` 개발 빌드, `--upload 포트`) |
 
 ## 크기 — 가중치를 반정밀도로 두어 들어간다(2026-12-10 결정: 정책은 마이크로컨트롤러에)
 
 | 빌드 | 프로그램 | 칸(보드 패키지) | 정적 메모리 |
 | --- | --- | --- | --- |
-| `build.sh`(출시) | **533,080바이트(67%)** | 786,432 | 77,136 / 262,144(29%) |
-| `build.sh --dev` | 536,008바이트(68%) | 786,432 | 78,316 / 262,144 |
+| `build.sh`(출시) | **534,272바이트(67%)** | 786,432 | 77,868 / 262,144(29%) |
+| `build.sh --dev` | 537,200바이트(68%) | 786,432 | 79,048 / 262,144(30%) |
+| (참고) 서보 다시 찾기 전의 판(2026-12-10 오전) | 533,080 · `--dev` 536,008 | | 77,136 · 78,316 |
 | (참고) 단정밀도 가중치였던 9a 판 | 934,336바이트(118%) — 크기에서 멈췄다. 정적 링크로도 71,128바이트 넘쳤다 | | |
 
 - 가중치 200,704개 × 2바이트 = 392 KB(IEEE 반정밀도 비트 `uint16_t` — `python -m sim.v2.fw.gen`), 편향 · 정규화 · 서기 자세는 단정밀도. 그 밖의 코드는 약 46 KB.
@@ -111,7 +114,31 @@ RestartSec=2
 WantedBy=multi-user.target
 ```
 
-배선 확인용: `python3 bridge.py --no-ble --heartbeat`(서비스를 멈춘 뒤 — `mobi_tx`는 한 손님만 맡는다)가 받은 STATE · EVENT · INFO를 찍는다.
+배선 확인용: `python3 bridge.py --no-ble --heartbeat`(서비스를 멈춘 뒤 — `mobi_tx`는 한 손님만 맡는다)가 받은 STATE · EVENT · INFO를 16진수로 찍는다.
+읽기 쉬운 말과 명령은 아래의 명령 콘솔이 한다.
+
+## 명령 콘솔(`linux/mobi_console.py` — 폰 없이, 첫 시험의 주된 길)
+
+폰 앱은 보류 중이다. 콘솔은 UNO Q의 리눅스 셸에서 돌고, 블루투스 없이 다리와 같은 길(라우터 소켓 → `mobi_rx` · `mobi_tx`)로 코어와 이야기한다.
+
+**보드에 복사할 것**: `linux/`의 세 파일 `bridge.py` · `mobi_proto.py` · `mobi_console.py`를 한 폴더에(예: `/home/arduino/mobi/`). 저장소도, 파이썬 모듈 설치도 필요 없다
+(표준 모듈만 — `tests/test_v2_mobi_tool.py`가 세 파일만 있는 폴더에서 `python -I`로 확인한다). `mobi_proto.py`는 `ble.yaml` 등에서 만든 것이라 규약을 바꾸면 `python -m sim.v2.fw.gen` 뒤에 다시 복사한다.
+
+```
+scp software/firmware/v2/board/linux/{bridge,mobi_proto,mobi_console}.py arduino@<보드>:/home/arduino/mobi/
+python3 mobi_console.py                                              # 대화: 명령을 치고 Enter, 빈 줄 = 걷기 멈춤, Ctrl-C · Ctrl-D = 끝
+python3 mobi_console.py stand wait:6 walk:0.1 wait:3 stop wait:2 off  # 대본(끝이 sit · off면 그 모드가 될 때까지 본다)
+```
+
+| 무엇 | 내용 |
+| --- | --- |
+| 명령 | `stand` · `sit` · `off` · `walk[:vx[:vy[:wz]]]`(걷기 모드 + 속도 m/s · rad/s) · `cmd:vx[:vy[:wz]]`(속도만) · `gaze:pan:tilt[:speed]` · `gesture:이름`(v2는 '받지 않음'으로 답한다) · `stop` · `wait:초` — v1 `bench/phone_tool`과 같은 말 |
+| 저절로 | 살아 있음 5 Hz, 걷는 동안 걷기 명령 10 Hz. 시작하면 0.6초는 듣기만 하고(앞 연결의 순번을 코어가 잊게) 살아 있음을 보내 INFO를 기다린다 |
+| 찍는 것 | 상태 한 줄/초 + 모드 · 표시가 바뀌면 바로(줄 앞 `*`, 뒤에 `(+넘어짐 −서보 오류)`): `[  5.75] *걷기 · 배터리 7.40 V · 롤 -0.2° 피치 -0.6° · 목 +0° +1° · 걷는 중 · 연결 · 가장 뜨거운 서보 15번(왼 고관절 요) 35 °C`. 사건은 말로: `사건: 넘어짐(앞으로) — 모든 서보의 힘을 뺐다 …`, 답하지 않는 서보는 0.3초 모아 한 줄(`사건: 서보 16개 답 없음 — 3, 6, … 번`) |
+| 끝낼 때 | Ctrl-C · 터미널이 닫힘(SIGHUP) · SIGTERM · Ctrl-D · 대본 끝 → 걷기 0 + STOP을 보내고 살아 있음을 멈춘다. 코어는 0.5초 뒤 '연결 끊김'으로 걷기를 멈추고 **선 채로** 남는다(힘은 켜진 채). 힘을 빼는 것은 `off`(또는 스위치)뿐 — 콘솔이 끝에서 스스로 끄지 않는 것은, 끄면 앉은 뒤 0.6초 안에 뒤로 눕기 때문이다(사람이 받칠 준비가 된 때만) |
+| 다리와 같이 | **같이 돌지 않는다.** 다리(`bridge.py` — BLE · `--no-ble`)와 콘솔은 둘 다 '명령 줄 잠금'(추상 유닉스 소켓 `mobi-link`)을 잡고, 잡혀 있으면 시작하지 않는다: 콘솔은 "BLE 다리 … 이미 돌고 있다"를 찍고 끝난다 → `sudo systemctl stop mobi-bridge` 뒤에 다시. 다리가 서비스(`Restart=always`)면 콘솔이 도는 동안 다리는 2초마다 시작하려다 멈추고, 콘솔이 끝나면 다시 붙는다(폰이 이어질 수 있다). 라우터가 `$/register mobi_tx`를 거절해도 콘솔은 시작하지 않는다. `bridge.py --zero-tilt`는 잠금 · `mobi_tx` 없이 RPC 하나만 부른다 |
+| 권한 | 라우터 소켓은 `root:arduino-router` 0660 — 사용자가 그 묶음에 없으면 `sudo python3 mobi_console.py` |
+| PC에서 연습 | 같은 명령 · 같은 줄을 시뮬로: `python -m bench.mobi_tool --sil stand wait:5 walk:0.1 wait:4 stop wait:2 off`(`--power-at 3` 서보 전원이 늦게, `--gif <파일>`). PC 블루투스로 폰 대신: `--ble [Mobi-XXXX]`(bleak 필요 — 실물로 해 본 적 없다. 다리는 처음 본딩한 기기만 받으니 PC가 먼저 본딩하면 폰은 `bridge.py --unbond` 뒤에) |
 
 ## 근거(2026-12-10에 읽은 공개 자료 — 사실만 옮겼고 코드는 새로 썼다)
 
@@ -146,9 +173,10 @@ WantedBy=multi-user.target
 | 9 | 칩 → 몸통 방향 | 조립한 로봇을 앞 · 옆으로 기울여 STATE roll · pitch의 부호 | `config.yaml` `imu.mount` → `python -m sim.v2.fw.gen` → 기울기 영점을 다시(`bridge.py --zero-tilt`, 개발 빌드) |
 | 10 | store가 꺼져도 남는가 | 기울기 영점을 잡고 전원을 껐다 켠 뒤 영점 결과(코어 `zero_last`) · STATE 기울기 | `store_flash.*`(쪽 자리 `MOBI_STORE_PAGE`) |
 | 11 | 스케치가 적재되는가(llext) | 올린 뒤 Monitor 줄이 나오는지. 나오지 않으면 `journalctl -u arduino-router`와 적재 오류(−8 ENOEXEC) | `setup()` 끝의 `nop`, `tests/test_v2_fw_board.py`의 짧은 분기 검사 |
-| 12 | 라우터 연결 · 지연 | `bridge.py --no-ble --heartbeat`로 STATE가 초당 25개. 폰 → 코어 → 폰 왕복(HEARTBEAT 보낸 때 → 다음 STATE)이 수 ms ~ 수십 ms인지 | 115200 bps로 모자라면 라우터 속도(서비스의 `--serial-baudrate`)와 `Bridge.begin(baud)`를 같이 |
+| 12 | 라우터 연결 · 지연 | `python3 mobi_console.py`가 '이어짐'과 상태 줄을 찍는지(또는 `bridge.py --no-ble --heartbeat`로 STATE가 초당 25개). 폰 → 코어 → 폰 왕복(HEARTBEAT 보낸 때 → 다음 STATE)이 수 ms ~ 수십 ms인지 | 115200 bps로 모자라면 라우터 속도(서비스의 `--serial-baudrate`)와 `Bridge.begin(baud)`를 같이 |
 | 13 | **라우터를 다시 켜면 MCU가 리셋된다**(XGO-Duck 문서) | 서 있는 로봇에서는 하지 않는다 — 받친 채 `systemctl restart arduino-router`로 확인만 | 운용 규칙(서비스 갱신은 앉힌 뒤) |
 | 14 | BLE 다리 | `bridge.py`가 '광고 시작: Mobi-XXXX'. 폰(nRF Connect 등)으로 붙어 info를 읽으면 짝짓기 → state 알림 25 Hz · event 알림 확인. 다른 폰은 거절되는지 | python3-dbus · python3-gi 설치, D-Bus 권한(root 서비스) |
 | 15 | MTU | JOINT_DEBUG(44바이트)를 보내려면 MTU가 48 이상이어야 한다 — 폰 앱이 MTU 247을 청하는지 | 앱 쪽(BlueZ는 서버 MTU를 스스로 맞춘다) |
 | 16 | 'Linux를 기다림'으로 켜지는 시간 | 전원을 넣고 Monitor 첫 줄까지 몇 초인지. 그동안 서보는 힘이 없다 | 메뉴 `wait_linux_boot=no`(FQBN 뒤 `:wait_linux_boot=no`) — 그러면 제어가 먼저 돌고 다리는 나중에 붙는다 |
 | 17 | 플래시 쓰기 동안 멈춤 | store 쓰기(켤 때 · 영점 · 정상 종료)와 170번마다의 쪽 지우기가 주기를 넘기지 않는지(`overruns`) | 쓰기를 주기 밖으로 미루는 것(코어 쪽 — 정할 것) |
+| 18 | **서보 전원이 늦게 · 다시 들어올 때**(개발 중의 보통 순서 — USB-C로 UNO Q가 먼저 켜진 채 스위치를 켠다) | 로봇을 눕힌 채 USB-C로 보드를 켜고 콘솔을 띄운 뒤 스위치를 켠다: 다음 Monitor 줄(5초마다)의 `servos missing`이 0x0, 콘솔에서 '서보 오류'가 사라지고 1초 남짓 뒤 `stand`를 받는지(시뮬 64 ms · 1.06초). 스위치를 껐다 켜도 같은지(꺼질 때 '서보 20개 답 없음'). 전원이 들어오는 동안 서보의 답에 전압 오류 비트가 서는지(서면 '서보 오류'가 남는다), 서보가 켜진 뒤 답하기까지의 시간 | 서보가 늦게 깨면 `config.yaml servo_search`(빈도 · 한도). 오류 비트가 남으면 다시 찾을 때 지우는 것(코어 `Servos::adopt`) |

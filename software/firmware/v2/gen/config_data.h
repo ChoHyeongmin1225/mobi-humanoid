@@ -7,6 +7,8 @@
 #define CFG_DT 0.0199999996f   // 한 주기(s)
 #define CFG_STATE_DIV 2   // STATE 프레임: 이만큼의 주기마다
 #define CFG_HEALTH_DIV 5   // 전압 · 온도: 이만큼의 주기마다 서보 하나
+#define CFG_SEARCH_DIV 5   // 빠진 서보 다시 찾기: 이만큼의 주기마다(힘을 넣지 않은 동안만)
+#define CFG_SEARCH_BUDGET_US 10000u   // 다시 찾기 한 번에 쓰는 버스 시간의 한도
 #define CFG_HEARTBEAT_TIMEOUT_US 500000u   // 살아 있음 끊김
 #define CFG_WALK_TIMEOUT_US 500000u   // WALK 명령 끊김
 #define CFG_CMD_VX_MIN (-0.300000012f)   // 걷기 명령 한계(m/s · rad/s)

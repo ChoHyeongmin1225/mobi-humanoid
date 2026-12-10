@@ -9,6 +9,8 @@
 - config_data.h: software/firmware/v2/config.yaml(주기 · 안전 · 자세 이동 · 시선 · IMU 값 — CFG_*)
 - proto_gen.h: software/protocol/ble.yaml · gestures.yaml(폰과의 규약)에서 — v1 헤더(software/firmware/gen/proto_gen.h)와 같은 상수에
   칸마다의 자리(OFS_<메시지>_<칸>)를 더했다. 읽는 법은 phone.spec() 하나(가짜 폰과 같은 해석)
+- board/linux/mobi_proto.py: 같은 규약을 보드의 리눅스 쪽 파이썬(표준 모듈만 — 저장소 없이 복사해 돈다)으로. 명령 콘솔(mobi_console.py)과
+  PC 명령 도구(bench.mobi_tool)가 쓴다. 칸마다의 크기(m/s · ° 등)는 phone.SCALE, 서보 번호 → 관절은 servos.yaml, 서보 ERR 비트는 hd1910.yaml
 
 헤더에 넣는 것: 크기 · 관절 열거(policy.json `joints` 순서) · 다리(행동) · 팔과 목(몸짓) 관절의 색인 · 서기 자세 · 행동 배율 ·
 정규화 값(평균, 1 / (표준편차 + eps)) · 층마다의 가중치(행 우선, [출력][입력]) · 치우침 · 실행 이름 · 체크포인트 · npz의 sha256.
@@ -165,6 +167,174 @@ def render_proto(path=PROTO_OUT) -> Path:
     return path
 
 
+PY_OUT = ROOT / "software" / "firmware" / "v2" / "board" / "linux" / "mobi_proto.py"
+SERVOS_YAML = ROOT / "software" / "firmware" / "v2" / "servos.yaml"
+HD1910_YAML = ROOT / "software" / "firmware" / "v2" / "hd1910.yaml"
+JOINT_KO = {"hip_yaw": "고관절 요", "hip_roll": "고관절 롤", "hip_pitch": "고관절 피치", "knee": "무릎", "ankle_pitch": "발목 피치", "ankle_roll": "발목 롤",
+            "shoulder_pitch": "어깨 피치", "shoulder_roll": "어깨 롤", "elbow": "팔꿈치"}
+PY_CODE = '''
+
+def crc16(data, crc=0):
+    """CRC-16(다항식 0x8005, 처음 값 0, 반사 없음) — 코어 proto_crc16과 같은 식."""
+    for b in data:
+        crc ^= b << 8
+        for _ in range(8):
+            crc = ((crc << 1) ^ CRC_POLY) & 0xFFFF if crc & 0x8000 else (crc << 1) & 0xFFFF
+    return crc
+
+
+def wrap(frame):
+    """프레임 [ver][type][seq][payload] → 선 위의 모양 [AA 55][len][프레임][crc16 LE]."""
+    return SYNC + bytes([len(frame)]) + bytes(frame) + struct.pack("<H", crc16(frame))
+
+
+def _raw(scale, v):
+    """폰 쪽 값 → 선 위 정수(0에서 먼 쪽으로 반올림 — 펌웨어의 lroundf와 같게), 형의 범위로 자른다는 것은 encode에서."""
+    if scale is None:
+        return int(v)
+    x = v / scale
+    return int(math.copysign(math.floor(abs(x) + 0.5), x))
+
+
+def encode(name, **values):
+    """메시지 payload: 칸 값(폰 쪽 단위 — m/s · rad/s · 도 · mV · °C) → 바이트. 빠진 칸은 0, 넘치는 값은 형의 끝 값."""
+    out = b""
+    for n, t, cnt, scale in MESSAGES[name][2]:
+        v = values.get(n, [0] * cnt if cnt > 1 else 0)
+        vs = list(v) if cnt > 1 else [v]
+        if len(vs) != cnt:
+            raise ValueError("%s.%s: %d개여야 한다" % (name, n, cnt))
+        lo, hi = LIMITS[t]
+        out += struct.pack("<" + t * cnt, *(min(max(_raw(scale, x), lo), hi) for x in vs))
+    return out
+
+
+def decode(name, payload):
+    """payload → 칸 값(폰 쪽 단위). 모자라면 ValueError."""
+    at, out = 0, {}
+    for n, t, cnt, scale in MESSAGES[name][2]:
+        k = struct.calcsize("<" + t * cnt)
+        if len(payload) < at + k:
+            raise ValueError("%s: payload가 짧다" % name)
+        vs = struct.unpack_from("<" + t * cnt, payload, at)
+        at += k
+        vs = [x * scale for x in vs] if scale is not None else list(vs)
+        out[n] = vs if cnt > 1 else vs[0]
+    return out
+
+
+def frame(name, seq, **values):
+    """메시지 하나 → 프레임 [ver][type][seq u16][payload](선 위 틀은 wrap)."""
+    return struct.pack("<BBH", VERSION, MESSAGES[name][0], seq & 0xFFFF) + encode(name, **values)
+
+
+def parse(fr):
+    """프레임 → {'name', 'seq', 칸…}. 모르는 번호면 name이 숫자 글자, 칸 대신 'payload'."""
+    name = MSG_NAME.get(fr[1])
+    m = {"name": name or str(fr[1]), "seq": fr[2] | (fr[3] << 8)}
+    m.update(decode(name, fr[4:]) if name else {"payload": bytes(fr[4:])})
+    return m
+
+
+class Unwrap:
+    """바이트 흐름에서 온전한 프레임을 꺼낸다(깨진 틀은 동기 바이트 하나만 버리고 다시 찾는다 — 코어 Link::poll과 같은 규칙)."""
+
+    def __init__(self):
+        self.buf = bytearray()
+        self.bad = 0
+
+    def feed(self, data):
+        self.buf += data
+        out = []
+        while True:
+            i = self.buf.find(SYNC)
+            if i < 0:
+                keep = 1 if self.buf[-1:] == SYNC[:1] else 0
+                del self.buf[:len(self.buf) - keep]
+                return out
+            del self.buf[:i]
+            if len(self.buf) < 3:
+                return out
+            n = self.buf[2]
+            if n < 4 or n > MAX_FRAME:
+                del self.buf[:1]
+                self.bad += 1
+                continue
+            if len(self.buf) < 5 + n:
+                return out
+            fr = bytes(self.buf[3:3 + n])
+            if fr[0] == VERSION and crc16(fr) == self.buf[3 + n] | (self.buf[4 + n] << 8):
+                out.append(fr)
+                del self.buf[:5 + n]
+            else:
+                del self.buf[:1]
+                self.bad += 1
+'''
+
+
+def pyproto_source(ble=phone.BLE, gestures=phone.GESTURES, servos=SERVOS_YAML, hd1910=HD1910_YAML) -> str:
+    """보드에 복사하는 한 파일짜리 규약 모듈(표준 모듈만). 값은 모두 yaml에서 — 같은 yaml이면 글자 하나까지 같다."""
+    import pprint
+
+    import yaml
+    S = phone.spec(ble, gestures)
+    Y = S["Y"]
+    fmt = {"u8": "B", "i8": "b", "u16": "H", "i16": "h"}
+    msgs = {}
+    for name, m in S["messages"].items():
+        fl = tuple((n, fmt[t], cnt, phone.SCALE.get(name, {}).get(n, (None,))[0]) for n, t, cnt, _at in m["fields"])
+        msgs[name] = (m["type"], m["dir"], fl)
+    sv = yaml.safe_load(Path(servos).read_text(encoding="utf-8"))
+    hd = yaml.safe_load(Path(hd1910).read_text(encoding="utf-8"))
+
+    def ko(j):
+        side, rest = (j[:2], j[2:]) if j[:2] in ("l_", "r_") else ("", j)
+        if not side:
+            return {"neck_pan": "목 팬", "neck_tilt": "목 틸트"}[j]
+        return ("왼 " if side == "l_" else "오른 ") + JOINT_KO[rest]
+
+    servo_ids = {int(r["id"]): (r["joint"], ko(r["joint"])) for r in sorted(sv["joints"], key=lambda r: int(r["id"]))}
+    err_bits = {int(v): k for k, v in hd["protocol"]["status_error_bits"].items()}
+    pf = lambda v: pprint.pformat(v, width=150, sort_dicts=False)
+    head = ('"""생성 파일 — 손으로 고치지 않는다. `python -m sim.v2.fw.gen`이 software/protocol/ble.yaml · gestures.yaml,\n'
+            "software/firmware/v2/servos.yaml · hd1910.yaml에서 다시 만든다(tests/test_v2_mobi_tool.py가 대조).\n\n"
+            "Mobi v2 폰 ↔ 보드 규약을 파이썬 표준 모듈만으로 — 보드(UNO Q 리눅스 쪽)에 복사해 저장소 없이 쓴다(mobi_console.py).\n"
+            "프레임 [ver u8][type u8][seq u16][payload], 선 위에서는 [0xAA][0x55][len u8][프레임][crc16 u16](리틀 엔디언).\n"
+            "칸 값의 단위는 폰 쪽(m/s · rad/s · 도 · mV · °C) — sim.v2.fw.phone(가짜 폰)과 같은 해석이다.\n\"\"\"\n")
+    body = [
+        "import math\nimport struct\n\n",
+        f"VERSION = {int(Y['version'])}\n",
+        f"SYNC = {bytes(int(b) for b in Y['uart']['sync'])!r}\n",
+        f"MAX_FRAME = {int(Y['uart']['max_frame'])}\n",
+        f"CRC_POLY = 0x{int(Y['uart']['crc']['poly']):04X}\n",
+        f"GESTURE_HASH = 0x{S['gesture_hash']:04X}\n",
+        "GATT = " + pf({k: Y["gatt"][k] for k in ("service", "cmd", "state", "event", "info", "name_prefix", "mtu")}) + "\n",
+        "# 이름: (번호, 방향, ((칸, struct 형, 개수, 선 위 1이 뜻하는 크기 — None이면 그대로), …))\n",
+        "MESSAGES = " + pf(msgs) + "\n",
+        "MSG_NAME = {v[0]: k for k, v in MESSAGES.items()}\n",
+        "LIMITS = {'B': (0, 255), 'b': (-128, 127), 'H': (0, 65535), 'h': (-32768, 32767)}\n",
+        "MODES = " + pf({k: int(v) for k, v in Y["modes"].items()}) + "\n",
+        "MODE_NAME = {v: k for k, v in MODES.items()}\n",
+        "FLAGS = " + pf({k: 1 << int(v) for k, v in Y["flags"].items()}) + "   # 비트 값\n",
+        "EVENTS = " + pf({k: int(v) for k, v in Y["events"].items()}) + "\n",
+        "EVENT_NAME = {v: k for k, v in EVENTS.items()}\n",
+        "GESTURES = " + pf({k: int(v["id"]) for k, v in S["gestures"].items()}) + "\n",
+        "GESTURE_RESULTS = " + pf({int(v): k for k, v in Y["gesture_results"].items()}) + "\n",
+        "# 서보 번호 → (관절, 한국어 이름) — servos.yaml\n",
+        "SERVOS = " + pf(servo_ids) + "\n",
+        "# 서보 답의 ERR 비트 → 이름 — hd1910.yaml protocol.status_error_bits(실물 확인 전)\n",
+        "SERVO_ERR_BITS = " + pf(err_bits) + "\n",
+    ]
+    return head + "".join(body) + PY_CODE
+
+
+def render_pyproto(path=PY_OUT) -> Path:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(pyproto_source().encode("utf-8"))
+    return path
+
+
 CONFIG = ROOT / "software" / "firmware" / "v2" / "config.yaml"
 CONFIG_OUT = GEN / "config_data.h"
 CONFIG_HEAD = "// 생성 파일 — 손으로 고치지 않는다. `python -m sim.v2.fw.gen`이 software/firmware/v2/config.yaml에서 다시 만든다(tests/test_v2_fw_robot.py가 대조).\n"
@@ -187,6 +357,8 @@ def config_header(path=CONFIG) -> str:
         ("CFG_DT", ff(1.0 / hz), "한 주기(s)"),
         ("CFG_STATE_DIV", str(int(Y["state_div"])), "STATE 프레임: 이만큼의 주기마다"),
         ("CFG_HEALTH_DIV", str(int(Y["health_div"])), "전압 · 온도: 이만큼의 주기마다 서보 하나"),
+        ("CFG_SEARCH_DIV", str(int(Y["servo_search"]["every_cycles"])), "빠진 서보 다시 찾기: 이만큼의 주기마다(힘을 넣지 않은 동안만)"),
+        ("CFG_SEARCH_BUDGET_US", us(1e-3 * float(Y["servo_search"]["budget_ms"])), "다시 찾기 한 번에 쓰는 버스 시간의 한도"),
         ("CFG_HEARTBEAT_TIMEOUT_US", us(Y["heartbeat_timeout_s"]), "살아 있음 끊김"),
         ("CFG_WALK_TIMEOUT_US", us(Y["walk_timeout_s"]), "WALK 명령 끊김"),
         ("CFG_CMD_VX_MIN", ff(C["vx"][0]), "걷기 명령 한계(m/s · rad/s)"), ("CFG_CMD_VX_MAX", ff(C["vx"][1]), ""),
@@ -227,5 +399,5 @@ def render_config(path=CONFIG_OUT, src=CONFIG) -> Path:
 
 
 if __name__ == "__main__":
-    for p in (render(), render_proto(), render_config()):
+    for p in (render(), render_proto(), render_config(), render_pyproto()):
         print(f"{p.relative_to(ROOT)}: {p.stat().st_size / 1000:.1f} kB")

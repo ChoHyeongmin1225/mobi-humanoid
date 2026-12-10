@@ -14,6 +14,7 @@
 - servo_model=True(펌웨어 묶음 시험 — sim.v2.fw.harness): 서보 레지스터가 물리를 바꾼다 — 임시 KP(50)를 쓰면 위치 제어 세기 kp = KP_PER_P × P
   (× 전압 배율 Plant.vscale), 토크를 끄면 그 관절은 힘이 빠진다(kp · kd = 0 — 모터가 풀려 기어 마찰만 남는다), 켜면 그때의 목표 위치 레지스터부터 따라간다.
   처음에는 모든 서보의 토크가 꺼져 있다(가짜 버스의 처음 값). 기본(False)은 예전 그대로(Plant의 kp를 건드리지 않는다).
+- power(on, ids): 서보 전원 스위치(가짜 버스의 power) — 끊으면 그 관절은 힘이 빠지고(servo_model), 다시 넣으면 RAM이 처음 값(토크 끔)이라 힘이 빠진 채다.
 """
 from __future__ import annotations
 
@@ -86,6 +87,19 @@ class PlantBus:
             bus._write_reg = _write_reg
             for sid in T.ids:
                 self._regs(bus.servos[sid], 0, 256)
+
+    # ---- 서보 전원
+    def power(self, on: bool, ids=None):
+        ids = list(self.T.ids) if ids is None else [int(i) for i in ids]
+        self.bus.power(on, ids)
+        if not self.servo_model:
+            return
+        for sid in ids:
+            j = self.T.index[sid]
+            if on:
+                self._regs(self.bus.servos[sid], 0, 256)          # RAM이 처음 값 — 토크 끔이라 힘이 빠진 채
+            else:
+                self.plant.kp[j] = self.plant.kd[j] = 0.0         # 모터에 전기가 없다
 
     # ---- 버스 → 물리
     def _on_goal(self, sid: int, steps: int):

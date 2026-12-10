@@ -19,6 +19,9 @@ BLE: BlueZ(bluetoothd)의 D-Bus GATT 서버 · 광고 API. 파이썬 모듈 dbus
     python3 bridge.py --unbond        # 기억한 폰과 본딩을 지운다
     python3 bridge.py --zero-tilt     # 개발 빌드: 기울기 영점 잡기를 건다(로봇을 평평한 곳에 서기 자세로 붙든 채)
     python3 bridge.py --no-ble        # BLE 없이 라우터만 — 받은 프레임을 화면에 찍는다(배선 확인용)
+
+명령 콘솔(mobi_console.py — 폰 없이 보드의 셸에서 서기 · 걷기 · 끄기)과는 같이 돌지 않는다: 둘 다 '명령 줄 잠금'(link_lock — 추상 유닉스 소켓
+'mobi-link')을 잡고, 잡혀 있으면 시작하지 않는다(폰과 콘솔이 모르는 사이에 같이 명령을 보내지 않게). --zero-tilt는 잠금 없이 RPC 하나만 부른다.
 """
 from __future__ import annotations
 
@@ -49,6 +52,19 @@ RPC_TX = "mobi_tx"
 RPC_ZERO = "mobi_zero_tilt"
 ROUTER_SOCK = os.environ.get("ARDUINO_ROUTER_SOCKET", "/var/run/arduino-router.sock")
 STATE_FILE = os.path.expanduser("~/.local/state/mobi/bridge.json")
+# 명령 줄 잠금(추상 유닉스 소켓 — 파일 권한이 없고, 프로세스가 죽으면 저절로 풀린다). 환경 변수는 시험이 이름을 따로 쓰려고
+LOCK_NAME = b"\0" + os.environ.get("MOBI_LINK_LOCK", "mobi-link").encode()
+
+
+def link_lock(name: bytes = LOCK_NAME):
+    """코어에 명령을 보내는 프로그램은 한 번에 하나만(BLE 다리 · 명령 콘솔). 잡으면 소켓(쥐고 있어야 한다), 이미 잡혀 있으면 None."""
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        s.bind(name)
+    except OSError:
+        s.close()
+        return None
+    return s
 
 
 # ---------------------------------------------------------------- CRC · 틀
@@ -204,8 +220,10 @@ class Router:
         self.rx = b""
         self.msgid = 0
         self.n_in = self.n_out = 0
+        self.errors = []                                     # 라우터가 돌려준 오류(예: 'mobi_tx'를 다른 손님이 이미 맡았다)
 
-    def connect(self) -> bool:
+    def connect(self, register: bool = True) -> bool:
+        """소켓에 붙고 'mobi_tx'를 맡는다(register=False면 맡지 않는다 — RPC 하나만 부를 때)."""
         try:
             s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
             s.connect(self.path)
@@ -213,7 +231,8 @@ class Router:
             self.log(f"라우터에 못 붙었다({self.path}): {e}")
             return False
         self.sock, self.rx = s, b""
-        self.call("$/register", [RPC_TX])                    # 답은 handle_input에서 받는다(오류면 찍는다)
+        if register:
+            self.call("$/register", [RPC_TX])                # 답은 handle_input에서 받는다(오류면 찍는다)
         self.log(f"라우터에 붙었다: {self.path}")
         return True
 
@@ -286,6 +305,7 @@ class Router:
             else:
                 self._send([1, msg[1], [1, f"method {msg[2]} not provided"], None])
         elif msg[0] == 1 and len(msg) == 4 and msg[2] is not None:          # 우리 요청의 오류 답
+            self.errors.append(msg[2])
             self.log(f"라우터 오류: {msg[2]}")
 
     def _take(self, params):
@@ -319,6 +339,10 @@ def ble_name(address: str) -> str:
 
 # ---------------------------------------------------------------- BLE(BlueZ D-Bus)
 def run_ble(args):
+    lock = None if args.unbond else link_lock()
+    if not args.unbond and lock is None:
+        print("명령 콘솔(mobi_console.py)이 돌고 있다 — 그것을 끝낸 뒤에 다리를 켠다", flush=True)
+        return 2
     import dbus
     import dbus.mainloop.glib
     import dbus.service
@@ -597,8 +621,14 @@ def run_plain(args):
         for fr in unwrap.feed(b):
             print(names.get(fr[1], hex(fr[1])), fr.hex(), flush=True)
 
+    lock = None
+    if not args.zero_tilt:
+        lock = link_lock()
+        if lock is None:
+            print("BLE 다리나 명령 콘솔이 이미 돌고 있다 — 하나만 돌린다", flush=True)
+            return 2
     r = Router(show, args.sock)
-    if not r.connect():
+    if not r.connect(register=not args.zero_tilt):
         return 1
     if args.zero_tilt:
         r.call(RPC_ZERO, [])

@@ -2,6 +2,8 @@
 //   모드: 끄기(힘 없음) · 앉기(앉은 자세로 옮겨 버팀) · 서기(걷기 정책, 속도 명령 0) · 걷기(걷기 정책 + 폰의 속도 명령)
 //   서기는 정책이 맡는다 — v1처럼 따로 짠 서기 제어는 없다. 일어설 때만 다리 P를 올려 서기 자세로 천천히 옮긴 뒤 정책에 넘긴다.
 //   안전(폰 명령보다 먼저): 살아 있음 끊김 · 넘어짐(기울기 → 모든 서보 힘 빼기) · 배터리 · 온도 · 서보 오류
+//   서보 다시 찾기(힘을 넣지 않은 동안만): 답이 끊긴 서보는 '없음'으로 돌리고, 빠진 서보를 낮은 빈도로 다시 부른다. 모두 답하면 설정을 다시 쓰고
+//   서기를 받는다(서보 전원이 프로그램보다 늦게 들어오는 개발 중의 순서 — USB-C로 보드가 먼저 켜진 채 스위치를 켤 때). 힘은 명령이 있어야만 넣는다
 //   값은 생성 헤더 gen/config_data.h(원본 software/firmware/v2/config.yaml). v1 core/robot.*의 구성을 옮겼다.
 #pragma once
 #include "../gen/config_data.h"
@@ -82,6 +84,8 @@ struct Robot {
   float batt_warn_s = 0.0f, batt_walk_s = 0.0f, batt_cut_s = 0.0f;
   uint32_t hot_seen = 0, fault_seen = 0;
   uint32_t lost = 0;                  // 힘이 켜진 동안 답이 끊긴 서보
+  bool search_hot = false;            // 지난 다시 찾기에서 찾은 서보가 있었다 — 다음 주기에도 찾는다(전원이 막 들어온 것)
+  uint32_t n_ready = 0;               // 빠진 서보를 다시 찾아 20개가 모두 갖춰진 횟수
   float fall_s = 0.0f;
   uint8_t fall_dir = FALL_FRONT;
   // store
@@ -108,6 +112,8 @@ struct Robot {
   void safety();
   void control();
   void fall_check();
+  void servo_watch();                 // 힘을 넣지 않은 동안: 답이 끊긴 서보를 빼고, 빠진 서보를 다시 찾는다
+  void servos_ready();                // 다시 찾아 모두 갖춰졌을 때: 설정을 다시 쓰고 자이로 영점을 다시 잡는다(힘은 넣지 않는다)
   int8_t can_rise(bool sit);          // 힘을 넣고 일어서도 되는가: 1 된다 · 0 기다린다(영점 · 전압 읽기 전) · −1 안 된다(EVENT를 보낸다)
   void torque_on_here();              // 지금 자세를 목표로 써 두고 힘을 넣는다
   void power_off(bool clean);         // 모든 서보 힘 빼기

@@ -106,7 +106,7 @@ class SilPhone(Phone):
 
 class Sil:
     def __init__(self, hold: bool = True, lag: int = 2, policy_ms: float | None = None, volts: float | None = None, temp_c: int = 35,
-                 offline=(), store: bytes | None = None, load: float | None = None):
+                 offline=(), store: bytes | None = None, load: float | None = None, unpowered=()):
         from sim.v2.cpu_walk import Plant
         self.cfg = config()
         self.spec = S = json.loads((POLICY / "policy.json").read_text(encoding="utf-8"))
@@ -115,6 +115,8 @@ class Sil:
         self.bus = self.pb.bus
         for sid in offline:
             self.bus.offline.add(int(sid))
+        if unpowered:                             # 서보 전원 없이 켠다("all" = 모두 — USB-C로 보드만 먼저 켠 것). 넣는 것은 s.power(True)
+            self.pb.power(False, None if unpowered == "all" else unpowered)
         self.phone = SilPhone()
         self.policy_s = 1e-3 * float(self.cfg["sim"]["policy_ms"] if policy_ms is None else policy_ms)
         self.dt = float(S["plant"]["physics_dt"])
@@ -123,7 +125,7 @@ class Sil:
         self.held = None
         self.imu_sum = np.zeros(6)
         self.imu_n = 0
-        self.cycles = []                          # 주기마다 {'t', 'read', 'write', 'wrote', 'dur'}(µs) — record_cycles가 켜졌을 때
+        self.cycles = []                          # 주기마다 (t, cycle, 시작, 읽기 시작, 쓰기 끝(µs), 썼는가, act, 주기 길이(µs — loop 하나가 버스 시계를 보낸 만큼)) — record_cycles가 켜졌을 때
         self.record_cycles = True
         self.on_cycle = None                      # 주기마다 on_cycle(self)
         self.trunk = self.plant.trunk
@@ -135,6 +137,7 @@ class Sil:
         L.fw2_robot_hal_set(C.byref(self._cb))
         L.fw2_robot_bus_config(self.bus.baud, int(BUS_PROTO["reply_timeout_us"]), 1, 1)
         L.fw2_robot_create()
+        self.qpos0 = self.plant.d.qpos.copy()     # 켤 때의 자세(pick_up이 되돌린다)
         if hold:
             self.hold()
         self._u = (C.c_uint32 * 32)()
@@ -164,9 +167,22 @@ class Sil:
                 self.imu_sum += np.r_[g, a]
             self.imu_n += 1
 
+    def power(self, on: bool, ids=None):
+        """서보 전원 스위치(ids를 안 주면 모두) — 끊으면 답하지 않고 힘이 빠진다, 넣으면 RAM이 처음 값(토크 끔)."""
+        self.pb.power(on, ids)
+
     def hold(self):
         """몸통을 지금 자리 · 자세 그대로 붙든다(사람이 들고 있는 것처럼)."""
         self.held = self.plant.d.qpos[:7].copy()
+
+    def pick_up(self):
+        """사람이 쓰러진 로봇을 들어 켤 때의 자세로 붙든다(몸통 · 관절 모두 처음 자리, 속도 0 — 힘이 빠진 채라야 한다)."""
+        d = self.plant.d
+        d.qpos[:] = self.qpos0
+        d.qvel[:] = 0.0
+        import mujoco
+        mujoco.mj_forward(self.plant.m, d)
+        self.hold()
 
     def release(self):
         self.held = None
@@ -234,11 +250,13 @@ class Sil:
         t_end = t0 + seconds
         while self.bus.t < t_end:
             self.phone.tick(self.bus.t)
+            t_call = self.bus.t
             if L.fw2_robot_loop():
                 if self.record_cycles:
                     L.fw2_robot_dev(self._u, self._f)
                     u = self._u
-                    self.cycles.append((self.bus.t, int(u[4]), int(u[6]), int(u[7]), int(u[8]), bool(u[9]), int(u[0])))
+                    self.cycles.append((self.bus.t, int(u[4]), int(u[6]), int(u[7]), int(u[8]), bool(u[9]), int(u[0]),
+                                        (self.bus.t - t_call) * 1e6))
                 if self.on_cycle is not None:
                     self.on_cycle(self)
                 if until is not None and until(self):
