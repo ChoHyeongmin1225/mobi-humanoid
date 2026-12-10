@@ -65,5 +65,21 @@ def test_report_is_rendered_from_the_summary():
         text = text.replace(f"@@{k}@@", v)
     assert not re.findall(r"@@[A-Z_0-9]+@@", text)
     assert text == (wr.DOC.parent / "v2_walk.md").read_text(encoding="utf-8")
+    assert S["main"]["picked"] == S["policy"]["run"]                 # 단계 E 보고서는 12-10의 기록 — 지금 보드의 정책은 v2_robust 보고서(아래 시험)
+    assert all(c["all"] for c in S["main"]["runs"] if c["run"] == S["main"]["picked"]) and S["policy"]["cpu"]["pass"]
+
+
+def test_robust_report_describes_the_board_policy():
+    """견고성 보고서(v2_robust.md)는 틀과 요약에서 만든 것 그대로이고, 거기서 고른 정책이 지금 보드에 올린 정책이다(`python -m sim.v2.robust_report` → `write`)."""
+    import re
+
+    from sim.v2 import robust_report as rr
+    S = json.loads((rr.DOC / "summary.json").read_text(encoding="utf-8"))
+    text = rr.TEXT.read_text(encoding="utf-8")
+    for k, v in rr.fills(S).items():
+        text = text.replace(f"@@{k}@@", v)
+    assert not re.findall(r"@@[A-Z_0-9]+@@", text)
+    assert "(아직 없음)" not in text, "다시 학습한 결과가 아직 보고서에 없다"
+    assert text == rr.OUT.read_text(encoding="utf-8")
     assert S["main"]["picked"] == S["policy"]["run"] == spec()["run"]
     assert all(c["all"] for c in S["main"]["runs"] if c["run"] == S["main"]["picked"]) and S["policy"]["cpu"]["pass"]

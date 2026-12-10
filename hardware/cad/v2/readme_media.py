@@ -42,7 +42,7 @@ MEDIA = ROOT / "docs" / "media" / "v2"
 EVO = MEDIA / "evolution"
 FACTS = MEDIA / "facts.json"
 POLICY = ROOT / "software" / "sim" / "v2" / "policy"
-SUMMARY = ROOT / "docs" / "reports" / "v2_walk" / "summary.json"
+SUMMARY = ROOT / "docs" / "reports" / "v2_robust" / "summary.json"   # 보드에 올린 정책의 보고서(python -m sim.v2.robust_report) — 단계 E 보고서(v2_walk)는 그때의 기록
 MODEL = ROOT / "software" / "sim" / "v2" / "model_cad.json"
 PRINT_MASS = ROOT / "hardware" / "cad" / "v2" / "print_mass.json"
 BEGIN, END = "<!-- 3d-preview:begin -->", "<!-- 3d-preview:end -->"          # same markers as v1 (cad.readme_media)
@@ -345,7 +345,7 @@ def walk_block(S: dict | None = None, spec: dict | None = None, mass_kg: float |
     spec = spec or _json(POLICY / "policy.json")
     mass_kg = mass_kg or _json(MODEL)["total_mass"]
     if spec["run"] != S["policy"]["run"]:
-        raise SystemExit(f"policy.json is {spec['run']} but summary.json describes {S['policy']['run']} — python -m sim.v2.walk_report first")
+        raise SystemExit(f"policy.json is {spec['run']} but summary.json describes {S['policy']['run']} — python -m sim.v2.robust_report first")
     r = _pick(S)
     runs = S["main"]["runs"]
     tw, pl = spec["trained_with"], spec["plant"]
@@ -372,10 +372,12 @@ def walk_block(S: dict | None = None, spec: dict | None = None, mass_kg: float |
     ]
     text = [
         f"The board's walking policy is `{r['run']}`, picked from {len(runs)} training runs of {it:,} iterations "
-        f"({sum(x['all'] for x in runs)} of {len(runs)} passed all four criteria of the walking report; the pick fell least under strong pushes). "
+        f"({sum(x['all'] for x in runs)} of {len(runs)} passed all four criteria of the walking report; the pick fell least in the same CPU push "
+        f"tests, with and without 3° servo zero errors). "
         f"The numbers below come from the training simulator (MuJoCo Warp, 512 runs per condition) at the end of the training "
         f"curriculum, where every robot is drawn at random within: servo gear friction {rng(fr)} ×, command delay {rng(tw['lag_ms'])} ms, "
         f"battery {rng(tw['volts'])} V, foot–floor friction {rng(ff)}, IMU mounted up to ±{tw['imu']['tilt_deg']:g}° off, "
+        f"servo zero offsets up to ±{math.degrees(tw['encoder_bias_rad']):.1f}° per joint, "
         f"head (phone) mass {rng(tw['head_mass'])} × the design value. A push changes the whole body's velocity at once by that "
         f"amount in a random direction; a 0.3 m/s push is about {mass_kg * 0.3:.1f} N·s on the {mass_kg:.1f} kg robot.",
         "",

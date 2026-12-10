@@ -19695,7 +19695,7 @@ The board's walking policy is `D_s3_e`, picked from 3 training runs of 6,000 ite
 - The GIF: stand, arms and head gesturing → walk forward 0.25 m/s → turn left 0.8 rad/s → turn right 0.8 rad/s → side step 0.15 m/s → walk 0.2 m/s + sideways push 0.3 m/s → stand — commands as the phone app would send them, written in a script.
 <!-- v2-walk:end -->
 
-Details: [walking report](docs/reports/v2_walk.md) (in Korean).
+Details: [robustness and the current policy](docs/reports/v2_robust.md) and the earlier [walking report](docs/reports/v2_walk.md) (in Korean).
 
 ## Firmware in the loop
 
