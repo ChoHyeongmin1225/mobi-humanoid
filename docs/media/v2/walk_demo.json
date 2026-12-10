@@ -1,0 +1,42 @@
+{
+ "seconds": 22.4,
+ "fell": false,
+ "policy": "D_s3_e",
+ "speeds": {
+  "stand, arms and head gesturing": [
+   0.0,
+   -0.0,
+   -0.003
+  ],
+  "walk forward 0.25 m/s": [
+   0.246,
+   -0.003,
+   -0.027
+  ],
+  "turn left 0.8 rad/s": [
+   0.002,
+   -0.003,
+   0.826
+  ],
+  "turn right 0.8 rad/s": [
+   0.005,
+   -0.003,
+   -0.872
+  ],
+  "side step 0.15 m/s": [
+   -0.001,
+   0.097,
+   0.015
+  ],
+  "walk 0.2 m/s + push 0.3 m/s": [
+   0.195,
+   0.011,
+   -0.026
+  ],
+  "stand": [
+   0.001,
+   -0.001,
+   -0.032
+  ]
+ }
+}

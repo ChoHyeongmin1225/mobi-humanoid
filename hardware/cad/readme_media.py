@@ -116,6 +116,8 @@ def preview(log=print) -> dict:
     V = V @ np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]]).T
     text, n = ascii_stl(V, F)
     readme = README.read_text(encoding="utf-8")
+    if "cad.v2.readme_media" in readme:              # the top-level README is the v2 page now — its preview is v2's
+        raise SystemExit("README.md is the v2 page — its 3D preview comes from python -m cad.v2.readme_media preview")
     if BEGIN not in readme or END not in readme:
         raise SystemExit(f"README.md has no {BEGIN} … {END} markers")
     head, rest = readme.split(BEGIN, 1)

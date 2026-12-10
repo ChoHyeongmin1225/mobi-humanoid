@@ -31,7 +31,8 @@ def test_whole_robot_stl_fits_the_github_viewer():
 
 
 def test_readme_carries_the_3d_preview():
-    """README.md has the ```stl block between the markers (python -m cad.readme_media preview)."""
+    """README.md has the ```stl block between the markers. The README is the v2 page now: the block comes from
+    python -m cad.v2.readme_media preview (same markers; tests/test_v2_readme.py checks its content)."""
     from cad import readme_media as rm
     text = rm.README.read_text(encoding="utf-8")
     block = text.split(rm.BEGIN, 1)[1].split(rm.END, 1)[0]

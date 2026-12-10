@@ -1,0 +1,28 @@
+{
+ "source": "python -m cad.v2.readme_media facts",
+ "params_version": "2.0-draft1",
+ "height_mm": 390.0,
+ "cad_mass_g": {
+  "print": 355.6,
+  "servo": 450.0,
+  "part": 180.8,
+  "phone": 280.0,
+  "sum": 1266.4
+ },
+ "sim_mass_g": 1306.0,
+ "phone_g": 280.0,
+ "servo_g": 22.5,
+ "printed": {
+  "designs": 19,
+  "pieces": 30,
+  "g": 355.6,
+  "hours": 38.9,
+  "support_g": 53.2,
+  "all_fit_bed": true,
+  "bed_mm": [
+   240.0,
+   190.0,
+   200.0
+  ]
+ }
+}

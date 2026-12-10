@@ -4,12 +4,23 @@ The design spec, decisions and stage reports written while building Mobi. They a
 
 | File | What is in it |
 | --- | --- |
-| [`SPEC.md`](SPEC.md) | Design spec (v1.18). Not edited day to day — changes go to the decision log and the reports first |
-| [`DECISIONS.md`](DECISIONS.md) | The user's decisions and the decisions made along the way (1 – 139), newest first |
+| [`SPEC.md`](SPEC.md) | Design spec of v1 (v1.18). Not edited day to day — changes go to the decision log and the reports first. v2 has no spec yet; its plan and reports are below |
+| [`DECISIONS.md`](DECISIONS.md) | The user's decisions (by date, v2 at the top) and the numbered decisions made along the way, newest first |
 | [`reports/`](reports) | Stage reports and figures — table below |
-| [`media/`](media) | Images and GIFs used by the top-level README (`python -m cad.readme_media`) |
+| [`media/`](media) | Images and GIFs used by the top-level README — `media/v2/` from `python -m cad.v2.readme_media`; the v1 files from `python -m cad.readme_media` |
 
-## Stage reports
+## v2 reports (second generation)
+
+| Stage | What | Report |
+| --- | --- | --- |
+| Plan | Why a smaller redesign, comparison with microban, servo choice, stages A – H | [v2_plan](reports/v2_plan.md) |
+| B Sizing | Leg length, servo and phone on the head, in simulation | [v2_sizing](reports/v2_sizing.md) |
+| C · F Electronics notes | Servo connector and protocol, boards, battery, the no-soldering setup | [v2_electronics_notes](reports/v2_electronics_notes.md) |
+| D Detailed CAD | Shape, arms and hands, chest light, assembly check, print masses | [v2_style](reports/v2_style.md) · [assembly manual draft](../hardware/assembly/v2/manual.md) |
+| E Walking | Training on the CAD shapes, foot comparison, the policy for the board, sensitivity | [v2_walk](reports/v2_walk.md) |
+| F Firmware | Control core on the microcontroller, firmware in the loop, board programs (draft) | [v2_firmware](reports/v2_firmware.md) · [firmware README](../software/firmware/v2/README.md) |
+
+## v1 stage reports
 
 | Stage | What | Report |
 | --- | --- | --- |
