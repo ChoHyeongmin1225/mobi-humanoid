@@ -113,7 +113,11 @@ def main():
     ap.add_argument("--wz", type=float, default=0.0)
     ap.add_argument("--gesture", action="store_true")
     ap.add_argument("--view", default="quarter", choices=sorted(VIEWS))
+    ap.add_argument("--size", default="520x640", help="그림 크기(가로x세로)")
+    ap.add_argument("--every", type=int, default=2, help="몇 걸음마다 한 장(2 = 초당 25장)")
+    ap.add_argument("--out", default=None, help="저장할 파일(없으면 <run>/walk_….gif)")
     a = ap.parse_args()
+    size = tuple(int(x) for x in a.size.split("x"))
     for run in a.run:
         run = Path(run)
         body, q, fell = rollout(run, a.vx, a.seconds, a.kick, command=(a.vx, a.vy, a.wz), gesture=True if a.gesture else None)
@@ -122,8 +126,8 @@ def main():
         cap = f"{run.name}  cmd {cmd}" + (f", push {a.kick:.1f} m/s" if a.kick else "") + (", gestures" if a.gesture else "")
         tag = f"walk_{a.vx:.2f}" + (f"_y{a.vy:.2f}" if a.vy else "") + (f"_w{a.wz:.1f}" if a.wz else "") + (f"_kick{a.kick:.1f}" if a.kick else "") + ("_gesture" if a.gesture else "") \
             + ("" if a.view == "quarter" else f"_{a.view}")
-        out = run / f"{tag}.gif"
-        gif(body, q, out, cap, kick_frame=len(q) // 2 if a.kick else None, view=a.view)
+        out = Path(a.out) if a.out else run / f"{tag}.gif"
+        gif(body, q, out, cap, every=a.every, size=size, kick_frame=len(q) // 2 if a.kick else None, view=a.view)
         print(f"[play] {out}  {dist:.2f} m in {a.seconds:.0f} s ({dist / a.seconds:.2f} m/s), 넘어짐 {fell}", flush=True)
 
 

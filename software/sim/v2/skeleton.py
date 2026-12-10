@@ -57,9 +57,17 @@ def sizing(profile: str | None = None) -> dict:
 
 def run_config(run) -> dict:
     """학습한 실행의 조건: 그때 run.json에 적어 둔 값 그대로(행동 관절 · 보상 · 서보 값이 그 정책과 맞아야 한다). 평가 설정(evaluate)만 지금 파일의 값을 쓴다."""
+    import os
     meta = json.loads((Path(run) / "run.json").read_text(encoding="utf-8"))
     Y = meta["sizing"]
     Y["evaluate"] = sizing()["evaluate"]
+    if os.environ.get("V2_PHYSICS") == "e":                    # 견줄 때만: 정책은 그대로 두고 서보의 물리만 본 학습의 것으로(부하 비례 마찰 · 명령 지연 · 전압 범위)
+        E = sizing("e")
+        Y["servo_model"], Y["servos"], Y["battery"] = E["servo_model"], E["servos"], E["battery"]
+        Y["control"] = {**Y["control"], "lag_steps": E["control"]["lag_steps"]}
+    other = os.environ.get("V2_FOOT")                          # 견줄 때만: 다른 발바닥에서 돌려 본다(예: V2_FOOT=f1 — 배운 발과 다른 발에서도 버티는지)
+    if other:
+        Y["foot_shape"] = None if other == "cad" else yaml.safe_load((HERE / f"stage_{other}.yaml").read_text(encoding="utf-8"))["foot_shape"]
     return Y
 
 
@@ -238,8 +246,10 @@ def links_ref(Y: dict, path: Path = REF_JSON) -> list:
 def foot_hull(hull: np.ndarray, lo: np.ndarray, hi: np.ndarray, ankle_x: float, shape) -> np.ndarray:
     """발 모양 비교(2026-12-10 사용자: "굴림발이 더 좋다면 굴림발로") — CAD 발의 볼록 껍질에서 발바닥만 바꾼 것. 단위 m, 세계 좌표(영점 자세).
 
-    shape: {"outline": "cad" | "box", "rocker": {"flat": [뒤, 앞], "heel_r", "toe_r", "heel_deg"}} — 값은 발목 축 기준 mm.
-    - outline box: 발바닥 윤곽을 겉 상자의 네모로(네모에 가까운 평발 — 디딜 수 있는 넓이의 위쪽 끝).
+    shape: {"outline": "cad" | "box" | "squircle", "n": 8, "rocker": {"flat": [뒤, 앞], "heel_r", "toe_r", "heel_deg"}} — 값은 발목 축 기준 mm.
+    - outline box: 발바닥 윤곽을 겉 상자의 네모로(네모에 가까운 평발 — 디딜 수 있는 넓이의 위쪽 끝). 꼭짓점이 넷뿐이라 기울면 모서리 선으로만 닿는다(딱딱한 바닥).
+    - outline squircle: 같은 겉 상자에 내접하는 둥근 네모(|x/a|^n + |y/b|^n = 1 — 변이 살짝 볼록해 꼭짓점이 촘촘히 남는다). 지금 발처럼 기울어도 여러 점으로 닿는다
+      (물리 엔진은 가장 깊은 꼭짓점에서 1 mm 안의 꼭짓점들을 접촉점으로 쓴다 — 얇은 고무 밑창처럼 군다). 윤곽만의 차이를 볼 때 쓴다.
     - rocker: 가운데(flat)만 평평하고 앞뒤는 호(굴림발). 뒤꿈치 호는 heel_deg에서 끝나고 그 뒤는 그 기울기로 곧게 올라간다(v1의 굴림 발판과 같은 꼴).
     """
     from scipy.spatial import ConvexHull
@@ -248,6 +258,11 @@ def foot_hull(hull: np.ndarray, lo: np.ndarray, hi: np.ndarray, ankle_x: float, 
     upper = hull[hull[:, 2] >= z0 + 1e-4]
     if shape.get("outline") == "box":
         ring = np.array([[lo[0], lo[1]], [hi[0], lo[1]], [hi[0], hi[1]], [lo[0], hi[1]]])
+    elif shape.get("outline") == "squircle":
+        n = float(shape.get("n", 8))
+        c, h = (lo[:2] + hi[:2]) / 2, (hi[:2] - lo[:2]) / 2
+        t = np.linspace(0.0, 2 * math.pi, 96, endpoint=False)
+        ring = np.c_[c[0] + h[0] * np.sign(np.cos(t)) * np.abs(np.cos(t)) ** (2 / n), c[1] + h[1] * np.sign(np.sin(t)) * np.abs(np.sin(t)) ** (2 / n)]
     else:
         ring = sole[ConvexHull(sole).vertices]
     R = shape.get("rocker")
@@ -278,7 +293,7 @@ def foot_hull(hull: np.ndarray, lo: np.ndarray, hi: np.ndarray, ankle_x: float, 
                     ys.append(y1)
         if ys:
             pts += [(x, min(ys)), (x, max(ys))]
-    pts = np.array(pts)
+    pts = np.vstack([np.array(pts), ring])
     bottom = np.c_[pts, z0 + lift(pts[:, 0])]
     upper = upper.copy()
     upper[:, 2] = np.maximum(upper[:, 2], z0 + lift(upper[:, 0]) + 1e-4)       # 굽은 발바닥보다 낮은 윗부분은 그 위로 올린다

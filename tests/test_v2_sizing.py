@@ -154,3 +154,39 @@ def test_main_training_profile_uses_firmware_gains_and_a_friction_model():
         assert len(row) == 3
     assert E["task"]["track_std"][-1][1] < E["task"]["track_std"][0][1]                 # 속도 추종 보상의 폭은 좁아져 간다
 
+
+
+def test_exported_policy_runs_with_numpy_only(tmp_path):
+    """내보낸 정책을 numpy만으로 돌리는 계산(`sim.v2.policy_net` — 보드가 할 계산): 정규화 → 선형 · ELU → 선형, 관측 칸의 순서, 행동 → 서보 목표."""
+    import json
+
+    from sim.v2.policy_net import Policy
+    rng = np.random.default_rng(3)
+    joints = [f"j{i}" for i in range(20)]
+    act_j, ges_j = joints[:6] + joints[9:15], joints[6:9] + joints[15:]
+    n_obs = 3 + 3 + 20 + 20 + 12 + 3 + 8
+    sizes = [n_obs, 32, 16, 12]
+    arrs = {"mean": rng.normal(size=n_obs).astype(np.float32), "std": rng.uniform(0.1, 2.0, n_obs).astype(np.float32)}
+    for i in range(3):
+        arrs[f"W{i}"], arrs[f"b{i}"] = rng.normal(size=(sizes[i + 1], sizes[i])).astype(np.float32), rng.normal(size=sizes[i + 1]).astype(np.float32)
+    default = rng.uniform(-0.5, 0.5, 20)
+    spec = {"eps": 1e-2, "layers": 3, "obs": [["base_ang_vel", 3], ["projected_gravity", 3], ["joint_pos", 20], ["joint_vel", 20], ["actions", 12], ["command", 3], ["gesture", 8]],
+            "joints": joints, "action_joints": act_j, "gesture_joints": ges_j, "default_pose": default.tolist(), "action_scale": 0.5, "policy_hz": 50}
+    np.savez(tmp_path / "policy.npz", **arrs)
+    (tmp_path / "policy.json").write_text(json.dumps(spec), encoding="utf-8")
+    P = Policy(tmp_path)
+    x = rng.normal(size=(5, n_obs))
+    h = (x - arrs["mean"].astype(np.float64)) / (arrs["std"].astype(np.float64) + 1e-2)
+    for i in range(3):
+        h = h @ arrs[f"W{i}"].astype(np.float64).T + arrs[f"b{i}"]
+        if i < 2:
+            h = np.where(h > 0, h, np.expm1(np.minimum(h, 0)))
+    assert np.abs(P.act(x) - h).max() < 1e-3 * max(1.0, float(np.abs(h).max()))
+    gyro, grav, q, qd, cmd = rng.normal(size=3), np.array([0.0, 0.0, -1.0]), default + 0.1, rng.normal(size=20), np.array([0.2, 0.0, 0.1])
+    o = P.observe(gyro, grav, q, qd, cmd)
+    assert o.shape == (n_obs,) and np.allclose(o[6:26], 0.1, atol=1e-6) and np.allclose(o[46:58], 0.0) and np.allclose(o[-8:], 0.0)      # 몸짓이 없으면 서기 자세 = 0
+    g = default[[joints.index(j) for j in ges_j]] + 0.3
+    assert np.allclose(P.observe(gyro, grav, q, qd, cmd, g)[-8:], 0.3, atol=1e-6)
+    t = P.step(gyro, grav, q, qd, cmd)
+    assert np.allclose(t, default[[joints.index(j) for j in act_j]] + 0.5 * P.prev, atol=1e-6)                                        # 목표 = 서기 자세 + 배율 × 행동
+    assert np.allclose(P.observe(gyro, grav, q, qd, cmd)[46:58], P.prev)                                                             # 다음 주기의 관측에는 직전 행동이 들어간다

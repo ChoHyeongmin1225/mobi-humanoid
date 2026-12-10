@@ -91,8 +91,8 @@ class ServoPositionAction(JointPositionAction):
         self._dof = self._entity.indexing.joint_v_adr.to(self.device)             # 로봇 관절의 자유도 자리
         self._f = {k: float(F[k]) for k in ("base", "stribeck", "load", "load_stribeck", "w_stribeck", "alpha")}
         self._base = None                                                         # 벌마다 흔든 기본 마찰(처음 부를 때 읽는다 — 시작 사건이 끝난 뒤)
-        lo, hi = cfg.load_scale
-        self._scale = torch.rand(self.num_envs, 1, device=self.device) * (hi - lo) + lo
+        self._unit = torch.rand(self.num_envs, 1, device=self.device)             # 벌마다의 자리(0~1) — 배율 = 범위의 아래 + 자리 × 폭
+        self.load_range = tuple(float(x) for x in cfg.load_scale)                 # 교육 과정(load_friction)이 바꾼다
 
     def apply_actions(self) -> None:
         super().apply_actions()
@@ -102,7 +102,8 @@ class ServoPositionAction(JointPositionAction):
         d, f = self._entity.data, self._f
         e = torch.exp(-(d.joint_vel.abs() / f["w_stribeck"]) ** f["alpha"])          # 느릴 때 1, 빠를 때 0
         still = (f["base"] + f["stribeck"] * e) / (f["base"] + f["stribeck"])        # 기본 몫: 멈춰 있을 때의 값(= 벌마다 흔든 기본값)에 대한 비
-        fl[:, self._dof] = self._base * still + self._scale * (f["load"] + f["load_stribeck"] * e) * d.qfrc_actuator.abs()
+        scale = self.load_range[0] + self._unit * (self.load_range[1] - self.load_range[0])
+        fl[:, self._dof] = self._base * still + scale * (f["load"] + f["load_stribeck"] * e) * d.qfrc_actuator.abs()
 
 
 def servo_values(name: str, Y: dict) -> dict:
@@ -253,6 +254,16 @@ class GestureCommand(CommandTerm):
         self.robot.set_joint_position_target(self.cur, joint_ids=self.ids)
 
 
+def load_friction(env, env_ids, action_name: str, stages: list) -> dict:
+    """교육 과정: 부하에 비례하는 서보 마찰의 배율 범위를 학습 걸음 수에 따라 키운다. 처음부터 다 넣으면 탐색 잡음이 관절을 움직이지 못해(마찰이 버틴다)
+    발을 떼는 것을 좀처럼 찾지 못했다(시험 학습 e0 · e1 · e2)."""
+    term = env.action_manager.get_term(action_name)
+    for st in stages:
+        if env.common_step_counter >= st["step"]:
+            term.load_range = (st["lo"], st["hi"])
+    return {"load_scale_hi": torch.tensor(term.load_range[1])}
+
+
 def gesture_mix(env, env_ids, command_name: str, stages: list) -> dict:
     """교육 과정: 몸짓의 섞임(가만히 · 작은 몸짓의 비율)을 학습 걸음 수에 따라 바꾼다. 처음에는 팔 · 목을 가만히 두고 걸음을 먼저 배우게 한다 —
     처음부터 몸짓을 겪게 하니 2,000번이 지나도 발을 떼지 않았다(시험 학습 e0: 탐색 잡음이 일찍 줄어 서 있기만 배웠다)."""
@@ -310,8 +321,9 @@ def make_env_cfg(name: str, num_envs: int = 4096, play: bool = False, command=No
     pj = policy_joints(name, Y)
     M = Y.get("servo_model")
     if M:                                                      # 본 학습: 부하에 비례하는 기어 마찰을 같이 다룬다
+        first = M["load_stages"][0][1:3] if (M.get("load_stages") and not play) else M["load_scale"]      # 학습은 교육 과정의 첫 단계에서 시작한다
         cfg.actions = {"joint_pos": ServoPositionActionCfg(entity_name="robot", actuator_names=pj, scale=Y["control"]["action_scale"], use_default_offset=True,
-                                                           friction=M["friction"], load_scale=tuple(M["load_scale"]))}
+                                                           friction=M["friction"], load_scale=tuple(first))}
     else:
         cfg.actions = {"joint_pos": JointPositionActionCfg(entity_name="robot", actuator_names=pj, scale=Y["control"]["action_scale"], use_default_offset=True)}
     # ---- 명령
@@ -438,6 +450,9 @@ def make_env_cfg(name: str, num_envs: int = 4096, play: bool = False, command=No
         for key, col in (("foot_clearance", 1), ("foot_swing_height", 2)):
             cfg.curriculum[key] = CurriculumTermCfg(func=envs_mdp.reward_curriculum, params={"reward_name": key, "stages": [
                 {"step": int(row[0] * it), "weight": float(row[col])} for row in foot_stages]})
+    if M and M.get("load_stages") and not play:
+        cfg.curriculum["load_friction"] = CurriculumTermCfg(func=load_friction, params={"action_name": "joint_pos", "stages": [
+            {"step": int(i * it), "lo": float(a), "hi": float(b)} for i, a, b in M["load_stages"]]})
     if legs_only and K["gesture"].get("stages") and not play and (gesture is None or gesture):
         cfg.curriculum["gesture"] = CurriculumTermCfg(func=gesture_mix, params={"command_name": "gesture", "stages": [
             {"step": int(i * it), "still": float(a), "small": float(b)} for i, a, b in K["gesture"]["stages"]]})
