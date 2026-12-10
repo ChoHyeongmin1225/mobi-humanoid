@@ -145,12 +145,16 @@ def _num(d: dict, k):
     return d[str(k)] if str(k) in d else d[k]
 
 
-def _set_table(S: dict, keys: list) -> str:
-    """summary.json의 묶음들을 나란히 놓은 표(평가 결과) — 요약 파일만으로 만든다."""
+FOOT_KO = {"cad": "지금 발", "f2": "둥근 네모 평발", "f1": "네모 평발", "r0": "굴림발(이상적인 모양)", "r2": "굴림발(밑창 덧대기)"}
+
+
+def _set_table(S: dict, keys: list, labels: dict | None = None) -> str:
+    """summary.json의 묶음들을 나란히 놓은 표(평가 결과) — 요약 파일만으로 만든다. labels = 열 이름을 바꿀 때."""
     have = [k for k in keys if k in S]
+    labels = labels or {}
     line = lambda label, f: f"| {label} | " + " | ".join(f(S[k]["eval"]) for k in have) + " |"
     sp = lambda e, c: "–" if _num(e["speed"], c) is None else f"{_num(e['speed'], c):.2f}"
-    out = ["| | " + " | ".join(S[k]["label"] for k in have) + " |", "| --- |" + " --- |" * len(have),
+    out = ["| | " + " | ".join(labels.get(k, S[k]["label"]) for k in have) + " |", "| --- |" + " --- |" * len(have),
            line("학습 횟수", lambda e: str(e["n"])),
            line("0.2 · 0.3 · 0.4 m/s 명령의 속도", lambda e: " · ".join(sp(e, c) for c in (0.2, 0.3, 0.4))),
            line("0.1 m/s 명령의 속도", lambda e: sp(e, 0.1)),
@@ -174,12 +178,12 @@ def _gait_table(g: dict, commands: list) -> str:
 def fills(S: dict) -> dict:
     """틀의 @@이름@@ 자리에 끼울 글(표 · 숫자). 손으로 쓴 글은 틀에 있다."""
     F = {}
-    F["TABLE_SHAPES"] = _set_table(S, ["cad", "box"])
-    F["TABLE_FEET"] = _set_table(S, ["cad", "r0", "f2", "f1"])
+    F["TABLE_SHAPES"] = _set_table(S, ["cad", "box"], {"cad": "실제 모양으로 학습", "box": "상자 모양으로 학습(예전)"})
+    F["TABLE_FEET"] = _set_table(S, ["cad", "r0", "f2", "f1"], FOOT_KO)
     if "r2" in S:
-        F["TABLE_R2"] = _set_table(S, ["cad", "r0", "r2"])
+        F["TABLE_R2"] = _set_table(S, ["cad", "r0", "r2"], FOOT_KO)
     if "ref" in S:
-        F["YARDSTICK"] = ("**잣대(microban 치수의 모델)와 같은 조건으로 견주면** — 둘 다 실제 충돌 모양 · 단계 B 조건 · 두 번씩 학습(맨 오른쪽은 예전의 상자 모양 잣대):\n\n" + _set_table(S, ["cad", "ref", "ref_box"]))
+        F["YARDSTICK"] = ("**잣대(microban 치수의 모델)와 같은 조건으로 견주면** — 둘 다 실제 충돌 모양 · 단계 B 조건 · 두 번씩 학습(맨 오른쪽은 예전의 상자 모양 잣대):\n\n" + _set_table(S, ["cad", "ref", "ref_box"], {"cad": "Mobi v2 설계 모델", "ref": "잣대(실제 충돌 모양)", "ref_box": "잣대(상자 모양, 예전)"}))
     if "main" in S:
         M = S["main"]
         rows = ["| 학습 | 0.1 · 0.2 · 0.3 · 0.4 m/s 명령의 속도 | 걷는 중 0.3 · 0.4 · 0.5 · 0.6 m/s 밀림에 넘어진 비율 | 서 있을 때 〃 | 몸짓 중 넘어짐 | 서보 토크(가장 센 1%) | 기준 ①~④ |", "| --- | --- | --- | --- | --- | --- | --- |"]
