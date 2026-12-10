@@ -195,10 +195,12 @@ def links_v2(P: dict, Y: dict) -> list:
 
 
 def links_ref(Y: dict, path: Path = REF_JSON) -> list:
-    """잣대: microban에서 잰 질량·무게중심·관성 그대로, 형상은 그 충돌 상자(없으면 무게중심 둘레 작은 상자)."""
+    """잣대: microban에서 잰 질량·무게중심·관성 그대로. 형상은 그쪽 시뮬 모델의 충돌 형상을 감싼 볼록 껍질(V2_SHAPES=box면 겉 상자 — 없으면 무게중심 둘레 작은 상자)."""
+    import os
     if not path.exists():
         raise FileNotFoundError(f"{path} 없음 — python -m sim.v2.ref_microban 을 먼저 돌린다(vendor/reference/microban 필요)")
     D = json.loads(path.read_text(encoding="utf-8"))
+    cad_shapes = os.environ.get("V2_SHAPES", "cad") == "cad"
     out = []
     for l in D["links"]:
         nm = l["name"]
@@ -217,7 +219,8 @@ def links_ref(Y: dict, path: Path = REF_JSON) -> list:
             kind, col = "foot", "foot"
         else:
             kind, col = "servo" if l["mass"] > 0.03 else "print", "leg" if is_leg else "ground"
-        lk.boxes.append(Box("plate" if kind == "foot" else "box", c, h, 0.0, kind, col))
+        hull = np.array(l["hull"], dtype=float) if (cad_shapes and l.get("hull")) else None
+        lk.boxes.append(Box("plate" if kind == "foot" else "box", c, h, 0.0, kind, col, hull))
         if nm.endswith("_foot"):
             lk.sites[f"{nm[0]}_foot_site"] = np.array([c[0], c[1], c[2] - h[2]])
         if nm == "trunk":
@@ -413,7 +416,7 @@ def mjcf(lks: list, model: str = "mobi_v2", base_z: float = 0.3, joint_pos: dict
         L += ["  <keyframe>", f'    <key name="stand" qpos="0 0 {base_z:.6g} 1 0 0 0 {_f([joint_pos.get(j, 0.0) for j in js])}"/>', "  </keyframe>"]
     L.append("</mujoco>")
     if visual:
-        assets.insert(0, '    <material name="glow" rgba="0.50 1.0 0.78 1" emission="0.9"/>')
+        assets.insert(0, '    <material name="glow" rgba="0.30 0.95 0.68 1" emission="0.45" specular="0"/>')
     L[L.index("@assets@")] = ("  <asset>\n" + "\n".join(assets) + "\n  </asset>") if assets else ""
     return "\n".join(L) + "\n"
 

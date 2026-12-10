@@ -418,6 +418,8 @@ def make_env_cfg(name: str, num_envs: int = 4096, play: bool = False, command=No
     r["foot_slip"].weight = -0.1
     r["foot_slip"].params["command_threshold"] = 0.01
     r.pop("soft_landing", None)
+    if K.get("torque"):                                        # 다리 서보 토크의 제곱 합 벌점(본 학습) — 마찰이 걸린 힘에 비례하면 멈춘 관절이 큰 모터 토크를 문 채 서 있을 수 있다
+        r["torque"] = RewardTermCfg(func=envs_mdp.joint_torques_l2, weight=float(K["torque"]), params={"asset_cfg": SceneEntityCfg("robot", actuator_names=(LEG_JOINTS,))})
     r["action_rate_l2"].weight = -0.1
     r["self_collisions"] = RewardTermCfg(func=mdp.self_collision_cost, weight=-1.0, params={"sensor_name": "self_collision", "force_threshold": 1.0})
     # ---- 끝남 · 교육 과정

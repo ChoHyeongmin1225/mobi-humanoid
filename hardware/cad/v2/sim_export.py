@@ -209,7 +209,9 @@ def build(P, R: dict | None = None, meshes: bool = False) -> dict:
 def main():
     P = load()
     D = build(P, meshes=True)
-    OUT.write_text(json.dumps(D, indent=1), encoding="utf-8")
+    tmp = OUT.with_suffix(".json.tmp")                         # 한 번에 바꿔치기(도는 학습 · 평가가 반쯤 쓴 파일을 읽지 않게)
+    tmp.write_text(json.dumps(D, indent=1), encoding="utf-8")
+    tmp.replace(OUT)
     n_hull = sum(1 for l in D["links"] for b in l["boxes"] if "hull" in b)
     size = sum(f.stat().st_size for f in MESH.glob("*.stl")) / 1e6
     print(f"{OUT.relative_to(ROOT)}: 링크 {len(D['links'])}개, {D['total_mass'] * 1000:.0f} g, 볼록 껍질 {n_hull}개 · 보이는 모양 {MESH.relative_to(ROOT)}({size:.1f} MB)")

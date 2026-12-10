@@ -67,6 +67,18 @@ def measure(src: Path = SRC) -> dict:
                         p = d.geom_xpos[g] + Rg @ (c + h * np.array([sx, sy, sz]))
                         lo, hi = np.minimum(lo, p), np.maximum(hi, p)
         l["col_lo"], l["col_hi"] = (lo.tolist(), hi.tolist()) if np.isfinite(lo).all() else (None, None)
+        # 충돌 형상들의 꼭짓점을 감싼 볼록 껍질(세계 좌표) — 우리 설계 모델과 같은 기준(겉 상자가 아니라 실제 충돌 모양)으로 견주려고(2026-12-10)
+        pts = []
+        for g in range(m.ngeom):
+            if m.geom_bodyid[g] != b or m.geom_group[g] != 3:
+                continue
+            c, h = m.geom_aabb[g, :3], m.geom_aabb[g, 3:]
+            Rg = d.geom_xmat[g].reshape(3, 3)
+            pts += [d.geom_xpos[g] + Rg @ (c + h * np.array([sx, sy, sz])) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
+        if len(pts) >= 4:
+            from scipy.spatial import ConvexHull
+            P = np.array(pts)
+            l["hull"] = P[ConvexHull(P).vertices].round(6).tolist()
         del l["body"]
     imu = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, "imu")
     total = float(sum(l["mass"] for l in links))
