@@ -1,0 +1,67 @@
+# Mobi v2 서보 표 — 관절마다 서보 번호 · 방향 · 영점 · 범위 · 위치 제어 묶음. 펌웨어 헤더 gen/servo_data.h의 원본이다.
+#   python -m sim.v2.fw.gen_servo              # 이 파일 → software/firmware/v2/gen/servo_data.h(tests/test_v2_fw_servo.py가 대조)
+#   python -m sim.v2.fw.gen_servo --from-cad   # 방향 칸(out · body_on · dir)을 CAD에서 다시 구해 이 파일과 견준다(고치지는 않는다)
+# 실물로 확인한 값은 없다. 실물에서 다르면 이 파일을 고치고 헤더를 다시 만든다.
+verified: false
+servo: FEETECH HD-1910-C001
+
+# 서보가 세는 방향의 가정 — 한 곳에만 둔다. 실물에서 반대면 이 값 하나만 바꾼다(모든 관절의 방향이 같이 뒤집힌다).
+#   true  = 위치 값이 느는 쪽 = 출력축 +z(혼 쪽에서 보아 반시계, 오른손 법칙). 확인한 출처 없음 — v1(다이나믹셀) 관례와 같게 둔 것
+#   false = 혼 쪽에서 보아 시계
+ccw_positive: true
+
+# 변환: 서보 값 = centre + offset + 부호 × 관절 각 ÷ (2π / steps_per_rev), 부호 = dir × (ccw_positive ? +1 : −1)
+centre_steps: 2048            # 관절 0 = 서보 가운데. hd1910.yaml calibrate_mid_steps(가운데 맞추기의 목표)와 같다 — 영점 자세로 조립하고 가운데 맞추기(0x0B)를 하면 offset 0
+steps_per_rev: 4096           # hd1910.yaml protocol
+speed_steps_per_count: 50     # 현재 속도 1눈금 = 50걸음/s(hd1910.yaml present_speed — 1눈금 0.0767 rad/s). 부호는 위치가 느는 쪽을 +로 가정
+
+# 위치 제어 묶음: 서보 안의 P · D(레지스터 50 · 51 — 켤 때마다 RAM에 쓴다). 관절은 policy.json plant.groups와 같아야 한다(시험이 본다)
+groups:
+  leg:
+    kp: 5     # docs/reports/v2_walk.md 9절 · stage_e.yaml control.err_at_limit — 학습한 위치 제어 세기(다리 P 5)
+    kd: 10    # 학습 물리에는 서보 D 항이 없다(plant의 kd = 역기전력 ke · kt / R). 10 = LuwuDynamics runtime의 값(hd1910.yaml kd 주석) — 학습 물리의 서보 측정(BAM 맞춤)이 나온 쪽. kissqy는 20. 실물에서 정한다
+    joints: [l_hip_yaw, l_hip_roll, l_hip_pitch, l_knee, l_ankle_pitch, l_ankle_roll, r_hip_yaw, r_hip_roll, r_hip_pitch, r_knee, r_ankle_pitch, r_ankle_roll]
+  arm_neck:
+    kp: 16    # stage_e.yaml control.gesture_err_at_limit — 팔과 목 P 16(폰이 처지지 않게)
+    kd: 10    # 출처 없음 — 다리와 같게 둔다
+    joints: [l_shoulder_pitch, l_shoulder_roll, l_elbow, r_shoulder_pitch, r_shoulder_roll, r_elbow, neck_pan, neck_tilt]
+
+# 칸마다의 출처
+columns:
+  id: "서보 번호 — v1과 같다(프로젝트 결정 '관절 이름 · ID 그대로', docs/reports/v2_plan.md). 원본 hardware/cad/docs51.py IDS → software/firmware/gen/servo_data.h(v1 SERVO_TABLE)"
+  axis: "관절 축(x · y · z, 좌우 같은 축 — CLAUDE.md '좌표계'). software/sim/v2/model_cad.json links[].axis"
+  out: "영점 자세에서 서보 출력축 +z(혼 쪽)가 가리키는 방향(몸통 틀). hardware/cad/v2 leg.servo_frames · upper.servo_frames · torso.servo_frames의 z_dir, 오른쪽은 왼쪽의 거울상(y 부호를 바꿈)"
+  body_on: "서보 몸체가 붙은 링크: parent(혼이 자식 링크를 돌린다) · child(몸체가 자식과 함께 돈다). leg.link_solids · upper.link_solids, 몸통 서보는 parent"
+  dir: "기하 방향 = (out · 관절 축) × (parent면 +1, child면 −1) — 서보가 +로 돌 때 관절 각이 느는가. 서보가 세는 방향은 위 ccw_positive"
+  offset: "가운데 맞추기 뒤에 남는 영점(걸음, 펌웨어 쪽 보정). 조립 전이라 모두 0 — 실물에서 재어 넣는다(지킬 값: 2° = 23걸음 안)"
+  lo_deg: "관절 범위 아래 끝(°) — software/sim/v2/model_cad.json links[].range(겹치지 않는 범위 hardware/cad/v2/ranges.json에서 2° 안쪽). 목표 각은 이 범위로 자른다"
+  hi_deg: "관절 범위 위 끝(°) — 같은 곳"
+  group: "위치 제어 묶음(위 groups)"
+
+joints:
+  - {joint: l_hip_yaw,        id: 15, axis: z, out: [0, 0, -1], body_on: parent, dir: -1, offset: 0, lo_deg: -38.0,  hi_deg: 38.0,  group: leg}
+  - {joint: l_hip_roll,       id: 16, axis: x, out: [-1, 0, 0], body_on: child,  dir: 1,  offset: 0, lo_deg: -23.0,  hi_deg: 38.0,  group: leg}
+  - {joint: l_hip_pitch,      id: 17, axis: y, out: [0, 1, 0],  body_on: parent, dir: 1,  offset: 0, lo_deg: -93.0,  hi_deg: 43.0,  group: leg}
+  - {joint: l_knee,           id: 18, axis: y, out: [0, 1, 0],  body_on: child,  dir: -1, offset: 0, lo_deg: 0.0,    hi_deg: 80.5,  group: leg}
+  - {joint: l_ankle_pitch,    id: 19, axis: y, out: [0, 1, 0],  body_on: child,  dir: -1, offset: 0, lo_deg: -48.0,  hi_deg: 23.0,  group: leg}
+  - {joint: l_ankle_roll,     id: 20, axis: x, out: [-1, 0, 0], body_on: parent, dir: -1, offset: 0, lo_deg: -33.0,  hi_deg: 33.0,  group: leg}
+  - {joint: l_shoulder_pitch, id: 6,  axis: y, out: [0, 1, 0],  body_on: parent, dir: 1,  offset: 0, lo_deg: -143.0, hi_deg: 88.0,  group: arm_neck}
+  - {joint: l_shoulder_roll,  id: 7,  axis: x, out: [1, 0, 0],  body_on: child,  dir: -1, offset: 0, lo_deg: 0.0,    hi_deg: 118.0, group: arm_neck}
+  - {joint: l_elbow,          id: 8,  axis: y, out: [0, 1, 0],  body_on: parent, dir: 1,  offset: 0, lo_deg: -100.5, hi_deg: 3.0,   group: arm_neck}
+  - {joint: r_hip_yaw,        id: 9,  axis: z, out: [0, 0, -1], body_on: parent, dir: -1, offset: 0, lo_deg: -38.0,  hi_deg: 38.0,  group: leg}
+  - {joint: r_hip_roll,       id: 10, axis: x, out: [-1, 0, 0], body_on: child,  dir: 1,  offset: 0, lo_deg: -38.0,  hi_deg: 23.0,  group: leg}
+  - {joint: r_hip_pitch,      id: 11, axis: y, out: [0, -1, 0], body_on: parent, dir: -1, offset: 0, lo_deg: -93.0,  hi_deg: 43.0,  group: leg}
+  - {joint: r_knee,           id: 12, axis: y, out: [0, -1, 0], body_on: child,  dir: 1,  offset: 0, lo_deg: 0.0,    hi_deg: 80.5,  group: leg}
+  - {joint: r_ankle_pitch,    id: 13, axis: y, out: [0, -1, 0], body_on: child,  dir: 1,  offset: 0, lo_deg: -48.0,  hi_deg: 23.0,  group: leg}
+  - {joint: r_ankle_roll,     id: 14, axis: x, out: [-1, 0, 0], body_on: parent, dir: -1, offset: 0, lo_deg: -33.0,  hi_deg: 33.0,  group: leg}
+  - {joint: r_shoulder_pitch, id: 3,  axis: y, out: [0, -1, 0], body_on: parent, dir: -1, offset: 0, lo_deg: -143.0, hi_deg: 88.0,  group: arm_neck}
+  - {joint: r_shoulder_roll,  id: 4,  axis: x, out: [1, 0, 0],  body_on: child,  dir: -1, offset: 0, lo_deg: -118.0, hi_deg: 0.0,   group: arm_neck}
+  - {joint: r_elbow,          id: 5,  axis: y, out: [0, -1, 0], body_on: parent, dir: -1, offset: 0, lo_deg: -100.5, hi_deg: 3.0,   group: arm_neck}
+  - {joint: neck_pan,         id: 1,  axis: z, out: [0, 0, 1],  body_on: parent, dir: 1,  offset: 0, lo_deg: -88.0,  hi_deg: 88.0,  group: arm_neck}
+  - {joint: neck_tilt,        id: 2,  axis: y, out: [0, 1, 0],  body_on: parent, dir: 1,  offset: 0, lo_deg: -48.0,  hi_deg: 18.0,  group: arm_neck}
+
+unknown:
+  - "서보가 어느 쪽으로 세는가(ccw_positive) — 서보 하나를 손으로 돌려 위치 값이 느는 쪽을 본다"
+  - "현재 속도의 부호가 위치가 느는 쪽과 같은가"
+  - "D 값(kd) — 학습 물리에 없는 항이라 실물에서 다리가 떨거나 굼뜨면 고친다"
+  - "가운데 맞추기(0x0B)를 영점 자세에서 했을 때 남는 영점(offset 칸)"
