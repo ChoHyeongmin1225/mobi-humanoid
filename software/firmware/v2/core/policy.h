@@ -1,5 +1,6 @@
-// 걷기 정책 실행 — software/sim/v2/policy_net.py(Policy.step)와 같은 계산(float32).
-// 관측 69칸 → 정규화 → 512 · 256 · 128(ELU) → 행동 12칸(다리). 가중치는 생성 헤더 gen/policy_data.h.
+// 걷기 정책 실행 — software/sim/v2/policy_net.py(Policy(weights="float16").step)와 같은 계산.
+// 관측 69칸 → 정규화 → 512 · 256 · 128(ELU) → 행동 12칸(다리). 가중치는 생성 헤더 gen/policy_data.h —
+// 가중치만 IEEE 반정밀도 비트(uint16_t)로 두고 곱할 때 float로 푼다. 나머지 계산은 모두 float32.
 #pragma once
 #include "../gen/policy_data.h"
 
@@ -7,6 +8,9 @@ namespace fw2 {
 
 // 한 번 돌 때의 곱셈-덧셈 수(층의 가중치 수 — 정규화는 빼고)
 int policy_macs();
+
+// IEEE 반정밀도 비트 → float(정확한 변환: 비정규 수 · 무한대 · NaN 포함). ARM FPU에서는 VCVTB 한 명령, 그 밖에서는 비트 연산
+float half_to_float(uint16_t h);
 
 struct WalkPolicy {
   float prev[POL_NA];      // 직전 행동(다음 관측에 들어간다)

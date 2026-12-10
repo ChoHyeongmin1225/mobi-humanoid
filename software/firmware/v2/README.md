@@ -19,7 +19,7 @@ Arduino UNO Q + Luwu 서보 구동 보드 + FEETECH HD-1910 20개. v1 펌웨어(
 | --- | --- |
 | `core/hal.h` | 하드웨어와 맞닿는 곳 — 코어는 이 인터페이스만 쓴다. 실물은 보드 프로그램이, PC 시험은 `software/sim/v2/fw`가 채운다 |
 | `core/scs.*` | 서보 버스 통신(FEETECH 규약) |
-| `core/policy.*` | 걷기 정책 실행(`software/sim/v2/policy`의 가중치 — `gen/policy_data.h`) |
+| `core/policy.*` | 걷기 정책 실행(`software/sim/v2/policy`의 가중치 — `gen/policy_data.h`, 가중치는 IEEE 반정밀도) |
 | `core/…` | IMU 자세 추정 · 서보 표 · 상태 기계(끄기 · 앉기 · 서기 · 걷기, 넘어짐, 몸짓 · 시선) — 차례로 |
 | `gen/` | 생성 헤더(`python -m sim.v2.fw.gen` — 손으로 고치지 않는다) |
 | `software/sim/v2/fw/` | PC 시험: 빌드(`build.py` → `out/v2/fw/`), 가짜 서보 버스, 코어 + CPU 물리(`sim.v2.cpu_walk.Plant`) 묶음 |
@@ -44,14 +44,14 @@ Arduino UNO Q + Luwu 서보 구동 보드 + FEETECH HD-1910 20개. v1 펌웨어(
 | # | 일감 | 상태 | 파일 |
 | --- | --- | --- | --- |
 | 1 | 서보 버스 통신(FEETECH 규약) + 가짜 서보 버스 | **끝** — 제어 주기 한 번(20개 읽기 + 쓰기)의 통신이 378바이트 · 약 4 ms. 값은 공개 자료의 것(`hd1910.yaml`, 실물 확인 전) | `core/scs.*` · `hd1910.yaml` · `sim/v2/fw/bus.py` · `tests/test_v2_fw_bus.py` |
-| 2 | 걷기 정책 실행 + 생성 헤더 | **끝** — numpy 기준과 1.6e-5 안, CPU 물리에서 걷는다 | `core/policy.*` · `gen/policy_data.h` · `sim/v2/fw/gen.py` · `tests/test_v2_fw_policy.py` |
+| 2 | 걷기 정책 실행 + 생성 헤더 | **끝** — 가중치 넷은 반정밀도(392 KB — 2026-12-10, 단정밀도 784 KB는 UNO Q 스케치 칸 768 KB에 안 들어간다). 반정밀도 기준과 5.8e-6 안, float32 정책과 목표 각 0.022°(무작위 관측) · 0.0066°(걷는 동안) 안, CPU 물리에서 걷는다. 합은 누적기 넷 | `core/policy.*` · `gen/policy_data.h` · `sim/v2/fw/gen.py` · `tests/test_v2_fw_policy.py` |
 | 3 | IMU: 달린 방향 · 영점(자이로는 켤 때, 기울기는 조립 뒤 한 번 — `store`에 남김) · 자세 추정(v1 `core/imu.*`의 필터). CPU 물리에 가속도계 값 추가 | **끝** — 걷는 동안 중력 방향 오차 RMS 1.9°(달린 방향 2° 오차 포함 · 필터만 1.0~1.4°), 그 값으로 정책이 0.20 m/s로 걷는다 | `core/imu.*` · `core/vec.h` · `tests/test_v2_fw_imu.py` |
 | 4 | 서보 층: 관절 ↔ 서보 번호 · 방향 · 영점(생성 헤더 — 번호는 v1과 같게, 방향은 CAD의 서보 자리에서), 한꺼번에 읽기 · 쓰기, P 값(다리 5 · 팔과 목 16), 전압 · 온도 | **끝** — 읽기와 쓰기를 모두 바이트로 주고받으며 0.21 m/s로 걷는다(버스 없이 0.20). 서보가 세는 방향은 가정(`servos.yaml`의 `ccw_positive` 하나로 뒤집는다) | `core/servo.*` · `servos.yaml` · `gen/servo_data.h` · `sim/v2/fw/plant_bus.py` · `tests/test_v2_fw_servo.py` |
 | 5 | 폰과의 연결: 프레임 · 규약(v1 `core/proto.*` · `software/protocol/ble.yaml` 그대로) + 가짜 폰 | **끝** — 모든 메시지가 폰 ↔ 코어로 오가고, 깨진 프레임 뒤에 다시 맞춘다. v1과 달리 범위를 넘는 값은 자르고(v1은 넘쳐 돌았다), 깨진 프레임에서는 머리 한 바이트만 버린다 | `core/proto.*` · `gen/proto_gen.h` · `sim/v2/fw/phone.py` · `tests/test_v2_fw_proto.py` |
 | 6 | 상태 기계: 끄기 · 앉기 · 서기 · 걷기, 살아 있음 끊김, 넘어짐 판정(기울기) → 힘 빼기, 배터리 · 온도, 서보 오류, 시선. **몸짓은 아직 받지 않는다**(REFUSED로 답한다 — 팔은 서기 자세) | **끝**(걷기 먼저의 범위) | `core/robot.*` · `config.yaml` → `gen/config_data.h` |
 | 7 | 묶음 시험: 코어 전체 + 가짜 서보 버스 + CPU 물리 + 가짜 폰, 시간까지 흉내(버스 바이트 · 정책 계산 8 ms) | **끝** — 0.2 m/s 명령에 0.204 m/s · 손을 놓고 서기 최대 1.0° · 0.3 m/s 밀림에 FALLEN 없음 · 1.2 m/s 밀림은 0.3초 뒤 감지 · 연결 끊김 0.32초 뒤 서기 · 서보 답 끊김 0.24초 뒤 힘 빼기 | `core/capi.cpp` · `sim/v2/fw/harness.py` · `tests/test_v2_fw_robot.py`(20개, 8초) |
 | 8 | 지연 예산: 한 주기의 읽기 → 계산 → 쓰기 시간 | **끝(시뮬)** — 서보 읽기 시작 → 목표 쓰기 끝 12.0 ms(버스 약 4 ms + 정책 계산 8 ms로 가정), 20 ms를 넘는 주기 0. 정책 계산이 15 ms를 넘으면 주기를 넘긴다 — 실물에서 잰다 | 아래 표 |
-| 9 | 보드 프로그램(마이크로컨트롤러 쪽 · 리눅스 쪽 다리)과 컴파일 확인, 서보가 오면 바로 재는 시험 스크립트 | **9a 끝(컴파일까지)** — 스케치 · 다리 · 확인 목록 17항. **지금 코어는 스케치 칸(768 KB)에 들어가지 않는다**(934 KB — 단정밀도 가중치 784 KB). 가중치만 반정밀도로 둔 시험 사본은 533 KB(67%), 목표 각 오차 0.022° — 정할 것. 벤치 시험 스크립트(9b)는 아직 | `v2/board/` · `tests/test_v2_fw_board.py` · `software/bench/` |
+| 9 | 보드 프로그램(마이크로컨트롤러 쪽 · 리눅스 쪽 다리)과 컴파일 확인, 서보가 오면 바로 재는 시험 스크립트 | **9a 끝(컴파일까지)** — 스케치 · 다리 · 확인 목록. 스케치 533 KB(칸 768 KB의 67%) · 정적 메모리 77 KB(256 KB의 29%). Zephyr 콘솔이 켤 때 서보 버스에 쓰는 것은 스케치로 못 막는다(해가 없다고 본 까닭과 막는 적재기 설정은 `board/README.md`). 기울기 영점을 폰에서 거는 규약은 열린 항목. 벤치 시험 스크립트(9b)는 아직 | `v2/board/` · `tests/test_v2_fw_board.py` · `software/bench/` |
 
 상태 기계에서 정한 것(2026-12-10 — 스스로 정한 것 192~194):
 
@@ -92,7 +92,7 @@ IMU에서 정한 것(2026-12-10):
 | --- | --- |
 | `board/mcu/` | 마이크로컨트롤러 스케치(FQBN `arduino:zephyr:unoq`): HAL(서보 버스 `Serial1` D0 · D1 1 Mbps — 방향은 구동 보드가 스스로, IMU QMI8658A `Wire` 평균, 리눅스와 Bridge RPC `mobi_rx` · `mobi_tx`, store = 플래시 storage_partition) + 제어 · IMU 스레드. 코어는 `src/core` · `src/gen` 링크 |
 | `board/linux/bridge.py` | 리눅스 쪽 다리: BlueZ D-Bus GATT(ble.yaml 그대로, 이름 `Mobi-<MAC 끝 4자리>`, 처음 본딩한 폰만) ↔ `arduino-router` 소켓(MessagePack-RPC) |
-| `board/build.sh` | 컴파일(`--dev` · `--f16-probe` · `--upload`). 정책 한 걸음의 시간은 켤 때 재서 Monitor에 찍는다 |
+| `board/build.sh` | 컴파일(`--dev` · `--upload`). 정책 한 걸음의 시간은 켤 때 재서 Monitor에 찍는다 |
 
 ## 돌리는 법
 
@@ -101,4 +101,4 @@ IMU에서 정한 것(2026-12-10):
 | 생성 헤더 | `python -m sim.v2.fw.gen` |
 | PC 빌드 | `python -m sim.v2.fw.build` |
 | 시험 | `python -m pytest -q tests/test_v2_fw_*.py` |
-| 보드 스케치 컴파일 | `bash software/firmware/v2/board/build.sh [--f16-probe]` |
+| 보드 스케치 컴파일 | `bash software/firmware/v2/board/build.sh [--dev]` |

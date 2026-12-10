@@ -2,15 +2,63 @@
 
 #include <math.h>
 #include <stddef.h>
+#include <string.h>
 
 namespace fw2 {
 
-// y = W x + b, W는 [n_out][n_in] 행 우선. elu면 음수 쪽에 expm1
-static void dense(const float* W, const float* b, int n_out, int n_in, const float* x, float* y, bool elu) {
+// ARM FPU(Cortex-M4 · M7 · M33의 FPv4/FPv5)는 반정밀도 → 단정밀도 변환 명령(VCVTB)을 가진다. 컴파일러 옵션(-mfp16-format)과 상관없이 쓰려고 인라인 어셈블리로
+#if defined(__arm__) && defined(__ARM_FP) && (__ARM_FP & 4) && defined(__ARM_ARCH_ISA_THUMB)
+#define FW2_HALF_HW 1
+#endif
+
+static inline float h2f(uint16_t h) {
+#ifdef FW2_HALF_HW
+  const uint32_t u = h;
+  float in, out;
+  memcpy(&in, &u, sizeof(in));                         // 비트 그대로 S 레지스터로
+  __asm__("vcvtb.f32.f16 %0, %1" : "=t"(out) : "t"(in));
+  return out;
+#else
+  const uint32_t sign = (uint32_t)(h & 0x8000u) << 16;
+  uint32_t e = (h >> 10) & 0x1Fu, m = h & 0x3FFu, u;
+  if (e == 0x1Fu) {
+    u = sign | 0x7F800000u | (m << 13);                // 무한대 · NaN
+  } else if (e) {
+    u = sign | ((e + 112u) << 23) | (m << 13);         // 정규 수: 지수 치우침 15 → 127
+  } else if (m) {
+    e = 113u;                                          // 비정규 수: 정규화한다
+    while (!(m & 0x400u)) {
+      m <<= 1;
+      e--;
+    }
+    u = sign | (e << 23) | ((m & 0x3FFu) << 13);
+  } else {
+    u = sign;                                          // ±0
+  }
+  float f;
+  memcpy(&f, &u, sizeof(f));
+  return f;
+#endif
+}
+
+float half_to_float(uint16_t h) { return h2f(h); }
+
+// y = W x + b, W는 [n_out][n_in] 행 우선(반정밀도 비트). elu면 음수 쪽에 expm1.
+// 합은 누적기 넷으로 나눠 더한다(j mod 4) — 곱셈-덧셈이 앞의 결과를 기다리지 않아 FPU가 쉬지 않는다. 더하는 순서만 달라진다
+// (float32 반올림 차 — 기준과의 차는 tests/test_v2_fw_policy.py가 본다)
+static void dense(const uint16_t* W, const float* b, int n_out, int n_in, const float* x, float* y, bool elu) {
   for (int i = 0; i < n_out; i++) {
-    const float* w = W + (size_t)i * n_in;
-    float s = b[i];
-    for (int j = 0; j < n_in; j++) s += w[j] * x[j];
+    const uint16_t* w = W + (size_t)i * n_in;
+    float s0 = b[i], s1 = 0.0f, s2 = 0.0f, s3 = 0.0f;
+    int j = 0;
+    for (; j + 4 <= n_in; j += 4) {
+      s0 += h2f(w[j]) * x[j];
+      s1 += h2f(w[j + 1]) * x[j + 1];
+      s2 += h2f(w[j + 2]) * x[j + 2];
+      s3 += h2f(w[j + 3]) * x[j + 3];
+    }
+    for (; j < n_in; j++) s0 += h2f(w[j]) * x[j];
+    const float s = (s0 + s1) + (s2 + s3);
     y[i] = (elu && s < 0.0f) ? expm1f(s) : s;
   }
 }

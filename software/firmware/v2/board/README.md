@@ -7,36 +7,36 @@ Arduino UNO Q + Luwu "Robot Driver Board for Arduino UNO Q" V1.1에 올리는 �
 | `mcu/` | 마이크로컨트롤러(STM32U585, Zephyr) 스케치 — 펌웨어 코어 전체(`../core` · `../gen`, 정책 포함)를 돌린다. 이 폴더의 파일은 HAL(`hal_unoq.h`) · IMU 드라이버(`qmi8658.*`) · 플래시 store(`store_flash.*`) · 스레드(`mcu.ino`)뿐 |
 | `mcu/src/core` · `mcu/src/gen` | 복사본이 아니라 `software/firmware/v2/core` · `gen`으로 가는 링크(v1 opencr 스케치와 같은 방식 — 늘 같다) |
 | `linux/bridge.py` | 리눅스 쪽 다리: 폰(BLE GATT, `software/protocol/ble.yaml` 그대로) ↔ 코어의 바이트 흐름(Bridge RPC). 판단은 하지 않는다 |
-| `build.sh` | arduino-cli로 컴파일(`--dev` 개발 빌드, `--f16-probe` 반정밀도 시험 사본, `--upload 포트`) |
-| `f16_probe.py` | 시험 사본 만들기(아래 '크기') — `out/`에만 쓰고 저장소의 코어는 고치지 않는다 |
+| `build.sh` | arduino-cli로 컴파일(`--dev` 개발 빌드, `--upload 포트`) |
 
-## 크기 — 지금 코어는 스케치 칸에 들어가지 않는다
+## 크기 — 가중치를 반정밀도로 두어 들어간다(2026-12-10 결정: 정책은 마이크로컨트롤러에)
 
 | 빌드 | 프로그램 | 칸(보드 패키지) | 정적 메모리 |
 | --- | --- | --- | --- |
-| `build.sh`(정책 가중치 단정밀도 — 지금 코어) | **934,336바이트(118%)** — 컴파일 · 기호 검사는 넘고 크기에서 멈춘다. 정적 링크(`link_mode=static`)로도 71,128바이트 넘친다 | 786,432 | 76,984 / 262,144 |
-| `build.sh --f16-probe`(가중치 넷만 반정밀도) | **532,944바이트(67%)** · 개발 빌드 535,872 | 786,432 | 76,992 · 78,172 |
+| `build.sh`(출시) | **533,080바이트(67%)** | 786,432 | 77,136 / 262,144(29%) |
+| `build.sh --dev` | 536,008바이트(68%) | 786,432 | 78,316 / 262,144 |
+| (참고) 단정밀도 가중치였던 9a 판 | 934,336바이트(118%) — 크기에서 멈췄다. 정적 링크로도 71,128바이트 넘쳤다 | | |
 
-- 가중치는 200,704개 × 4바이트 = 784 KB(편향 · 정규화까지 `.llext.rodata.noreloc` 809,877바이트), 그 밖의 코드는 46 KB다.
+- 가중치 200,704개 × 2바이트 = 392 KB(IEEE 반정밀도 비트 `uint16_t` — `python -m sim.v2.fw.gen`), 편향 · 정규화 · 서기 자세는 단정밀도. 그 밖의 코드는 약 46 KB.
 - 칸은 보드 패키지의 플래시 나눔이 정한다: 2 MB 가운데 Zephyr 펌웨어 768 KB · 부팅 그림 192 KB · **스케치 768 KB(0x08100000~)** · storage 256 KB
   (보드 패키지 `variants/arduino_uno_q_stm32u585xx/*.overlay`, `boards.txt`의 `unoq.upload.maximum_size=786432` — 2026-12-10의 upstream main도 같다).
-- 반정밀도 가중치의 오차(numpy, 학습 분포에서 뽑은 관측 5,000개): 서보 목표 각의 차이 최대 3.9e-4 rad(0.022°), 99% 1.8e-4 rad — 서보 한 눈금(0.088°)보다 작다.
-  행마다 int8로 줄이면 최대 1.1°라 쓰지 않는다.
-- **정할 것**: (1) 코어의 가중치를 반정밀도로(생성기 `sim.v2.fw.gen`과 `core/policy.cpp`의 `dense` — 시험 사본이 바꾸는 두 곳, 기준 대조 허용치를 1.6e-5 → 약 1e-3으로),
-  (2) 정책만 리눅스 쪽으로(README의 대안 — 두 두뇌 사이 지연이 더해진다), (3) Zephyr 펌웨어를 다시 빌드해 칸을 넓힌다(무겁다, 보드 패키지를 벗어난다). 이 판은 (1)을 권한다.
+- 반정밀도의 대가(`tests/test_v2_fw_policy.py`): 반올림 오차는 가중치 하나에 최대 2.4e-4(상대 2^-11). float32 정책과의 차는 무작위 관측 5,000개에서
+  행동 7.7e-4 · 서보 목표 각 0.022°, CPU 물리에서 걷는 8초 동안 행동 2.3e-4 · 0.0066° — 서보 한 눈금(0.088°)보다 작다.
+- 계산(`core/policy.cpp`): 가중치는 곱할 때 float로 푼다 — ARM FPU에서는 `VCVTB.F32.F16` 한 명령(인라인 어셈블리 — `-mfp16-format` 옵션이 필요 없다),
+  PC에서는 비트 연산(65,536개 모든 값에서 numpy와 비트까지 같다). 합은 누적기 넷으로 나눈다(곱셈-덧셈이 앞 결과를 기다리지 않게 — 더하는 순서만 달라진다:
+  반정밀도 기준과의 차 9.5e-6 → 5.8e-6). 안쪽 고리는 곱셈-덧셈 넷에 23명령(디스어셈블).
 
 ## 빌드 · 올리기
 
 ```
-bash software/firmware/v2/board/build.sh                 # 지금 코어(크기에서 멈춘다 — 위)
-bash software/firmware/v2/board/build.sh --f16-probe     # 반정밀도 시험 사본(들어간다)
-bash software/firmware/v2/board/build.sh --dev --f16-probe --upload /dev/ttyACM0     # 개발 빌드를 올린다(USB-C로 PC에 붙인 UNO Q)
+bash software/firmware/v2/board/build.sh                              # 출시 빌드
+bash software/firmware/v2/board/build.sh --dev --upload /dev/ttyACM0  # 개발 빌드를 올린다(USB-C로 PC에 붙인 UNO Q)
 ```
 
 - FQBN `arduino:zephyr:unoq`(보드 패키지 "Arduino UNO Q Board" `arduino:zephyr` 1.1.0, 컴파일러 arm-zephyr-eabi GCC 14.3.0, `-Os`), 라이브러리 Arduino_RouterBridge 0.4.4(+ Arduino_RPClite 0.3.1 · MsgPack 0.4.2).
   스케치는 기본이 '동적'(Zephyr llext로 적재) · 'Linux를 기다림' — 리눅스가 다 켜진 뒤에 시작한다.
 - 올리기는 보드 패키지의 `remoteocd`가 리눅스 쪽을 거쳐 SWD로 쓴다(App Lab · Arduino IDE와 같은 길). 보드 안에서 App Lab으로 올려도 된다(스케치 폴더 = `mcu`).
-- 결과 · 기록: `out/arduino/v2_mcu[_dev]/`, `out/arduino/v2_mcu[_dev].log`(시험 사본은 `v2_probe_f16*`).
+- 결과 · 기록: `out/arduino/v2_mcu[_dev]/`, `out/arduino/v2_mcu[_dev].log`.
 
 **컴파일 도구 받기**(저장소 밖 `vendor/tools/arduino` — v1 도구와 같은 자리, 추가 약 1 GB):
 
@@ -61,6 +61,30 @@ $A/cli/arduino-cli lib install Arduino_RouterBridge@0.4.4     # Arduino_RPClite 
 - Monitor 한 줄: `mobi pol_us avg/min/max … cycles … overruns … mode … servos missing 0x… imu n/err … link drop …`(개발 빌드는 `read->write avg/max`도).
   보는 법: 보드에서 `nc 127.0.0.1 7500`(라우터의 Monitor 중계), 또는 App Lab의 콘솔.
 - 기울기 영점(개발 빌드): 로봇을 평평한 곳에 서기 자세로 붙든 채 `python3 bridge.py --zero-tilt` → 코어의 `dev_zero_tilt()`(끝나면 store에 남는다).
+  **열린 규약 항목**: 지금은 개발 빌드의 RPC `mobi_zero_tilt`(리눅스에서만)뿐이다. 출시 빌드에서 폰 앱이 거는 길(ble.yaml의 메시지 — 예: SET_MODE의 정비 모드나
+  새 메시지 + 안전 조건: 힘 없음 · 똑바로 · 가만히)은 아직 정하지 않았다.
+
+## Zephyr 콘솔이 서보 버스(D0 · D1)에 쓴다 — 스케치로는 막지 못한다
+
+보드 패키지의 Zephyr 펌웨어(적재기)가 `zephyr,console = &usart1` · `zephyr,shell-uart = &usart1`로 빌드되어 있고(`firmwares/zephyr-arduino_uno_q_stm32u585xx.dts`),
+`CONFIG_UART_CONSOLE` · `CONFIG_EARLY_CONSOLE` · `CONFIG_BOOT_BANNER` · `CONFIG_LOG_BACKEND_UART`가 켜져 있다(`.config`). 켤 때의 글('Booting Zephyr OS build …',
+적재기가 스케치를 부르기 전의 `printk` 세 줄)은 스케치가 돌기 전에 115200 bps로 나간다. 스케치에는 콘솔을 바꾸는 기호가 내보내져 있지 않다(`syms-dynamic.ld` —
+`printk`만 있다) — **스케치나 빌드 설정으로는 막을 수 없다.** 그 뒤의 `printk` · 로그는 `Serial1.begin(1000000)` 뒤라 1 Mbps로 나간다.
+
+- 해가 없다고 보는 까닭: 115200 bps의 0 비트는 8.7 µs로, 1 Mbps 수신기에는 시작 비트 + 7비트 이상의 0이 된다 → 받는 바이트는 0x00 · 0x80 꼴이고 0xFF가 나오지 않는다.
+  서보는 머리 FF FF 없이는 명령을 받지 않는다. 1 Mbps로 나가는 뒤의 글은 ASCII라 0xFF가 없다. XGO-Duck도 같은 상태로 쓴다. → 확인 목록 4에서 로직 분석기로 본다.
+- 막으려면 적재기를 다시 빌드해 굽는다(ArduinoCore-zephyr README '🛠️ Setup a Zephyr build environment' → 적재기 빌드 → `Burn Bootloader`). 바꿀 것:
+  ```
+  # variants/arduino_uno_q_stm32u585xx/arduino_uno_q_stm32u585xx.overlay 에 더한다
+  / { chosen { /delete-property/ zephyr,console; /delete-property/ zephyr,shell-uart; }; };
+  # variants/arduino_uno_q_stm32u585xx/arduino_uno_q_stm32u585xx.conf 에 더한다
+  CONFIG_UART_CONSOLE=n
+  CONFIG_EARLY_CONSOLE=n
+  CONFIG_BOOT_BANNER=n
+  CONFIG_LOG_BACKEND_UART=n
+  ```
+  (콘솔을 지우는 대신 `zephyr,console = &usart3;`로 D20 · D21 쪽 UART로 옮길 수도 있지만 그 핀은 IMU의 I2C(`Wire`)와 같아 쓰지 않는다.) 보드 패키지를 벗어나는 일이라
+  이 판에서는 하지 않았다 — 확인 목록 4에서 문제가 보일 때만.
 
 ## 리눅스 쪽 다리(`linux/bridge.py`)
 
@@ -113,8 +137,9 @@ WantedBy=multi-user.target
 | 1 | 서보 단자의 핀 순서(신호 · 8.4 V · GND) | 전원을 끄고 멀티미터로 단자 → 서보 케이블 대조. 옛 보드는 신호와 GND가 바뀌어 있다 | 케이블(보드 쪽 끝만 바꾼다 — 위 출처) |
 | 2 | 버스 방향이 저절로 바뀌는가 | 서보 하나를 꽂고 개발 빌드를 올려 Monitor의 `servos missing`이 그 서보를 빼고 나머지만 가리키는지. 로직 분석기로 D1 → 버스 → D0의 되돌아옴(코어 `Scs::n_echo`) | 방향 핀이 있으면 `board_config.h` `MOBI_BUS_DIR_PIN` |
 | 3 | 1 Mbps에서 바이트를 놓치지 않는가(FIFO) | 20개를 꽂고 10분 — 코어의 `n_timeout` · `n_checksum`이 늘지 않는지, `servos missing 0x0` | `MOBI_BUS_FIFO`(끄고 견준다), `hal_unoq.h` `bus_read`의 잠드는 문턱(600 µs) |
-| 4 | 켤 때 Zephyr 콘솔 글(115200 bps)이 D0 · D1 서보 버스로 나간다 | 로직 분석기로 켜는 순간의 D1. 글에는 0xFF가 없어 서보 명령 머리(FF FF)가 되지 않는다고 본다 — 서보가 이상하게 움직이지 않는지 | 문제가 되면 보드 패키지의 콘솔을 다른 UART로(펌웨어 다시 빌드 — 정할 것) |
-| 5 | **정책 한 걸음의 시간**(지금은 어림 — 시뮬은 8 ms로 가정) | Monitor의 `pol_us avg/min/max`. 어셈블리로 센 안쪽 고리는 곱셈-덧셈 하나에 7명령 → 어림 7~12 ms(반정밀도, `-Os`) | 15 ms를 넘으면 주기를 넘긴다: 누적기 넷으로 펼치기 · `-O2`(`build.sh` build-property) → 그래도 넘치면 정책을 리눅스로. 잰 값은 `config.yaml` `sim.policy_ms`에 넣고 묶음 시험을 다시 |
+| 4 | 켤 때 Zephyr 콘솔 글(115200 bps)이 D0 · D1 서보 버스로 나간다(위 절) | 로직 분석기로 켜는 순간 · 라우터를 다시 켠 순간의 D1과 1 Mbps로 해석한 바이트(0xFF가 없는지). 서보가 움직이거나 설정이 바뀌지 않는지 | 문제가 되면 위 절의 적재기 다시 빌드 |
+| 5 | **정책 한 걸음의 시간**(지금은 어림 — 시뮬은 8 ms로 가정) | Monitor의 `pol_us avg/min/max`. 안쪽 고리는 곱셈-덧셈 하나에 약 6명령(누적기 넷, 기다림 없음) + 플래시 읽기 → 어림 6~10 ms(160 MHz, `-Os`) | 15 ms를 넘으면 주기를 넘긴다: `-O2`(`build.sh` build-property) → 그래도 넘치면 정책을 리눅스로. 잰 값은 `config.yaml` `sim.policy_ms`에 넣고 묶음 시험을 다시 |
+| 5a | 반정밀도 변환이 IEEE 모양인가 | FPSCR의 AHP 비트(대체 반정밀도)가 0이어야 한다(Zephyr 기본). 켤 때 정책 출력이 PC 값과 같은지 — `measure_policy`의 입력(서기 자세 · 명령 0)으로 PC에서 낸 행동과 견준다 | AHP가 켜져 있으면 `policy.cpp`의 변환 앞에서 끈다 |
 | 6 | 서보 읽기 → 목표 쓰기 시간, 주기 넘김 | 개발 빌드의 `read->write avg/max`, `overruns`가 0인지(시뮬 12.0 ms) | 위 5와 같다 |
 | 7 | IMU가 보이는가(주소 · 버스) | Monitor `imu n/err` — n이 초당 약 450씩 늘어야 한다 | 주소는 `qmi8658.cpp` `cand`, 버스(D20 · D21이 아니라 A4 · A5라면 `Wire2`)는 같은 파일 |
 | 8 | IMU 눈금 · 부호 | 보드를 평평히 두면 가속도 z ≈ +9.81, 90°/s로 돌리면 1.57 rad/s(STATE의 roll · pitch로도 보인다) | `qmi8658.cpp`의 `CTRL2` · `CTRL3`과 눈금 상수 |

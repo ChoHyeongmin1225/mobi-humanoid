@@ -12,6 +12,8 @@
 
 헤더에 넣는 것: 크기 · 관절 열거(policy.json `joints` 순서) · 다리(행동) · 팔과 목(몸짓) 관절의 색인 · 서기 자세 · 행동 배율 ·
 정규화 값(평균, 1 / (표준편차 + eps)) · 층마다의 가중치(행 우선, [출력][입력]) · 치우침 · 실행 이름 · 체크포인트 · npz의 sha256.
+가중치 넷은 IEEE 반정밀도 비트(uint16_t — 가장 가까운 짝수로 반올림)로 넣는다: 단정밀도면 784 KB라 UNO Q의 스케치 칸(768 KB)에 들어가지 않는다
+(2026-12-10 결정 — 정책은 마이크로컨트롤러에 둔다). 치우침 · 정규화 · 서기 자세는 단정밀도 그대로. 기준은 policy_net.Policy(weights="float16").
 같은 정책 파일이면 글자 하나까지 같은 헤더가 나온다(시각 같은 것을 넣지 않는다). 헤더는 저장소에 넣는다 — 보드 빌드가 파이썬 없이 되게.
 """
 from __future__ import annotations
@@ -42,9 +44,21 @@ def ff(x) -> str:
     return s + "f"
 
 
+def half_bits(W) -> np.ndarray:
+    """float32 → IEEE 반정밀도 비트(numpy의 반올림 = 가장 가까운 값, 같으면 짝수). 넘치면 멈춘다(무한대가 되지 않게)."""
+    W = np.asarray(W, np.float32)
+    h = W.astype(np.float16)
+    assert np.isfinite(h).all(), "반정밀도 범위(65504)를 넘는 가중치가 있다"
+    return h.view(np.uint16)
+
+
 def arr(name: str, values, dims: str, ctype: str = "float", per_line: int = 8) -> str:
     flat = np.asarray(values).reshape(-1)
-    items = [ff(x) if ctype == "float" else str(int(x)) for x in flat]
+    if ctype == "half":                                     # 반정밀도 비트를 16진수로(uint16_t)
+        ctype, per_line = "uint16_t", 12
+        items = [f"0x{int(x):04x}" for x in half_bits(flat)]
+    else:
+        items = [ff(x) if ctype == "float" else str(int(x)) for x in flat]
     lines = [", ".join(items[i:i + per_line]) for i in range(0, len(items), per_line)]
     return f"static const {ctype} {name}{dims} = {{\n  " + ",\n  ".join(lines) + "\n};\n"
 
@@ -69,10 +83,17 @@ def policy_header(folder=POLICY) -> str:
     inv = np.float32(1.0) / (z["std"].astype(np.float32) + np.float32(S["eps"]))       # 기준 구현(policy_net)과 같은 float32 계산
     default = np.asarray(S["default_pose"], np.float32)
     macs = sum(int(w.size) for w in W)
+    err = [np.abs(half_bits(w).view(np.float16).astype(np.float32) - w) for w in W]       # 반올림 오차
+    err_abs = max(float(e.max()) for e in err)
+    big = np.concatenate([w.reshape(-1) for w in W])
+    nz = np.abs(big) >= np.float32(2.0 ** -14)                                          # 정규 수 범위(그 아래는 절대 오차 ≤ 2^-25)
+    err_rel = float((np.concatenate([e.reshape(-1) for e in err])[nz] / np.abs(big[nz])).max())
     enum = [f"J_{j.upper()}" for j in J]
     out = [HEAD,
            f"// 정책: {S['run']} / {S['ckpt']} (몸 {S['body']} · 조건 {S['profile']})\n",
            f"// policy.npz sha256 {sha}\n",
+           f"// 가중치 W0~W3은 IEEE 반정밀도(uint16_t 비트, 가장 가까운 짝수로 반올림) — 가장 큰 반올림 오차 {err_abs:.3g}(절대) · {err_rel:.3g}(상대).\n",
+           "// 치우침 · 정규화 · 서기 자세는 단정밀도. 기준 구현은 sim.v2.policy_net.Policy(weights=\"float16\")\n",
            "#pragma once\n#include <stdint.h>\n\n",
            f'#define POL_RUN "{S["run"]}"\n#define POL_CKPT "{S["ckpt"]}"\n#define POL_NPZ_SHA256 "{sha}"\n',
            f"#define POL_NPZ_HASH 0x{sha[:8]}u          // sha256의 앞 32비트(상태 보고에 싣는 값)\n\n",
@@ -93,10 +114,12 @@ def policy_header(folder=POLICY) -> str:
            "// 서기 자세(rad, 관절 순서)\n", arr("POL_DEFAULT", default, "[POL_NJ]"),
            "\n// 정규화: (관측 − 평균) × 1 / (표준편차 + eps)\n",
            arr("POL_MEAN", mean, "[POL_NOBS]"), arr("POL_INV_STD", inv, "[POL_NOBS]"),
-           "\n// 층: y = W x + b (W는 [출력][입력], 행 우선)\n"]
+           "\n// 층: y = W x + b (W는 [출력][입력], 행 우선). W는 IEEE 반정밀도 비트(uint16_t — core/policy.cpp가 곱할 때 float로 푼다),\n",
+           f"// b는 단정밀도. 반올림 오차: 가장 큰 절대 오차 {err_abs:.3g}, 상대 오차 {err_rel:.3g}(정규 수 — 2^-11 이하)\n",
+           "#define POL_W_HALF 1\n"]
     dims = [("POL_H0", "POL_NOBS"), ("POL_H1", "POL_H0"), ("POL_H2", "POL_H1"), ("POL_NA", "POL_H2")]
     for i, (o, n) in enumerate(dims):
-        out.append(arr(f"POL_W{i}", W[i], f"[{o}][{n}]"))
+        out.append(arr(f"POL_W{i}", W[i], f"[{o}][{n}]", ctype="half"))
         out.append(arr(f"POL_B{i}", b[i], f"[{o}]"))
     out.append("\n}  // namespace fw2\n")
     return "".join(out)

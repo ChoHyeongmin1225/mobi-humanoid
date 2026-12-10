@@ -21,6 +21,9 @@ int fw2_pol_ges_joint(int i) { return (i >= 0 && i < NG) ? POL_GES_J[i] : -1; }
 
 void fw2_pol_reset() { g_pol.reset(); }
 
+// 반정밀도 비트 → float(가중치를 푸는 그 함수)
+float fw2_pol_half(int h) { return half_to_float((uint16_t)h); }
+
 // gesture가 NULL이면 서기 자세. out[NA] = 다리 목표 각
 void fw2_pol_step(const float* gyro, const float* gravity, const float* q, const float* qd, const float* cmd, const float* gesture, float* out) {
   g_pol.step(gyro, gravity, q, qd, cmd, gesture, out);

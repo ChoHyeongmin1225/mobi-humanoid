@@ -21,12 +21,17 @@ import numpy as np
 
 
 class Policy:
-    def __init__(self, folder):
+    def __init__(self, folder, weights: str = "float32"):
+        """weights: 가중치 정밀도 — "float32"(내보낸 그대로, 기본) 또는 "float16"(가중치 넷만 반정밀도로 반올림한 값 — 펌웨어
+        gen/policy_data.h가 쓰는 바로 그 수. 계산은 그대로 float32)."""
+        assert weights in ("float32", "float16"), weights
         folder = Path(folder)
         self.spec = S = json.loads((folder / "policy.json").read_text(encoding="utf-8"))
         z = np.load(folder / "policy.npz")
         self.mean, self.std = z["mean"].astype(np.float32), z["std"].astype(np.float32)
         self.W = [z[f"W{i}"].astype(np.float32) for i in range(S["layers"])]
+        if weights == "float16":
+            self.W = [w.astype(np.float16).astype(np.float32) for w in self.W]
         self.b = [z[f"b{i}"].astype(np.float32) for i in range(S["layers"])]
         self.default = np.array(S["default_pose"], np.float32)                     # spec["joints"] 순서
         self.act_ids = [S["joints"].index(j) for j in S["action_joints"]]

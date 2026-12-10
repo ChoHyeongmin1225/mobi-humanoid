@@ -4,7 +4,7 @@
 - 다리의 틀 씌우기 · 벗기기가 가짜 폰(sim.v2.fw.phone — C++ 코어와 대조된 것)과 같고, MessagePack · 라우터 손님이 맞게 주고받는다(가짜 라우터).
 - 스케치의 코어(board/mcu/src/core · gen)는 복사본이 아니라 software/firmware/v2/core · gen으로 가는 링크다(늘 같다).
 - 코어가 보드 표준(gnu++17, -DARDUINO)으로 문법 검사를 넘는다(PC의 g++).
-- 느린 것: arduino-cli + 보드 패키지 arduino:zephyr가 있으면 실제로 컴파일한다(없으면 건너뛴다).
+- 느린 것: arduino-cli + 보드 패키지 arduino:zephyr가 있으면 실제로 컴파일하고 크기 · 경고 · 짧은 분기를 본다(없으면 건너뛴다).
 """
 from __future__ import annotations
 
@@ -161,50 +161,33 @@ def test_core_is_valid_for_board_flags():
         assert r.returncode == 0, r.stderr[-3000:]
 
 
-def test_f16_probe_patch(tmp_path):
-    """시험 사본(f16_probe.py): 가중치 넷만 __fp16으로, dense()만 형 인자로 — 코어가 바뀌어 바꿀 자리가 없어지면 여기서 걸린다."""
-    spec = importlib.util.spec_from_file_location("f16_probe", BOARD / "f16_probe.py")
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
-    out = m.make(tmp_path / "mcu")
-    pd = (out / "src/gen/policy_data.h").read_text(encoding="utf-8")
-    assert pd.count("static const __fp16 POL_W") == 4 and "static const float POL_B0" in pd
-    pc = (out / "src/core/policy.cpp").read_text(encoding="utf-8")
-    assert "template <typename T>" in pc and "const T* w" in pc
-    assert (out / "mcu.ino").exists() and not (out / "src/core").is_symlink()
-
-
 def _zephyr_ready() -> bool:
     return CLI.exists() and ZEPHYR.exists() and any(ZEPHYR.iterdir())
 
 
 @pytest.mark.slow
 def test_sketch_compiles_with_arduino_cli():
-    """arduino:zephyr(UNO Q)로 컴파일한다. 지금 코어는 단정밀도 가중치(791 KB)가 스케치 칸(768 KB)을 넘어 크기에서만 멈춘다 —
-    컴파일 · 기호 검사까지는 넘어야 한다. 반정밀도 시험 사본은 칸의 80% 안에 들어가야 한다."""
+    """arduino:zephyr(UNO Q)로 출시 · 개발 빌드가 컴파일되고 스케치 칸(768 KB)의 80% 안에 들어간다(가중치 반정밀도 — 2026-12-10).
+    우리 코드(board/mcu · core · gen)의 경고는 0."""
     if not _zephyr_ready():
         pytest.skip("arduino-cli 또는 보드 패키지 arduino:zephyr 없음(board/README.md '컴파일 도구 받기')")
-    r = subprocess.run(["bash", str(BOARD / "build.sh")], capture_output=True, text=True, timeout=3000)
-    log = (ROOT / "out/arduino/v2_mcu.log").read_text(encoding="utf-8", errors="replace")
-    errs = [l for l in log.splitlines() if " error: " in l or l.startswith("collect2")]
-    assert not errs, "\n".join(errs[:20])
-    use = re.search(r"Sketch uses (\d+) bytes .*Maximum is (\d+) bytes", log)
-    assert use, log[-2000:]
-    if r.returncode != 0:
-        assert "text section exceeds available space" in log and int(use.group(1)) > int(use.group(2)), r.stdout
-    r = subprocess.run(["bash", str(BOARD / "build.sh"), "--f16-probe"], capture_output=True, text=True, timeout=3000)
-    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-2000:]
-    use = re.search(r"Sketch uses (\d+) bytes .*Maximum is (\d+) bytes", r.stdout)
-    assert use and int(use.group(1)) < 0.8 * int(use.group(2)), r.stdout
+    for extra, name in (([], "v2_mcu"), (["--dev"], "v2_mcu_dev")):
+        r = subprocess.run(["bash", str(BOARD / "build.sh"), *extra], capture_output=True, text=True, timeout=3000)
+        assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-2000:]
+        use = re.search(r"Sketch uses (\d+) bytes .*Maximum is (\d+) bytes", r.stdout)
+        assert use and int(use.group(1)) < 0.8 * int(use.group(2)), r.stdout
+        log = (ROOT / f"out/arduino/{name}.log").read_text(encoding="utf-8", errors="replace")
+        ours = [l for l in log.splitlines() if "warning" in l and ("board/mcu/" in l or "/v2/core/" in l or "/v2/gen/" in l)]
+        assert not ours, "\n".join(ours[:20])
 
 
 @pytest.mark.slow
-def test_probe_has_no_short_branch_to_firmware():
+def test_sketch_has_no_short_branch_to_firmware():
     """적재기(llext)는 스케치에서 펌웨어 기호로 가는 짧은 분기(THM_JUMP24)를 풀지 못한다(XGO-Duck 문서의 함정) — 그런 재배치가 없어야 한다."""
-    elf = ROOT / "out/arduino/v2_probe_f16/mcu.ino.elf"
+    elf = ROOT / "out/arduino/v2_mcu/mcu.ino.elf"
     tools = sorted((ROOT / "vendor/tools/arduino/data/packages/zephyr/tools/arm-zephyr-eabi").glob("*/bin/arm-zephyr-eabi-readelf"))
     if not elf.exists() or not tools:
-        pytest.skip("시험 사본을 컴파일한 적 없음(build.sh --f16-probe)")
+        pytest.skip("스케치를 컴파일한 적 없음(build.sh)")
     rel = subprocess.run([str(tools[-1]), "-rW", str(elf)], capture_output=True, text=True).stdout
     syms = subprocess.run([str(tools[-1]), "-sW", str(elf)], capture_output=True, text=True).stdout
     undef = {l.split()[-1] for l in syms.splitlines() if " UND " in l and len(l.split()) >= 8}

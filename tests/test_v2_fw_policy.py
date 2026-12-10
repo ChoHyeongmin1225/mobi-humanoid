@@ -1,5 +1,9 @@
 """v2 펌웨어의 걷기 정책 실행(software/firmware/v2/core/policy.* — C++)을 numpy 기준 구현(sim.v2.policy_net.Policy)과 대조하고,
-CPU 물리(sim.v2.cpu_walk.Plant)에서 C++ 정책으로 걷게 한다. 생성 헤더(gen/policy_data.h)가 정책 파일과 맞는지도 본다."""
+CPU 물리(sim.v2.cpu_walk.Plant)에서 C++ 정책으로 걷게 한다. 생성 헤더(gen/policy_data.h)가 정책 파일과 맞는지도 본다.
+
+펌웨어의 가중치는 반정밀도다(2026-12-10 — 단정밀도로는 UNO Q 스케치 칸에 들어가지 않는다). 그래서 대조는 둘:
+- 좁은 대조: 가중치 넷을 float16으로 반올림한 기준(Policy(weights="float16") — 펌웨어가 쓰는 바로 그 수)과 2e-5 안.
+- 넓은 대조: 내보낸 그대로의 float32 정책(정책 파일이 원본)과의 차 — 무작위 관측과 걷는 동안, 서보 목표 각 0.1° 안."""
 import ctypes
 import json
 import math
@@ -30,6 +34,7 @@ class Pol:
         L.fw2_pol_step.restype = None
         L.fw2_pol_prev.argtypes = [F]
         L.fw2_pol_reset.restype = None
+        L.fw2_pol_half.argtypes, L.fw2_pol_half.restype = [ctypes.c_int], ctypes.c_float
         self.L = L
         self.nj, self.na, self.ng, self.nobs = L.fw2_pol_nj(), L.fw2_pol_na(), L.fw2_pol_ng(), L.fw2_pol_nobs()
         self.joints = [L.fw2_pol_joint_name(i).decode() for i in range(self.nj)]
@@ -57,7 +62,28 @@ def pol():
 
 @pytest.fixture(scope="module")
 def ref():
+    """좁은 기준: 가중치만 float16으로 반올림(펌웨어와 같은 수)."""
+    return Policy(gen.POLICY, weights="float16")
+
+
+@pytest.fixture(scope="module")
+def ref32():
+    """원본: 내보낸 float32 정책."""
     return Policy(gen.POLICY)
+
+
+TOL_TIGHT = 2e-5                       # rad · 행동 — 반정밀도 기준과의 차(합의 순서 · expm1f 차이만)
+TOL_DEG = 0.1                          # ° — float32 정책과의 서보 목표 각 차
+
+
+def test_half_conversion_is_exact(pol):
+    """가중치를 푸는 함수(core half_to_float — PC에서는 비트 연산)가 65,536개 모든 비트에서 numpy float16 → float32와 같다."""
+    bits = np.arange(65536, dtype=np.uint16)
+    want = bits.view(np.float16).astype(np.float32)
+    got = np.array([pol.L.fw2_pol_half(int(b)) for b in bits], np.float32)
+    nan = np.isnan(want)
+    assert (np.isnan(got) == nan).all()
+    assert (got[~nan].view(np.uint32) == want[~nan].view(np.uint32)).all()      # ±0 · 비정규 수까지 비트로 같다
 
 
 def test_generated_header_is_current(tmp_path):
@@ -86,7 +112,7 @@ def _inputs(ref, rng):
 
 
 def test_step_matches_numpy(pol, ref):
-    """무작위 입력 200개를 차례로: 다리 목표 각과 직전 행동이 numpy 기준과 1e-4 안. 중간에 reset, 몸짓 없음(nullptr = 서기 자세)도 섞는다."""
+    """무작위 입력 200개를 차례로: 다리 목표 각과 직전 행동이 반정밀도 가중치의 numpy 기준과 2e-5 안. 중간에 reset, 몸짓 없음(nullptr = 서기 자세)도 섞는다."""
     rng = np.random.default_rng(7)
     pol.reset()
     ref.reset()
@@ -102,16 +128,27 @@ def test_step_matches_numpy(pol, ref):
         t_ref = ref.step(gy, gr, q, qd, cmd, ges)
         t_c = pol.step(gy, gr, q, qd, cmd, ges)
         worst = max(worst, float(np.abs(t_c - t_ref).max()), float(np.abs(pol.prev() - ref.prev).max()))
-    print(f"\n  numpy 기준과의 가장 큰 차: {worst:.2e} rad")
-    assert worst < 1e-4
+    print(f"\n  numpy 기준(가중치 float16)과의 가장 큰 차: {worst:.2e}")
+    assert worst < TOL_TIGHT
+
+
+def test_half_weights_vs_float32_policy(ref, ref32):
+    """반정밀도 가중치가 정책을 얼마나 바꾸나: 학습 분포의 무작위 관측 5,000개에서 float32 정책과의 행동 차 · 목표 각 차(0.1° 안)."""
+    rng = np.random.default_rng(11)
+    obs = ref32.mean + ref32.std * rng.standard_normal((5000, ref32.n_obs)).astype(np.float32)
+    da = np.abs(ref.act(obs) - ref32.act(obs))
+    dq = np.degrees(float(ref32.spec["action_scale"]) * da)
+    print(f"\n  무작위 관측: 행동 차 최대 {da.max():.2e} · 99% {np.quantile(da, 0.99):.2e}, 목표 각 차 최대 {dq.max():.4f}°")
+    assert dq.max() < TOL_DEG
 
 
 def _plant_spec():
     return json.loads((gen.POLICY / "policy.json").read_text(encoding="utf-8"))
 
 
-def test_closed_loop_walks_on_cpu_plant(pol):
-    """C++ 정책이 CPU 물리(cpu_walk.Plant)를 걷게 한다: 앞 0.2 m/s 명령 8초 — 넘어지지 않고 앞 속도 0.14~0.24 m/s(2초 뒤부터 평균)."""
+def test_closed_loop_walks_on_cpu_plant(pol, ref32):
+    """C++ 정책이 CPU 물리(cpu_walk.Plant)를 걷게 한다: 앞 0.2 m/s 명령 8초 — 넘어지지 않고 앞 속도 0.14~0.24 m/s(2초 뒤부터 평균).
+    걷는 동안 주기마다 같은 관측(직전 행동은 C++의 것)을 float32 정책에도 넣어 행동 차 · 목표 각 차를 잰다(0.1° 안)."""
     from sim.v2.cpu_walk import Plant
     S = _plant_spec()
     plant = Plant(S)
@@ -122,9 +159,14 @@ def test_closed_loop_walks_on_cpu_plant(pol):
     up_min = math.cos(math.radians(70.0))
     pol.reset()
     vel, fell = [], False
+    scale = float(S["action_scale"])
+    worst = 0.0
     for k in range(int(8.0 * hz)):
         s = plant.read()
+        prev = pol.prev()
+        a32 = ref32.act(ref32.observe(s["gyro"], s["gravity"], s["q"], s["qd"], cmd, g_cur, prev=prev))
         t = pol.step(s["gyro"], s["gravity"], s["q"], s["qd"], cmd, g_cur)
+        worst = max(worst, float(np.abs(pol.prev() - a32).max()))
         plant.write(S["action_joints"], t)
         plant.write(ges, g_cur)
         for _ in range(dec):
@@ -136,8 +178,10 @@ def test_closed_loop_walks_on_cpu_plant(pol):
             fell = True
             break
     vx = float(np.mean(vel)) if vel else 0.0
-    print(f"\n  C++ 정책 + CPU 물리: 넘어짐 {fell}, 앞 속도 {vx:.3f} m/s")
+    print(f"\n  C++ 정책 + CPU 물리: 넘어짐 {fell}, 앞 속도 {vx:.3f} m/s; float32 정책과 행동 차 최대 {worst:.2e}, "
+          f"목표 각 차 최대 {math.degrees(scale * worst):.4f}°")
     assert not fell and 0.14 < vx < 0.24, (fell, vx)
+    assert math.degrees(scale * worst) < TOL_DEG
 
 
 def test_cost_per_step(pol, ref):
