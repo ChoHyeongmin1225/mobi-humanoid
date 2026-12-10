@@ -86,6 +86,17 @@
 - 발열 토크는 그때의 C2 시뮬 값(지금은 단계 3.3 보고서 `docs/reports/stage33.md`의 C2 줄 — 1호기 결과가 바뀔 때마다 C2도 같이 돌린다)을 쓴다.
 - 이 순서와 토크는 서보를 살 때 다시 정한다(사용자 답 6).
 
+## 3. v2: FEETECH HD-1910(Mobi v2, 단계 F) — `bench/hd1910/`
+
+v2 서보는 대본이 따로다: **[`hd1910/README.md`](hd1910/README.md)**(준비물 · 첫날 차례 · 판정 · 안전). 서보가 오기 전이라 가짜 서보로만 돌려 봤다(`tests/test_v2_bench.py`).
+
+| 할 일 | 명령 |
+| --- | --- |
+| 찾기 · 레지스터 대조 · 번호 · 가운데 · 방향 · 설정 | `python -m bench.hd1910.scan` · `dump` · `setid` · `centre` · `direction` · `config` |
+| 학습 모델의 값 재기(지연 · 무부하 속도 · 마찰 · 스톨 · 계단 응답 · 온도) | `python -m bench.hd1910.measure <시험>` |
+| stage_e.yaml 제안 + 학습 범위 판정 | `python -m bench.hd1910.fit` |
+| 하드웨어 없이 전부 | `python -m bench.hd1910.fit --dry-run` |
+
 ## 안전
 
 - 추가 떨어질 수 있는 쪽에 손·발을 두지 않는다. 팔은 아래로 자유롭게 늘어질 공간이 있게.
