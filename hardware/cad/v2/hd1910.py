@@ -20,6 +20,12 @@ def envelope(S):
     return body + Pos(0, 0, t / 2 + S.horn_t / 2) * horn + Pos(0, 0, -t / 2 - S.horn_t / 2) * horn
 
 
+def body(S):
+    """서보 몸체만(혼 없이, 서보 좌표) — 맞춤 틈 검사에 쓴다(혼 면은 판이 나사로 눌러 붙는 자리라 틈이 0이다)."""
+    w, l, t = S.body
+    return Pos(0, S.axis_from_end - l / 2, 0) * Box(w, l, t)
+
+
 def mount_points(S, face: int = 1) -> list:
     """몸체 모서리 나사 구멍 넷(서보 좌표). face = +1 출력 쪽 면, −1 뒷면."""
     w, l, t = S.body

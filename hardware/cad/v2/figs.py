@@ -1,4 +1,4 @@
-"""v2 보고서용 작은 그림 둘: 손(가까이서 네 방향)과 가슴 창 · LED 기판(몸통을 비쳐 보이게).
+"""v2 보고서용 작은 그림: 팔과 손(가까이서 여섯 방향), 가슴 창 · LED 기판(몸통을 비쳐 보이게), 몸통 안쪽.
 
     python -m cad.v2.figs             # → out/v2/cad/hand.png · chest_led.png
 """
@@ -30,23 +30,31 @@ def _sheet(ims, title: str, path: Path):
 
 
 def hand_figure(P, path: Path = OUT / "hand.png"):
-    """왼손을 앞 · 앞 바깥 · 옆(바깥) · 뒤에서 — 엄지는 몸 쪽, 손가락 셋, 뒤(손바닥 쪽)는 평평."""
+    """왼팔의 아래팔(소매)과 손을 여섯 방향에서 + 손을 뗀 모습 — 소매는 위팔만큼 굵고 손은 그 끝에서 나오는 뭉툭한 벙어리장갑(따로 뽑아 나사 둘로 묶는다)."""
     from PIL import Image, ImageDraw
+    from build123d import Pos
     from cad import render
     from cad.scene import font
     pu = upper.parts(P)
     g = upper.geom(P)
     A = P.arm
-    lo = (g.E[0] - 20.0, g.E[1] - 22.0, g.E[2] - A.fore - 3.0)
-    hi = (g.E[0] + 20.0, g.E[1] + 22.0, g.E[2] + 18.0)
-    items = [render.Item("forearm", pu["forearm"], (0.86, 0.88, 0.91, 1.0)), render.Item("uf", pu["upper_arm_front"], (0.55, 0.57, 0.62, 1.0)), render.Item("ub", pu["upper_arm_back"], (0.55, 0.57, 0.62, 1.0))]
+    lo = (g.E[0] - 36.0, g.E[1] - 36.0, g.E[2] - A.fore - 4.0)
+    hi = (g.E[0] + 36.0, g.E[1] + 36.0, g.R[2] + 18.0)
+    light, mid, dark, mint = (0.86, 0.88, 0.91, 1.0), (0.62, 0.64, 0.69, 1.0), (0.45, 0.46, 0.49, 1.0), (0.45, 0.90, 0.72, 1.0)
+    arm = [render.Item("uf", pu["upper_arm_front"], mid), render.Item("ub", pu["upper_arm_back"], mid), render.Item("yoke", pu["shoulder_yoke"], dark)]
+    whole = arm + [render.Item("forearm", pu["forearm"], light), render.Item("hand", pu["hand"], light)]
+    apart = arm + [render.Item("forearm", pu["forearm"], light), render.Item("hand", Pos(0, 0, -16.0) * pu["hand"], mint)]
+    lo2 = (lo[0], lo[1], lo[2] - 16.0)
     ims = []
-    for cap, d in (("앞", (1.0, 0.0, 0.0)), ("앞 바깥", (1.0, 0.9, 0.15)), ("옆(바깥에서)", (0.0, 1.0, 0.0)), ("앞 안쪽", (1.0, -0.9, 0.15)), ("뒤(평평한 손바닥 쪽)", (-1.0, 0.0, 0.0))):
-        arr, _ = render.render_view(items, d, (0, 0, 1), px=620, bounds=(lo, hi))
+    for cap, its, d, bounds in (("앞", whole, (1.0, 0.0, 0.0), (lo, hi)), ("앞 바깥", whole, (1.0, 0.9, 0.2), (lo, hi)), ("옆(바깥에서)", whole, (0.0, 1.0, 0.0), (lo, hi)),
+                                ("앞 안쪽", whole, (1.0, -0.9, 0.2), (lo, hi)), ("뒤", whole, (-1.0, 0.0, 0.0), (lo, hi)),
+                                ("손을 뗀 모습", apart, (0.7, 0.8, -0.55), (lo2, hi))):
+        arr, _ = render.render_view(its, d, (0, 0, 1), px=620, bounds=bounds)
         im = Image.fromarray(arr)
         ImageDraw.Draw(im).text((10, 8), cap, fill=(30, 30, 30), font=font(20))
         ims.append(im)
-    return _sheet(ims, f"Mobi v2 왼손 — 엄지가 따로 있는 벙어리장갑(손가락 셋), 손목 띠. 손 폭 {2 * A.hand[0]:.0f} · 길이 {2 * A.hand[2]:.0f} · 두께 {A.hand[1]:g} mm(아래팔 {A.top_r[1]:g} → 손목 {A.wrist[1]:g}, 위팔 32)", path)
+    by = g.H + P.leg.arm_t
+    return _sheet(ims, f"Mobi v2 왼팔 — 소매 {2 * by + A.cheek[0]:g} × {2 * A.sleeve[0]:g} mm(위팔 27~31), 손 {2 * A.hand[0]:g} × {2 * A.hand[1]:g} × {A.hand[2] + A.cuff[0]:g} mm. 손(민트)은 따로 뽑아 나사 둘로 묶는다", path)
 
 
 def chest_figure(P, path: Path = OUT / "chest_led.png"):

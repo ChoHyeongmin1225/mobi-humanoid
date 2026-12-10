@@ -29,14 +29,16 @@ NOTE = {
     "L1": "여기부터 L10까지는 한쪽 다리. 오른다리는 거울상으로 똑같이 한 번 더",
     "L4": "허벅지 안쪽 판의 홈 둘은 케이블 타이 자리(서보 사이 케이블을 판 안쪽에 묶는다)",
     "L10": "정강이 안쪽 판의 홈 둘도 케이블 타이 자리",
-    "A1": "여기부터 A4까지는 한쪽 팔. 오른팔은 거울상으로 똑같이 한 번 더",
+    "A1": "여기부터 A4까지는 한쪽 팔(D3 포함). 오른팔은 거울상으로 똑같이 한 번 더",
+    "D3": "드라이버는 손 옆(모서리 쪽)으로 곧게 넣는다. 팔을 몸에 단 뒤에도 조이거나 풀 수 있다. 손은 따로 뽑는 부품이라 다른 색으로 뽑아도 된다",
+    "A3": "아래팔(소매)은 세워 뽑은 것이라 옆판을 벌려 끼울 때 살살(층 방향으로 약하다)",
     "D2": "링 뒷면의 접착 면을 홈 바닥에 붙인다(링 앞면이 받침 앞면과 같은 높이). 나사 넷 가운데 위 둘은 링 안쪽, 아래 둘은 링 바깥",
     "T6": "덮기 전에 목 서보 케이블을 덮개의 구멍으로 빼 보드에 꽂는다. 나사는 등 둘 · 가슴 위 둘",
 }
 
 TEXT = """# Mobi v2 조립 설명서(초안)
 
-> **초안이다.** 순서 · 나사 자리 · 드라이버 길은 형상 검사(`python -m cad.v2.assembly`, {{n_checks}}항목 통과)로 확인했지만 실물로 조립해 본 적은 없다. 첫 조립 때 고쳐 쓴다.
+> **초안이다.** 순서 · 나사 자리 · 드라이버 길 · 끼우는 자리의 틈은 형상 검사(`python -m cad.v2.assembly`, {{n_checks}}항목 통과)로 확인했지만 실물로 조립해 본 적은 없다. 첫 조립 때 고쳐 쓴다.
 > 이 파일은 `python -m cad.v2.manual`이 다시 쓴다.
 
 ![조립 그림]({{fig}}/assembly.png)
@@ -53,7 +55,15 @@ TEXT = """# Mobi v2 조립 설명서(초안)
 
 선택: 가슴 삼각형을 레진으로 굳힐 틀(`torso.emblem_mold`) 하나.
 
-**먼저 뽑아 볼 것**: ① 고관절 덩어리 하나 — 서보가 들어가고 나사가 물리는지(틈 0.3 mm) ② 통의 가슴 창 둘레 — LED 기판이 걸쇠에 걸리고 삼각형 조각이 맞는지.
+**먼저 뽑아 볼 것**: ① 고관절 덩어리 하나 — 서보가 들어가고 나사가 물리는지(틈 0.3 mm) ② 통의 가슴 창 둘레 — LED 기판이 걸쇠에 걸리고 삼각형 조각이 맞는지 ③ 손 하나 + 아래팔 끝 조각(`test_cuff` — 소매의 끝 8 mm) — 나사 둘이 물리고 두 윤곽이 맞는지. 파일은 `python -m cad.v2.export`가 낸다.
+
+### 0-1-1. 빡빡할 수 있는 자리
+
+끼우는 자리는 모두 옆으로 0.15 mm 넘게 틈을 두고 그렸다(형상 검사 — 제자리에서 옆으로 0.15 mm 흔들어도 닿지 않는다). 프린터가 조금 크게 뽑으면 틈이 작은 곳부터 빡빡해진다. 안 들어가면 아래 순서로 본다(사포로 다듬거나, 슬라이서의 '가로 치수 보정'을 −0.1 mm쯤 준다).
+
+| 옆 틈 | 단계 | 어디(검사에서 처음 닿는 짝) |
+| --- | --- | --- |
+{{fit_rows}}
 
 ### 0-2. 사는 부품
 
@@ -86,7 +96,7 @@ TEXT = """# Mobi v2 조립 설명서(초안)
 
 ## 2. 단계
 
-'나사' 칸의 수는 그 단계에서 조이는 M2 × 5의 개수다(왼쪽 한 번 분량). 한 대에 모두 {{screw_total}}개: 서보 몸체 {{screw_body}} + 혼 {{screw_horn}} + 덮개 {{screw_lid}} + 머리 {{screw_head}} + 몸통 안 {{screw_inner}}.
+'나사' 칸의 수는 그 단계에서 조이는 M2 × 5의 개수다(왼쪽 한 번 분량). 한 대에 모두 {{screw_total}}개: 서보 몸체 {{screw_body}} + 혼 {{screw_horn}} + 덮개 {{screw_lid}} + 머리 {{screw_head}} + 몸통 안 {{screw_inner}} + 손 {{screw_hand}}.
 
 | 단계 | 어디서 | 할 일 | 나사 | 적어 둘 것 |
 | --- | --- | --- | --- | --- |
@@ -98,7 +108,7 @@ TEXT = """# Mobi v2 조립 설명서(초안)
 
 ## 3. 순서 요약
 
-1. 책상에서 미리: D1(UNO Q + 구동 보드를 보드 받침판에), D2(폰 받침 + 자석 링), 다리 둘(L1~L10의 서보 넣기), 팔 둘(A1~A3), 목(H1~H3)
+1. 책상에서 미리: D1(UNO Q + 구동 보드를 보드 받침판에), D2(폰 받침 + 자석 링), D3(손을 아래팔 끝에), 다리 둘(L1~L10의 서보 넣기), 팔 둘(A1~A3), 목(H1~H3)
 2. 통: T1 → T2 → T3 → T3a → T3b → T4 → T5
 3. 다리를 통에(L2), 팔을 통에(A4), 머리(H4)
 4. 케이블을 꽂고(4절) 덮개(T6)
@@ -133,6 +143,7 @@ TEXT = """# Mobi v2 조립 설명서(초안)
 | 2 | 케이블 길이와 묶는 자리 — 실물로 맞춰 본 뒤 |
 | 3 | 배터리 팩의 실제 크기(받침판의 턱은 38 × 70에 틈 0.7로 그렸다) |
 | 4 | LED 기판과 삼각형 조각 — 가슴 창 둘레 시험 출력으로 확인 |
+| 5 | 끼우는 자리의 틈(0-1-1) — 고관절 덩어리 시험 출력으로 프린터의 치수 오차를 본 뒤 필요하면 보정 |
 """
 
 
@@ -142,7 +153,7 @@ def build() -> str:
     M = json.loads(robot.MASS_JSON.read_text(encoding="utf-8"))["parts"]
     R = ranges.load_ranges()
     sc = A["screws"]
-    n_checks = sum(1 + len(s["screws"]) for s in A["steps"]) + len(A["connectors"])
+    n_checks = sum(2 + len(s["screws"]) for s in A["steps"]) + len(A["connectors"])            # 단계마다 넣는 길 + 맞춤 틈 + 나사 묶음
     print_rows = "\n".join(f"| {PART_KO.get(n, n)} | {r['count']} | {r['orient']} | {r['g']:.1f} | {r['support_g']:.1f} | {r['time']} |" for n, r in M.items())
     step_rows = []
     for s in A["steps"]:
@@ -167,7 +178,7 @@ def build() -> str:
         "{{print_g}}": f"{sum(r['g'] * r['count'] for r in M.values()):.0f}", "{{print_rows}}": print_rows, "{{step_rows}}": "\n".join(step_rows),
         "{{cable_rows}}": cable_rows, "{{cable_count}}": cable_count, "{{range_rows}}": range_rows,
         "{{screw_total}}": str(sc["total"]), "{{screw_body}}": str(sc["servo_body"]), "{{screw_horn}}": str(sc["horn"]), "{{screw_lid}}": str(sc["lid"]),
-        "{{screw_head}}": str(sc["head"]), "{{screw_inner}}": str(sc["inner"]),
+        "{{screw_head}}": str(sc["head"]), "{{screw_inner}}": str(sc["inner"]), "{{screw_hand}}": str(sc["hand"]), "{{fit_rows}}": fit_rows(A),
         "{{led_cable}}": str(A["led_cable"]["buy_mm"]), "{{led_side}}": A["led_cable"]["side"],
     }
     text = TEXT
@@ -175,6 +186,33 @@ def build() -> str:
         text = text.replace(k, v)
     assert "{{" not in text, text[text.index("{{"):][:40]
     return text
+
+
+def fit_rows(A: dict) -> str:
+    """빡빡할 수 있는 자리 표: 맞춤 틈 검사에서 더 크게 흔들어 처음 닿은 단계끼리 묶는다(틈이 작은 것부터)."""
+    names = {**PART_KO, "tub": "통", "tub_led": "통(LED 자리)", "lid": "덮개", "tray": "배터리 받침판", "deck": "보드 받침판", "led": "LED 기판", "battery": "배터리 팩", "controller": "보드 묶음"}
+    servo = assembly_names()
+
+    def ko(pair: str) -> str:
+        out = []
+        for n in pair.split(" × "):
+            if n.startswith("@"):
+                out.append(servo.get(n[1:], n[1:]).replace("왼 ", "") + " 서보")
+            else:
+                out.append(names.get(n[2:] if n[:2] in ("l_", "r_") else n, n))
+        return " × ".join(out)
+
+    label = {0.15: "0.15 mm보다 작다", 0.25: "0.15~0.25 mm", 0.35: "0.25~0.35 mm", 0.5: "0.35~0.5 mm"}
+    groups = {}
+    for s in A["steps"]:
+        groups.setdefault(s["fit"]["tight_mm"], []).append(s)
+    rows = []
+    for lv in sorted(k for k in groups if k is not None):
+        where = list(dict.fromkeys(ko(s["fit"]["tight_where"]) for s in groups[lv]))
+        rows.append(f"| {label.get(lv, str(lv))} | {' · '.join(s['id'] for s in groups[lv])} | {' · '.join(where)} |")
+    if None in groups:
+        rows.append(f"| 0.5 mm 넘음 | {' · '.join(s['id'] for s in groups[None])} | 옆으로 걸리는 곳 없음(맞닿는 면에 나사로 붙인다) |")
+    return "\n".join(rows)
 
 
 def assembly_names() -> dict:

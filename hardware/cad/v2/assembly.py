@@ -8,6 +8,8 @@
 2. 나사 — 서보 몸체 나사(모서리 구멍)와 혼 나사 자리에 구멍이 뚫려 있고(나사 기둥이 부품과 겹치지 않는다), 머리 쪽으로 드라이버(굵기 5, 길이 40)가 지나갈 길이 있다.
 3. 커넥터 — 서보마다 플러그 둘과 전선이 들어갈 자리(뒷면 뒤 3 mm 층)를 어떤 출력 부품도 덮지 않는다(영점 자세, 온몸). LED 기판의 Qwiic 플러그 자리도 같이 본다.
 4. 순서 — 위의 검사는 STEPS의 순서대로, 그 단계에 이미 있는 것만 장애물로 본다. 순서가 곧 조립 순서의 초안이다.
+5. 맞춤 틈 — 제자리에 놓인 부품을 넣는 방향에 수직으로 ±0.15 mm 흔들어도 그때 있는 것들과 겹치지 않는다(2026-12-10 사용자: 실제 출력물이 결합 · 조립되어야 한다).
+   '넣는 길'은 치수가 꼭 맞을 때 지나가는지만 본다 — 틈이 0인 끼움은 통과하지만 실제 출력물(치수 오차 ±0.1~0.2)은 들어가지 않는다. 이 검사가 그런 자리를 잡는다.
 """
 from __future__ import annotations
 
@@ -23,6 +25,8 @@ from cad.v2.params import load
 
 OUT = Path(__file__).resolve().parent / "assembly.json"
 TOL = 0.5            # 겹침으로 보는 부피(mm³) — 면끼리 맞닿은 곳의 찌꺼기는 무시
+SHAKE = 0.15         # 맞춤 틈 검사에서 옆으로 흔드는 양(mm) — FDM 출력물의 치수 오차를 받아 줄 틈
+FIT_LEVELS = (0.25, 0.35, 0.5)    # 더 크게 흔들어 보는 단계(mm) — 처음 닿는 단계로 가장 빠듯한 자리를 가린다
 
 
 def _vol(a, b) -> float:
@@ -47,6 +51,7 @@ class World:
         uf = upper.servo_frames(P)
         self.frames.update({"l_shoulder_roll": uf["shoulder_roll"], "l_elbow": uf["elbow"], "neck_tilt": uf["neck_tilt"]})
         self.servo = {k: sv.place(sv.envelope(S), f) for k, f in self.frames.items()}
+        self.body = {k: sv.place(sv.body(S), f) for k, f in self.frames.items()}        # 혼을 뺀 몸체(맞춤 틈 검사)
         self.part = dict(torso.parts(P))
         self.part.update({f"l_{k}": v for k, v in leg.parts(P).items()})
         up = upper.parts(P)
@@ -69,7 +74,7 @@ STEPS = [
      "screws": [("horn", "l_hip_yaw", 1, "yoke_plate", leg.YAW_HORN_ANGLES)]},
     {"id": "T3", "text": "배터리 받침판을 통 바닥의 기둥 넷에 얹고(뒤 기둥의 못 둘에 구멍을 맞춘다) 배터리 팩을 턱 안에 놓는다 — 팩 위에 폼 패드", "move": ["tray", "battery"], "dir": (0, 0, 1), "dist": 100,
      "against": ["tub", "@l_hip_yaw"]},
-    {"id": "T3a", "text": "LED 기판을 가슴 창 뒤에(Qwiic 케이블을 먼저 꽂는다): 기울여서 아래 변을 턱 뒤에 넣고, 위를 앞으로 밀어 못 둘에 끼운다 — 왼쪽 걸쇠가 기판 뒤로 걸린다", "move": ["led"], "tilt": "led",
+    {"id": "T3a", "text": "LED 기판을 가슴 창 뒤에(Qwiic 케이블을 먼저 꽂는다): 기울여서 아래 변을 턱 뒤에 넣고, 위를 앞으로 밀어 못 둘에 끼운다 — 왼쪽 걸쇠가 기판 뒤로 걸린다", "move": ["led"], "tilt": "led", "fit_dir": (1, 0, 0),
      "path": [((0, 0, 1), 2.0), ((-1, 0, 0), 4.0), ((0, 0, 1), 100)], "against": ["tub_led", "tray", "battery"]},      # 눕힌 채 턱 위로 2 mm 들고, 뒤로 4 mm 빼고, 위로(더 들면 단자가 못에 닿는다)
     {"id": "D1", "text": "책상에서: UNO Q를 보드 받침판의 받침 기둥 넷에 나사로 묶고(위에서), 그 위에 구동 보드를 꽂는다", "move": ["controller"], "dir": (0, 0, 1), "dist": 40, "against": ["deck"],
      "bolts": ["uno"], "bolt_against": ["deck"]},
@@ -104,9 +109,11 @@ STEPS = [
     {"id": "A2", "text": "위팔 앞쪽을 덮고 서보 몸체 나사로 두 쪽을 묶는다", "move": ["l_upper_arm_front"], "dir": (1, 0, 0), "dist": 40, "against": ["l_upper_arm_back", "@l_shoulder_roll", "@l_elbow"],
      "screws": [("mount", "l_shoulder_roll", 1, "far", "wall"), ("mount", "l_shoulder_roll", -1, "far", "wall"), ("mount", "l_shoulder_roll", 1, "near", "drum"), ("mount", "l_shoulder_roll", -1, "near", "drum"),
                 ("mount", "l_elbow", 1, "far", "wall"), ("mount", "l_elbow", -1, "far", "wall"), ("mount", "l_elbow", 1, "near", "drum"), ("mount", "l_elbow", -1, "near", "drum")]},
-    {"id": "A3", "text": "아래팔을 밑에서 끼워 팔꿈치 혼 둘에(팔을 몸에 달기 전에 — 안쪽 나사는 몸통 옆이라 달고 나면 손이 안 닿는다)", "move": ["l_forearm"], "dir": (0, 0, -1), "dist": 45,
-     "against": ["l_upper_arm_back", "l_upper_arm_front", "@l_elbow"], "screws": [("horn", "l_elbow", 1, "arm_t", 45.0), ("horn", "l_elbow", -1, "arm_t", 45.0)]},
-    {"id": "A4", "text": "팔을 바깥에서 요크 원판 사이로 밀어 넣어 롤 혼 둘에(앞뒤에서 나사)", "move": ["l_upper_arm_back", "l_upper_arm_front", "@l_shoulder_roll", "@l_elbow", "l_forearm"], "dir": (0, 1, 0), "dist": 45,
+    {"id": "D3", "text": "책상에서: 손을 아래팔(소매) 끝 면에 맞대고 손끝 쪽에서 나사 둘로 묶는다(드라이버가 손 옆을 지나 들어간다)", "move": ["l_hand"], "dir": (0, 0, -1), "dist": 30, "against": ["l_forearm"],
+     "bolts": ["hand"]},
+    {"id": "A3", "text": "아래팔(+ 손)을 밑에서 끼워 팔꿈치 혼 둘에(팔을 몸에 달기 전에 — 안쪽 나사는 몸통 옆이라 달고 나면 손이 안 닿는다)", "move": ["l_forearm", "l_hand"], "dir": (0, 0, -1), "dist": 45,
+     "against": ["l_upper_arm_back", "l_upper_arm_front", "@l_elbow"], "screws": [("horn", "l_elbow", 1, "sleeve_out", 45.0), ("horn", "l_elbow", -1, "arm_t", 45.0)]},
+    {"id": "A4", "text": "팔을 바깥에서 요크 원판 사이로 밀어 넣어 롤 혼 둘에(앞뒤에서 나사)", "move": ["l_upper_arm_back", "l_upper_arm_front", "@l_shoulder_roll", "@l_elbow", "l_forearm", "l_hand"], "dir": (0, 1, 0), "dist": 45,
      "against": ["l_shoulder_yoke", "tub"], "screws": [("horn", "l_shoulder_roll", 1, "arm_t", 0.0), ("horn", "l_shoulder_roll", -1, "arm_t", 0.0)]},
     {"id": "H1", "text": "목 팬 서보를 덮개 밑에(위에서 나사 넷)", "move": ["@neck_pan"], "dir": (0, 0, -1), "dist": 40, "against": ["lid"], "screws": [("mount", "neck_pan", 1, "all", "lid")]},
     {"id": "H2", "text": "목 요크를 팬 혼에(위에서 받침 판을 지나 나사 넷 — 틸트 서보를 넣기 전에)", "move": ["neck_yoke"], "dir": (0, 0, 1), "dist": 40, "against": ["lid", "@neck_pan"],
@@ -125,7 +132,7 @@ STEPS = [
 def _wall(P, key: str) -> float:
     L, R, S, T = P.leg, P.print, P.servo, P.trunk
     H = S.body[2] / 2 + S.horn_t
-    return {"floor": R.floor, "pad": R.wall, "lid": R.lid, "wall": L.wall, "arm_t": L.arm_t, "yoke_plate": L.yoke_plate, "thick": H + L.arm_t - S.body[2] / 2,
+    return {"floor": R.floor, "pad": R.wall, "lid": R.lid, "wall": L.wall, "arm_t": L.arm_t, "sleeve_out": L.arm_t + P.arm.cheek[0], "yoke_plate": L.yoke_plate, "thick": H + L.arm_t - S.body[2] / 2,
             "drum": H - 0.6 - S.body[2] / 2, "neck": float(upper.geom(P).T[2] - S.body[0] / 2 - R.clearance - L.wall - upper.geom(P).pan[2])}[key]
 
 
@@ -202,12 +209,13 @@ def check_screws(W: World, st: dict) -> list:
     return rows
 
 
-BOLT_KO = {"deck": ("받침판", "보드 받침판의 귀", "벽 밖에서"), "uno": ("UNO Q", "UNO Q 고정 구멍", "위에서"), "head": ("머리", "폰 받침 → 머리 받침대", "폰 쪽에서")}
+BOLT_KO = {"deck": ("받침판", "보드 받침판의 귀", "벽 밖에서"), "uno": ("UNO Q", "UNO Q 고정 구멍", "위에서"), "head": ("머리", "폰 받침 → 머리 받침대", "폰 쪽에서"),
+           "hand": ("손", "손 밑판 → 아래팔 끝", "손끝 쪽에서")}
 
 
 def bolts(P) -> dict:
-    """서보 나사가 아닌 나사 묶음: 몸통 안(받침판 귀 · UNO Q) + 머리(폰 받침)."""
-    return {**torso.inner_bolts(P), "head": upper.head_bolts(P)}
+    """서보 나사가 아닌 나사 묶음: 몸통 안(받침판 귀 · UNO Q) + 머리(폰 받침) + 손(왼쪽)."""
+    return {**torso.inner_bolts(P), "head": upper.head_bolts(P), "hand": upper.hand_bolts(P)}
 
 
 def check_bolts(W: World, st: dict) -> list:
@@ -246,6 +254,44 @@ def check_bolts(W: World, st: dict) -> list:
         kind, what, face = BOLT_KO[group]
         rows.append({"kind": kind, "servo": what, "face": face, "n": len(group_bolts), "hole_ok": hole_bad == 0, "tool_ok": tool_bad == 0, "why": why})
     return rows
+
+
+def check_fit(W: World, st: dict) -> dict:
+    """맞춤 틈: 제자리에 놓인 것을 넣는 방향에 수직인 두 방향으로 ±SHAKE씩 흔들어도 그때 있는 것들과 겹치지 않는다 — 옆으로 그만큼 틈이 있다는 뜻이다.
+
+    넣는 방향으로 맞닿는 면(나사로 눌러 붙이는 자리)은 흔들어도 겹치지 않으므로 걸리지 않는다. 서보는 혼을 뺀 몸체로 견준다(혼 면은 판이 나사로 붙는 자리).
+    넣는 방향 = 빼는 길의 첫 구간(fit_dir이 있으면 그 방향 — 기울여 끼우는 LED 기판). touch = 일부러 옆으로 맞닿게 한 짝(있으면 뺀다).
+    tight_mm = 더 크게 흔들어(FIT_LEVELS) 처음 닿는 단계 — 그 단계의 옆 틈이 그 값보다 작다는 뜻이다(가장 빠듯한 자리를 알려 준다. 없으면 0.5 mm보다 넓다).
+    """
+    d = np.asarray(st.get("fit_dir") or (st.get("path") or [(st["dir"], st["dist"])])[0][0], float)
+    u = np.cross(d, (0.0, 0.0, 1.0)) if abs(d[2]) < 0.9 else np.cross(d, (1.0, 0.0, 0.0))
+    u = u / np.linalg.norm(u)
+    v = np.cross(d, u)
+    get = lambda n: W.body[n[1:]] if n.startswith("@") else W.get(n)
+    skip = {frozenset(pair) for pair in st.get("touch", [])}
+
+    def worst_at(delta: float) -> tuple:
+        worst, where = 0.0, None
+        for off in (u, -u, v, -v):
+            for mn in st["move"]:
+                shifted = Pos(*(off * delta)) * get(mn)
+                for fn in st["against"]:
+                    if frozenset((mn, fn)) in skip:
+                        continue
+                    vol = _vol(shifted, get(fn))
+                    if vol > worst:
+                        worst, where = vol, f"{mn} × {fn}"
+        return worst, where
+
+    w0, where0 = worst_at(SHAKE)
+    tight, tight_where = (SHAKE, where0) if w0 > TOL else (None, None)
+    if tight is None:
+        for lv in FIT_LEVELS:
+            w, wh = worst_at(lv)
+            if w > TOL:
+                tight, tight_where = lv, wh
+                break
+    return {"ok": w0 <= TOL, "worst_mm3": round(w0, 2), "where": where0, "shake_mm": SHAKE, "tight_mm": tight, "tight_where": tight_where}
 
 
 def check_connectors(W: World) -> dict:
@@ -298,13 +344,13 @@ def run(P) -> dict:
     W = World(P)
     steps = []
     for st in STEPS:
-        steps.append({"id": st["id"], "text": st["text"], "path": check_path(W, st), "screws": check_screws(W, st) + check_bolts(W, st)})
+        steps.append({"id": st["id"], "text": st["text"], "path": check_path(W, st), "fit": check_fit(W, st), "screws": check_screws(W, st) + check_bolts(W, st)})
     from cad.v2 import ranges
     return {"version": P.version, "fingerprint": ranges.fingerprint(P), "inner": inner_fingerprint(P), "steps": steps, "connectors": check_connectors(W), "screws": screw_count(P), "led_cable": led_cable(P)}
 
 
 def screw_count(P) -> dict:
-    """로봇 한 대의 나사 수(M2 × 5 접시머리 셀프태핑): 서보 몸체 · 혼 · 덮개 · 머리. 왼쪽 단계의 수를 오른쪽 몫까지 센다."""
+    """로봇 한 대의 나사 수(M2 × 5 접시머리 셀프태핑): 서보 몸체 · 혼 · 덮개 · 머리 · 몸통 안 · 손. 왼쪽 단계의 수를 오른쪽 몫까지 센다."""
     S, F = P.servo, P.fastener
     body = horn = 0
     for st in STEPS:
@@ -318,7 +364,8 @@ def screw_count(P) -> dict:
                 horn += n
     lid, head = len(torso.lid_screws(P)), len(upper.head_bolts(P))
     inner = sum(len(v) for v in torso.inner_bolts(P).values())                              # 보드 받침판의 귀 넷 + UNO Q 넷
-    return {"servo_body": body, "horn": horn, "lid": lid, "head": head, "inner": inner, "total": body + horn + lid + head + inner}
+    hand = 2 * len(upper.hand_bolts(P))                                                     # 손 하나에 둘(왼쪽 · 오른쪽)
+    return {"servo_body": body, "horn": horn, "lid": lid, "head": head, "inner": inner, "hand": hand, "total": body + horn + lid + head + inner + hand}
 
 
 STANDARD_MM = (50, 100, 150, 200, 250, 300)             # 케이블을 맞춰 살 길이(어림)
@@ -402,7 +449,7 @@ def figure(P, path: Path):
 
     leg_parts = ["l_hip_yoke", "l_hip_block", "l_femur", "l_tibia", "l_ankle_block", "l_foot"]
     leg_servos = ["l_hip_roll", "l_hip_pitch", "l_knee", "l_ankle_pitch", "l_ankle_roll"]
-    arm_parts = ["l_shoulder_yoke", "l_upper_arm_front", "l_upper_arm_back", "l_forearm"]
+    arm_parts = ["l_shoulder_yoke", "l_upper_arm_front", "l_upper_arm_back", "l_forearm", "l_hand"]
     arm_servos = ["l_shoulder_roll", "l_elbow"]
     body_parts = ["tub", "lid", "neck_yoke", "head_bracket", "head_pad"]
     body_servos = ["l_hip_yaw", "l_shoulder", "neck_pan", "neck_tilt"]
@@ -437,6 +484,10 @@ def main():
         mark = "○" if p["ok"] else "✕"
         bad += not p["ok"]
         print(f"{st['id']:4s} {mark} {st['text']}" + ("" if p["ok"] else f"  ← 걸림 {p['worst_mm3']} mm³: {p['where']}"))
+        f = st["fit"]
+        bad += not f["ok"]
+        if not f["ok"]:
+            print(f"       ✕ 맞춤 틈: 옆으로 {f['shake_mm']} mm 흔들면 겹친다 {f['worst_mm3']} mm³ — {f['where']}")
         for r in st["screws"]:
             ok = r["hole_ok"] and r["tool_ok"]
             bad += not ok
@@ -451,7 +502,7 @@ def main():
     lc = D["led_cable"]
     print(f"  LED  기판({lc['side']} 단자) → UNO Q의 Qwiic 단자: 길 따라 {lc['path_mm']} mm → {lc['buy_mm']} mm Qwiic 케이블")
     c = D["screws"]
-    print(f"나사(M2 × {P.fastener.len:g} 접시머리 셀프태핑): 서보 몸체 {c['servo_body']} + 혼 {c['horn']} + 덮개 {c['lid']} + 머리 {c['head']} + 몸통 안 {c['inner']} = {c['total']}개")
+    print(f"나사(M2 × {P.fastener.len:g} 접시머리 셀프태핑): 서보 몸체 {c['servo_body']} + 혼 {c['horn']} + 덮개 {c['lid']} + 머리 {c['head']} + 몸통 안 {c['inner']} + 손 {c['hand']} = {c['total']}개")
     print(f"걸리는 곳 {bad}")
 
 

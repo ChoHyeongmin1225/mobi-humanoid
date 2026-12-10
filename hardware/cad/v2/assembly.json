@@ -1,6 +1,6 @@
 {
  "version": "2.0-draft1",
- "fingerprint": "d5b254575b292405",
+ "fingerprint": "5d5c9377ce8f8dbc",
  "inner": "f2c7bef948185578",
  "steps": [
   {
@@ -10,6 +10,14 @@
     "ok": true,
     "worst_mm3": 0.0,
     "where": null
+   },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": null,
+    "tight_where": null
    },
    "screws": [
     {
@@ -31,6 +39,14 @@
     "worst_mm3": 0.0,
     "where": null
    },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": null,
+    "tight_where": null
+   },
    "screws": [
     {
      "kind": "혼",
@@ -51,6 +67,14 @@
     "worst_mm3": 0.0,
     "where": null
    },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": 0.35,
+    "tight_where": "tray × tub"
+   },
    "screws": []
   },
   {
@@ -61,6 +85,14 @@
     "worst_mm3": 0.0,
     "where": "led × tub_led (2 mm)"
    },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": 0.35,
+    "tight_where": "led × tub_led"
+   },
    "screws": []
   },
   {
@@ -70,6 +102,14 @@
     "ok": true,
     "worst_mm3": 0.0,
     "where": null
+   },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": null,
+    "tight_where": null
    },
    "screws": [
     {
@@ -91,6 +131,14 @@
     "worst_mm3": 0.0,
     "where": "controller × tub (40 mm)"
    },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": 0.25,
+    "tight_where": "deck × tub"
+   },
    "screws": [
     {
      "kind": "받침판",
@@ -110,6 +158,14 @@
     "ok": true,
     "worst_mm3": 0.0,
     "where": null
+   },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": null,
+    "tight_where": null
    },
    "screws": [
     {
@@ -131,6 +187,14 @@
     "worst_mm3": 0.0,
     "where": null
    },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": null,
+    "tight_where": null
+   },
    "screws": [
     {
      "kind": "혼",
@@ -151,6 +215,14 @@
     "worst_mm3": 0.0,
     "where": null
    },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": 0.35,
+    "tight_where": "@l_hip_roll × l_hip_block"
+   },
    "screws": [
     {
      "kind": "몸체",
@@ -170,6 +242,14 @@
     "ok": true,
     "worst_mm3": 0.0,
     "where": null
+   },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": null,
+    "tight_where": null
    },
    "screws": [
     {
@@ -200,6 +280,14 @@
     "worst_mm3": 0.0,
     "where": null
    },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": 0.35,
+    "tight_where": "@l_hip_pitch × l_hip_block"
+   },
    "screws": [
     {
      "kind": "몸체",
@@ -228,6 +316,14 @@
     "ok": true,
     "worst_mm3": 0.0,
     "where": null
+   },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": null,
+    "tight_where": null
    },
    "screws": [
     {
@@ -258,6 +354,14 @@
     "worst_mm3": 0.0,
     "where": null
    },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": 0.35,
+    "tight_where": "@l_knee × l_tibia"
+   },
    "screws": [
     {
      "kind": "몸체",
@@ -286,6 +390,14 @@
     "ok": true,
     "worst_mm3": 0.0,
     "where": null
+   },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": null,
+    "tight_where": null
    },
    "screws": [
     {
@@ -316,6 +428,14 @@
     "worst_mm3": 0.0,
     "where": null
    },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": 0.35,
+    "tight_where": "@l_ankle_roll × l_ankle_block"
+   },
    "screws": [
     {
      "kind": "몸체",
@@ -335,6 +455,14 @@
     "ok": true,
     "worst_mm3": 0.0,
     "where": null
+   },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": null,
+    "tight_where": null
    },
    "screws": [
     {
@@ -365,6 +493,14 @@
     "worst_mm3": 0.0,
     "where": null
    },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": 0.35,
+    "tight_where": "@l_ankle_pitch × l_ankle_block"
+   },
    "screws": [
     {
      "kind": "몸체",
@@ -393,6 +529,14 @@
     "ok": true,
     "worst_mm3": 0.0,
     "where": null
+   },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": null,
+    "tight_where": null
    },
    "screws": [
     {
@@ -423,6 +567,14 @@
     "worst_mm3": 0.0,
     "where": null
    },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": 0.35,
+    "tight_where": "@l_shoulder_roll × l_upper_arm_back"
+   },
    "screws": []
   },
   {
@@ -432,6 +584,14 @@
     "ok": true,
     "worst_mm3": 0.0,
     "where": null
+   },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": 0.35,
+    "tight_where": "l_upper_arm_front × @l_elbow"
    },
    "screws": [
     {
@@ -509,12 +669,48 @@
    ]
   },
   {
-   "id": "A3",
-   "text": "아래팔을 밑에서 끼워 팔꿈치 혼 둘에(팔을 몸에 달기 전에 — 안쪽 나사는 몸통 옆이라 달고 나면 손이 안 닿는다)",
+   "id": "D3",
+   "text": "책상에서: 손을 아래팔(소매) 끝 면에 맞대고 손끝 쪽에서 나사 둘로 묶는다(드라이버가 손 옆을 지나 들어간다)",
    "path": {
     "ok": true,
     "worst_mm3": 0.0,
     "where": null
+   },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": null,
+    "tight_where": null
+   },
+   "screws": [
+    {
+     "kind": "손",
+     "servo": "손 밑판 → 아래팔 끝",
+     "face": "손끝 쪽에서",
+     "n": 2,
+     "hole_ok": true,
+     "tool_ok": true,
+     "why": null
+    }
+   ]
+  },
+  {
+   "id": "A3",
+   "text": "아래팔(+ 손)을 밑에서 끼워 팔꿈치 혼 둘에(팔을 몸에 달기 전에 — 안쪽 나사는 몸통 옆이라 달고 나면 손이 안 닿는다)",
+   "path": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null
+   },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": null,
+    "tight_where": null
    },
    "screws": [
     {
@@ -545,6 +741,14 @@
     "worst_mm3": 0.0,
     "where": null
    },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": null,
+    "tight_where": null
+   },
    "screws": [
     {
      "kind": "혼",
@@ -574,6 +778,14 @@
     "worst_mm3": 0.0,
     "where": null
    },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": null,
+    "tight_where": null
+   },
    "screws": [
     {
      "kind": "몸체",
@@ -594,6 +806,14 @@
     "worst_mm3": 0.0,
     "where": null
    },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": null,
+    "tight_where": null
+   },
    "screws": [
     {
      "kind": "혼",
@@ -613,6 +833,14 @@
     "ok": true,
     "worst_mm3": 0.0,
     "where": null
+   },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": 0.35,
+    "tight_where": "@neck_tilt × neck_yoke"
    },
    "screws": [
     {
@@ -643,6 +871,14 @@
     "worst_mm3": 0.0,
     "where": null
    },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": null,
+    "tight_where": null
+   },
    "screws": [
     {
      "kind": "머리",
@@ -662,6 +898,14 @@
     "ok": true,
     "worst_mm3": 0.0,
     "where": null
+   },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": null,
+    "tight_where": null
    },
    "screws": [
     {
@@ -692,6 +936,14 @@
     "worst_mm3": 0.0,
     "where": null
    },
+   "fit": {
+    "ok": true,
+    "worst_mm3": 0.0,
+    "where": null,
+    "shake_mm": 0.15,
+    "tight_mm": 0.25,
+    "tight_where": "lid × tub"
+   },
    "screws": []
   }
  ],
@@ -715,7 +967,8 @@
   "lid": 4,
   "head": 4,
   "inner": 8,
-  "total": 246
+  "hand": 4,
+  "total": 250
  },
  "led_cable": {
   "path_mm": 55,

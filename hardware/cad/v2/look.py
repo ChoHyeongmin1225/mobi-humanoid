@@ -180,6 +180,27 @@ def shots(P, pose: str = "stand", out: Path = OUT, sol=None, theme: str | None =
     return paths
 
 
+def arm_shots(P, out: Path = OUT, sol=None, theme: str | None = None) -> Path:
+    """실제 색으로 왼팔(아래팔 소매 · 손)을 가까이서: 앞 · 앞 바깥 · 옆 · 뒤 안쪽 → arm.png."""
+    from cad.v2 import upper
+    sol, items, floor = _scene(P, "stand", sol, theme)
+    g = upper.geom(P)
+    zc = (g.R[2] + g.E[2] - P.arm.fore) / 2                           # 어깨에서 손끝까지의 가운데 높이
+    st = Studio(items, floor, size=(700, 1000), ss=2, theme=theme)
+    views = [st.shot(a, e, distance=0.56, look_z=zc - floor, look_xy=(float(g.E[0]), float(g.E[1]))) for a, e in ((0.0, -4.0), (40.0, -8.0), (90.0, -4.0), (205.0, -8.0))]
+    st.close()
+    W = sum(v.size[0] for v in views)
+    sheet = Image.new("RGB", (W, views[0].size[1]), "white")
+    x = 0
+    for v in views:
+        sheet.paste(v, (x, 0))
+        x += v.size[0]
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / "arm.png"
+    sheet.resize((W * 3 // 4, views[0].size[1] * 3 // 4), Image.LANCZOS).save(path)
+    return path
+
+
 def turntable(P, pose: str = "stand", out: Path = OUT, frames: int = 48, sol=None, theme: str | None = None) -> Path:
     sol, items, floor = _scene(P, pose, sol, theme)
     st = Studio(items, floor, size=(480, 600), ss=2, theme=theme)
@@ -192,13 +213,45 @@ def turntable(P, pose: str = "stand", out: Path = OUT, frames: int = 48, sol=Non
     return path
 
 
+def sheets(out: Path = OUT) -> dict:
+    """보고서에 싣는 묶음 그림 둘(이미 뽑아 둔 그림으로): poses.png = 앞 · 서 있는 모습 · 인사 · 걷는 자세, compare_ref.png = 처음 참고 그림과 나란히."""
+    from cad.v2.params import ROOT
+
+    def fit(path: Path, h: int, w: int) -> Image.Image:               # 높이 h로 줄이고 가운데 w만 남긴다
+        im = Image.open(path).convert("RGB")
+        im = im.resize((round(im.size[0] * h / im.size[1]), h), Image.LANCZOS)
+        x = max((im.size[0] - w) // 2, 0)
+        return im.crop((x, 0, x + min(w, im.size[0]), h))
+
+    def row(ims: list) -> Image.Image:
+        sheet = Image.new("RGB", (sum(i.size[0] for i in ims), ims[0].size[1]), "white")
+        x = 0
+        for i in ims:
+            sheet.paste(i, (x, 0))
+            x += i.size[0]
+        return sheet
+
+    paths = {"poses": out / "poses.png", "compare": out / "compare_ref.png"}
+    row([fit(out / n, 828, 600) for n in ("front.png", "hero.png", "hero_hello.png", "hero_walk.png")]).save(paths["poses"])
+    ref = Image.open(ROOT / "hardware" / "refs" / "front.png").convert("RGB")
+    ref = ref.resize((round(ref.size[0] * 690 / ref.size[1]), 690), Image.LANCZOS)
+    row([ref, fit(out / "front.png", 690, 500)]).save(paths["compare"])
+    return paths
+
+
 def main():
+    if "sheets" in sys.argv:                                         # python -m cad.v2.look sheets — 세 자세를 다 뽑은 뒤에
+        for k, p in sheets().items():
+            print(k, p)
+        return
     P = load()
     pose = sys.argv[sys.argv.index("--pose") + 1] if "--pose" in sys.argv else "stand"
     theme = sys.argv[sys.argv.index("--theme") + 1] if "--theme" in sys.argv else None
     sol, _, _ = _scene(P, pose, theme=theme)
     for k, p in shots(P, pose, sol=sol, theme=theme).items():
         print(k, p)
+    if pose == "stand" and theme is None:
+        print("arm", arm_shots(P, sol=sol))
     if "--no-turn" not in sys.argv:
         print("turn", turntable(P, pose, sol=sol, theme=theme))
 

@@ -4,7 +4,7 @@
     python -m cad.v2.export release   # → hardware/exports/v2/(저장소에 넣는 것 — 설계가 끝나 GitHub에 올릴 때만)
 
 - 왼쪽 · 오른쪽에 하나씩 쓰는 부품은 오른쪽 것(거울상)을 `_r`로 따로 낸다.
-- 조립 부품이 아닌 것 둘도 같이 낸다: 가슴 삼각형을 레진으로 굳힐 틀(emblem_mold), 통을 뽑기 전에 먼저 뽑아 볼 가슴 창 둘레 조각(test_chest_window).
+- 조립 부품이 아닌 것 셋도 같이 낸다: 가슴 삼각형을 레진으로 굳힐 틀(emblem_mold), 통을 뽑기 전에 먼저 뽑아 볼 가슴 창 둘레 조각(test_chest_window), 아래팔 끝 조각(test_cuff — 손을 묶어 본다).
 - 무게 · 받침 · 시간은 슬라이서 결과(print_mass.json — python -m cad.v2.slice)에서 README에 옮겨 적는다.
 """
 from __future__ import annotations
@@ -16,13 +16,14 @@ from build123d import Plane, export_step, mirror
 
 from cad import render
 from cad.v2 import robot, slice as slicer
-from cad.v2 import torso
+from cad.v2 import torso, upper
 from cad.v2.params import ROOT, load
 from cad.v2.report import PART_KO
 
 RELEASE = ROOT / "hardware" / "exports" / "v2"
 DRAFT = ROOT / "out" / "v2" / "export"
 TOL, ANG = 0.03, 0.2           # 삼각망 허용 오차(mm) · 각(rad)
+CUFF_H = 8.0                   # 아래팔 끝 시험 조각의 높이(밑구멍 깊이 4.3보다 넉넉히)
 
 
 def extras(P) -> dict:
@@ -31,7 +32,11 @@ def extras(P) -> dict:
     lf = torso.led_frame(P)
     c = torso.stack_box(P)
     cut = torso.tub(P) & torso._box_((c["x1"] - 2.0, -lf["y"] - 9.0, lf["z0"] - 14.0), (T.front[0] + 2.0, lf["y"] + 9.0, lf["z1"] + 6.0))
-    return {"emblem_mold": (torso.emblem_mold(P), "뒷면을 베드에(파인 쪽이 위로)"), "test_chest_window": (cut, "잘린 밑면을 베드에(통과 같은 방향)")}
+    A, g = P.arm, upper.geom(P)
+    z_cuff = g.E[2] - A.fore + A.hand[2] + A.cuff[0]                 # 아래팔(소매)의 끝 면
+    cuff = upper.parts(P)["forearm"] & torso._box_((g.E[0] - 40.0, g.E[1] - 40.0, z_cuff - 1.0), (g.E[0] + 40.0, g.E[1] + 40.0, z_cuff + CUFF_H))
+    return {"emblem_mold": (torso.emblem_mold(P), "뒷면을 베드에(파인 쪽이 위로)"), "test_chest_window": (cut, "잘린 밑면을 베드에(통과 같은 방향)"),
+            "test_cuff": (cuff, "손목 끝 면을 베드에(아래팔과 같은 방향)")}
 
 
 def _stl(path: Path, solid) -> int:
@@ -64,7 +69,8 @@ def run(P, OUT: Path) -> list:
     return rows
 
 
-EXTRA_KO = {"emblem_mold": "가슴 삼각형을 레진으로 굳힐 틀(선택)", "test_chest_window": "시험 출력: 통의 가슴 창 둘레(LED 기판 자리 · 삼각형 조각 맞춤 확인)"}
+EXTRA_KO = {"emblem_mold": "가슴 삼각형을 레진으로 굳힐 틀(선택)", "test_chest_window": "시험 출력: 통의 가슴 창 둘레(LED 기판 자리 · 삼각형 조각 맞춤 확인)",
+            "test_cuff": "시험 출력: 아래팔(소매)의 끝 8 mm — 손(hand.stl)을 나사 둘로 묶어 본다(밑구멍 · 접시머리 자리 · 윤곽 맞춤)"}
 
 
 def readme(P, rows: list) -> str:
@@ -79,7 +85,8 @@ def readme(P, rows: list) -> str:
     for name, n, files, how, *_ in rows:
         if not n:
             lines.append(f"| {EXTRA_KO[name]} | `{files[0]}` | {how} |")
-    lines += ["", "- 개수가 2인 부품은 왼쪽 것과 오른쪽 것(`_r`, 거울상)을 하나씩 뽑는다.", "- 받침(서포트)은 '받침' 칸이 큰 부품(위팔 두 쪽 · 목 요크 · 고관절 요크)만 켠다. 통은 끄고 뽑기를 권한다(보고서 7절).",
+    lines += ["", "- 개수가 2인 부품은 왼쪽 것과 오른쪽 것(`_r`, 거울상)을 하나씩 뽑는다.", "- 받침(서포트)은 '받침' 칸이 큰 부품(위팔 두 쪽 · 목 요크 · 고관절 요크)만 켠다. 통과 아래팔은 끄고 뽑기를 권한다(보고서 7절).",
+              "- 전부 뽑기 전에 먼저: `hip_block.stl`(서보 자리 · 나사) · `test_chest_window.stl` · `hand.stl` + `test_cuff.stl`. 끼우는 자리의 틈은 0.2~0.3 mm로 그렸다 — 빡빡하면 조립 설명서 0-1-1의 표 순서로 본다.",
               "- 조립은 [조립 설명서 초안](../../assembly/v2/manual.md), 설계 설명은 [보고서](../../../docs/reports/v2_style.md).", ""]
     return "\n".join(lines)
 

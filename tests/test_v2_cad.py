@@ -175,7 +175,7 @@ def test_print_mass_file_matches_the_shapes():
         assert abs(v - rows[name]["volume_cm3"]) <= 0.02 * rows[name]["volume_cm3"], (name, v, rows[name]["volume_cm3"])
         assert 0.6 < rows[name]["g"] / robot.estimate_mass(solid) < 1.15, name          # 어림 식과 크게 다르지 않다
         total += rows[name]["g"] * n
-    assert total < 348.0, total                                 # 출력물 합계(서포트 빼고) — 예전 네모 모양(348 g)보다 가볍게 지킨다. 손 · 아래팔을 두껍게 하고(2026-12-10 사용자) 339 g
+    assert total < 360.0, total                                 # 출력물 합계(서포트 빼고) — 예전 네모 모양은 348 g이었다. 팔 · 손을 리쿠처럼 굵은 소매 + 따로 뽑는 손으로 바꿔(2026-12-10 사용자) 356 g
     assert all(r["fits_bed"] for r in rows.values())            # 놓는 방향 그대로 프린터(240 × 190 × 200)에 들어간다
     support = sum(r["support_g"] * r["count"] for r in rows.values())
     assert support < 60.0, support                              # 슬라이서가 자동으로 세운 받침(45°보다 누운 곳 — 벽의 작은 구멍 밑 기둥까지 센 값이라 위쪽 한계다)
@@ -241,46 +241,65 @@ def test_phone_pad_seats_a_magnet_ring_and_leg_plates_have_tie_slots():
         assert style.vol(bridge & pl[name]) > 0.95 * style.vol(bridge), name
 
 
-def test_hand_is_a_mitten_with_a_thumb_and_three_fingers():
-    """손: 엄지가 따로 있는 벙어리장갑(손가락 셋) — 2026-12-10 사용자('좀 더 소셜 로봇 같은 손'). 뒤(손바닥 쪽)는 평평해서 그 면을 베드에 놓고 뽑는다."""
+def test_forearm_is_a_sleeve_and_the_hand_is_a_stubby_mitt():
+    """아래팔 · 손 — 2026-12-10 사용자: "토룩의 리쿠나 kebbi 로봇을 참고해서 팔과 손의 크기를 맞춰줘".
+
+    손목이 잘록하지 않다: 아래팔은 위팔만큼 굵은 소매이고 손은 소매 끝에서 나오는 뭉툭한 벙어리장갑(소매의 3/4쯤)이다. 둘을 따로 뽑아 나사 둘로 묶는다 — 둘 다 세워서 받침 없이 뽑힌다.
+    """
     from cad.v2 import style, upper
+    from cad.v2.leg import _box
     A = P.arm
     g = upper.geom(P)
-    fore = upper.parts(P)["forearm"]
-    lo, hi = style.bbox(fore)                                                    # 삼각망으로(OCCT 겉 상자는 굽은 면에서 크게 나온다)
-    xb = g.E[0] - A.back
-    assert abs(lo[0] - xb) < 0.05                                                # 평평한 뒤
-    assert abs(lo[2] - (g.E[2] - A.fore)) < 0.3                                  # 손끝
-    hy, hh, hz, out = A.hand
-    yh, z_tip = g.E[1] + out, g.E[2] - A.fore
-    from cad.v2.leg import _box
-    tip = fore & _box((xb + A.fingers[3] + 0.3, yh - 30, z_tip - 1), (xb + 40, yh + 30, z_tip + 6.0))
-    assert len(tip.solids()) == 3                                                # 손끝은 손가락 셋으로 갈라진다(손바닥 쪽에 얇은 살만 남기고)
-    thumb = fore & _box((xb - 1, yh - 40, z_tip - 1), (xb + 40, yh - hy - 0.8, z_tip + 2 * hz))
-    assert style.vol(thumb) > 60.0                                               # 손바닥 밖으로 나온 엄지(몸 쪽)
-    assert lo[1] > P.trunk.w / 2 + 3.0                                           # 몸통 옆(52)에서 3 mm 넘게 떨어져 있다
-    # 두께(2026-12-10 사용자: "팔과 손의 두께가 비슷했으면") — 반쪽이 아니다: 손과 아래팔 위쪽이 위팔 두께의 0.7을 넘는다
     pu = upper.parts(P)
-    arm_t = style.bbox(pu["upper_arm_front"])[1][0] - style.bbox(pu["upper_arm_back"])[0][0]
-    hand = fore & _box((xb - 1, yh - 40, z_tip - 1), (xb + 60, yh + 40, z_tip + 2 * hz))
-    top = fore & _box((xb - 1, g.E[1] - 12.0, g.E[2] - A.joint_r - 12.0), (xb + 60, g.E[1] + 12.0, g.E[2] - A.joint_r - 3.0))
-    for part, want in ((hand, hh), (top, None)):
-        t = style.bbox(part)[1][0] - xb
-        assert t > 0.7 * arm_t, (t, arm_t)
-        if want:
-            assert abs(t - want) < 0.3
-    # 그래도 받침 없이 뽑힌다: 베드(뒤 평면)에서 1 mm 올라가는 동안 가장자리가 1 mm 넘게 밖으로 나가지 않는다(45°)
-    for part in (hand, fore & _box((xb - 1, g.E[1] - 40, g.E[2] - A.wrist[2] - 8.0), (xb + 60, g.E[1] + 40, g.E[2] - A.joint_r - 2.0))):
-        s0 = style.bbox(part & _box((xb - 1, -200, -200), (xb + 0.25, 200, 200)))
-        s1 = style.bbox(part & _box((xb + 1.0, -200, -200), (xb + 1.25, 200, 200)))
-        grow = max(float(np.max(s1[1][1:] - s0[1][1:])), float(np.max(s0[0][1:] - s1[0][1:])))
-        assert grow < 1.0 + 0.3, grow
+    fore, hand = pu["forearm"], pu["hand"]
+    assert len(fore.solids()) == 1 and len(hand.solids()) == 1
+    (flo, fhi), (hlo, hhi) = style.bbox(fore), style.bbox(hand)
+    ft, ch = A.cuff
+    z_tip = g.E[2] - A.fore
+    z_cuff = z_tip + A.hand[2] + ft
+    assert abs(flo[2] - z_cuff) < 0.05 and abs(hhi[2] - z_cuff) < 0.05           # 소매 끝 면과 손 밑판이 한 면에서 만난다
+    assert abs(hlo[2] - z_tip) < 0.5                                             # 손끝
+    assert flo[1] > P.trunk.w / 2 + 3.0                                          # 몸통 옆(52)에서 3 mm 넘게 떨어져 있다
+    assert style.vol(fore & hand) < 0.5                                          # 둘은 맞닿을 뿐 겹치지 않는다
+    # 굵기: 소매는 어느 높이에서나 위팔 몸체(27)보다 가늘지 않다 — 손목이 없다(윗면의 둥글린 모서리 아래까지 본다)
+    arm_t = 2 * (g.t / 2 + P.leg.wall)
+    for z in np.linspace(z_cuff + 1.0, g.E[2] - A.joint_r - sum(A.sleeve_top[:2]) - 1.0, 6):
+        lo, hi = style.bbox(fore & _box((-100, -200, z), (100, 200, z + 0.5)))
+        assert hi[0] - lo[0] >= arm_t - 0.1 and hi[1] - lo[1] >= arm_t - 0.1, (z, hi - lo)
+    # 손은 소매 끝보다 한 둘레 작다(리쿠: 폭의 3/4쯤) — 폭 · 두께 모두 소매 끝의 0.6~0.85
+    cuff = style.bbox(fore & _box((-100, -200, z_cuff), (100, 200, z_cuff + 1.0)))
+    mitt = style.bbox(hand & _box((-100, -200, z_cuff - ft - 1.5), (100, 200, z_cuff - ft - 0.5)))
+    for k in (0, 1):
+        ratio = (mitt[1][k] - mitt[0][k]) / (cuff[1][k] - cuff[0][k])
+        assert 0.6 < ratio < 0.85, (k, ratio)
+    # 세워서 받침 없이: 소매는 손목 끝 면에서 위로 가며 밖으로 나가지 않는다(벌어진 쪽이 베드), 손은 밑판에서 손끝으로 가며 줄어든다
+    prev = None
+    for z in np.linspace(z_cuff + ch + 0.1, g.E[2] - A.joint_r - 1.5, 8):
+        lo, hi = style.bbox(fore & _box((-100, -200, z), (100, 200, z + 0.3)))
+        if prev is not None:
+            assert np.all(hi[:2] <= prev[1][:2] + 0.05) and np.all(lo[:2] >= prev[0][:2] - 0.05), z
+        prev = (lo, hi)
+    prev = None
+    for z in np.linspace(z_cuff - ft + 0.1, z_tip + 1.0, 10):                    # 밑판 위 → 손끝(베드에서 멀어지는 쪽)
+        lo, hi = style.bbox(hand & _box((-100, -200, z - 0.3), (100, 200, z)))
+        if prev is not None:
+            assert np.all(hi[:2] <= prev[1][:2] + 0.05) and np.all(lo[:2] >= prev[0][:2] - 0.05), z
+        prev = (lo, hi)
+    # 손 나사 둘: 밑판에 구멍이 뚫려 있고 소매 끝에 밑구멍이 있다
+    F = P.fastener
+    from build123d import Cylinder, Pos
+    for b in upper.hand_bolts(P):
+        x, y, z = b["p"]
+        assert style.vol(hand & (Pos(x, y, z - ft / 2) * Cylinder(F.d / 2 - 0.1, ft - 0.2))) < 0.01
+        assert style.vol(fore & (Pos(x, y, z + 1.5) * Cylinder(0.5, 2.6))) < 0.01
+        ring = Pos(x, y, z + 1.5) * Cylinder(F.d / 2 + 0.8, 2.6) - Pos(x, y, z + 1.5) * Cylinder(F.d / 2 - 0.1, 2.8)
+        assert style.vol(fore & ring) > 0.95 * style.vol(ring)                   # 밑구멍 둘레에 살이 있다
 
 
 def test_assembly_check_passes_for_every_servo():
     """assembly.json(조립 검사 결과): 서보마다 넣는 길이 있고, 나사 구멍이 뚫려 있고 드라이버가 닿고, 커넥터 자리를 덮는 부품이 없다 — 형상을 바꾸면 python -m cad.v2.assembly.
 
-    2026-12-10 사용자: "실제로 저렇게 뽑아서 모터랑 결합 가능한지 체크".
+    2026-12-10 사용자: "실제로 저렇게 뽑아서 모터랑 결합 가능한지 체크" · "어떻게든 결합이 가능한 형태여야해(실 출력물 결합 및 조립 가능)".
     """
     import json
     from cad.v2 import assembly, ranges
@@ -289,6 +308,7 @@ def test_assembly_check_passes_for_every_servo():
     assert [s["id"] for s in D["steps"]] == [s["id"] for s in assembly.STEPS]
     for st in D["steps"]:
         assert st["path"]["ok"], (st["id"], st["path"])
+        assert st["fit"]["ok"] and st["fit"]["shake_mm"] >= 0.15, (st["id"], st["fit"])       # 맞춤 틈: 옆으로 0.15 mm 흔들어도 닿지 않는다(실제 출력물이 들어간다)
         for r in st["screws"]:
             assert r["hole_ok"] and r["tool_ok"], (st["id"], r)
     servos = {"l_hip_yaw", "l_shoulder", "neck_pan", "l_hip_roll", "l_hip_pitch", "l_knee", "l_ankle_pitch", "l_ankle_roll", "l_shoulder_roll", "l_elbow", "neck_tilt"}

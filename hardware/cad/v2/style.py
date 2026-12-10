@@ -63,6 +63,35 @@ def skin(rows: list, n: int = 96):
     return Solid(Shell(faces))
 
 
+def rrect(cx: float, cy: float, a: float, b: float, r: float, m: int = 8) -> list:
+    """둥근 사각형의 꼭짓점(위에서 보아 반시계): 가운데 (cx, cy), 반 크기 a(x) · b(y), 모서리 반지름 r, 모서리마다 m 마디. 점 수는 4(m + 1)로 늘 같다(단면끼리 잇기 좋게)."""
+    r = max(min(r, a - 1e-3, b - 1e-3), 1e-3)
+    pts = []
+    for k, (sx, sy) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
+        for t in np.linspace(0.0, math.pi / 2, m + 1):
+            ang = k * math.pi / 2 + t
+            pts.append((cx + sx * (a - r) + r * math.cos(ang), cy + sy * (b - r) + r * math.sin(ang)))
+    return pts
+
+
+def hull(rings: list):
+    """닫힌 단면 고리들(z가 커지는 순서, 고리마다 점 수가 같고 위에서 보아 반시계 — 점은 (x, y, z))을 이은 다면체 솔리드. skin과 같은 방식이다(평평한 세모 면).
+
+    고리는 평면이기만 하면 기울어도 된다(양 끝 고리가 뚜껑 면이 된다).
+    """
+    from build123d import Shell, Solid
+    rings = [np.asarray(r, float) for r in rings]
+    m = len(rings[0])
+    faces = [Face(Wire.make_polygon([tuple(p) for p in rings[0][::-1]], close=True)), Face(Wire.make_polygon([tuple(p) for p in rings[-1]], close=True))]
+    for lo, hi in zip(rings, rings[1:]):
+        for j in range(m):
+            k = (j + 1) % m
+            a, b_, c, d = tuple(lo[j]), tuple(lo[k]), tuple(hi[k]), tuple(hi[j])
+            faces.append(Face(Wire.make_polygon([a, b_, c], close=True)))
+            faces.append(Face(Wire.make_polygon([a, c, d], close=True)))
+    return Solid(Shell(faces))
+
+
 def rprism(cx: float, cy: float, z0: float, z1: float, dx: float, dy: float, r: float):
     """둥근 사각 기둥: xy 단면 dx × dy(모서리 반지름 r), 높이 z0~z1."""
     r = max(min(r, min(dx, dy) / 2 - 0.05), 0.3)

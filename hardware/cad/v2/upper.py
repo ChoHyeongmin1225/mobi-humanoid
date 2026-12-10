@@ -7,8 +7,9 @@
 겉모양(2026-12-09 밤 — 네모 상자가 아니게):
 - 위팔은 서보 둘을 품은 둥근 덩어리다. 위 끝은 어깨 롤 축 둘레의 통, 아래 끝은 팔꿈치 축 둘레의 통(서보의 가까운 끝을 감싸는 얇은 껍데기)이고,
   통의 양 끝은 공으로 깎아 둥글다. 통은 제 축으로 돌아도 자리가 바뀌지 않아 요크 · 아래팔 포크와 닿지 않는다.
-- 요크와 아래팔 포크는 그 통의 양 끝을 원판으로 잡는다. 앞에서 보면 어깨가, 옆에서 보면 팔꿈치가 둥근 원으로 보인다.
-- 아래팔은 팔꿈치에서 손목으로 가늘어지는 달걀꼴 단면이고 끝은 둥근 손(벙어리장갑)이다.
+- 요크는 그 통의 양 끝을 원판으로 잡는다. 앞에서 보면 어깨가 둥근 원으로 보인다.
+- 아래팔은 위팔만큼 굵은 둥근 사각 소매다(2026-12-10 사용자 — 리쿠 · Kebbi처럼 팔과 손의 크기를 맞춘다). 소매의 옆면이 팔꿈치 축 위까지 올라가 팔꿈치 통의 양 끝을 잡는다(옆에서 보면 둥근 머리).
+  손은 소매 끝에서 나오는 뭉툭한 벙어리장갑이고, 따로 뽑아 나사 둘로 소매 끝에 묶는다(parts의 forearm · hand, hand_bolts).
 - 폰 받침은 모서리가 크게 둥근 판(가운데 창)이고, 밑에 폰을 받치는 턱이 있다. 옆의 세모꼴 판이 틸트 혼에서 받침 뒤로 올라가 폰 무게를 받는다.
 """
 from __future__ import annotations
@@ -16,7 +17,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import numpy as np
-from build123d import Axis, Box, Circle, Cylinder, Ellipse, Plane, Pos, Rectangle, RectangleRounded, Rot, Sphere, extrude, revolve
+from build123d import Axis, Box, Circle, Cylinder, Plane, Pos, Rectangle, RectangleRounded, Rot, revolve
 
 from cad.v2 import hd1910 as sv
 from cad.v2 import style
@@ -26,6 +27,7 @@ ARM_JOINTS = ("shoulder_pitch", "shoulder_roll", "elbow")
 ARM_LINKS = ("trunk", "shoulder", "upper_arm", "forearm")
 HEAD_JOINTS = ("neck_pan", "neck_tilt")
 HEAD_LINKS = ("trunk", "neck", "head")
+TIP_N = 3.0                # 손끝을 둥글리는 곡선의 지수(2 = 타원, 클수록 뭉툭하다)
 WANT = {"shoulder_pitch": (-150, 90), "shoulder_roll": (-10, 120), "elbow": (-120, 5), "neck_pan": (-90, 90), "neck_tilt": (-50, 20)}   # 바라는 범위(°)
 
 
@@ -51,23 +53,6 @@ def servo_frames(P) -> dict:
         "elbow": sv.frame(g.E, (0, 1, 0), (0, 0, -1)),               # 몸체는 위로, 구동 혼은 바깥
         "neck_tilt": sv.frame(g.T, (0, 1, 0), (1, 0, 0)),            # 몸체는 뒤로 눕힘, 구동 혼은 왼쪽
     }
-
-
-def _dome(half: float, thick: float) -> tuple:
-    """평면 위에 놓인 둥근 단면(타원)의 앞뒤 반지름 rho와 평면 밑으로 숨는 깊이 — 평면에서 잘린 가장자리가 꼭 45°로 올라오게.
-
-    좌우 반지름 half, 평면에서 꼭대기까지 thick. 타원을 평면에서 자른 자리의 기울기가 45°이려면 가운데가 평면 위 rho² / √(rho² + half²)에 있어야 한다
-    → rho · (1 + rho / √(rho² + half²)) = thick을 푼다(받침 없이 뽑히는 가장 통통한 모양).
-    """
-    import math
-    lo, hi = 0.0, thick
-    for _ in range(60):
-        rho = (lo + hi) / 2
-        if rho * (1.0 + rho / math.hypot(rho, half)) < thick:
-            lo = rho
-        else:
-            hi = rho
-    return rho, 2.0 * rho - thick
 
 
 def _drum(c, r: float, half: float, axis: str, cut: float = 1.5):
@@ -114,48 +99,68 @@ def parts(P) -> dict:
             arm_body = arm_body - mount(n, face, L.wall, "far") - mount(n, face, half - g.t / 2, "near")
     out["upper_arm_front"] = arm_body & _box((Rp[0], Rp[1] - 50.0, E[2] - 50.0), (Rp[0] + 50.0, Rp[1] + 50.0, Rp[2] + 50.0))
     out["upper_arm_back"] = arm_body & _box((Rp[0] - 50.0, Rp[1] - 50.0, E[2] - 50.0), (Rp[0], Rp[1] + 50.0, Rp[2] + 50.0))
-    # 아래팔 + 손: 팔꿈치 통의 양 끝을 잡는 원판 둘 + 손목으로 가늘어지는 팔 + 손목 띠 + 엄지가 따로 있는 벙어리장갑 손(손가락 셋).
-    # 모두 뒤 평면(x = 팔꿈치 축 − back, 손바닥 쪽) 위에 놓인 둥근 덩어리다 — 그 평면을 베드에 놓고 받침 없이 뽑는다.
-    # 둥근 단면을 한가운데에서 자르면 반쪽(얇다)이 된다. 평면에서 45°로 올라오는 자리에서 자르면 받침 없이 뽑히면서 두께가 거의 다 남는다(_dome)
+    # 아래팔(소매) + 손 — 2026-12-10 사용자: 리쿠 · Kebbi처럼 팔과 손의 크기를 맞춘다. 손목이 잘록하지 않다: 아래팔은 위팔과 같은 굵기의 둥근 사각 소매이고
+    # (팔꿈치 통을 양옆에서 감싸는 옆판이 그대로 소매의 옆면이 된다) 손은 소매 끝에서 나오는 뭉툭한 벙어리장갑이다(소매보다 한 둘레 작다).
+    # 둘을 따로 뽑는다 — 소매는 손목 끝 면을, 손은 밑판(손목 깃)을 베드에 놓고 세워서 받침 없이. 손은 손끝 쪽에서 나사 둘로 소매 끝에 묶는다(hand_bolts)
     yo, yi = E[1] + g.H, E[1] - g.H
-    xb = E[0] - A.back                                        # 뒤 평면
-    front = _box((xb, E[1] - 60.0, E[2] - A.fore - 5.0), (xb + 60.0, E[1] + 60.0, E[2] + 60.0))
-    fork = style.slot((E[0], E[2]), (E[0], E[2] - jr - 8.0), r) + Pos(E[0], E[2]) * Circle(A.disc_r)
-    wy, wt, wz = A.wrist
-    hy, ht, hz, h_out = A.hand
-    z_top, z_w, z_tip = E[2] - jr - 1.0, E[2] - wz, E[2] - A.fore
-    z_p = z_tip + hz                                          # 손 가운데
+    sx, (sr0, sr), f_out, f_x = A.sleeve                      # 모서리 반지름: 위(팔꿈치 쪽) sr0 · 손목 끝 sr
+    gap_top, r_top, root = A.sleeve_top
+    c_out, edge = A.cheek
+    ft, ch = A.cuff
+    hy, hx, hl, hr, taper, cap, slant = A.hand
+    by = g.H + L.arm_t                                        # 소매의 좌우 반폭(옆판 바깥 면까지)
+    z_top = E[2] - jr - gap_top                               # 소매 윗면(팔꿈치 통 밑)
+    z_tip = E[2] - A.fore                                     # 손끝
+    z_cuff = z_tip + hl + ft                                  # 소매 끝 면(손의 밑판과 맞닿는다)
+    z_f = z_cuff - ft                                         # 밑판의 손 쪽 면
+    yc = E[1] + f_out / 2                                     # 소매 끝 · 손의 가운데(벌어진 만큼 바깥으로)
 
-    def row(z, half, thick):                                  # 높이 z의 단면: 좌우 반지름 half, 뒤 평면에서 앞으로 thick
-        rho, hide = _dome(half, thick)
-        return (float(z), xb - hide, xb + thick, half, rho, rho, 2.0, 2.0)
+    def section(z, inset=0.0):                                # 높이 z의 소매 단면(둥근 사각형): 끝으로 갈수록 바깥 · 앞뒤로 벌어진다(몸 쪽 옆면은 곧다 — 허벅지 쪽)
+        k = min(max((z_top - z) / (z_top - z_cuff), 0.0), 1.0)
+        y_in, y_out = E[1] - by, E[1] + by + c_out + (f_out - c_out) * k           # 바깥 면은 위에서 이미 c_out 나와 있다(바깥 옆판이 그만큼 두껍다)
+        return [(x, y, float(z)) for x, y in style.rrect(E[0], (y_in + y_out) / 2, sx + f_x * k - inset, (y_out - y_in) / 2 - inset, sr0 + (sr - sr0) * k - inset)]
 
-    rows = []
-    for z in np.linspace(z_w - 6.0, z_top, 15):
-        k = style.smooth((z - z_w) / (z_top - z_w))
-        rows.append(row(z, wy + (A.top_r[0] - wy) * k, wt + (A.top_r[1] - wt) * k))
-    limb = Pos(0, E[1], 0) * style.skin(rows, n=48)
-    limb = limb - style.barrel_y(E, jr + 0.7, yi + 0.3, yo - 0.3)                    # 팔꿈치 통이 도는 자리
-    cy, ct, cw = A.cuff
-    cuff = Pos(0, E[1], 0) * style.skin([row(z_w - 1.5, cy, ct), row(z_w - 1.5 + cw, cy, ct)], n=48)
-    yh = E[1] + h_out                                         # 손 가운데의 y(왼팔: 바깥쪽이 +)
-    ha, _ = _dome(max(hy, hz), ht)                            # 손: 타원체. 앞뒤 반지름 ha, 가운데는 뒤 평면에서 ht − ha 앞
-    palm = style.ellipsoid((xb + ht - ha, yh, z_p), ha, hy, hz)
-    tr, (t0y, t0z), (t1y, t1z) = A.thumb
-    thumb = None
-    for i in range(9):                                        # 엄지: 두 점을 잇는 둥근 막대(공을 이어 붙인다 — 공도 45° 자리에서 평면에 앉는다)
-        f = i / 8.0
-        ball = Pos(xb + 0.7071 * tr, yh - (t0y + (t1y - t0y) * f), z_p + t0z + (t1z - t0z) * f) * Sphere(tr)
-        thumb = ball if thumb is None else thumb + ball
-    fy, fw, fl, fb, fg = A.fingers
-    hand = palm + thumb
-    for sy in (fy, -fy):                                      # 손가락 사이 틈 둘(손등 쪽에서 판다 — 손바닥 쪽에 살 fb를 남긴다)
-        hand = hand - _box((xb + fb, yh + sy - fw / 2, z_tip - 1.0), (xb + 60.0, yh + sy + fw / 2, z_tip + fl))
-    fore = style.plate_y(fork, yo, yo + L.arm_t) + style.plate_y(fork, yi - L.arm_t, yi) + limb + cuff + hand
-    fore = (fore & front) - horn(fr["elbow"], 1, phase=45.0) - horn(fr["elbow"], -1, phase=45.0)
-    for sy in (fy, -fy):                                      # 손바닥 쪽(베드에 닿는 평평한 면)의 얕은 홈 — 손을 들었을 때도 손가락이 보인다
-        fore = fore - _box((xb - 1.0, yh + sy - fw / 2, z_tip - 1.0), (xb + fg, yh + sy + fw / 2, z_tip + fl - 1.5))
+    body = style.hull([section(z_cuff, ch), section(z_cuff + ch), section(z_top), section(E[2] + sx + 2.0)])
+    arch = style.plate_y(Pos(E[0], E[2]) * Circle(sx) + Pos(E[0], E[2] - 60.0) * Rectangle(4.0 * sx, 120.0), E[1] - 40.0, E[1] + 40.0)   # 옆모습: 팔꿈치 축 둘레의 반원 + 그 아래 전부
+    core = body & _box((E[0] - 40.0, yi, z_cuff - 5.0), (E[0] + 40.0, yo, z_top))          # 옆판 사이의 몸(윗면이 팔꿈치 통 밑)
+    for sgn in (1, -1):                                       # 윗면의 앞 · 뒤 모서리를 둥글린다(팔을 굽힐 때 위팔 앞면에 늦게 닿는다)
+        xc = E[0] + sgn * (sx - r_top)
+        tool = Pos(xc + sgn * (r_top + 1.0) / 2, z_top - r_top / 2 + 0.5) * Rectangle(r_top + 1.0, r_top + 1.0) - Pos(xc, z_top - r_top) * Circle(r_top)
+        core = core - style.plate_y(tool, yi - 1.0, yo + 1.0)
+    cheeks = (body & arch) - _box((E[0] - 40.0, yi, z_cuff - 5.0), (E[0] + 40.0, yo, E[2] + 40.0))   # 옆판 둘(소매의 옆면이 팔꿈치 축 위까지 올라간 것)
+    # 옆판의 앞 · 뒤 끝은 소매의 둥근 모서리를 따라가면 칼날처럼 얇아진다(두께 0까지) → 두께가 edge만큼 남는 자리에서 곧게 자른다(cheek_edge)
+    for side in (1, -1):                                      # 바깥(구동 혼 쪽 — 팔꿈치 토크를 혼자 받는다, c_out만큼 두껍다) · 안쪽
+        x_edge = cheek_edge(P, side)
+        y0, y1 = sorted((E[1] + side * g.H, E[1] + side * 40.0))
+        for sgn in (1, -1):
+            x0, x1 = sorted((E[0] + sgn * x_edge, E[0] + sgn * 40.0))
+            cheeks = cheeks - _box((x0, y0, z_top), (x1, y1, E[2] + 40.0))
+    fore = cheeks + core
+    x0, x1 = E[0] - (sx - r_top - 0.5), E[0] + (sx - r_top - 0.5)
+    # 옆판 뿌리의 안쪽 모서리에 덧살(세워 뽑으면 층이 팔 길이를 가로지른다 — 뿌리에 힘이 몰리지 않게). 팔꿈치 통의 둥근 끝과는 1.6 mm 남는다
+    fore = fore + style.plate_x(style.poly([(yi - 0.5, z_top - 0.5), (yi + root, z_top - 0.5), (yi + root, z_top), (yi, z_top + root), (yi - 0.5, z_top + root)]), x0, x1)
+    fore = fore + style.plate_x(style.poly([(yo + 0.5, z_top - 0.5), (yo + 0.5, z_top + root), (yo, z_top + root), (yo - root, z_top), (yo - root, z_top - 0.5)]), x0, x1)
+    fore = fore - style.barrel_y(E, jr + 0.7, yi + 0.3, yo - 0.3)                           # 팔꿈치 통이 도는 자리
+    fore = fore - horn(fr["elbow"], 1, plate=L.arm_t + c_out, phase=45.0) - horn(fr["elbow"], -1, phase=45.0)      # 바깥 옆판은 두꺼워 나사 머리 자리를 파 내려간다
+    spots = [(E[0] + sgn * A.hand_screw[0], yc + sgn * A.hand_screw[1]) for sgn in (1, -1)]   # 손 나사 둘: 맞은편 두 모서리(손과 소매 둘레 사이가 가장 넓은 곳)
+    for px_, py_ in spots:
+        fore = fore - Pos(px_, py_, z_cuff + 2.0) * Cylinder(Fs.d / 2 - 0.15, 4.6)            # 밑구멍(끝 면에서 4.3 mm)
     out["forearm"] = fore
+    # 손: 밑판(손목 깃 — 소매 끝과 같은 윤곽이라 이음매가 깃의 선으로 보인다. 맞닿는 모서리를 둘 다 따내 V 홈이 된다) + 벙어리장갑
+    rim = lambda z, inset: [(x, y, float(z)) for x, y in style.rrect(E[0], yc, sx + f_x - inset, by + f_out / 2 - inset, sr - inset)]     # 밑판의 윤곽(= 소매 끝의 윤곽)
+    flange = style.hull([rim(z_f, ch), rim(z_f + ch, 0.0), rim(z_cuff - ch, 0.0), rim(z_cuff, ch)])
+
+    def mitt(d, k):                                           # 밑판에서 손끝 쪽으로 d 내려간 자리의 단면(크기 비 k). 고리를 기울여 엄지 쪽(몸 쪽)이 바깥쪽보다 slant만큼 짧다(가운데 길이는 hl 그대로)
+        return [(x, y, z_f - d * (1.0 + slant / hl * (y - yc) / hy / 2.0)) for x, y in style.rrect(E[0], yc, hx * k, hy * k, hr * k)]
+
+    d0 = hl - cap                                             # 여기까지는 곧게 가늘어지고, 그 뒤 cap 길이는 둥근 끝
+    steps = [(-0.6, 1.0), (0.0, 1.0), (d0, taper)]
+    for phi in np.radians([12.0, 24.0, 36.0, 48.0, 59.0, 69.0, 78.0, 84.5]):
+        steps.append((d0 + cap * float(np.sin(phi)), taper * float(np.cos(phi)) ** (2.0 / TIP_N)))
+    hand = flange + style.hull([mitt(d, k) for d, k in reversed(steps)])
+    for px_, py_ in spots:                                    # 나사 구멍(머리는 손끝 쪽 — 밑판의 손 쪽 면에 접시머리 자리)
+        hand = hand - Plane(origin=(px_, py_, z_cuff), x_dir=(1, 0, 0), z_dir=(0, 0, -1)).location * sv.screw_cut(Fs, ft)
+    out["hand"] = hand
     # 목 요크: 팬 혼에 붙는 원판(목 깃) + 틸트 서보 받침. 깃의 나사는 받침 판을 지나 위에서 조인다(틸트 서보를 넣기 전에)
     base = Pos(g.pan[0], g.pan[1], g.pan[2] + 1.5) * Cylinder(Hd.collar_r, 3.0)
     zc = g.T[2] - g.w / 2 - R.clearance
@@ -210,6 +215,25 @@ def head_bolts(P) -> list:
             for sy, zz in Hd.bracket[3] for s in (1, -1)]
 
 
+def cheek_edge(P, side: int) -> float:
+    """아래팔 옆판(side = +1 바깥 · −1 안쪽)의 앞뒤 끝 자리(팔꿈치 축에서 앞뒤로): 소매의 둥근 모서리가 옆판 두께를 edge만 남기는 곳."""
+    A, L = P.arm, P.leg
+    sx, sr0 = A.sleeve[0], A.sleeve[1][0]
+    c_out, edge = A.cheek
+    t = L.arm_t + (c_out if side > 0 else 0.0)                # 옆판 두께
+    return float((sx - sr0) + np.sqrt(sr0 ** 2 - (edge - t + sr0) ** 2))
+
+
+def hand_bolts(P) -> list:
+    """손을 아래팔(소매) 끝에 묶는 나사 둘(왼팔): p = 맞닿는 면(소매 끝 면) 위의 자리, 머리는 손끝 쪽(밑판의 손 쪽 면)."""
+    A = P.arm
+    g = geom(P)
+    z_cuff = g.E[2] - A.fore + A.hand[2] + A.cuff[0]
+    yc = g.E[1] + A.sleeve[2] / 2
+    return [{"p": np.array([g.E[0] + s * A.hand_screw[0], yc + s * A.hand_screw[1], z_cuff]), "n": np.array([0.0, 0.0, -1.0]), "wall": float(A.cuff[0]), "through": "l_hand", "into": "l_forearm"}
+            for s in (1, -1)]
+
+
 def phone_ring(P):
     """폰을 붙이는 자석 링(시판 MagSafe 호환 링): 받침 앞면의 홈에 앉은 고리."""
     Hd = P.head
@@ -239,7 +263,7 @@ def link_solids(P) -> dict:
         "shoulder": [("shoulder_yoke", pr["shoulder_yoke"], "print")],
         "upper_arm": [("upper_arm_front", pr["upper_arm_front"], "print"), ("upper_arm_back", pr["upper_arm_back"], "print"),
                       ("shoulder_roll_servo", sb["shoulder_roll"], "servo"), ("elbow_servo", sb["elbow"], "servo")],
-        "forearm": [("forearm", pr["forearm"], "print")],
+        "forearm": [("forearm", pr["forearm"], "print"), ("hand", pr["hand"], "print")],
         "neck": [("neck_yoke", pr["neck_yoke"], "print"), ("neck_tilt_servo", sb["neck_tilt"], "servo")],
         "head": [("head_pad", pr["head_pad"], "print"), ("head_bracket", pr["head_bracket"], "print"), ("phone_ring", phone_ring(P), "part"), ("phone", phone(P), "phone")],
     }
