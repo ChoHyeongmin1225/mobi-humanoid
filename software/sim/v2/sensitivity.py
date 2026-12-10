@@ -22,7 +22,7 @@ SWEEPS = {
     "floor": ("발 – 바닥 마찰 계수", [0.2, 0.3, 0.5, 0.7, 1.0], lambda v: {"floor": v}, lambda v: v, None),
     "imu_pitch": ("IMU가 앞뒤로 기울어 달린 각(°)", [-6.0, -4.0, -2.0, 0.0, 2.0, 4.0, 6.0], lambda v: {"imu_tilt_deg": (v, 0.0)}, lambda v: v, None),
     "imu_roll": ("IMU가 좌우로 기울어 달린 각(°)", [0.0, 2.0, 4.0, 6.0], lambda v: {"imu_tilt_deg": (0.0, v)}, lambda v: v, None),
-    "enc": ("서보 영점 오차(±°)", [0.0, 0.86, 2.0, 4.0], lambda v: {"enc_bias_deg": v}, lambda v: v, (0.0, 0.86)),
+    "enc": ("서보 영점 오차(±°)", [0.0, 0.86, 2.0, 3.0, 4.0, 6.0], lambda v: {"enc_bias_deg": v}, lambda v: v, (0.0, 0.86)),
     "gyro": ("자이로 치우침(°/s, 세 축 모두)", [0.0, 2.0, 5.0, 10.0], lambda v: {"gyro_bias": (0.01745 * v,) * 3}, lambda v: v, None),
     "obs_lag": ("센서 값이 늦게 오는 정도(ms)", [0, 1, 2, 4, 6], lambda v: {"obs_lag": v}, lambda v: 5 * v, None),
     "kp": ("위치 제어 세기(배)", [0.5, 0.7, 1.0, 1.3, 1.6], lambda v: {"servo_scale": {"kp": v}}, lambda v: v, None),
@@ -38,7 +38,7 @@ def trained_ranges(spec: dict) -> dict:
     fr = C.get("foot_friction", (0.4, 1.2))
     imu = T.get("imu") or {}
     out = {"lag": [5 * x for x in P["groups"][0]["lag_steps"]], "load": list(P["friction_model"]["load_scale"]) if P.get("friction_model") else None,
-           "volts": list(T["volts"]) if T.get("volts") else None, "floor": list(fr) if C.get("foot_priority") else [1.0, max(1.0, fr[1])], "enc": [0.0, 0.86],
+           "volts": list(T["volts"]) if T.get("volts") else None, "floor": list(fr) if C.get("foot_priority") else [1.0, max(1.0, fr[1])], "enc": [0.0, round(57.2958 * float(T.get("encoder_bias_rad", 0.015)), 2)],
            "imu_pitch": [-imu["tilt_deg"], imu["tilt_deg"]] if imu else None, "imu_roll": [0.0, imu["tilt_deg"]] if imu else None,
            "gyro": [0.0, round(imu["gyro_bias"] * 57.2958, 1)] if imu else None, "obs_lag": None}
     sp = P.get("spread") or {}
@@ -108,7 +108,7 @@ def _push_one(job):
     sp = cond["spread"] if "spread" in cond else (S["plant"].get("spread") or {})
     scale = {k: float(rng.uniform(*sp[k])) for k in ("kp", "torque", "speed") if sp.get(k)}
     r = walk(folder, cmd, seconds=9.0, push=(v * np.cos(th), v * np.sin(th)), push_t=4.0 + rng.uniform(0.0, 0.7), settle=2.0, seed=i,
-             lag=int(rng.integers(lags[0], lags[1] + 1)), load=float(rng.uniform(*lr)) if lr else None, volts=float(rng.uniform(*vr)), floor=mu, enc_bias_deg=0.86,
+             lag=int(rng.integers(lags[0], lags[1] + 1)), load=float(rng.uniform(*lr)) if lr else None, volts=float(rng.uniform(*vr)), floor=mu, enc_bias_deg=float(cond.get("enc", 0.86)),
              mass_scale={"head": float(rng.uniform(*hm)), "trunk": float(rng.uniform(0.92, 1.08))}, imu_tilt_deg=tilt, gyro_bias=bias, servo_scale=scale)
     return r["fell"]
 
@@ -178,6 +178,7 @@ def main():
     ap.add_argument("--friction", nargs=2, type=float, default=None, help="--pushes에서 발 – 바닥 마찰 범위를 정해 준다(없으면 그 정책의 학습 조건)")
     ap.add_argument("--imu", type=float, default=None, help="--pushes에서 IMU가 기울어 달린 각의 범위(±°)를 정해 준다")
     ap.add_argument("--gyro", type=float, default=None, help="--pushes에서 자이로 치우침의 범위(±rad/s)를 정해 준다")
+    ap.add_argument("--enc", type=float, default=None, help="--pushes에서 서보 영점 오차의 범위(±°)를 정해 준다(없으면 0.86°)")
     ap.add_argument("--narrow", action="store_true", help="--pushes에서 서보 쪽을 본 학습의 조건(stage_e.yaml: 서보 배율 없음 · 마찰 0.6~1.2배 · 지연 10~35 ms)으로 — 넓게 배운 정책도 같은 조건으로 견준다")
     ap.add_argument("--base", nargs="*", default=None, metavar="이름=값", help="훑기에서 고정할 값(lag=4 load=0.9 …) — 학습 범위가 다른 정책끼리 같은 바탕에서 견줄 때")
     ap.add_argument("--wide", action="store_true", help="--pushes에서 서보 쪽을 넓힌 조건(stage_w.yaml: 서보 배율 · 마찰 0.4~1.6배 · 지연 5~45 ms)으로 — 정책이 달라도 같은 조건으로 견준다")
@@ -190,7 +191,7 @@ def main():
             Path(a.out).write_text(json.dumps(R, indent=1, ensure_ascii=False), encoding="utf-8")
         return
     if a.pushes:
-        cond = {k: v for k, v in (("friction", tuple(a.friction) if a.friction else None), ("imu_deg", a.imu), ("gyro_bias", a.gyro)) if v is not None}
+        cond = {k: v for k, v in (("friction", tuple(a.friction) if a.friction else None), ("imu_deg", a.imu), ("gyro_bias", a.gyro), ("enc", a.enc)) if v is not None}
         if a.wide:
             import yaml
             W = yaml.safe_load((Path(__file__).with_name("stage_w.yaml")).read_text(encoding="utf-8"))
