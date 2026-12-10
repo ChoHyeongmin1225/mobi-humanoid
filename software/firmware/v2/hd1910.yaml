@@ -1,0 +1,94 @@
+# FEETECH HD-1910-C001 서보의 통신 규약과 레지스터 표 — 한 곳에 모은다.
+# 실물로 확인한 값은 없다. 실물에서 다르면 여기와 core/scs.h의 SCS_REGS를 같이 고친다(tests/test_v2_fw_bus.py가 둘을 대조한다).
+# 가짜 버스(software/sim/v2/fw/bus.py)는 이 파일을 읽어 서보를 흉내 낸다.
+verified: false
+servo: FEETECH HD-1910-C001
+
+# 값마다 src에 출처를 적는다
+sources:
+  notes: docs/reports/v2_electronics_notes.md 3절 · 9-3절(XGO-Duck 실행 코드를 요약한 것)
+  runtime: LuwuDynamics/xgoduck_runtime_arduino(master) sketch/duck_config.h · sketch/scs_bus.h — 2026-12-10 웹에서 사실만 읽음(저장소 · vendor에 사본 없음)
+  kissqy: vendor/reference/hd1910_refs/kissqy/feetech.rs · hd1910.rs(Microduck-kissqy 펌웨어, 실물 HD-1910을 돌린 코드)
+  jerrycheng: vendor/reference/hd1910_refs/jerrycheng/feetech.py(kissqy 값을 따른 파이썬 드라이버, 공장 값 몇 개를 실물에서 읽었다고 적음)
+  sdk: FEETECH SDK의 STS 계열 일반값 — 이 서보의 자료로는 확인 못 함
+
+protocol:
+  baud: 1000000                 # notes · runtime · kissqy. 출고 값이라는 곳은 notes(XGO BOM)
+  bits_per_byte: 10             # 시작 1 + 8 + 정지 1
+  half_duplex: true             # 한 줄(TTL). 보낸 바이트가 되돌아올 수 있다(runtime 주석) — scs.cpp는 보낸 패킷과 같은 답을 버린다
+  # 보내는 패킷: FF FF ID LEN INST P… CHK, LEN = P 수 + 2, CHK = ~(ID + LEN + INST + ΣP) & 0xFF   (runtime · kissqy · jerrycheng 모두 같음)
+  # 답(상태) 패킷: FF FF ID LEN ERR D… CHK, LEN = D 수 + 2, CHK 같은 식
+  header: [0xFF, 0xFF]
+  extra_lead_ff: true           # 머리 앞에 0xFF 하나를 더 보낸다(runtime: 쉬다 읽으면 안 답하는 서보가 있어 마지막 시도 전에는 붙인다). 답의 머리 뒤 0xFF가 더 있어도 건너뛴다
+  byte_order: little            # 16비트 값은 낮은 바이트 먼저(runtime packWordLE · kissqy · jerrycheng)
+  broadcast_id: 0xFE
+  instructions:
+    ping: 0x01                  # 답 LEN 2(데이터 없음)
+    read: 0x02                  # P = [주소, 길이] → 답 데이터 = 길이 바이트
+    write: 0x03                 # P = [주소, 데이터…] → 답 LEN 2. 브로드캐스트면 답 없음
+    calibrate: 0x0B             # 가운데 맞추기. P 없음('가운데') 또는 [목표 낮은, 높은](runtime · jerrycheng) → 답 LEN 2(runtime이 기다림)
+    sync_read: 0x82             # ID 0xFE, P = [주소, 길이, ID…] → 서보마다 보통 상태 패킷 하나(runtime: ID로 짝지음, jerrycheng: 목록 순서로 이어 옴)
+    sync_write: 0x83            # ID 0xFE, P = [주소, 길이, (ID, 데이터 × 길이)…] → 답 없음
+  reply_timeout_us: 6000        # runtime SERVO_REPLY_US. 0xFF를 붙인 읽기 시도는 1500 µs(runtime)
+  return_delay_us: null         # 알 수 없음 — 가짜 버스는 10 µs로 둔다
+  calibrate_mid_steps: 2048     # P 없는 가운데 맞추기의 목표. 확인 안 됨: runtime CAL_HOLD_POS 2048, jerrycheng 기본 목표 2048
+  centre_steps: 2047            # runtime SERVO_CENTER_POS(고정, 보정하지 않음). jerrycheng · v1 관례는 2048 — 아래 disagreements
+  steps_per_rev: 4096
+  position_range: [0, 4095]     # 한 바퀴. kissqy · jerrycheng은 범위 밖(부호 있는 값)도 온다고 함
+  status_error_bits:            # 답의 ERR 바이트. src sdk — 이 서보로 확인한 출처 없음
+    voltage: 0x01
+    angle: 0x02
+    overheat: 0x04
+    overcurrent: 0x08
+    overload: 0x20
+
+# 부호: sign_bit가 있으면 부호-크기(그 비트 = 음수, 아래 비트 = 크기 — 2의 보수 아님). null이면 부호 없음
+# area: eeprom은 잠금(55)을 풀어야 저장된다(notes · jerrycheng). default는 가짜 버스의 처음 값(출처가 있는 것만 출처를 적음)
+registers:
+  - {addr: 5,  size: 1, name: id,              area: eeprom, access: rw, sign_bit: null, unit: "",        scale: 1,    default: 1,    src: [notes, runtime, jerrycheng], note: "출고 값 1(notes)"}
+  - {addr: 6,  size: 1, name: baud,            area: eeprom, access: rw, sign_bit: null, unit: index,     scale: 1,    default: 0,    src: [jerrycheng], note: "0 = 1M, 1 = 500k, 2 = 250k, 3 = 128k, 4 = 115200, 5 = 76800, 6 = 57600, 7 = 38400"}
+  - {addr: 19, size: 1, name: protect,         area: eeprom, access: rw, sign_bit: null, unit: bits,      scale: 1,    default: 13,   src: [notes, runtime], note: "보호 조건(unload condition): 0x01 전압 · 0x04 과열 · 0x08 과전류. runtime이 켜는 값 0x0D(처음 값은 모름)"}
+  - {addr: 21, size: 1, name: kp,              area: eeprom, access: rw, sign_bit: null, unit: "",        scale: 1,    default: 32,   src: [notes, runtime, kissqy, jerrycheng], note: "저장되는 KP. 공장 값 32(jerrycheng이 실물에서 읽음), runtime이 쓰는 값 5"}
+  - {addr: 22, size: 1, name: kd,              area: eeprom, access: rw, sign_bit: null, unit: "",        scale: 1,    default: 40,   src: [notes, runtime, kissqy, jerrycheng], note: "저장되는 KD. 공장 값 40(jerrycheng), runtime 10"}
+  - {addr: 23, size: 1, name: ki,              area: eeprom, access: rw, sign_bit: null, unit: "",        scale: 1,    default: 0,    src: [kissqy], note: "kissqy가 21..23을 P · D · I로 읽음"}
+  - {addr: 28, size: 2, name: protect_current, area: eeprom, access: rw, sign_bit: null, unit: mA,        scale: 6.5,  default: 308,  src: [notes, runtime], note: "6.5 mA/눈금(308 = 2 A). 처음 값은 모름"}
+  - {addr: 31, size: 2, name: offset,          area: eeprom, access: rw, sign_bit: 15,   unit: steps,     scale: 1,    default: 0,    src: [jerrycheng], note: "위치 = 엔코더 − offset. 가운데 맞추기(0x0B)가 서보 안에서 바꾼다. ±2047"}
+  - {addr: 33, size: 1, name: mode,            area: eeprom, access: rw, sign_bit: null, unit: "",        scale: 1,    default: 0,    src: [kissqy, notes], note: "0 각도 · 1 정속 · 2 정전류(notes — 제조사 쪽). 출고 모드 0인지 4인지 모름"}
+  - {addr: 40, size: 1, name: torque_enable,   area: ram,    access: rw, sign_bit: null, unit: "",        scale: 1,    default: 0,    src: [notes, runtime, kissqy, jerrycheng]}
+  - {addr: 41, size: 1, name: acceleration,    area: ram,    access: rw, sign_bit: null, unit: "",        scale: 1,    default: 0,    src: [kissqy], note: "kissqy는 쓰지 않고 둔다"}
+  - {addr: 42, size: 2, name: goal_position,   area: ram,    access: rw, sign_bit: 15,   unit: steps,     scale: 1,    default: 2048, src: [notes, runtime, kissqy, jerrycheng], note: "0~4095. 42..47 6바이트를 한꺼번에(위치, 0, 0) 쓴다(runtime · kissqy)"}
+  - {addr: 44, size: 2, name: goal_time,       area: ram,    access: rw, sign_bit: null, unit: "",        scale: 1,    default: 0,    src: [kissqy, jerrycheng, notes], note: "뜻이 엇갈림: jerrycheng '시간', kissqy '목표 전류', notes(HLS 틀) '목표 토크'. 늘 0으로 쓴다"}
+  - {addr: 46, size: 2, name: goal_speed,      area: ram,    access: rw, sign_bit: null, unit: "",        scale: 1,    default: 0,    src: [kissqy, jerrycheng], note: "0 = 제한 없음(으로 보임). 단위는 피드백 속도와 다를 수 있다(kissqy)"}
+  - {addr: 48, size: 2, name: torque_limit,    area: ram,    access: rw, sign_bit: null, unit: "",        scale: 1,    default: 1000, src: [kissqy, notes], note: "kissqy가 1000으로 씀"}
+  - {addr: 50, size: 1, name: kp_ram,          area: ram,    access: rw, sign_bit: null, unit: "",        scale: 1,    default: 32,   src: [notes, runtime, kissqy, jerrycheng], note: "임시 KP — 켤 때 21에서 옮겨 옴(jerrycheng)"}
+  - {addr: 51, size: 1, name: kd_ram,          area: ram,    access: rw, sign_bit: null, unit: "",        scale: 1,    default: 40,   src: [notes, runtime, kissqy, jerrycheng]}
+  - {addr: 52, size: 1, name: ki_ram,          area: ram,    access: rw, sign_bit: null, unit: "",        scale: 1,    default: 0,    src: [kissqy]}
+  - {addr: 55, size: 1, name: lock,            area: ram,    access: rw, sign_bit: null, unit: "",        scale: 1,    default: 1,    src: [notes, runtime, jerrycheng], note: "0 = 풀림(EEPROM에 쓸 수 있음), 1 = 잠김"}
+  - {addr: 56, size: 2, name: present_position, area: ram,   access: r,  sign_bit: 15,   unit: steps,     scale: 1,    default: 2048, src: [notes, runtime, kissqy, jerrycheng], note: "runtime은 부호 없이 읽고 4095를 넘으면 버림, kissqy · jerrycheng은 부호-크기"}
+  - {addr: 58, size: 2, name: present_speed,   area: ram,    access: r,  sign_bit: 15,   unit: steps/s,   scale: 50,   default: 0,    src: [notes, runtime, kissqy, jerrycheng], note: "50걸음/s 눈금. 부호 비트 = 방향(어느 쪽이 +인지 확인 안 됨 — 위치가 느는 쪽을 +로 둔다)"}
+  - {addr: 60, size: 2, name: present_load,    area: ram,    access: r,  sign_bit: 10,   unit: "",        scale: 1,    default: 0,    src: [kissqy, jerrycheng], note: "부호 비트 10(다른 값과 다름), −1000..1000(jerrycheng). 단위 모름(runtime은 풀지 않음)"}
+  - {addr: 62, size: 1, name: present_voltage, area: ram,    access: r,  sign_bit: null, unit: V,         scale: 0.1,  default: 80,   src: [notes, runtime, kissqy, jerrycheng]}
+  - {addr: 63, size: 1, name: present_temperature, area: ram, access: r, sign_bit: null, unit: degC,      scale: 1,    default: 30,   src: [kissqy, jerrycheng]}
+  - {addr: 66, size: 1, name: moving,          area: ram,    access: r,  sign_bit: null, unit: "",        scale: 1,    default: 0,    src: [kissqy, jerrycheng]}
+  - {addr: 69, size: 2, name: present_current, area: ram,    access: r,  sign_bit: 15,   unit: mA,        scale: 6.5,  default: 0,    src: [kissqy, jerrycheng, notes], note: "눈금 확인 안 됨(6.5 mA는 HLS 표의 값 — notes)"}
+
+# 읽는 묶음(scs.h의 SCS_BLOCK_* 와 같은 값)
+blocks:
+  state: {addr: 56, size: 4, note: "위치 + 속도 — 제어 주기마다 읽는 것"}
+  state_full: {addr: 56, size: 15, note: "56..70 위치 · 속도 · 부하 · 전압 · 온도 · 64 · 65 · 움직임 · 67 · 68 · 전류(kissqy). runtime은 56부터 7바이트"}
+  goal: {addr: 42, size: 6, note: "위치, 0, 0(runtime · kissqy)"}
+
+disagreements:
+  - "가운데: runtime SERVO_CENTER_POS 2047(그러나 가운데 맞추기 뒤 붙잡는 값 CAL_HOLD_POS는 2048), jerrycheng · v1 관례 2048"
+  - "현재 위치의 부호: runtime은 0~4095만 받고 넘으면 버림, kissqy · jerrycheng은 비트 15 부호-크기(한 바퀴 밖 값도 온다고 실물에서 봄 — jerrycheng)"
+  - "44~45의 뜻: 시간(jerrycheng) · 목표 전류(kissqy) · 목표 토크(notes, HLS 틀). 셋 다 0으로 쓴다"
+  - "공장 게인: jerrycheng이 읽은 KP 32 · KD 40 대 runtime이 쓰는 KP 5 · KD 10(설정값이라 모순은 아님)"
+  - "같은 묶음 읽기의 답 순서: jerrycheng은 목록 순서로 이어 온다고 보고, runtime · kissqy는 ID로 짝짓는다 — scs.cpp는 ID로 짝짓는다"
+  - "머리 앞 0xFF: runtime만 적음(마지막이 아닌 읽기 시도에 붙임). kissqy · jerrycheng은 붙이지 않음"
+
+unknown:
+  - "답 지연(return delay) 레지스터와 값"
+  - "가운데 맞추기(0x0B)를 토크가 켜진 채 보내면 어떻게 되는가(jerrycheng은 먼저 끔), P 없는 '가운데'의 실제 목표"
+  - "속도 부호가 어느 쪽인가, 부하 · 전류의 단위"
+  - "답 ERR 바이트의 비트(STS 계열 SDK 값을 적어 둠)"
+  - "같은 묶음 읽기에서 한 서보가 답하지 않으면 다음 서보가 언제 답하는가"

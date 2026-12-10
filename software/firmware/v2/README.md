@@ -43,7 +43,7 @@ Arduino UNO Q + Luwu 서보 구동 보드 + FEETECH HD-1910 20개. v1 펌웨어(
 
 | # | 일감 | 상태 | 파일 |
 | --- | --- | --- | --- |
-| 1 | 서보 버스 통신(FEETECH 규약) + 가짜 서보 버스 | 하는 중 | `core/scs.*` · `hd1910.yaml` · `sim/v2/fw/bus.py` · `tests/test_v2_fw_bus.py` |
+| 1 | 서보 버스 통신(FEETECH 규약) + 가짜 서보 버스 | **끝** — 제어 주기 한 번(20개 읽기 + 쓰기)의 통신이 378바이트 · 약 4 ms. 값은 공개 자료의 것(`hd1910.yaml`, 실물 확인 전) | `core/scs.*` · `hd1910.yaml` · `sim/v2/fw/bus.py` · `tests/test_v2_fw_bus.py` |
 | 2 | 걷기 정책 실행 + 생성 헤더 | **끝** — numpy 기준과 1.6e-5 안, CPU 물리에서 걷는다 | `core/policy.*` · `gen/policy_data.h` · `sim/v2/fw/gen.py` · `tests/test_v2_fw_policy.py` |
 | 3 | IMU: 달린 방향 · 영점(자이로는 켤 때, 기울기는 조립 뒤 한 번 — `store`에 남김) · 자세 추정(v1 `core/imu.*`의 필터). CPU 물리에 가속도계 값 추가 | 아직 | `core/imu.*` |
 | 4 | 서보 층: 관절 ↔ 서보 번호 · 방향 · 영점(생성 헤더 — 번호는 v1과 같게, 방향은 CAD의 서보 자리에서), 한꺼번에 읽기 · 쓰기, P 값(다리 5 · 팔과 목 16), 전압 · 온도 | 아직(1 뒤) | `core/servo.*` · `gen/servo_data.h` |
