@@ -11,7 +11,7 @@ and the generated blocks of README.md (walking results, numbers from the CAD).
 
 Sources. The walking GIFs run the exported policy (software/sim/v2/policy) with NumPy on CPU MuJoCo through the scripted
 demo of `sim.v2.demo` — the same computation the board does; no training environment and no GPU work. The walking numbers
-come from docs/reports/v2_walk/summary.json (python -m sim.v2.walk_report) and the training ranges from policy.json, so
+come from docs/reports/v2_robust/summary.json (python -m sim.v2.robust_report) and the training ranges from policy.json, so
 after the policy is replaced, run `walk` and `tables` again (tests/test_v2_readme.py compares the README with both files).
 
 Bought parts. Everything drawn here is our own CAD: the servos are the envelope of `cad.v2.hd1910` (a box and two
@@ -304,9 +304,12 @@ def ascii_stl(V, F, name: str = "mobi") -> tuple:
     tri, tri_r = V[F], Vr[F]
     nrm = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
     ln = np.linalg.norm(nrm, axis=1)
-    area_r = np.linalg.norm(np.cross(tri_r[:, 1] - tri_r[:, 0], tri_r[:, 2] - tri_r[:, 0]), axis=1)
-    keep = (ln > 1e-9) & (area_r > 0)
-    tri_r, nrm = tri_r[keep], nrm[keep] / ln[keep, None]
+    nrm_r = np.cross(tri_r[:, 1] - tri_r[:, 0], tri_r[:, 2] - tri_r[:, 0]).astype(float)
+    area_r = np.linalg.norm(nrm_r, axis=1)
+    # 반올림으로 납작해지거나 뒤집힌 가는 삼각형은 뺀다(반올림 전후의 법선이 60° 넘게 다르면) — 적는 법선은 반올림한 꼭짓점의 것
+    agree = np.einsum("ij,ij->i", nrm, nrm_r) > 0.5 * ln * np.maximum(area_r, 1e-12)
+    keep = (ln > 1e-9) & (area_r > 0) & agree
+    tri_r, nrm = tri_r[keep], nrm_r[keep] / area_r[keep, None]
     out = [f"solid {name}"]
     for t, nv in zip(tri_r, nrm):
         out.append("facet normal " + " ".join(_num(c) for c in nv))
