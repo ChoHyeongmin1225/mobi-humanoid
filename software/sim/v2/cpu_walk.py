@@ -32,14 +32,56 @@ def _profile_config(spec: dict) -> dict:
     return Y
 
 
+SOLE_POINTS = 24        # 발바닥 둘레에 놓는 접촉점 수(발마다). 0이면 엔진이 고르는 네 점만
+
+
+def _sole_points(xml: str, Y: dict, body: str, n: int) -> str:
+    """발바닥 둘레에 작은 공 n개를 놓는다 — 평평한 발바닥이 바닥에 닿을 때 받치는 넓이가 발바닥 전체가 되게.
+
+    MuJoCo(C)는 볼록 껍질 – 평면 접촉에 꼭짓점 넷만 쓰는데, 고르는 네 점이 발끝을 빼먹는다(앞쪽 끝이 발끝보다 11~19 mm 안쪽 — 2026-12-10에 접촉점을 찍어 봤다).
+    학습 환경(MuJoCo Warp)은 발끝 · 뒤꿈치 끝 · 양옆을 고른다. 실제 발은 발바닥 전체로 받친다 — 둘레 점을 넣은 쪽이 실제에 가깝다.
+    공(반지름 0.5 mm)은 바닥하고만 닿고(다른 다리와는 닿지 않는다) 발바닥 평면에 아래에서 접한다. 발 모양이 굴림발이면 평평한 구간의 둘레에만 놓인다.
+    """
+    from scipy.spatial import ConvexHull
+    r = 0.0005
+    for l in sk.links(body, Y):
+        if not l.name.endswith("_foot"):
+            continue
+        b = next(x for x in l.boxes if x.name == "plate")
+        if b.hull is None:
+            continue
+        z0 = float(b.hull[:, 2].min())
+        low = b.hull[b.hull[:, 2] < z0 + 1e-4][:, :2]
+        ring = low[ConvexHull(low).vertices]
+        seg = np.linalg.norm(np.diff(np.vstack([ring, ring[:1]]), axis=0), axis=1)          # 둘레를 같은 길이로 나눈 자리
+        cum = np.r_[0.0, np.cumsum(seg)]
+        closed = np.vstack([ring, ring[:1]])
+        geoms = []
+        for i, t in enumerate(np.linspace(0.0, cum[-1], n, endpoint=False)):
+            k = int(np.searchsorted(cum, t, side="right") - 1)
+            pnt = closed[k] + (closed[k + 1] - closed[k]) * ((t - cum[k]) / max(seg[k], 1e-12))
+            pos = np.array([pnt[0], pnt[1], z0 + r]) - l.anchor
+            geoms.append(f'<geom name="{l.name}_sole{i}" type="sphere" size="{r}" pos="{pos[0]:.6f} {pos[1]:.6f} {pos[2]:.6f}" contype="1" conaffinity="0" mass="0" group="3"/>')
+        key = f'<geom name="{l.name}_plate"'
+        at = xml.index(key)
+        end = xml.index("/>", at) + 2
+        prio = ' priority="1"' if 'priority="1"' in xml[at:end] else ""
+        xml = xml[:end] + "".join(g.replace(' group="3"/>', f' group="3"{prio}/>') for g in geoms) + xml[end:]
+    return xml
+
+
 class Plant:
     """로봇 한 대의 물리(CPU). read() = 보드가 재는 값, write(목표 각) = 서보에 주는 명령, step() = 5 ms."""
 
     def __init__(self, spec: dict, lag: int | None = None, load: float | None = None, volts: float | None = None, floor: float | None = None,
-                 mass_scale: dict | None = None):
+                 mass_scale: dict | None = None, sole_points: int | None = None):
         P = spec["plant"]
         self.spec, self.P = spec, P
-        xml, self.stance = sk.model_xml(spec["body"], _profile_config(spec))
+        Yp = _profile_config(spec)
+        xml, self.stance = sk.model_xml(spec["body"], Yp)
+        n_sole = SOLE_POINTS if sole_points is None else int(sole_points)
+        if n_sole:
+            xml = _sole_points(xml, Yp, spec["body"], n_sole)
         fr = list(P["floor_friction"])
         if floor is not None:                                      # 바닥 마찰(미끄러운 바닥을 볼 때) — 닿는 두 면 가운데 큰 값이 쓰이므로 발 쪽도 같이 낮춘다
             fr[0] = float(floor)
@@ -130,7 +172,7 @@ class Plant:
 def walk(folder, command=(0.2, 0.0, 0.0), seconds: float = 10.0, lag: int | None = None, load: float | None = None, volts: float | None = None,
          gesture: bool = False, push=0.0, settle: float = 2.0, record: bool = False, push_t: float | None = None, floor: float | None = None,
          imu_tilt_deg=(0.0, 0.0), enc_bias_deg: float = 0.0, seed: int = 1, gyro_bias=(0.0, 0.0, 0.0), obs_lag: int = 0, mass_scale: dict | None = None,
-         fall_deg: float = 70.0) -> dict:
+         fall_deg: float = 70.0, sole_points: int | None = None) -> dict:
     """정책을 seconds 동안 걷게 한다. 돌려주는 값: 넘어졌는지, 평균 속도(몸통 좌표 — settle 초 뒤부터), 가장 크게 기운 각, 토크의 가장 센 1%.
 
     push: 미는 속도(m/s) — 숫자 하나면 옆으로(+y), (앞, 옆)이면 그 방향. push_t초에(없으면 가운데 시각). 실물 쪽 오차를 흉내 내는 값: imu_tilt_deg = IMU가 (앞뒤, 좌우)로
@@ -139,7 +181,7 @@ def walk(folder, command=(0.2, 0.0, 0.0), seconds: float = 10.0, lag: int | None
     """
     pol = Policy(folder)
     S = pol.spec
-    plant = Plant(S, lag, load, volts, floor, mass_scale)
+    plant = Plant(S, lag, load, volts, floor, mass_scale, sole_points)
     up_min = math.cos(math.radians(fall_deg))                     # 넘어짐 = 몸통이 fall_deg보다 더 기움(학습 환경의 판정과 같다)
     rng0 = np.random.default_rng(100 + seed)
     bias = np.radians(rng0.uniform(-enc_bias_deg, enc_bias_deg, len(S["joints"]))) if enc_bias_deg else 0.0
