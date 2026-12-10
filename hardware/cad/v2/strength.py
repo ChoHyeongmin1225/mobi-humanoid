@@ -355,11 +355,15 @@ def group_of(case: str) -> str:
     return {"stand": "walk", "walk020": "walk", "walk035": "walk", "push050": "push", "fall": "fall"}[case]
 
 
-def key_of(case: str, tail: str) -> str:
-    """결과를 모으는 열쇠: walk · push(학습한 접촉 20 ms) · walk_stiff · push_stiff(단단한 접촉 5 ms) · fall_tc2 · fall_tc5 · fall_tc20."""
+def key_of(case: str, tail: str, A: dict | None = None) -> str:
+    """결과를 모으는 열쇠: walk · push(학습한 접촉 20 ms) · walk_stiff · push_stiff(단단한 접촉 5 ms) · fall_tc2 · fall_tc5 · fall_tc20.
+    버티다 못 버티고 넘어진 밀림(A의 meta.fell)은 넘어짐으로 센다 — 학습한 접촉이면 fall_tc20, 단단한 바닥이면 fall_tc5(스스로 정한 것 205)."""
     if case == "fall":
         return f"fall_tc{tail.split('_tc')[1]}"
-    return group_of(case) + ("_stiff" if "stiff" in tail else "")
+    stiff = "stiff" in tail
+    if A is not None and group_of(case) == "push" and A["meta"].get("fell"):
+        return "fall_tc5" if stiff else "fall_tc20"
+    return group_of(case) + ("_stiff" if stiff else "")
 
 
 def smooth(W: np.ndarray, A: dict, case: str, tail: str) -> np.ndarray:
@@ -620,7 +624,7 @@ def run_sections(P, solids, runs) -> list:
             for tail, A in lst:
                 W = smooth(station_wrench(st, A, hp), A, case, tail) * frac
                 eq = S * utilization(Pp, W, n, eu, ev, S)                       # 당김 강도로 잰 등가 응력(MPa)
-                key = key_of(case, tail)
+                key = key_of(case, tail, A)
                 if eq.max() > res.get(key, (0,))[0]:
                     i = int(np.argmax(eq))
                     res[key] = (float(eq[i]), f"{case}_{tail}")
@@ -768,7 +772,7 @@ def screw_checks(P, solids, runs) -> list:
                 Fp = np.linalg.norm(F - np.outer(Fa, a), axis=1)
                 Mp = np.linalg.norm(M - np.outer(Tax, a), axis=1)
                 d = demand(*_per_screw(it, Thorn, Fa, Fp, Mp, r_pts, r_mean, a, g))
-                cur = res.setdefault(key_of(case, tail), {"V": 0.0, "tear": 0.0, "N": 0.0})
+                cur = res.setdefault(key_of(case, tail, A), {"V": 0.0, "tear": 0.0, "N": 0.0})
                 for m_ in cur:
                     cur[m_] = max(cur[m_], d[m_])
         T = STALL["vendor"]
@@ -870,7 +874,7 @@ def flex(rows, runs, P) -> dict:
         pk = {}
         for case, lst in runs.items():
             for tail, A in lst:
-                if case == "fall" or key_of(case, tail) != case_group:
+                if case == "fall" or key_of(case, tail, A) != case_group:
                     continue
                 T2 = 2 * len(A["t"])
                 tot = {lvl: np.zeros((T2, 3)) for lvl, _, _ in levels}
@@ -1110,7 +1114,9 @@ TARGETS = {"walk_soft": 2.0, "walk_stiff": 2.0, "push_soft": 1.5, "push_stiff": 
 TARGET_KO = {"walk_soft": "걷기(학습한 접촉)", "walk_stiff": "걷기(단단한 바닥)", "push_soft": "밀림(학습한 접촉)", "push_stiff": "밀림(단단한 바닥)", "stall": "스톨", "fall_tc20": "넘어짐 20 ms"}
 FLEX_TARGET = {"typical": 0.3, "peak": 1.0}
 # 목표에 못 미친 채 남긴 것(까닭은 보고서에) — 테스트가 이 밖의 것은 모두 목표를 넘는지 본다
-KNOWN_SHORT = {("hip_yoke", "hip_yaw 혼(구동 쪽)", "thread"): "요 혼 하나에 나사 다섯 — 다리 전체의 굽힘을 당김으로 받는다. 앞 구멍 셋은 앞 귀 바로 밑이라 드라이버 길을 낼 수 없다. 혼의 나사산 강도는 어림(20 MPa)"}
+KNOWN_SHORT = {("hip_yoke", "hip_yaw 혼(구동 쪽)", "thread"): "요 혼 하나에 나사 다섯 — 다리 전체의 굽힘을 당김으로 받는다. 앞 구멍 셋은 앞 귀 바로 밑이라 드라이버 길을 낼 수 없다. 혼의 나사산 강도는 어림(20 MPa)",
+               ("tibia", "ankle_pitch 혼(구동 쪽)", "bearing"): "가장 빠른 명령(0.35 m/s)을 단단한 바닥(접촉 5 ms)에서 걸을 때만 목표 2 아래다 — 단계 E의 정책도 반올림 전 약 1.98이었다. "
+                                                               "판을 두껍게 하면 형상 · 시뮬 모델 · 정책 시험을 모두 다시 돈다. 실물 걷기 뒤 혼 나사 구멍 둘레를 본다(스스로 정한 것 205)"}
 # 보강 전(커밋 be525ac의 형상, 같은 방법 — 2026-12-10)의 부품별 가장 작은 안전율과 휨 · 무게(슬라이서 g)
 BEFORE = {
     "sf": {"hip_yoke": {"walk_soft": 1.1, "walk_stiff": 0.68, "push_soft": 0.59, "push_stiff": 0.35, "stall": 0.57, "fall_tc20": 0.71, "fall_tc5": 0.29, "fall_tc2": 0.11},
@@ -1223,11 +1229,32 @@ def report(D) -> str:
             "- 관절 범위: 무릎 0 ~ 82.5° → 0 ~ 80°(접힐 때 두 덩어리의 뒤 모서리가 덜 둥글어 2.5° 일찍 닿는다 — 걷기는 50° 안, 밀림 회복은 범위 끝까지 쓴다). 나머지는 그대로.",
             "", "**방법**(첫 점검에서 고친 셋 — 보강 전 값도 같은 방법으로 다시 셌다): 누름은 누름 강도(45 MPa — 층이 떨어지지 않는다)와, 혼 나사 줄을 가로지르는 단면은 아직 넘어가지 않은 "
             "나사 몫만, 요 혼 하나의 나사 당김은 판이 혼 원판 테두리를 지렛목으로 도는 꼴로. 그 밖은 첫 점검 그대로(층 안 30 · 층 사이 12 MPa, E 1.8~3.0 GPa, 외벽 3줄 · 채움 15 %).",
-            "", "**남은 것** — 목표 아래: 요 혼 나사 다섯의 나사산(걷기 단단 1.7, 밀림 1.3 · 0.78). 앞 구멍 셋은 앞 귀 바로 밑이라 드라이버 길이 없고, 혼이 금속이면(어림은 플라스틱 20 MPa) "
-            "넘을 수 있다 — 실물 혼으로 확인. 넘어짐 5 · 2 ms(딱딱한 바닥에 그대로 부딪힘)는 요크 0.62 · 0.27, 허벅지 혼 0.52 등이 1 아래다.",
+            "", "**남은 것** — " + remaining(D, pm),
             "", "**못 보는 것** — 구멍 · 모서리의 응력 집중(2~3배일 수 있다), 층이 실제로 얼마나 붙었는지, 크리프 · 피로, 서보 옆의 열(PLA는 55 °C 안팎에서 무르다), 혼 · 나사 자리의 헐거움과 "
-            "죔 마찰(세지 않음), 혼의 재질. 하중은 보강 전 형상의 시뮬에서 왔다(출력물이 다리마다 약 6 g 늘어 몇 % 바뀐다). 유한 요소 해석도 시험도 아니다 — 시험 출력으로 귀 · 나사 자리를 한 번 눌러 볼 것.", ""]
+            f"죔 마찰(세지 않음), 혼의 재질. 하중은 지금 형상의 시뮬에서 보드에 올린 정책({', '.join(D.get('policy') or ['?'])})으로 잰 것이다. 유한 요소 해석도 시험도 아니다 — 시험 출력으로 귀 · 나사 자리를 한 번 눌러 볼 것.", ""]
     return "\n".join(out) + "\n"
+
+
+def remaining(D, pm) -> str:
+    """'남은 것' 문단: 알려진 목표 아래(KNOWN_SHORT) · 넘어진 밀림(205) · 딱딱한 바닥의 넘어짐 — 숫자는 모두 D에서."""
+    short = shortfalls(D)
+    parts = []
+    for (part, label, mode), why in KNOWN_SHORT.items():
+        vals = [(g, v) for (p_, w, g, v, _need, known) in short if known and p_ == part and w == f"{label} {mode}"]
+        if vals:
+            parts.append(f"{'①②③④⑤'[len(parts)]} {NAME_KO[part]} {label}의 {MODE_KO[mode]}: " + " · ".join(f"{TARGET_KO[g]} {_fmt(v)}" for g, v in vals) + f". {why}.")
+    text = "목표 아래(알려진 것) — " + " ".join(parts) if parts else "목표 아래는 없다."
+    runs = (D["loads"].get("push050") or {}).get("runs") or []
+    fell = [r["run"] for r in runs if r.get("fell")]
+    if fell:
+        worst = min(((s_["sf"].get("fall_tc5"), f"{NAME_KO[s_['part']]} 단면 {s_['label']}") for s_ in D["sections"]
+                     if not s_["walls_only"] and str(s_["worst_run"].get("fall_tc5", "")).startswith("push050_") and s_["sf"].get("fall_tc5") is not None), default=None)
+        text += (f" 밀림 {len(runs)}번 가운데 버티다 넘어진 {len(fell)}번({', '.join(fell)})은 넘어짐으로 셌다(스스로 정한 것 205) — 학습한 접촉이면 20 ms, 단단한 바닥이면 5 ms 넘어짐과 같은 묶음."
+                 + (f" 단단한 바닥에서 넘어진 밀림이 가장 센 곳은 {worst[1]} {_fmt(worst[0])}(엇걸어 디딘 발이 다른 발에 부딪히는 때)." if worst else ""))
+    low = [f"{NAME_KO[p_]} {_fmt(pm[p_]['fall_tc5'][0])} · {_fmt(pm[p_]['fall_tc2'][0])}" for p_ in PARTS if min(pm[p_]["fall_tc5"][0], pm[p_]["fall_tc2"][0]) < 1.0]
+    if low:
+        text += f" 넘어짐 5 · 2 ms(딱딱한 바닥에 그대로 부딪힘)에서 1 아래인 부품 — {', '.join(low)}. 남은 위험이다(처음 시험은 매트 위에서, 붙들고)."
+    return text
 
 
 def doc_page(D) -> str:

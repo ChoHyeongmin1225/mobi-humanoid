@@ -103,12 +103,19 @@ def strength_fills() -> dict:
     ko = {"walk_stiff": "걷기(단단한 바닥)", "walk_soft": "걷기", "push_soft": "밀림", "push_stiff": "밀림(단단한 바닥)", "stall": "스톨", "fall_tc20": "넘어짐"}
     part = {"hip_yoke": "고관절 요크", "hip_block": "고관절 덩어리", "femur": "허벅지", "tibia": "정강이", "ankle_block": "발목 덩어리", "foot": "발"}
     short = T["short"]
+    mode = {"thread": "나사산", "bearing": "구멍 벽 누름", "tearout": "가장자리 찢김", "pull_through": "머리 뚫림"}
     if short:
-        where = sorted({(p, w) for p, w, *_ in short})
-        text = " · ".join(f"{part.get(p, p)} {w.replace(' thread', '')}의 나사산" if w.endswith("thread") else f"{part.get(p, p)} {w}" for p, w in where)
+        items = {}
+        for p, w, c, sf_, need, *_ in short:                            # 같은 자리의 묶음끼리 모은다
+            items.setdefault((p, w), []).append(f"{ko.get(c, c)} {sf_:g} / {need:g}")
+        segs = []
+        for (p, w), vals in sorted(items.items()):
+            label, m = w.rsplit(" ", 1) if w.rsplit(" ", 1)[-1] in mode else (w, None)
+            segs.append(f"{part.get(p, p)} {label}" + (f"의 {mode[m]}" if m else "") + f"({' · '.join(vals)})")
+        text = " · ".join(segs)
         for j in sorted(KO, key=len, reverse=True):                     # 관절 이름(hip_yaw …)을 한국어로
             text = text.replace(j, KO[j])
-        text += "(" + " · ".join(f"{ko.get(c, c)} {sf:g} / {need:g}" for _p, _w, c, sf, need, *_ in short) + ") — 혼 하나에 나사 다섯이 다리의 굽힘을 받는다. 혼의 재질은 실물로 확인"
+        text += " — 까닭과 실물에서 볼 것은 [v2_strength.md](v2_strength.md)의 '남은 것'"
     else:
         text = "없다"
     sf = T["sf"]

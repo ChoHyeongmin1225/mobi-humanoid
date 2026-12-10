@@ -21,7 +21,7 @@ from bench.hd1910.common import ask, base_args, ids_arg, save, servo_table, tabl
 from bench.hd1910.port import open_port
 from sim.v2.fw.bus import PROTO
 
-STEPS_2DEG = round(2.0 / 360 * PROTO["steps_per_rev"])         # 23걸음 — 서보 영점 2° 안(docs/reports/v2_walk.md 9절)
+STEPS_2DEG = round(2.0 / 360 * PROTO["steps_per_rev"])         # 23걸음 — 가운데 맞추기가 제대로 됐는가(걷기 정책은 영점 3° 안이면 된다 — 스스로 정한 것 206)
 
 
 def centre_one(cli, sid: int, target: int | None) -> dict:

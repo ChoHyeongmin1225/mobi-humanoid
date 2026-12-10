@@ -9,8 +9,10 @@
 - play_*.json: 관절 놀이(200 ①)
 - ez_<정책>_{narrow,enc3,sweep}.json: 영점 오차를 넓게 배운 판(198 → 203, 채택)
 - ezb_<정책>_{narrow,enc3}.json: 다리 보강(202) 뒤 새 모양으로 다시 배운 여섯(out/v2/ezb_cmp/에서 옮긴 것)
+- ezb_<정책>_{narrow,enc3}_f512.json: 새로 뽑은 밀림(512~1023번)으로 다시 잰 것 — 옛 모양의 후보를 고를지 가리는 확인(204)
 - sensitivity.json: 보드에 올린 정책의 하나씩 훑기(`sim.v2.sensitivity software/sim/v2/policy --out …`)
-- out/v2/rl/D_s*_ezb/{eval,gait}.json(학습 환경의 평가 — 통과 기준 ①~④), hardware/cad/v2/strength.json, software/sim/v2/model_cad.json
+- out/v2/rl/D_s*_ezb/{eval,gait}.json(학습 환경의 평가 — 통과 기준 ①~④), 옛 모양의 후보는 새 모양에서 다시 잰 out/v2/rl/D_s1_ez/{eval_nb,gait_nb}.json,
+  hardware/cad/v2/strength.json, software/sim/v2/model_cad.json
 """
 from __future__ import annotations
 
@@ -29,6 +31,8 @@ POLICY = wr.POLICY
 RL = wr.RL
 PUSH = ("0.3", "0.4", "0.5", "0.6")
 EZB = tuple(range(1, 7))
+OLD = {"D_s1_ez": "old_ez1"}        # 옛 모양에서 배운 후보(스스로 정한 것 204) — 실행 이름 → 비교 결과의 이름
+NB = ("eval_nb", "gait_nb")          # 그 후보를 새 모양의 학습 환경에서 다시 잰 파일(evaluate · gait의 --name)
 
 
 def _j(name: str):
@@ -58,18 +62,47 @@ def ezb_runs() -> list:
     return [f"D_s{k}_ezb" for k in EZB if (RL / f"D_s{k}_ezb" / "eval.json").exists() and (RL / f"D_s{k}_ezb" / "gait.json").exists()]
 
 
-def pick(C: list, cmp: dict) -> tuple:
-    """고르는 법(미리 정한 것): 통과 기준 ①~④를 넘은 실행 가운데 같은 CPU 시험(본 학습 조건 + 영점 오차 3°)의 넘어진 비율 평균의 합이 가장 작은 것.
-    비교 결과가 없는 실행은 학습 환경의 점수(0.4 · 0.5 m/s 밀림의 넘어짐 합)로만 본다 — 그때는 비교가 있는 실행보다 뒤다."""
-    ok = [c for c in C if c["all"]] or C
+def cmp_key(run: str) -> str:
+    """실행 이름 → 비교 결과(ezb_<이름>_*.json)의 이름."""
+    return OLD.get(run) or "ezb" + run.split("_s")[1].split("_")[0]
 
+
+def candidates() -> list:
+    """통과 기준 ①~④의 표: 새 모양의 실행들 + 새 모양에서 다시 잰 옛 모양의 후보(old_shape)."""
+    C = [wr.criteria(r) for r in ezb_runs()]
+    for run in OLD:
+        if all((RL / run / f"{n}.json").exists() for n in NB):
+            C.append({**wr.criteria(run, *NB), "old_shape": True})
+    return C
+
+
+def _sum(R: dict, suffix: str = "") -> float:
+    return _mean(R["narrow" + suffix]) + _mean(R["enc3" + suffix])
+
+
+def pick(C: list, cmp: dict, confirm: dict | None = None) -> tuple:
+    """고르는 법(미리 정한 것 — 203): 통과 기준 ①~④를 넘은 새 모양의 실행 가운데 같은 CPU 시험(본 학습 조건 + 영점 오차 3°)의 넘어진 비율 평균의 합이 가장 작은 것.
+    비교 결과가 없는 실행은 학습 환경의 점수(0.4 · 0.5 m/s 밀림의 넘어짐 합)로만 본다 — 그때는 비교가 있는 실행보다 뒤다.
+    옛 모양의 후보(204 — 결과를 보기 전에 정한 것): 새 모양에서 ①~④를 넘고, 그 합이 더 작고, 새로 뽑은 밀림(confirm: *_f512)으로 다시 재어도
+    합이 더 작을 때만 그것을 고른다. 다시 잰 것이 없으면 고르지 않는다."""
     def key(c):
-        k = "ezb" + c["run"].split("_s")[1].split("_")[0]
+        k = cmp_key(c["run"])
         if k in cmp:
-            return (0, _mean(cmp[k]["narrow"]) + _mean(cmp[k]["enc3"]), c["score"])
+            return (0, _sum(cmp[k]), c["score"])
         return (1, 0.0, c["score"])
+    new = [c for c in C if not c.get("old_shape")]
+    ok = [c for c in new if c["all"]] or new
     best = min(ok, key=key)
+    confirm = confirm or {}
+    for c in sorted((c for c in C if c.get("old_shape") and c["all"]), key=key):
+        a, b = confirm.get(cmp_key(c["run"])), confirm.get(cmp_key(best["run"]))
+        if key(c) < key(best) and a and b and _sum(a, "_f512") < _sum(b, "_f512"):
+            best = c
     return best["run"], key(best)
+
+
+def _confirm() -> dict:
+    return _pair("ezb", list(OLD.values()) + [f"ezb{k}" for k in EZB], ("narrow_f512", "enc3_f512"))
 
 
 def collect() -> dict:
@@ -79,10 +112,10 @@ def collect() -> dict:
                   "pushes": {k: _j(f"play_pushes_{k}") for k in ("play0", "play0_substeps10", "play0.5", "play0.5_seen", "play1.0", "play1.0_seen") if _j(f"play_pushes_{k}")}},
          "ez": _pair("ez", ["cur", "ez1", "ez2", "ez3"], ("narrow", "enc3")),
          "ez_sweep": {n: _j(f"ez_{n}_sweep") for n in ("cur", "ez1", "ez2", "ez3") if _j(f"ez_{n}_sweep")},
-         "ezb_cmp": _pair("ezb", ["old_e", "old_ez1"] + [f"ezb{k}" for k in EZB], ("narrow", "enc3"))}
-    C = [wr.criteria(r) for r in ezb_runs()]
+         "ezb_cmp": _pair("ezb", ["old_e", "old_ez1"] + [f"ezb{k}" for k in EZB], ("narrow", "enc3")), "ezb_confirm": _confirm()}
+    C = candidates()
     if C:
-        run, key = pick(C, S["ezb_cmp"])
+        run, key = pick(C, S["ezb_cmp"], S["ezb_confirm"])
         S["main"] = {"runs": C, "picked": run, "pick_key": list(key)}
     if (POLICY / "policy.json").exists():
         spec = json.loads((POLICY / "policy.json").read_text(encoding="utf-8"))
@@ -120,7 +153,8 @@ def _crit_table(C: list, picked: str | None) -> str:
          "| --- | --- | --- | --- | --- | --- |"]
     for c in C:
         mark = "**" if c["run"] == picked else ""
-        L.append(f"| {mark}{c['run']}{mark} | {'통과' if c['all'] else '미달 — ' + ', '.join(k for k, v in c['pass'].items() if not v)} | "
+        name = f"{c['run']}(옛 모양에서 배움 — 새 모양에서 다시 잼)" if c.get("old_shape") else c["run"]
+        L.append(f"| {mark}{name}{mark} | {'통과' if c['all'] else '미달 — ' + ', '.join(k for k, v in c['pass'].items() if not v)} | "
                  f"{' · '.join(f'{c['speed'][k]:.2f}' for k in ('0.1', '0.2', '0.3', '0.4'))} | {' · '.join(_p(c['push_walk'][k]) for k in PUSH)} | "
                  f"{' · '.join(_p(c['push_stand'][k]) for k in PUSH)} | {_p(c['tau_p99'])}% |")
     return "\n".join(L)
@@ -186,10 +220,20 @@ def fills(S: dict) -> dict:
     F["T_EZB_CRIT"] = _crit_table(C, picked) if C else none
     cm = S["ezb_cmp"]
     bl = {"old_e": "옛 모양에서 배운 D_s3_e(단계 E의 정책)", "old_ez1": "옛 모양에서 배운 D_s1_ez", **{f"ezb{k}": f"새 모양 D_s{k}_ezb" for k in EZB}}
-    F["T_EZB_CMP"] = _cmp_table([(("**" + bl[k] + "**") if picked and k == "ezb" + picked.split("_s")[1].split("_")[0] else bl[k], cm[k]) for k in bl if k in cm],
+    F["T_EZB_CMP"] = _cmp_table([(("**" + bl[k] + "**") if picked and k == cmp_key(picked) else bl[k], cm[k]) for k in bl if k in cm],
                                 ("narrow", "enc3"), {"narrow": "본 학습 조건", "enc3": "영점 오차 3°"}) if cm else none
-    F["N_EZB"] = str(len(C)) if C else "여섯"
-    F["N_PASS"] = str(sum(c["all"] for c in C)) if C else none
+    cf = S.get("ezb_confirm") or {}
+    F["T_EZB_CONFIRM"] = _cmp_table([(("**" + bl[k] + "**") if picked and k == cmp_key(picked) else bl[k], cf[k]) for k in bl if k in cf],
+                                    ("narrow_f512", "enc3_f512"), {"narrow_f512": "새 밀림 · 본 학습 조건", "enc3_f512": "새 밀림 · 영점 오차 3°"}) if cf else none
+    Cn = [c for c in C if not c.get("old_shape")]
+    F["N_EZB"] = str(len(Cn)) if Cn else "여섯"
+    F["N_PASS"] = str(sum(c["all"] for c in Cn)) if Cn else none
+    F["PICK_203"] = pick(Cn, cm)[0] if Cn else none                      # 옛 모양 후보 없이(미리 정한 203의 고르는 법)
+    sums = [_sum(cm[k]) for k in bl if k in cm and k != "old_e"]
+    F["EZB_SUM_RANGE"] = f"{min(sums):.1f}~{max(sums):.1f}" if sums else none
+    old_pick = any(c.get("old_shape") and c["run"] == picked for c in C)
+    F["PICK_WHY"] = (f"다리 보강 뒤 새 모양에서 {F['N_EZB']}번 다시 배운 것들보다, 보강 전 모양에서 배운 이것이 새 모양의 시험에서 덜 넘어졌다(스스로 정한 것 204)" if old_pick
+                     else f"다리를 보강한 새 모양에서 다시 배운 {F['N_EZB']}번 가운데 고른 것")
     F["PICKED"] = picked or none
     pol = S.get("policy") or {}
     F["POLICY_RUN"] = pol.get("run", none)
@@ -197,7 +241,7 @@ def fills(S: dict) -> dict:
     F["NEW_SPEED"] = " · ".join(f"{pc['speed'][k]:.2f}" for k in ("0.1", "0.2", "0.3", "0.4")) if pc else none
     F["NEW_WALK"] = " · ".join(_p(pc["push_walk"][k]) + "%" for k in PUSH) if pc else none
     F["NEW_STAND"] = " · ".join(_p(pc["push_stand"][k]) + "%" for k in PUSH) if pc else none
-    ko = "ezb" + picked.split("_s")[1].split("_")[0] if picked else None
+    ko = cmp_key(picked) if picked else None
     if picked and ko in cm and "old_e" in cm:
         F["NEW_VS_OLD"] = (f"같은 CPU 시험(새 모양)에서 넘어진 비율의 평균이 본 학습 조건 {_mean(cm['old_e']['narrow']):.1f}% → {_mean(cm[ko]['narrow']):.1f}%, "
                            f"영점 오차 3° {_mean(cm['old_e']['enc3']):.1f}% → {_mean(cm[ko]['enc3']):.1f}%")
@@ -229,6 +273,13 @@ def fills(S: dict) -> dict:
     F["ENC_DEG"] = f"{57.2958 * float(tw.get('encoder_bias_rad', 0.05)):.1f}"
     st = S["strength"]["targets"]
     F["FLEX_TYP"], F["FLEX_PEAK"] = f"{st['flex']['typical']:.2g}", f"{st['flex']['peak']:.2g}"
+    names = {"hip_yoke": "고관절 요크", "hip_block": "고관절 덩어리", "femur": "허벅지", "tibia": "정강이", "ankle_block": "발목 덩어리", "foot": "발"}
+    sh = sorted({(p, w) for p, w, *_rest in st.get("short") or []})
+    mode = {"thread": "나사산", "bearing": "구멍 벽 누름", "tearout": "가장자리 찢김", "pull_through": "머리 뚫림"}
+    def where(p, w):
+        label, m = w.rsplit(" ", 1) if w.rsplit(" ", 1)[-1] in mode else (w, None)
+        return f"{names.get(p, p)} {label}" + (f"의 {mode[m]}" if m else "")
+    F["STR_SHORT"] = (f"알려진 {len(sh)}곳(" + " · ".join(where(p, w) for p, w in sh) + ")") if sh else "없음"
     F["MASS_G"] = f"{1000 * S['mass_kg']:,.0f}"
     return F
 
@@ -251,13 +302,15 @@ def main():
         print(write())
         return
     if what == "pick":
-        C = [wr.criteria(r) for r in ezb_runs()]
-        cmp = _pair("ezb", [f"ezb{k}" for k in EZB], ("narrow", "enc3"))
+        C = candidates()
+        cmp = _pair("ezb", list(OLD.values()) + [f"ezb{k}" for k in EZB], ("narrow", "enc3"))
+        cf = _confirm()
         for c in C:
-            k = "ezb" + c["run"].split("_s")[1].split("_")[0]
+            k = cmp_key(c["run"])
             extra = f" | CPU 평균 본 학습 {_mean(cmp[k]['narrow']):.1f}% · 영점 3° {_mean(cmp[k]['enc3']):.1f}%" if k in cmp else ""
-            print(f"{c['run']}: {'통과' if c['all'] else '미달'} | 점수 {c['score']:.3f}{extra}")
-        print("고른 것:", pick(C, cmp)[0] if C else "(실행 없음)")
+            extra += f" | 새 밀림 합 {_sum(cf[k], '_f512'):.1f}" if k in cf else ""
+            print(f"{c['run']}{'(옛 모양)' if c.get('old_shape') else ''}: {'통과' if c['all'] else '미달'} | 점수 {c['score']:.3f}{extra}")
+        print("고른 것:", pick(C, cmp, cf)[0] if C else "(실행 없음)")
         return
     S = collect()
     (DOC / "summary.json").write_text(json.dumps(S, indent=1, ensure_ascii=False), encoding="utf-8")

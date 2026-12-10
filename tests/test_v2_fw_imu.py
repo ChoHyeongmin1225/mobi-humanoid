@@ -327,7 +327,7 @@ def _plant():
 @NEED_POLICY
 def test_closed_loop_walks_on_estimated_imu():
     """numpy 정책이 이 IMU 처리의 w · g만 보고 CPU 물리에서 걷는다. 실제 IMU 흉내: 보드 좌표 값(Plant.imu_raw — 5 ms마다, 두 번 평균해 100 Hz로),
-    자이로 치우침 축마다 2°/s(서 있는 동안 영점), 고치지 않은 달린 방향 오차 2°, 잡음. 앞 0.2 m/s 8초 — 넘어지지 않고 앞 속도 0.14~0.24 m/s(걷기 2초 뒤부터 평균).
+    자이로 치우침 축마다 2°/s(켤 때 펌웨어 Robot::begin처럼 힘을 넣기 전, 사람이 붙든 채 1초 모아 영점 — 정책이 서 있는 동안에는 영점을 잡지 않는다), 고치지 않은 달린 방향 오차 2°, 잡음. 앞 0.2 m/s 8초 — 넘어지지 않고 앞 속도 0.14~0.24 m/s(걷기 2초 뒤부터 평균).
     걷는 동안 추정한 중력 방향의 오차(참값과의 각 — 달린 방향 오차 포함 · 필터만)를 적는다."""
     plant, S, pol = _plant()
     imu = Imu()
@@ -342,10 +342,17 @@ def test_closed_loop_walks_on_estimated_imu():
     acc = {"g": np.zeros(3), "a": np.zeros(3), "n": 0}
     err_tot, err_flt, vel = [], [], []
 
-    def physics(walking: bool):
+    def physics(walking: bool, held=None):
         for _ in range(dec):
+            if held is not None:
+                plant.d.qpos[:7], plant.d.qvel[:6] = held, 0.0
             plant.step()
-            gy, ac = plant.imu_raw(Mtrue, gb)
+            if held is not None:                                             # 사람이 붙든 동안(harness.Sil.hold와 같다): 몸통은 가만히 — 자이로 0 · 가속도계는 중력만
+                plant.d.qpos[:7], plant.d.qvel[:6] = held, 0.0
+                R = plant.d.xmat[plant.trunk].reshape(3, 3)
+                gy, ac = gb.copy(), Mtrue.T @ (R.T @ np.array([0.0, 0.0, 9.81]))
+            else:
+                gy, ac = plant.imu_raw(Mtrue, gb)
             acc["g"] += gy + rng.normal(0, 0.003, 3)
             acc["a"] += ac + rng.normal(0, 0.03, 3)
             acc["n"] += 1
@@ -365,12 +372,14 @@ def test_closed_loop_walks_on_estimated_imu():
         plant.write(ges, gc)
         physics(walking)
 
-    pol.reset()                                                              # 켤 때: 서 있게 하며 0.6초 뒤부터 1초 동안 모아 자이로 영점
-    for k in range(int(1.6 * hz)):
-        if k == int(0.6 * hz):
-            imu.zero_begin()
-        policy_step([0.0, 0.0, 0.0], False)
+    held = plant.d.qpos[:7].copy()                                           # 켤 때: 힘을 넣기 전 붙든 채 1초 모아 자이로 영점(CFG_GYRO_ZERO_S)
+    imu.zero_begin()
+    for _k in range(int(1.0 * hz)):
+        physics(False, held)
     assert imu.zero_gyro() == OK
+    pol.reset()                                                              # 영점이 끝나야 서기를 받는다 — 놓고 1.6초 서 있다가 걷는다
+    for _k in range(int(1.6 * hz)):
+        policy_step([0.0, 0.0, 0.0], False)
     bias_left = np.degrees(imu.zero_values()[:3] - gb)
     fell = False
     for k in range(int(8.0 * hz)):

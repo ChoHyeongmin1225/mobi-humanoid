@@ -19385,19 +19385,19 @@ the same servo, not yet checked against our own servos.
 <div align="center"><img src="docs/media/v2/walk_demo.gif" width="340" alt="Mobi v2 scripted demo in simulation: gestures, walking, turning, side step, a push"></div>
 
 <!-- v2-walk:begin -->
-The board's walking policy is `D_s3_e`, picked from 3 training runs of 6,000 iterations (3 of 3 passed all four criteria of the walking report; the pick fell least under strong pushes). The numbers below come from the training simulator (MuJoCo Warp, 512 runs per condition) at the end of the training curriculum, where every robot is drawn at random within: servo gear friction 0.6–1.2 ×, command delay 10–35 ms, battery 6.4–8.2 V, foot–floor friction 0.3–1.2, IMU mounted up to ±3° off, head (phone) mass 0.75–1.05 × the design value. A push changes the whole body's velocity at once by that amount in a random direction; a 0.3 m/s push is about 0.4 N·s on the 1.3 kg robot.
+The board's walking policy is `D_s1_ez` (6,000 training iterations). It was trained before the legs were reinforced and then measured again on the reinforced legs: it passed all four criteria of the walking report there, and in the same CPU push tests (with and without 3° servo zero errors, and again with a fresh set of pushes) it fell less often than any of the 6 runs retrained on the new legs (all 6 of which passed the criteria too). The numbers below come from the training simulator (MuJoCo Warp, 512 runs per condition) at the end of the training curriculum, where every robot is drawn at random within: servo gear friction 0.6–1.2 ×, command delay 10–35 ms, battery 6.4–8.2 V, foot–floor friction 0.3–1.2, IMU mounted up to ±3° off, servo zero offsets up to ±2.9° per joint, head (phone) mass 0.75–1.05 × the design value. A push changes the whole body's velocity at once by that amount in a random direction; a 0.3 m/s push is about 0.4 N·s on the 1.3 kg robot.
 
-| Check — policy `D_s3_e` | Result |
+| Check — policy `D_s1_ez` | Result |
 | --- | --- |
-| Walking speed at 0.1 · 0.2 · 0.3 · 0.4 m/s commands | 0.10 · 0.18 · 0.27 · 0.34 m/s |
-| Falls after a push while walking at 0.2 m/s — pushes of 0.3 · 0.4 · 0.5 · 0.6 m/s | 0% · 2% · 15% · 44% |
-| Falls after the same pushes while standing | 0% · 1% · 12% · 52% |
+| Walking speed at 0.1 · 0.2 · 0.3 · 0.4 m/s commands | 0.10 · 0.19 · 0.27 · 0.34 m/s |
+| Falls after a push while walking at 0.2 m/s — pushes of 0.3 · 0.4 · 0.5 · 0.6 m/s | 0% · 2% · 15% · 47% |
+| Falls after the same pushes while standing | 0% · 0% · 5% · 19% |
 | Falls while the arms and head make random gestures (standing, walking, turning) | 0% |
-| Leg servo torque at the hardest 1% of moments, share of the servo's limit | 66% |
+| Leg servo torque at the hardest 1% of moments, share of the servo's limit | 64% |
 
-- **The same exported policy on CPU** — NumPy for the network, CPU MuJoCo with the servo model (delay, motor curve, load-dependent friction), i.e. the computation the board does: 0.20 m/s at a 0.2 m/s command, 0.84 rad/s at a 0.8 rad/s turn, no falls; with the worst end of the training ranges (35 ms delay, 1.2 × friction, 6.4 V) plus a 2° IMU error, a 0.3 m/s push while walking made 0% fall.
-- **Delay matters most.** With a 0.3 m/s push while walking (CPU, 32 runs each): 0% fell at 35 ms from sensor reading to servo command, 6% at 50 ms and 53% at 70 ms — so the firmware has to stay under 35 ms.
-- **The IMU is required.** With the IMU inputs held at 'upright and still' the robot stands, but falls 2.3 s after it starts walking.
+- **The same exported policy on CPU** — NumPy for the network, CPU MuJoCo with the servo model (delay, motor curve, load-dependent friction), i.e. the computation the board does: 0.22 m/s at a 0.2 m/s command, 0.75 rad/s at a 0.8 rad/s turn, no falls; with the worst end of the training ranges (35 ms delay, 1.2 × friction, 6.4 V) plus a 2° IMU error, a 0.3 m/s push while walking made 0% fall.
+- **Delay matters most.** With a 0.3 m/s push while walking (CPU, 32 runs each): 0% fell at 35 ms from sensor reading to servo command, 0% at 50 ms and 28% at 70 ms — so the firmware has to stay under 35 ms.
+- **The IMU is required.** With the IMU inputs held at 'upright and still' the robot stands, but falls 1.4 s after it starts walking.
 - The GIF: stand, arms and head gesturing → walk forward 0.25 m/s → turn left 0.8 rad/s → turn right 0.8 rad/s → side step 0.15 m/s → walk 0.2 m/s + sideways push 0.3 m/s → stand — commands as the phone app would send them, written in a script.
 <!-- v2-walk:end -->
 
@@ -19412,12 +19412,12 @@ physics and a simulated phone. The firmware tests, run with the board's current 
 [firmware README](software/firmware/v2/README.md), in Korean):
 
 <!-- v2-fw:begin -->
-- A 0.2 m/s walk command gives 0.204 m/s; a 0.3 m/s push while walking does not make it fall.
-- A lost phone link brings it to a stand after 0.32 s; servos that stop answering switch the torque off after 0.24 s.
+- A 0.2 m/s walk command gives 0.217 m/s; a 0.3 m/s push while walking does not make it fall.
+- A lost phone link brings it to a stand after 0.32 s; servos that stop answering switch the torque off after 0.25 s.
 - One cycle, servo read to servo write, takes 12.0 ms in the simulation, assuming 8 ms for the policy — the real
   policy time is measured on the board at start-up.
 - Servo power may arrive after the board has started (USB first, switch later): the core keeps looking for missing
-  servos and accepts a stand command about one second after all 20 answer. It never switches the torque on by itself.
+  servos and accepts a stand command 1.1 s after their power comes on (re-zeroing the gyro included). It never switches the torque on by itself.
 <!-- v2-fw:end -->
 - The microcontroller sketch compiles for the UNO Q at 67% of its program space, with the network weights stored in
   half precision.
@@ -19491,8 +19491,8 @@ Training needs a separate reinforcement-learning environment (`.venv-rl`, mjlab)
 | A | Direction: smaller redesign, servo and board choice, v1 kept on its own branch | done |
 | B | Sizing in simulation: leg length, servo, phone on the head | done (simulation) |
 | C | Servo check: protocol, registers, torque, speed, friction | bench scripts ready (tested against a simulated servo); waiting for servos |
-| D | Detailed CAD: shell, legs, arms, head, assembly check, assembly manual draft | done (virtual); test prints next |
-| E | Walking policy trained on the CAD shapes, exported for the board | done (simulation) |
+| D | Detailed CAD: shell, legs, arms, head, assembly check, assembly manual draft | done (virtual), legs reinforced after a strength check; test prints next |
+| E | Walking policy trained on the CAD shapes, exported for the board | done (simulation); a robustness pass added servo zero errors to training and checked joint backlash |
 | F | Electronics and firmware: servo bus, IMU, state machine, board programs | done in the loop and compiled; not run on a board |
 | G | Documents and publication | in progress |
 | H | Print, buy, assemble, measure the servos, first steps | next |

@@ -375,10 +375,19 @@ def walk_block(S: dict | None = None, spec: dict | None = None, mass_kg: float |
         f"| Falls while the arms and head make random gestures (standing, walking, turning) | {_pct(gest)} |",
         f"| Leg servo torque at the hardest 1% of moments, share of the servo's limit | {_pct(r['tau_p99'])} |",
     ]
+    new = [x for x in runs if not x.get("old_shape")]
+    if r.get("old_shape"):          # 다리 보강 전 모양에서 배운 후보를 고른 때(스스로 정한 것 204)
+        first = (f"The board's walking policy is `{r['run']}` ({it:,} training iterations). It was trained before the legs were reinforced and "
+                 f"then measured again on the reinforced legs: it passed all four criteria of the walking report there, and in the same CPU push "
+                 f"tests (with and without 3° servo zero errors, and again with a fresh set of pushes) it fell less often than any of the "
+                 f"{len(new)} runs retrained on the new legs (" + (f"all {len(new)} of which passed the criteria too). " if all(x["all"] for x in new)
+                 else f"{sum(x['all'] for x in new)} of which passed the criteria). "))
+    else:
+        first = (f"The board's walking policy is `{r['run']}`, picked from {len(new)} training runs of {it:,} iterations "
+                 f"({sum(x['all'] for x in new)} of {len(new)} passed all four criteria of the walking report; the pick fell least in the same CPU push "
+                 f"tests, with and without 3° servo zero errors). ")
     text = [
-        f"The board's walking policy is `{r['run']}`, picked from {len(runs)} training runs of {it:,} iterations "
-        f"({sum(x['all'] for x in runs)} of {len(runs)} passed all four criteria of the walking report; the pick fell least in the same CPU push "
-        f"tests, with and without 3° servo zero errors). "
+        first +
         f"The numbers below come from the training simulator (MuJoCo Warp, 512 runs per condition) at the end of the training "
         f"curriculum, where every robot is drawn at random within: servo gear friction {rng(fr)} ×, command delay {rng(tw['lag_ms'])} ms, "
         f"battery {rng(tw['volts'])} V, foot–floor friction {rng(ff)}, IMU mounted up to ±{tw['imu']['tilt_deg']:g}° off, "

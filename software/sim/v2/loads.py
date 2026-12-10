@@ -4,6 +4,8 @@
     python -m sim.v2.loads stand walk020   # 몇 경우만
 
 경우(CASES): 서기 · 0.2 · 0.35 m/s 걷기 · 걷다가 0.5 m/s 밀림(앞 · 뒤 · 옆 둘) · 토크를 끈 채 넘어짐(앞 · 뒤 · 옆 — 접촉의 단단함 셋).
+걷기 · 밀림은 펌웨어처럼 몸통이 config.yaml의 fall.tilt_deg(50°)를 넘은 채 hold_s(0.06초) 이어지면 모든 서보의 힘을 빼고(넘어짐 반사 — 그 뒤로 정책은 쉰다),
+70°에서 멈춘다(땅에 부딪히는 것은 넘어짐 경우가 본다).
 서보가 낼 수 있는 가장 큰 토크(스톨)는 시뮬이 아니라 `cad.v2.strength`가 손으로 만든 하중으로 본다.
 
 기록하는 것(다리 하나마다, 오른쪽은 왼쪽 틀로 거울에 비춰 왼쪽과 같은 자리에 둔다):
@@ -223,6 +225,8 @@ def run(case: str, tail: str, over: dict) -> dict:
     k_push = int(round(over.get("push_t", 0.0) * hz)) if push else -1
     up_min = math.cos(math.radians(FALL_DEG))
     fell, t_fell = False, None
+    rf = reflex()                                                # 펌웨어의 넘어짐 반사(config.yaml fall): 이만큼 기운 채 이어지면 모든 서보의 힘을 뺀다
+    up_rf, n_rf, k_rf, t_off = math.cos(math.radians(rf["tilt_deg"])), 0, max(1, math.ceil(rf["hold_s"] * hz - 1e-9)), None
     for k in range(n):
         if k == k_on:
             plant.recording = True
@@ -240,17 +244,27 @@ def run(case: str, tail: str, over: dict) -> dict:
         for _ in range(dec):
             plant.step()
         up = plant.base()[2]
+        if not fall and not plant.torque_off:                    # 걷기 · 밀림: 펌웨어처럼 주기마다 기울기를 보고 hold_s 이어지면 힘을 뺀다(그 뒤로 정책은 쉰다)
+            n_rf = n_rf + 1 if up < up_rf else 0
+            if n_rf >= k_rf:
+                plant.torque_off, t_off = True, float(plant.d.time)
         if up < up_min and not fell:
             fell, t_fell = True, float(plant.d.time)
             if not fall:                                         # 걷기 · 밀림은 넘어지면 거기서 멈춘다(부딪힘은 넘어짐 경우가 본다)
                 break
     A = plant.rec.arrays()
     OUT.mkdir(parents=True, exist_ok=True)
-    meta = {"case": case, "tail": tail, "over": {k: (list(v) if isinstance(v, tuple) else v) for k, v in over.items()}, "fell": fell, "t_fell": t_fell,
+    meta = {"case": case, "tail": tail, "over": {k: (list(v) if isinstance(v, tuple) else v) for k, v in over.items()}, "fell": fell, "t_fell": t_fell, "t_torque_off": t_off,
             "dt": float(plant.m.opt.timestep), "mass_kg": float(plant.m.body_mass.sum()), "links": list(LINKS), "joints": list(JOINTS),
             "mujoco": mujoco.__version__, "policy": S.get("run")}
     np.savez_compressed(OUT / f"{case}_{tail}.npz", meta=json.dumps(meta, ensure_ascii=False), **A)
     return meta
+
+
+def reflex() -> dict:
+    """펌웨어의 넘어짐 반사(software/firmware/v2/config.yaml의 fall: tilt_deg · hold_s)."""
+    from sim.v2.fw.harness import config
+    return config()["fall"]
 
 
 def is_stiff(case: str, tail: str) -> bool:

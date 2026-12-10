@@ -89,10 +89,11 @@ def tables(S: dict) -> str:
     return "\n".join(L)
 
 
-def criteria(run: str) -> dict:
-    """통과 기준(스스로 정한 것 189의 (나)) — 실행 하나의 평가 · 걸음 결과로 ①~④를 본다. ⑤(CPU 물리)는 내보낸 뒤 `cpu_checks`."""
-    e = json.loads((RL / run / "eval.json").read_text(encoding="utf-8"))
-    g = json.loads((RL / run / "gait.json").read_text(encoding="utf-8"))["commands"]
+def criteria(run: str, ev: str = "eval", ga: str = "gait") -> dict:
+    """통과 기준(스스로 정한 것 189의 (나)) — 실행 하나의 평가 · 걸음 결과로 ①~④를 본다. ⑤(CPU 물리)는 내보낸 뒤 `cpu_checks`.
+    ev · ga: 결과 파일 이름(<run>/<ev>.json · <ga>.json) — 다른 모양에서 다시 잰 것(evaluate · gait의 --name)을 볼 때."""
+    e = json.loads((RL / run / f"{ev}.json").read_text(encoding="utf-8"))
+    g = json.loads((RL / run / f"{ga}.json").read_text(encoding="utf-8"))["commands"]
     sp = {r["cmd"]: r["speed"] for r in e["speeds"]}
     pw = {r["v"]: r["fell"] for r in e["push_walk"]}
     ps = {r["v"]: r["fell"] for r in e["push_stand"]}

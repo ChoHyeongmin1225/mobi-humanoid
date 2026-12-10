@@ -119,19 +119,20 @@ def _push_one(job):
     return r["fell"]
 
 
-def pushes(folder, n: int = 256, jobs: int = 8, vs=(0.3, 0.4, 0.5, 0.6), cond: dict | None = None) -> dict:
+def pushes(folder, n: int = 256, jobs: int = 8, vs=(0.3, 0.4, 0.5, 0.6), cond: dict | None = None, first: int = 0) -> dict:
     """학습 환경의 평가(evaluate의 밀림 시험)와 같은 시험을 CPU 물리에서: 0.2 m/s로 걷는 중 · 서 있는 중에 아무 방향으로 한 번 민다(n번씩).
 
     벌마다 흔드는 값도 평가처럼, 그 정책이 배운 조건의 범위에서 뽑는다(명령 지연 · 서보 마찰의 배율 · 전압 · 발 – 바닥 마찰 · IMU가 기울어 달린 각 · 자이로 치우침,
     그리고 서보 영점 ±0.86° · 머리(폰)와 몸통의 질량). 무게중심 · 관절 마찰 · 회전자 관성의 흔들림은 넣지 않았다.
     cond: 정책이 달라도 같은 조건으로 견줄 때 — {"friction": (0.3, 1.2), "imu_deg": 3.0, "gyro_bias": 0.05}처럼 정해 준다.
     관절 유격은 cond의 "play"(° 전체) · "play_seen"(엔코더가 유격 뒤) · "substeps"(물리를 잘게 푸는 수) — 무작위로 뽑지 않고 모든 벌에 같은 값.
+    first: 밀림 번호를 몇 번부터 쓸지(0이면 예전과 같은 밀림 — 고른 정책을 새 밀림으로 다시 잴 때 n 이상).
     """
     cond = cond or {}
-    todo = [(key, v, (str(folder), cmd, v, i, cond)) for key, cmd in (("push_walk", (0.2, 0.0, 0.0)), ("push_stand", (0.0, 0.0, 0.0))) for v in vs for i in range(n)]
+    todo = [(key, v, (str(folder), cmd, v, i, cond)) for key, cmd in (("push_walk", (0.2, 0.0, 0.0)), ("push_stand", (0.0, 0.0, 0.0))) for v in vs for i in range(first, first + n)]
     with mp.get_context("spawn").Pool(jobs) as pool:
         res = pool.map(_push_one, [t[2] for t in todo], chunksize=8)
-    out = {"n": n, "push_walk": {}, "push_stand": {}}
+    out = {"n": n, "push_walk": {}, "push_stand": {}, **({"first": first} if first else {})}
     for (key, v, _job), fell in zip(todo, res):
         out[key][str(v)] = out[key].get(str(v), 0.0) + float(fell) / n
     return out
@@ -208,6 +209,7 @@ def main():
     ap.add_argument("--only", nargs="*", default=None)
     ap.add_argument("--out", default=None)
     ap.add_argument("--pushes", type=int, default=0, help="평가와 같은 밀림 시험을 CPU에서 n번씩(훑기 대신)")
+    ap.add_argument("--first", type=int, default=0, help="--pushes에서 밀림 번호를 몇 번부터(0이면 예전과 같은 밀림 — 다시 잴 때는 새 밀림으로 n 이상)")
     ap.add_argument("--levers", type=int, default=0, help="조건 하나씩만 좋은 쪽 · 나쁜 쪽에 고정한 밀림 시험을 n번씩")
     ap.add_argument("--friction", nargs=2, type=float, default=None, help="--pushes에서 발 – 바닥 마찰 범위를 정해 준다(없으면 그 정책의 학습 조건)")
     ap.add_argument("--imu", type=float, default=None, help="--pushes에서 IMU가 기울어 달린 각의 범위(±°)를 정해 준다")
@@ -250,7 +252,7 @@ def main():
             import yaml
             E = yaml.safe_load((Path(__file__).with_name("stage_e.yaml")).read_text(encoding="utf-8"))
             cond.update({"spread": {}, "load": E["servo_model"]["load_scale"], "lag": E["control"]["lag_steps"]})
-        R = pushes(a.folder, a.pushes, a.jobs, cond=cond)
+        R = pushes(a.folder, a.pushes, a.jobs, cond=cond, first=a.first)
         print(json.dumps(R, ensure_ascii=False))
         if a.out:
             Path(a.out).write_text(json.dumps(R, indent=1, ensure_ascii=False), encoding="utf-8")
