@@ -40,8 +40,8 @@ def checkpoint(run: Path) -> Path:
 class Rig:
     """명령 하나에 대한 환경 + 정책."""
 
-    def __init__(self, run: Path, body: str, command, runs: int, device: str, seed: int, Y: dict):
-        cfg = make_env_cfg(body, num_envs=runs, play=True, command=command, Y=Y)
+    def __init__(self, run: Path, body: str, command, runs: int, device: str, seed: int, Y: dict, gesture: bool | None = None):
+        cfg = make_env_cfg(body, num_envs=runs, play=True, command=command, Y=Y, gesture=gesture)
         cfg.seed = seed
         agent = runner_cfg(seed, 1, "eval")
         self.env = RslRlVecEnvWrapper(ManagerBasedRlEnv(cfg=cfg, device=device, render_mode=None), clip_actions=agent.clip_actions)
@@ -72,7 +72,7 @@ def evaluate(run, runs=None, device="cuda:0", seed=7, name="eval") -> dict:
     run = Path(run)
     meta = json.loads((run / "run.json").read_text(encoding="utf-8"))
     body = meta["body"]
-    Y = sk.sizing()
+    Y = sk.run_config(run)                                     # 그 정책을 학습한 조건(행동 관절 · 서보 값) + 지금의 평가 설정
     E = Y["evaluate"]
     runs = runs or E["runs"]
     sv = servo_values(body, Y)

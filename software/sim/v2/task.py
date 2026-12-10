@@ -9,10 +9,18 @@ mjlab의 속도 추종 작업(make_velocity_env_cfg, 평지)에서 시작해 이
   맞춰 둔 값을 따랐다: 발 떼기(air_time 0.125~0.3 s), 발 드는 높이 20 mm, 몸 세우기 2.0, 행동 변화율 벌점을 1,500번에 걸쳐 키우기, 서 있으라는 명령의
   비율을 2,000번에 걸쳐 2% → 25%로. 시험 학습(2026-12-09)에서 mjlab 기본값으로는 600번 안에 발을 떼지 못하고 서 있기만 했다.
 값은 sizing.yaml의 control · train에 있다.
+
+본 학습(단계 E — skeleton.sizing("e"), stage_e.yaml)에서 달라지는 것:
+- 정책은 다리 12관절만 다룬다. 팔 · 목은 '몸짓'(GestureCommand)이 움직인다 — 학습 중에는 무작위 몸짓을 겪게 하고, 정책은 그 목표를 관측으로 받는다.
+  소셜 로봇은 서서 · 걸으면서 팔과 머리로 몸짓을 한다. 팔까지 정책이 붙들면 몸짓과 같이 쓸 수 없다.
+- 서보: 부하에 비례하는 기어 마찰(ServoPositionAction) — 관절의 마른 마찰(frictionloss)을 물리 단계마다 '기본 + 계수 × |모터 토크|'로 다시 쓴다
+  (공개된 HD-1910 측정 맞춤값: 짐을 들어 올릴 때 모터 토크가 짐보다 24~53% 더 든다). 위치 제어의 세기는 실물 펌웨어의 P 값으로 낼 수 있는 값으로(다리 5, 팔 · 목 16).
+- 속도 추종 보상의 폭을 학습이 진행되면서 좁힌다(느린 명령도 따라가게), 발 드는 높이 벌점을 키운다, 머리(폰) 질량을 넓게 흔든다.
 """
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 
 import mujoco
 import torch
@@ -20,7 +28,8 @@ from mjlab.actuator.dc_actuator import DcMotorActuator, DcMotorActuatorCfg
 from mjlab.entity import EntityArticulationInfoCfg, EntityCfg
 from mjlab.envs import mdp as envs_mdp
 from mjlab.envs.mdp import dr
-from mjlab.envs.mdp.actions import JointPositionActionCfg
+from mjlab.envs.mdp.actions import JointPositionAction, JointPositionActionCfg
+from mjlab.managers.command_manager import CommandTerm, CommandTermCfg
 from mjlab.managers.curriculum_manager import CurriculumTermCfg
 from mjlab.managers.event_manager import EventTermCfg
 from mjlab.managers.observation_manager import ObservationGroupCfg, ObservationTermCfg
@@ -39,9 +48,61 @@ FOOT_SITES = ("l_foot_site", "r_foot_site")
 FOOT_GEOMS = (r"^[lr]_foot_plate$",)
 
 
+LEG_JOINTS = r"^[lr]_(" + "|".join(sk.LEG) + r")$"
+
+
 def policy_joints(name: str, Y: dict | None = None) -> tuple:
-    """정책이 다루는 관절(다리 + 팔) — 모델의 관절 순서 그대로(mjlab의 행동 항이 모델 순서로 건다)."""
-    return tuple(j for j in sk.joints(sk.links(name, Y)) if not j.startswith("neck"))
+    """정책이 다루는 관절 — 모델의 관절 순서 그대로(mjlab의 행동 항이 모델 순서로 건다). 단계 B: 다리 + 팔. 본 학습(task.arms = gesture): 다리만."""
+    Y = Y or sk.sizing()
+    js = sk.joints(sk.links(name, Y))
+    if Y.get("task", {}).get("arms") == "gesture":
+        return tuple(j for j in js if j.split("_", 1)[-1] in sk.LEG)
+    return tuple(j for j in js if not j.startswith("neck"))
+
+
+def gesture_joints(name: str, Y: dict | None = None) -> tuple:
+    """몸짓이 움직이는 관절(정책이 다루지 않는 팔 · 목)."""
+    Y = Y or sk.sizing()
+    pj = set(policy_joints(name, Y))
+    return tuple(j for j in sk.joints(sk.links(name, Y)) if j not in pj)
+
+
+# ---------------------------------------------------------------- 서보: 부하에 비례하는 기어 마찰
+@dataclass(kw_only=True)
+class ServoPositionActionCfg(JointPositionActionCfg):
+    friction: dict | None = None      # {base, stribeck, load, load_stribeck, w_stribeck, alpha} — stage_e.yaml servo_model.friction
+    load_scale: tuple = (1.0, 1.0)    # 벌마다 부하 비례 몫에 곱하는 배율의 범위
+
+    def build(self, env):
+        return ServoPositionAction(self, env)
+
+
+class ServoPositionAction(JointPositionAction):
+    """관절 위치 목표(다리) + 로봇 모든 관절의 마른 마찰을 물리 단계마다 다시 쓴다: 마찰 = 기본 × s(ω) + 배율 × c(ω) × |모터 토크|.
+
+    서보 기어의 마찰은 걸린 힘에 비례한다(Rhoban BAM m6 맞춤). 짐 τ를 일정한 속도로 들어 올릴 때 모터 토크는 τ ÷ (1 − c), 내릴 때는 τ ÷ (1 + c)이고,
+    멈춰 있을 때는 ±c × τ만큼의 힘 차이를 마찰이 버틴다(c = 0.23, 느릴 때 0.43까지). MuJoCo의 frictionloss(구속으로 푸는 마른 마찰)에 그 크기를 넣으면
+    세 경우가 모두 그렇게 나온다. 모터 토크는 바로 앞 물리 단계의 값(5 ms 전)이다. 기본 몫은 벌마다 흔든 값(dr.joint_friction)을 그대로 쓴다.
+    """
+
+    def __init__(self, cfg: ServoPositionActionCfg, env):
+        super().__init__(cfg=cfg, env=env)
+        F = cfg.friction
+        self._dof = self._entity.indexing.joint_v_adr.to(self.device)             # 로봇 관절의 자유도 자리
+        self._f = {k: float(F[k]) for k in ("base", "stribeck", "load", "load_stribeck", "w_stribeck", "alpha")}
+        self._base = None                                                         # 벌마다 흔든 기본 마찰(처음 부를 때 읽는다 — 시작 사건이 끝난 뒤)
+        lo, hi = cfg.load_scale
+        self._scale = torch.rand(self.num_envs, 1, device=self.device) * (hi - lo) + lo
+
+    def apply_actions(self) -> None:
+        super().apply_actions()
+        fl = self._env.sim.model.dof_frictionloss
+        if self._base is None:
+            self._base = fl[:, self._dof].clone()
+        d, f = self._entity.data, self._f
+        e = torch.exp(-(d.joint_vel.abs() / f["w_stribeck"]) ** f["alpha"])          # 느릴 때 1, 빠를 때 0
+        still = (f["base"] + f["stribeck"] * e) / (f["base"] + f["stribeck"])        # 기본 몫: 멈춰 있을 때의 값(= 벌마다 흔든 기본값)에 대한 비
+        fl[:, self._dof] = self._base * still + self._scale * (f["load"] + f["load_stribeck"] * e) * d.qfrc_actuator.abs()
 
 
 def servo_values(name: str, Y: dict) -> dict:
@@ -57,13 +118,19 @@ def robot_cfg(name: str, Y: dict | None = None, delay: bool = True) -> EntityCfg
     xml, st = sk.model_xml(name, Y)
     s = servo_values(name, Y)
     lag = Y["control"]["lag_steps"] if delay else (0, 0)
-    act = DcMotorActuatorCfg(target_names_expr=(".*",), stiffness=s["kp"], damping=s["kd"], effort_limit=s["limit"], saturation_effort=s["stall"],
-                             velocity_limit=s["w0"], armature=s["armature"], frictionloss=s["friction"],
-                             delay_min_lag=int(lag[0]), delay_max_lag=int(lag[1]), delay_hold_prob=1.0)
+    common = dict(target_names_expr=(".*",), stiffness=s["kp"], damping=s["kd"], effort_limit=s["limit"], saturation_effort=s["stall"], velocity_limit=s["w0"],
+                  armature=s["armature"], frictionloss=s["friction"], delay_min_lag=int(lag[0]), delay_max_lag=int(lag[1]), delay_hold_prob=1.0)
+    soft = Y["control"].get("gesture_err_at_limit")
+    if soft:                                                   # 본 학습: 팔 · 목(몸짓)은 더 세게 잡는다(실물 펌웨어에서 그 서보들의 P 값을 높인다)
+        legs = DcMotorActuatorCfg(**{**common, "target_names_expr": (LEG_JOINTS,)})
+        rest = DcMotorActuatorCfg(**{**common, "target_names_expr": (r"^(?![lr]_(" + "|".join(sk.LEG) + r")$).*",), "stiffness": s["limit"] / soft})
+        acts = (legs, rest)
+    else:
+        acts = (DcMotorActuatorCfg(**common),)
     pose = {j: float(st["joint_pos"].get(j, 0.0)) for j in sk.joints(sk.links(name, Y))}
     init = EntityCfg.InitialStateCfg(pos=(0.0, 0.0, st["base_z"] + 0.002), joint_pos=pose, joint_vel={".*": 0.0})
     return EntityCfg(init_state=init, spec_fn=lambda: mujoco.MjSpec.from_string(xml),
-                     articulation=EntityArticulationInfoCfg(actuators=(act,), soft_joint_pos_limit_factor=0.95))
+                     articulation=EntityArticulationInfoCfg(actuators=acts, soft_joint_pos_limit_factor=0.95))
 
 
 # ---------------------------------------------------------------- 사건
@@ -75,8 +142,11 @@ def hold_default_targets(env, env_ids) -> None:
     a.set_joint_position_target(a.data.default_joint_pos[env_ids], env_ids=env_ids)
 
 
-def randomize_servo(env, env_ids, volts: tuple, nominal: float, lag: tuple) -> None:
-    """벌마다 배터리 전압(스톨 토크와 무부하 속도가 전압에 비례)과 명령 지연(물리 단계 수)을 새로 뽑는다."""
+def randomize_servo(env, env_ids, volts: tuple, nominal: float, lag: tuple, gain: bool = False) -> None:
+    """벌마다 배터리 전압(스톨 토크와 무부하 속도가 전압에 비례)과 명령 지연(물리 단계 수)을 새로 뽑는다.
+
+    gain: 위치 제어의 세기도 전압에 비례하게(실물 서보는 오차에 비례하는 듀티를 낸다 — 같은 듀티라도 전압이 높으면 토크가 크다. 본 학습).
+    """
     if env_ids is None:
         env_ids = torch.arange(env.num_envs, device=env.device)
     n = len(env_ids)
@@ -91,6 +161,10 @@ def randomize_servo(env, env_ids, volts: tuple, nominal: float, lag: tuple) -> N
         a.velocity_limit_motor[env_ids] = a._nominal_dc[1][env_ids] * k[:, None]
         if a.has_delay:
             a.set_lags(lags, env_ids)
+        if gain:
+            if not hasattr(a, "_nominal_kp"):
+                a._nominal_kp = a.stiffness.clone()
+            a.stiffness[env_ids] = a._nominal_kp[env_ids] * k[:, None]
 
 
 def kick(env, env_ids, v: float, w: float = 0.0) -> None:
@@ -107,6 +181,88 @@ def kick(env, env_ids, v: float, w: float = 0.0) -> None:
     a.write_root_link_velocity_to_sim(vel, env_ids=env_ids)
 
 
+def track_std(env, env_ids, stages: list) -> dict:
+    """교육 과정: 속도 추종 보상의 폭을 학습 걸음 수에 따라 좁힌다. 처음부터 좁으면 걸음을 떼기 전에는 보상이 0에 가까워 배우지 못하고,
+    끝까지 넓으면 느린 명령(0.1 m/s)에 서 있기만 해도 보상의 90%를 받는다."""
+    lin, ang = (env.reward_manager.get_term_cfg(k) for k in ("track_linear_velocity", "track_angular_velocity"))
+    for st in stages:
+        if env.common_step_counter >= st["step"]:
+            lin.params["std"], ang.params["std"] = st["lin"], st["ang"]
+    return {"lin_std": torch.tensor(lin.params["std"]), "ang_std": torch.tensor(ang.params["std"])}
+
+
+# ---------------------------------------------------------------- 몸짓(팔 · 목)
+@dataclass(kw_only=True)
+class GestureCommandCfg(CommandTermCfg):
+    entity_name: str = "robot"
+    joint_names: tuple = ()
+    still: float = 1.0            # 서기 자세 그대로 두는 비율
+    small: float = 0.0            # 작은 몸짓의 비율(나머지는 범위 전체)
+    small_span: float = 0.3       # 작은 몸짓: 서기 자세에서 범위의 이 비율 안
+    rate: tuple = (1.0, 4.0)      # 몸짓 속도(rad/s)
+    margin: float = 0.087         # 관절 범위 끝에서 남기는 여유(rad)
+
+    def build(self, env):
+        return GestureCommand(self, env)
+
+
+class GestureCommand(CommandTerm):
+    """팔 · 목의 몸짓: 벌마다 목표 자세를 뽑고(resampling_time_range마다) 정해진 속도로 따라가며, 그 관절들의 위치 목표를 직접 쓴다.
+
+    정책이 다루지 않는 관절이라 행동 항은 건드리지 않는다. command = 지금 내는 목표(서기 자세 기준, rad) — 정책이 관측으로 받는다(실물에서는 폰 앱이 낸 몸짓 목표).
+    """
+
+    def __init__(self, cfg: GestureCommandCfg, env):
+        super().__init__(cfg, env)
+        self.robot = env.scene[cfg.entity_name]
+        names = list(self.robot.joint_names)
+        self.ids = torch.tensor([names.index(j) for j in cfg.joint_names], device=self.device, dtype=torch.long)
+        self.default = self.robot.data.default_joint_pos[:, self.ids].clone()
+        lim = self.robot.data.soft_joint_pos_limits[:, self.ids]
+        self.lo = torch.minimum(lim[..., 0] + cfg.margin, self.default)          # 서기 자세는 늘 범위 안에 둔다
+        self.hi = torch.maximum(lim[..., 1] - cfg.margin, self.default)
+        self.goal = self.default.clone()
+        self.cur = self.default.clone()
+        self.rate = torch.full((self.num_envs, 1), float(cfg.rate[0]), device=self.device)
+        self.metrics["gesture_offset"] = torch.zeros(self.num_envs, device=self.device)
+
+    @property
+    def command(self) -> torch.Tensor:
+        return self.cur - self.default
+
+    def reset(self, env_ids):
+        self.cur[env_ids] = self.default[env_ids]                                # 다시 시작하면 서기 자세에서
+        return super().reset(env_ids)
+
+    def _update_metrics(self) -> None:
+        self.metrics["gesture_offset"] = (self.cur - self.default).abs().mean(dim=1)
+
+    def _resample_command(self, env_ids: torch.Tensor) -> None:
+        c, n = self.cfg, len(env_ids)
+        lo, hi, d = self.lo[env_ids], self.hi[env_ids], self.default[env_ids]
+        full = lo + torch.rand_like(lo) * (hi - lo)
+        small = torch.clamp(d + (torch.rand_like(lo) * 2 - 1) * c.small_span * (hi - lo) / 2, lo, hi)
+        u = torch.rand(n, 1, device=self.device)
+        self.goal[env_ids] = torch.where(u < c.still, d, torch.where(u < c.still + c.small, small, full))
+        self.rate[env_ids, 0] = torch.rand(n, device=self.device) * (c.rate[1] - c.rate[0]) + c.rate[0]
+
+    def _update_command(self, env_ids: torch.Tensor | None) -> None:
+        if env_ids is None:                                                      # 걸음마다: 목표 쪽으로 정해진 속도만큼
+            step = self.rate * self._env.step_dt
+            self.cur += torch.clamp(self.goal - self.cur, -step, step)
+        self.robot.set_joint_position_target(self.cur, joint_ids=self.ids)
+
+
+def gesture_mix(env, env_ids, command_name: str, stages: list) -> dict:
+    """교육 과정: 몸짓의 섞임(가만히 · 작은 몸짓의 비율)을 학습 걸음 수에 따라 바꾼다. 처음에는 팔 · 목을 가만히 두고 걸음을 먼저 배우게 한다 —
+    처음부터 몸짓을 겪게 하니 2,000번이 지나도 발을 떼지 않았다(시험 학습 e0: 탐색 잡음이 일찍 줄어 서 있기만 배웠다)."""
+    cfg = env.command_manager.get_term(command_name).cfg
+    for st in stages:
+        if env.common_step_counter >= st["step"]:
+            cfg.still, cfg.small = st["still"], st["small"]
+    return {"still": torch.tensor(cfg.still)}
+
+
 def standing_envs(env, env_ids, command_name: str, stages: list) -> dict:
     """교육 과정: 서 있으라는 명령(속도 0)을 받는 벌의 비율을 학습 걸음 수에 따라 올린다. 처음부터 높으면 서 있기만 배운다."""
     cfg = env.command_manager.get_term(command_name).cfg
@@ -117,10 +273,15 @@ def standing_envs(env, env_ids, command_name: str, stages: list) -> dict:
 
 
 # ---------------------------------------------------------------- 환경
-def make_env_cfg(name: str, num_envs: int = 4096, play: bool = False, command=None, push: bool = True, Y: dict | None = None):
-    """play: 관측 잡음·밀기 없이(평가 — 벌마다 흔드는 값은 그대로 둔다). command = (vx, vy, wz)를 주면 그 명령만 낸다."""
+def make_env_cfg(name: str, num_envs: int = 4096, play: bool = False, command=None, push: bool = True, Y: dict | None = None, gesture: bool | None = None):
+    """play: 관측 잡음·밀기 없이(평가 — 벌마다 흔드는 값은 그대로 둔다). command = (vx, vy, wz)를 주면 그 명령만 낸다.
+
+    gesture(본 학습의 몸짓): None이면 학습 때는 켜고 평가(play) 때는 끈다(팔 · 목이 서기 자세). True · False로 정해 줄 수 있다.
+    """
     Y = Y or sk.sizing()
     T = Y["train"]
+    K = Y.get("task", {})
+    legs_only = K.get("arms") == "gesture"
     cfg = make_velocity_env_cfg()
     # ---- 물리(평지)
     cfg.sim.mujoco.timestep = 0.005
@@ -147,13 +308,25 @@ def make_env_cfg(name: str, num_envs: int = 4096, play: bool = False, command=No
     cfg.viewer.distance = 1.2
     # ---- 행동
     pj = policy_joints(name, Y)
-    cfg.actions = {"joint_pos": JointPositionActionCfg(entity_name="robot", actuator_names=pj, scale=Y["control"]["action_scale"], use_default_offset=True)}
+    M = Y.get("servo_model")
+    if M:                                                      # 본 학습: 부하에 비례하는 기어 마찰을 같이 다룬다
+        cfg.actions = {"joint_pos": ServoPositionActionCfg(entity_name="robot", actuator_names=pj, scale=Y["control"]["action_scale"], use_default_offset=True,
+                                                           friction=M["friction"], load_scale=tuple(M["load_scale"]))}
+    else:
+        cfg.actions = {"joint_pos": JointPositionActionCfg(entity_name="robot", actuator_names=pj, scale=Y["control"]["action_scale"], use_default_offset=True)}
     # ---- 명령
     c = T["command"]
     cfg.commands = {"twist": UniformVelocityCommandCfg(
         entity_name="robot", resampling_time_range=(3.0, 8.0), rel_standing_envs=c["standing"][-1][1] if play else c["standing"][0][1], rel_heading_envs=0.0,
         heading_command=False, debug_vis=False,
         ranges=UniformVelocityCommandCfg.Ranges(lin_vel_x=tuple(c["vx"]), lin_vel_y=tuple(c["vy"]), ang_vel_z=tuple(c["wz"])))}
+    if legs_only:                                              # 팔 · 목의 몸짓(정책이 다루지 않는 관절의 목표를 쓴다)
+        G = K["gesture"]
+        moving = (not play) if gesture is None else bool(gesture)
+        first = G["stages"][0] if (G.get("stages") and not play) else [0, G["still"], G["small"]]      # 학습은 교육 과정의 첫 단계에서 시작한다
+        cfg.commands["gesture"] = GestureCommandCfg(
+            resampling_time_range=tuple(G["hold_s"]), joint_names=gesture_joints(name, Y), still=float(first[1]) if moving else 1.0, small=float(first[2]) if moving else 0.0,
+            small_span=float(G["small_span"]), rate=tuple(G["rate"]), margin=math.radians(G["margin"]))
     # ---- 관측: 행위자는 실물 보드가 재는 것만(자이로 · 중력 방향 · 엔코더 · 지난 행동 · 명령)
     actor = {
         "base_ang_vel": ObservationTermCfg(func=mdp.builtin_sensor, params={"sensor_name": "robot/imu_ang_vel"}, noise=Unoise(n_min=-0.2, n_max=0.2)),
@@ -163,6 +336,8 @@ def make_env_cfg(name: str, num_envs: int = 4096, play: bool = False, command=No
         "actions": ObservationTermCfg(func=mdp.last_action),
         "command": ObservationTermCfg(func=mdp.generated_commands, params={"command_name": "twist"}),
     }
+    if legs_only:                                              # 지금 내는 몸짓 목표(서기 자세 기준) — 실물에서는 폰 앱이 낸 팔 · 목 목표
+        actor["gesture"] = ObservationTermCfg(func=mdp.generated_commands, params={"command_name": "gesture"})
     critic = {
         **actor,
         "joint_pos": ObservationTermCfg(func=mdp.joint_pos_rel),
@@ -183,7 +358,8 @@ def make_env_cfg(name: str, num_envs: int = 4096, play: bool = False, command=No
         "reset_joints": EventTermCfg(func=mdp.reset_joints_by_offset, mode="reset",
                                      params={"position_range": (-0.05, 0.05), "velocity_range": (0.0, 0.0), "asset_cfg": SceneEntityCfg("robot", joint_names=(".*",))}),
         "hold_targets": EventTermCfg(func=hold_default_targets, mode="reset"),
-        "servo": EventTermCfg(func=randomize_servo, mode="reset", params={"volts": tuple(Y["battery"]["volts_range"]), "nominal": Y["battery"]["volts"], "lag": tuple(lag)}),
+        "servo": EventTermCfg(func=randomize_servo, mode="reset", params={"volts": tuple(Y["battery"]["volts_range"]), "nominal": Y["battery"]["volts"], "lag": tuple(lag),
+                                                                         "gain": bool(Y.get("servo_model"))}),
         "foot_friction": EventTermCfg(mode="startup", func=dr.geom_friction,
                                       params={"asset_cfg": SceneEntityCfg("robot", geom_names=FOOT_GEOMS), "operation": "abs", "ranges": (0.4, 1.2), "shared_random": True}),
         "encoder_bias": EventTermCfg(mode="startup", func=dr.encoder_bias, params={"asset_cfg": SceneEntityCfg("robot"), "bias_range": (-0.015, 0.015)}),
@@ -197,6 +373,11 @@ def make_env_cfg(name: str, num_envs: int = 4096, play: bool = False, command=No
         "base_mass": EventTermCfg(mode="startup", func=dr.pseudo_inertia,
                                   params={"asset_cfg": SceneEntityCfg("robot", body_names=("trunk", "head")), "alpha_range": (0.5 * math.log(0.92), 0.5 * math.log(1.08))}),
     }
+    if K.get("head_mass"):                                     # 머리(폰 + 받침)는 따로 넓게 — 폰마다 무게가 다르다
+        lo, hi = K["head_mass"]
+        cfg.events["base_mass"].params["asset_cfg"] = SceneEntityCfg("robot", body_names=("trunk",))
+        cfg.events["head_mass"] = EventTermCfg(mode="startup", func=dr.pseudo_inertia,
+                                               params={"asset_cfg": SceneEntityCfg("robot", body_names=("head",)), "alpha_range": (0.5 * math.log(lo), 0.5 * math.log(hi))})
     if push and not play:
         cfg.events["push_robot"] = EventTermCfg(func=mdp.push_by_setting_velocity, mode="interval", interval_range_s=tuple(p["interval_s"]),
                                                 params={"velocity_range": {"x": (-p["v"], p["v"]), "y": (-p["v"], p["v"])}})
@@ -209,12 +390,17 @@ def make_env_cfg(name: str, num_envs: int = 4096, play: bool = False, command=No
     r["body_ang_vel"].params["asset_cfg"].body_names = ("trunk",)
     r["body_ang_vel"].weight = -0.05
     r["angular_momentum"].weight = -0.02
-    r["pose"].params["asset_cfg"] = SceneEntityCfg("robot", joint_names=(r"^(?!neck).*",))        # 목은 정책이 다루지 않는다
     r["pose"].params["walking_threshold"] = 0.01
-    r["pose"].params["std_standing"] = {r".*hip_yaw": 0.1, r".*hip_roll": 0.05, r".*hip_pitch": 0.15, r".*knee": 0.15, r".*ankle.*": 0.1,
-                                        r".*shoulder.*": 0.15, r".*elbow": 0.15}
-    walking = {r".*hip_yaw": 0.3, r".*hip_roll": 0.1, r".*hip_pitch": 0.4, r".*knee": 0.4, r".*ankle.*": 0.25, r".*shoulder_pitch": 0.3,
-               r".*shoulder_roll": 0.15, r".*elbow": 0.3}
+    standing = {r".*hip_yaw": 0.1, r".*hip_roll": 0.05, r".*hip_pitch": 0.15, r".*knee": 0.15, r".*ankle.*": 0.1}
+    walking = {r".*hip_yaw": 0.3, r".*hip_roll": 0.1, r".*hip_pitch": 0.4, r".*knee": 0.4, r".*ankle.*": 0.25}
+    if legs_only:                                              # 자세 보상 · 관절 범위 벌점은 정책이 다루는 다리에만(팔 · 목은 몸짓이 움직인다)
+        r["pose"].params["asset_cfg"] = SceneEntityCfg("robot", joint_names=(LEG_JOINTS,))
+        r["dof_pos_limits"].params["asset_cfg"] = SceneEntityCfg("robot", joint_names=(LEG_JOINTS,))
+    else:
+        r["pose"].params["asset_cfg"] = SceneEntityCfg("robot", joint_names=(r"^(?!neck).*",))    # 목은 정책이 다루지 않는다
+        standing.update({r".*shoulder.*": 0.15, r".*elbow": 0.15})
+        walking.update({r".*shoulder_pitch": 0.3, r".*shoulder_roll": 0.15, r".*elbow": 0.3})
+    r["pose"].params["std_standing"] = standing
     r["pose"].params["std_walking"] = walking
     r["pose"].params["std_running"] = walking
     r["air_time"].weight = 3.0
@@ -223,6 +409,12 @@ def make_env_cfg(name: str, num_envs: int = 4096, play: bool = False, command=No
         r[k].params["asset_cfg"].site_names = FOOT_SITES
     for k in ("foot_clearance", "foot_swing_height"):
         r[k].params.update({"command_threshold": 0.01, "target_height": T["foot_clearance"]})
+    foot_stages = None
+    if isinstance(K.get("foot"), dict):                        # 발 드는 높이 벌점의 무게(본 학습 — 처음 시험 e0의 꼴: 처음부터 같은 값)
+        r["foot_clearance"].weight, r["foot_swing_height"].weight = float(K["foot"]["clearance"]), float(K["foot"]["swing"])
+    elif K.get("foot"):                                        # [학습 번째, 발 높이(움직이는 동안) 무게, 발 높이(디딜 때) 무게] — 걸음을 뗀 뒤에 키운다
+        foot_stages = K["foot"]
+        r["foot_clearance"].weight, r["foot_swing_height"].weight = (float(x) for x in foot_stages[-1 if play else 0][1:3])
     r["foot_slip"].weight = -0.1
     r["foot_slip"].params["command_threshold"] = 0.01
     r.pop("soft_landing", None)
@@ -240,6 +432,19 @@ def make_env_cfg(name: str, num_envs: int = 4096, play: bool = False, command=No
         "standing": CurriculumTermCfg(func=standing_envs, params={"command_name": "twist", "stages": [
             {"step": int(i * it), "value": float(x)} for i, x in c["standing"]]}),
     }
+    if foot_stages and not play:
+        for key, col in (("foot_clearance", 1), ("foot_swing_height", 2)):
+            cfg.curriculum[key] = CurriculumTermCfg(func=envs_mdp.reward_curriculum, params={"reward_name": key, "stages": [
+                {"step": int(row[0] * it), "weight": float(row[col])} for row in foot_stages]})
+    if legs_only and K["gesture"].get("stages") and not play and (gesture is None or gesture):
+        cfg.curriculum["gesture"] = CurriculumTermCfg(func=gesture_mix, params={"command_name": "gesture", "stages": [
+            {"step": int(i * it), "still": float(a), "small": float(b)} for i, a, b in K["gesture"]["stages"]]})
+    if K.get("track_std"):                                     # 속도 추종 보상의 폭을 좁혀 간다(본 학습)
+        if play:
+            r["track_linear_velocity"].params["std"], r["track_angular_velocity"].params["std"] = float(K["track_std"][-1][1]), float(K["track_std"][-1][2])
+        else:
+            cfg.curriculum["track_std"] = CurriculumTermCfg(func=track_std, params={"stages": [
+                {"step": int(i * it), "lin": float(a), "ang": float(b)} for i, a, b in K["track_std"]]})
     if play:
         r["action_rate_l2"].weight = float(T["action_rate_stages"][-1][1])
     if play:

@@ -34,10 +34,8 @@ AXIS = {"hip_yaw": 2, "hip_roll": 0, "hip_pitch": 1, "knee": 1, "ankle_pitch": 1
 MIRRORED = ("hip_yaw", "hip_roll", "ankle_roll", "shoulder_roll")     # 오른쪽은 범위의 부호가 뒤집히는 관절(x · z축)
 COLOR = {"servo": "0.15 0.15 0.17 1", "print": "0.80 0.82 0.86 1", "part": "0.95 0.60 0.20 1", "phone": "0.10 0.12 0.16 1",
          "shell": "0.55 0.70 0.90 0.28", "foot": "0.80 0.82 0.86 1"}
-
-
-def sizing() -> dict:
-    return yaml.safe_load((HERE / "sizing.yaml").read_text(encoding="utf-8"))
+LOOK = {"servo": "0.09 0.09 0.10 1", "print": "0.19 0.19 0.20 1", "part": "0.19 0.19 0.20 1", "phone": "0.07 0.07 0.08 1", "shell": "0.19 0.19 0.20 1",
+        "foot": "0.19 0.19 0.20 1"}       # 보이는 모양의 색(로봇의 색 묶음 — 짙은 회색 몸 · 검정 서보)
 
 
 def _merge(a: dict, b: dict) -> dict:
@@ -45,6 +43,24 @@ def _merge(a: dict, b: dict) -> dict:
     for k, v in b.items():
         out[k] = _merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else copy.deepcopy(v)
     return out
+
+
+def sizing(profile: str | None = None) -> dict:
+    """sizing.yaml(단계 B의 조건). profile = "e"면 그 위에 stage_e.yaml(본 학습의 조건)을, "f1" · "r0" · "r1"이면 발 모양 비교용 발바닥(stage_<이름>.yaml)을 덮어쓴다."""
+    Y = yaml.safe_load((HERE / "sizing.yaml").read_text(encoding="utf-8"))
+    if profile:                                                # "e+r0"처럼 여럿이면 차례로 덮어쓴다
+        for name in profile.split("+"):
+            Y = _merge(Y, yaml.safe_load((HERE / f"stage_{name}.yaml").read_text(encoding="utf-8")))
+        Y["profile"] = profile
+    return Y
+
+
+def run_config(run) -> dict:
+    """학습한 실행의 조건: 그때 run.json에 적어 둔 값 그대로(행동 관절 · 보상 · 서보 값이 그 정책과 맞아야 한다). 평가 설정(evaluate)만 지금 파일의 값을 쓴다."""
+    meta = json.loads((Path(run) / "run.json").read_text(encoding="utf-8"))
+    Y = meta["sizing"]
+    Y["evaluate"] = sizing()["evaluate"]
+    return Y
 
 
 def body_params(name: str, Y: dict | None = None) -> dict:
@@ -64,6 +80,8 @@ class Box:
     mass: float = 0.0             # kg
     kind: str = "print"           # servo · print · part · phone · shell · foot
     collide: str = ""             # "" 없음 · "ground" 바닥만 · "leg" 바닥 + 반대쪽 다리 · "foot" 발판(바닥 + 반대쪽 다리)
+    hull: np.ndarray | None = None    # 충돌 모양: 볼록 껍질의 꼭짓점(세계 좌표, 영점 자세, m) — 있으면 상자 대신 이것으로(설계 모델 'D': CAD에서 뽑은 것)
+    mesh: str | None = None       # 보이는 모양: out/v2/sim_mesh/의 STL 파일 이름(영상을 그릴 때만 — 링크 좌표 mm)
 
 
 @dataclass
@@ -214,8 +232,65 @@ def links_ref(Y: dict, path: Path = REF_JSON) -> list:
     return out
 
 
-def links_cad(path: Path = CAD_JSON) -> list:
-    """설계 모델 'D': CAD(hardware/cad/v2)에서 뽑은 질량 · 무게중심 · 관성 · 관절 자리. 형상은 부품마다 겉 상자 하나."""
+def foot_hull(hull: np.ndarray, lo: np.ndarray, hi: np.ndarray, ankle_x: float, shape) -> np.ndarray:
+    """발 모양 비교(2026-12-10 사용자: "굴림발이 더 좋다면 굴림발로") — CAD 발의 볼록 껍질에서 발바닥만 바꾼 것. 단위 m, 세계 좌표(영점 자세).
+
+    shape: {"outline": "cad" | "box", "rocker": {"flat": [뒤, 앞], "heel_r", "toe_r", "heel_deg"}} — 값은 발목 축 기준 mm.
+    - outline box: 발바닥 윤곽을 겉 상자의 네모로(네모에 가까운 평발 — 디딜 수 있는 넓이의 위쪽 끝).
+    - rocker: 가운데(flat)만 평평하고 앞뒤는 호(굴림발). 뒤꿈치 호는 heel_deg에서 끝나고 그 뒤는 그 기울기로 곧게 올라간다(v1의 굴림 발판과 같은 꼴).
+    """
+    from scipy.spatial import ConvexHull
+    z0 = float(hull[:, 2].min())
+    sole = hull[hull[:, 2] < z0 + 1e-4][:, :2]
+    upper = hull[hull[:, 2] >= z0 + 1e-4]
+    if shape.get("outline") == "box":
+        ring = np.array([[lo[0], lo[1]], [hi[0], lo[1]], [hi[0], hi[1]], [lo[0], hi[1]]])
+    else:
+        ring = sole[ConvexHull(sole).vertices]
+    R = shape.get("rocker")
+
+    def lift(x: np.ndarray) -> np.ndarray:                     # 발바닥이 바닥에서 뜨는 높이(m)
+        if not R:
+            return np.zeros_like(x)
+        u = (x - ankle_x) * 1e3
+        b, f = R["flat"]
+        rt, rh, a = float(R["toe_r"]), float(R["heel_r"]), math.radians(R.get("heel_deg", 90.0))
+        d = np.clip(u - f, 0.0, rt * 0.999)
+        toe = rt - np.sqrt(rt * rt - d * d)
+        e = np.clip(b - u, 0.0, None)
+        knee = rh * math.sin(a)                                # 호가 끝나는 자리(그 뒤는 곧게)
+        heel = np.where(e <= knee, rh - np.sqrt(np.clip(rh * rh - np.minimum(e, knee) ** 2, 0.0, None)), rh * (1 - math.cos(a)) + (e - knee) * math.tan(a))
+        return (toe + heel) * 1e-3
+
+    # 윤곽을 앞뒤로 2 mm마다 잘라, 그 자리의 좌우 끝을 발바닥 높이에 놓는다
+    xs = np.unique(np.r_[np.arange(ring[:, 0].min(), ring[:, 0].max(), 0.002), ring[:, 0].max(), ring[:, 0]])
+    closed = np.vstack([ring, ring[:1]])
+    pts = []
+    for x in xs:
+        ys = []
+        for (x0, y0), (x1, y1) in zip(closed[:-1], closed[1:]):
+            if min(x0, x1) - 1e-12 <= x <= max(x0, x1) + 1e-12:
+                ys.append(y0 if abs(x1 - x0) < 1e-12 else y0 + (y1 - y0) * (x - x0) / (x1 - x0))
+                if abs(x1 - x0) < 1e-12:
+                    ys.append(y1)
+        if ys:
+            pts += [(x, min(ys)), (x, max(ys))]
+    pts = np.array(pts)
+    bottom = np.c_[pts, z0 + lift(pts[:, 0])]
+    upper = upper.copy()
+    upper[:, 2] = np.maximum(upper[:, 2], z0 + lift(upper[:, 0]) + 1e-4)       # 굽은 발바닥보다 낮은 윗부분은 그 위로 올린다
+    P = np.vstack([bottom, upper])
+    return P[ConvexHull(P).vertices]
+
+
+def links_cad(path: Path = CAD_JSON, shapes: str | None = None, foot: dict | None = None) -> list:
+    """설계 모델 'D': CAD(hardware/cad/v2)에서 뽑은 질량 · 무게중심 · 관성 · 관절 자리 · 모양.
+
+    shapes = "cad"(기본): 충돌 모양이 CAD 부품의 볼록 껍질(서보는 상자). "box": 예전처럼 부품마다 겉 상자 하나(환경 변수 V2_SHAPES=box — 견줄 때만).
+    foot: 발 모양 비교용으로 발바닥만 바꾼다(foot_hull — 조건 파일의 foot_shape). 없으면 CAD 그대로.
+    """
+    import os
+    shapes = shapes or os.environ.get("V2_SHAPES", "cad")
     D = json.loads(path.read_text(encoding="utf-8"))
     leg = ("hip_yaw_link", "hip_roll_link", "thigh", "shin", "ankle_link", "foot")
     out = []
@@ -228,9 +303,14 @@ def links_cad(path: Path = CAD_JSON) -> list:
         for b in l["boxes"]:
             lo, hi = np.array(b["lo"]), np.array(b["hi"])
             kind, col, bn = b["kind"], "leg" if is_leg else "ground", b["name"]
+            if kind == "accent":                               # 보이기만 하는 것(가슴 삼각형 · 화면의 눈) — 충돌 없음
+                col = ""
             if nm.endswith("_foot") and kind == "print":
                 kind, col, bn = "foot", "foot", "plate"
-            lk.boxes.append(Box(bn, (lo + hi) / 2, (hi - lo) / 2, 0.0, kind, col))
+            hull = np.array(b["hull"].split(), dtype=float).reshape(-1, 3) if (b.get("hull") and shapes == "cad") else None
+            if foot and hull is not None and bn == "plate":
+                hull = foot_hull(hull, lo, hi, float(lk.anchor[0]), foot)
+            lk.boxes.append(Box(bn, (lo + hi) / 2, (hi - lo) / 2, 0.0, kind, col, hull, b.get("mesh")))
         lk.sites = {k: np.array(x) for k, x in l.get("sites", {}).items()}
         out.append(lk)
     return out
@@ -241,7 +321,7 @@ def links(name: str, Y: dict | None = None) -> list:
     if name == "ref":
         return links_ref(Y)
     if name == "D":
-        return links_cad()
+        return links_cad(foot=Y.get("foot_shape"))
     return links_v2(body_params(name, Y), Y)
 
 
@@ -250,6 +330,8 @@ def servo_of(name: str, Y: dict | None = None) -> dict:
     import os
     Y = Y or sizing()
     key = "XL330" if name == "ref" else json.loads(CAD_JSON.read_text(encoding="utf-8"))["servo"] if name == "D" else body_params(name, Y)["servo"]
+    if name != "ref" and Y.get("servo_model", {}).get("servo"):       # 본 학습: 마찰을 따로 넣는 서보 값 묶음(토크 상한에서 마찰을 빼지 않은 것)
+        key = Y["servo_model"]["servo"]
     swap = dict(x.split(":") for x in os.environ.get("V2_SERVO_AS", "").split(",") if x)
     return Y["servos"][swap.get(key, key)]
 
@@ -267,14 +349,22 @@ def _bits(col: str, link: str) -> tuple:
     return 1, 0
 
 
-def mjcf(lks: list, model: str = "mobi_v2", base_z: float = 0.3, joint_pos: dict | None = None) -> str:
-    """링크 목록 → MJCF 글자. 구동기는 넣지 않는다(학습 환경이 붙인다). joint_pos를 주면 그 자세를 keyframe 'stand'로 적는다."""
+MESH_DIR = OUT / "sim_mesh"         # 보이는 모양(STL) — python -m cad.v2.sim_export가 쓴다
+
+
+def mjcf(lks: list, model: str = "mobi_v2", base_z: float = 0.3, joint_pos: dict | None = None, visual: bool = False) -> str:
+    """링크 목록 → MJCF 글자. 구동기는 넣지 않는다(학습 환경이 붙인다). joint_pos를 주면 그 자세를 keyframe 'stand'로 적는다.
+
+    충돌 모양: 볼록 껍질이 있는 것은 그 꼭짓점으로 만든 mesh(MuJoCo가 볼록 껍질로 쓴다), 없으면 상자.
+    visual: 보이는 모양(CAD 삼각망)을 더하고 충돌 모양은 감춘다 — 영상을 그릴 때(학습에는 쓰지 않는다. STL이 없는 부품은 충돌 모양이 그대로 보인다).
+    """
     by = {l.name: l for l in lks}
     kids: dict = {}
     for l in lks:
         kids.setdefault(l.parent, []).append(l)
+    assets = []
     L = [f'<mujoco model="{model}">', '  <compiler angle="radian" autolimits="true"/>', '  <option timestep="0.005"/>',
-         '  <default><geom type="box" group="2" condim="3" friction="1.0 0.005 0.0001"/><joint damping="0"/></default>', "  <worldbody>"]
+         '  <default><geom type="box" group="2" condim="3" friction="1.0 0.005 0.0001"/><joint damping="0"/></default>', "@assets@", "  <worldbody>"]
 
     def emit(l: Link, ind: int):
         sp = "  " * ind
@@ -293,7 +383,22 @@ def mjcf(lks: list, model: str = "mobi_v2", base_z: float = 0.3, joint_pos: dict
         for b in l.boxes:
             ct, ca = _bits(b.collide, l.name)
             mass = "" if l.inertial else f' mass="{b.mass:.6g}"'
-            L.append(f'{sp}  <geom name="{l.name}_{b.name}" pos="{_f(b.c - l.anchor)}" size="{_f(b.h)}"{mass} rgba="{COLOR[b.kind]}" contype="{ct}" conaffinity="{ca}"/>')
+            gname = f"{l.name}_{b.name}"
+            if b.kind == "accent":                             # 영상을 그릴 때만 넣는다(빛나는 민트)
+                if visual and b.mesh and (MESH_DIR / b.mesh).exists():
+                    assets.append(f'    <mesh name="{gname}_look" file="{MESH_DIR / b.mesh}" scale="0.001 0.001 0.001"/>')
+                    L.append(f'{sp}  <geom name="{gname}_look" type="mesh" mesh="{gname}_look" group="1" material="glow" contype="0" conaffinity="0" mass="0"/>')
+                continue
+            seen = visual and b.mesh and (MESH_DIR / b.mesh).exists()                # 보이는 모양이 따로 있으면 충돌 모양은 감춘다(무리 3)
+            hide = ' group="3"' if seen else ""
+            if b.hull is not None:
+                assets.append(f'    <mesh name="{gname}" vertex="{" ".join(f"{x:.5f}" for x in (b.hull - l.anchor).ravel())}"/>')
+                L.append(f'{sp}  <geom name="{gname}" type="mesh" mesh="{gname}"{mass}{hide} rgba="{COLOR[b.kind]}" contype="{ct}" conaffinity="{ca}"/>')
+            else:
+                L.append(f'{sp}  <geom name="{gname}" pos="{_f(b.c - l.anchor)}" size="{_f(b.h)}"{mass}{hide} rgba="{COLOR[b.kind]}" contype="{ct}" conaffinity="{ca}"/>')
+            if seen:
+                assets.append(f'    <mesh name="{gname}_look" file="{MESH_DIR / b.mesh}" scale="0.001 0.001 0.001"/>')
+                L.append(f'{sp}  <geom name="{gname}_look" type="mesh" mesh="{gname}_look" group="1" rgba="{LOOK.get(b.kind, COLOR[b.kind])}" contype="0" conaffinity="0" mass="0"/>')
         for sn, p in l.sites.items():
             L.append(f'{sp}  <site name="{sn}" pos="{_f(p - l.anchor)}" size="0.004"/>')
         for k in kids.get(l.name, []):
@@ -307,6 +412,9 @@ def mjcf(lks: list, model: str = "mobi_v2", base_z: float = 0.3, joint_pos: dict
         js = [l.joint for l in _dfs(lks)]
         L += ["  <keyframe>", f'    <key name="stand" qpos="0 0 {base_z:.6g} 1 0 0 0 {_f([joint_pos.get(j, 0.0) for j in js])}"/>', "  </keyframe>"]
     L.append("</mujoco>")
+    if visual:
+        assets.insert(0, '    <material name="glow" rgba="0.50 1.0 0.78 1" emission="0.9"/>')
+    L[L.index("@assets@")] = ("  <asset>\n" + "\n".join(assets) + "\n  </asset>") if assets else ""
     return "\n".join(L) + "\n"
 
 
@@ -371,12 +479,12 @@ def stand(lks: list, Y: dict) -> dict:
             "height": float(top - sole), "mass": float(m.body_subtreemass[1])}
 
 
-def model_xml(name: str, Y: dict | None = None) -> tuple:
-    """(MJCF 글자, 서기 자세 요약) — 몸통을 서기 높이에 두고 keyframe 'stand'를 적는다."""
+def model_xml(name: str, Y: dict | None = None, visual: bool = False) -> tuple:
+    """(MJCF 글자, 서기 자세 요약) — 몸통을 서기 높이에 두고 keyframe 'stand'를 적는다. visual: 보이는 모양(CAD 삼각망)을 더한다(영상용)."""
     Y = Y or sizing()
     lks = links(name, Y)
     st = stand(lks, Y)
-    return mjcf(lks, f"mobi_v2_{name}", st["base_z"] + 0.002, st["joint_pos"]), st
+    return mjcf(lks, f"mobi_v2_{name}", st["base_z"] + 0.002, st["joint_pos"], visual=visual), st
 
 
 def one_leg(name: str, Y: dict | None = None, knee_deg: float = 30.0) -> dict:

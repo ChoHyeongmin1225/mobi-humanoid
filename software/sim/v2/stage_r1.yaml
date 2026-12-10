@@ -1,0 +1,4 @@
+# 발 모양 비교 — 굴림발(네모 윤곽): stage_r0과 같은 호, 윤곽만 네모.
+foot_shape:
+  outline: box
+  rocker: {flat: [-18.0, 22.0], heel_r: 36.0, toe_r: 45.0, heel_deg: 30.0}

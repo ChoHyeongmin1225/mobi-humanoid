@@ -38,6 +38,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--iters", type=int, default=None)
     ap.add_argument("--tag", default=None)
+    ap.add_argument("--profile", default=None, help="e = 본 학습(단계 E)의 조건")
     ap.add_argument("--no-eval", action="store_true")
     a = ap.parse_args()
     (OUT / "logs").mkdir(parents=True, exist_ok=True)
@@ -47,7 +48,7 @@ def main():
 
     def launch(b, s):
         nm = name_of(b, s, a.tag)
-        cmd = [str(PY), "-m", "sim.v2.train", "--body", b, "--seed", str(s)] + (["--iters", str(a.iters)] if a.iters else []) + (["--tag", a.tag] if a.tag else [])
+        cmd = [str(PY), "-m", "sim.v2.train", "--body", b, "--seed", str(s)] + (["--iters", str(a.iters)] if a.iters else []) + (["--tag", a.tag] if a.tag else []) + (["--profile", a.profile] if a.profile else [])
         log = open(OUT / "logs" / f"{nm}.log", "w")
         print(f"[batch {time.time() - t0:6.0f}s] 학습 시작 {nm}", flush=True)
         return {"name": nm, "proc": subprocess.Popen(cmd, cwd=ROOT, env=_env(), stdout=log, stderr=subprocess.STDOUT), "stage": "train", "log": log}

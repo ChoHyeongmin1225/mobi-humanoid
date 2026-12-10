@@ -101,3 +101,56 @@ def test_design_body_from_cad_builds_and_stands():
     names = [mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, g) for g in range(m.ngeom)]
     assert "l_foot_plate" in names and "r_foot_plate" in names                      # 발 마찰을 흔드는 대상
     assert sk.servo_of("D", Y)["torque_limit"] == Y["servos"]["HD1910_fit"]["torque_limit"]
+
+
+def test_design_body_collides_with_the_real_cad_shapes(monkeypatch):
+    """설계 모델 'D'의 충돌 모양은 CAD 부품의 볼록 껍질이다(2026-12-10 사용자: "왜 실제 cad를 사용하지 않고…") — 서보만 상자.
+
+    발바닥은 실제 윤곽(앞 타원 · 둥근 뒤꿈치)이다: 겉 상자보다 넓이가 작고, 앞-옆 대각선으로 디딜 수 있는 폭이 15% 넘게 좁다
+    (예전에는 겉 상자라 실제보다 넓게 디뎠다 — 밀림 버티기가 좋게 나왔다).
+    """
+    from scipy.spatial import ConvexHull
+    if not sk.CAD_JSON.exists():
+        pytest.skip("software/sim/v2/model_cad.json 없음 — python -m cad.v2.sim_export")
+    monkeypatch.delenv("V2_SHAPES", raising=False)
+    lks = sk.links("D", Y)
+    for l in lks:
+        for b in l.boxes:
+            if b.kind != "accent":
+                assert (b.hull is None) == (b.kind == "servo"), (l.name, b.name, b.kind)
+    xml, _ = sk.model_xml("D", Y)
+    m = mujoco.MjModel.from_xml_string(xml)
+    kinds = {mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, g): int(m.geom_type[g]) for g in range(m.ngeom)}
+    assert kinds["l_foot_plate"] == int(mujoco.mjtGeom.mjGEOM_MESH) and kinds["trunk_shell"] == int(mujoco.mjtGeom.mjGEOM_MESH)
+    assert kinds["l_shin_knee_servo"] == int(mujoco.mjtGeom.mjGEOM_BOX)
+    foot = next(b for l in lks if l.name == "l_foot" for b in l.boxes if b.name == "plate")
+    sole = foot.hull[foot.hull[:, 2] < foot.hull[:, 2].min() + 1e-4][:, :2]              # 바닥에 닿는 면의 꼭짓점
+    area = ConvexHull(sole).volume                                                      # 2D에서는 volume이 넓이
+    box = 4.0 * foot.h[0] * foot.h[1]
+    assert 0.85 * box < area < 0.95 * box, (area, box)
+    way = np.array([math.cos(math.radians(40.0)), math.sin(math.radians(40.0))])        # 앞-옆 대각선
+    reach = float(((sole - foot.c[:2]) @ way).max())
+    assert reach < 0.85 * float(foot.h[:2] @ way), (reach, foot.h[:2] @ way)
+    assert abs(float(((sole - foot.c[:2]) @ np.array([1.0, 0.0])).max()) - foot.h[0]) < 5e-4      # 발끝까지의 길이는 그대로
+    monkeypatch.setenv("V2_SHAPES", "box")                                              # 견줄 때만: 예전처럼 겉 상자
+    m2 = mujoco.MjModel.from_xml_string(sk.model_xml("D", Y)[0])
+    assert all(int(t) == int(mujoco.mjtGeom.mjGEOM_BOX) for t in m2.geom_type)
+
+
+def test_main_training_profile_uses_firmware_gains_and_a_friction_model():
+    """본 학습(단계 E)의 조건 stage_e.yaml: 정책은 다리만(팔 · 목은 몸짓), 위치 제어의 세기는 실물 펌웨어의 P 값으로 낼 수 있는 값, 부하에 비례하는 마찰."""
+    E = sk.sizing("e")
+    assert E["profile"] == "e" and E["task"]["arms"] == "gesture"
+    assert sk.sizing().get("task") is None                                              # 크기 정하기(단계 B)의 조건은 그대로
+    duty_per_rad = 0.166 * 1.3217                                                       # Feetech 펌웨어: 오차 1 rad · P 1에 듀티 0.166, 맞춤 보정 1.3217
+    assert abs(E["control"]["err_at_limit"] - 0.97 / (duty_per_rad * 5)) < 0.002        # 다리: P = 5
+    assert abs(E["control"]["gesture_err_at_limit"] - 0.97 / (duty_per_rad * 16)) < 0.002   # 팔 · 목: P = 16
+    if sk.CAD_JSON.exists():
+        S = sk.servo_of("D", E)
+        assert abs(S["torque_limit"] - S["kt"] * E["battery"]["volts"] / S["R"]) < 0.002   # 토크 상한 = 7.4 V 스톨(마찰은 물리에서 따로)
+    F = E["servo_model"]["friction"]
+    assert abs(F["load"] - (0.0685 + 0.1582)) < 1e-3 and 0.0 < E["servo_model"]["load_scale"][0] < 1.0 <= E["servo_model"]["load_scale"][1]
+    for row in E["task"]["track_std"]:
+        assert len(row) == 3
+    assert E["task"]["track_std"][-1][1] < E["task"]["track_std"][0][1]                 # 속도 추종 보상의 폭은 좁아져 간다
+

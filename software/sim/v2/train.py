@@ -1,4 +1,6 @@
-"""v2 크기 정하기 학습(mjlab): .venv-rl/bin/python -m sim.v2.train --body S --seed 1 [--iters 3000]
+"""v2 걷기 학습(mjlab): .venv-rl/bin/python -m sim.v2.train --body S --seed 1 [--iters 3000] [--profile e]
+
+--profile e: 본 학습(단계 E)의 조건(stage_e.yaml)으로. 없으면 크기 정하기(단계 B)의 조건이다.
 
 결과는 out/v2/rl/<몸>_s<씨앗>[_<꼬리표>]/ (모델, 텐서보드 기록, 그때의 sizing.yaml). 바깥 서비스로는 아무것도 올리지 않는다(wandb 끔).
 """
@@ -39,8 +41,8 @@ def run_name(body: str, seed: int, tag: str | None = None) -> str:
     return f"{body}_s{seed}" + (f"_{tag}" if tag else "")
 
 
-def train(body="S", seed=1, iters=None, envs=None, device="cuda:0", tag=None):
-    Y = sk.sizing()
+def train(body="S", seed=1, iters=None, envs=None, device="cuda:0", tag=None, profile=None):
+    Y = sk.sizing(profile)
     iters = iters or Y["train"]["iters"]
     envs = envs or Y["train"]["envs"]
     name = run_name(body, seed, tag)
@@ -48,7 +50,7 @@ def train(body="S", seed=1, iters=None, envs=None, device="cuda:0", tag=None):
     log_dir.mkdir(parents=True, exist_ok=True)
     cfg = make_env_cfg(body, num_envs=envs, Y=Y)
     cfg.seed = seed
-    (log_dir / "run.json").write_text(json.dumps({"body": body, "seed": seed, "iters": iters, "envs": envs, "policy_joints": policy_joints(body, Y),
+    (log_dir / "run.json").write_text(json.dumps({"body": body, "seed": seed, "iters": iters, "envs": envs, "profile": profile, "policy_joints": policy_joints(body, Y),
                                                   "servo": servo_values(body, Y), "summary": sk.summary(body, Y), "sizing": Y}, ensure_ascii=False, indent=1), encoding="utf-8")
     agent = runner_cfg(seed, iters, name)
     configure_torch_backends()
@@ -68,8 +70,9 @@ def main():
     ap.add_argument("--iters", type=int, default=None)
     ap.add_argument("--envs", type=int, default=None)
     ap.add_argument("--tag", default=None)
+    ap.add_argument("--profile", default=None)
     a = ap.parse_args()
-    train(a.body, a.seed, a.iters, a.envs, tag=a.tag)
+    train(a.body, a.seed, a.iters, a.envs, tag=a.tag, profile=a.profile)
 
 
 if __name__ == "__main__":
