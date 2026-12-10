@@ -25,6 +25,9 @@ SWEEPS = {
     "enc": ("서보 영점 오차(±°)", [0.0, 0.86, 2.0, 4.0], lambda v: {"enc_bias_deg": v}, lambda v: v, (0.0, 0.86)),
     "gyro": ("자이로 치우침(°/s, 세 축 모두)", [0.0, 2.0, 5.0, 10.0], lambda v: {"gyro_bias": (0.01745 * v,) * 3}, lambda v: v, None),
     "obs_lag": ("센서 값이 늦게 오는 정도(ms)", [0, 1, 2, 4, 6], lambda v: {"obs_lag": v}, lambda v: 5 * v, None),
+    "kp": ("위치 제어 세기(배)", [0.5, 0.7, 1.0, 1.3, 1.6], lambda v: {"servo_scale": {"kp": v}}, lambda v: v, None),
+    "torque": ("토크 상한(배)", [0.6, 0.8, 1.0, 1.1], lambda v: {"servo_scale": {"torque": v}}, lambda v: v, None),
+    "speed": ("무부하 속도(배)", [0.7, 0.85, 1.0, 1.1], lambda v: {"servo_scale": {"speed": v}}, lambda v: v, None),
 }
 
 
@@ -38,6 +41,8 @@ def trained_ranges(spec: dict) -> dict:
            "volts": list(T["volts"]) if T.get("volts") else None, "floor": list(fr) if C.get("foot_priority") else [1.0, max(1.0, fr[1])], "enc": [0.0, 0.86],
            "imu_pitch": [-imu["tilt_deg"], imu["tilt_deg"]] if imu else None, "imu_roll": [0.0, imu["tilt_deg"]] if imu else None,
            "gyro": [0.0, round(imu["gyro_bias"] * 57.2958, 1)] if imu else None, "obs_lag": None}
+    sp = P.get("spread") or {}
+    out.update({k: list(sp[k]) if sp.get(k) else None for k in ("kp", "torque", "speed")})
     return out
 
 
@@ -94,12 +99,15 @@ def _push_one(job):
     tilt = tuple(float(x) for x in rng.uniform(-imu, imu, 2))
     bias = tuple(float(x) for x in rng.uniform(-gb, gb, 3))
     hm = S["trained_with"].get("head_mass") or (0.92, 1.08)
-    lags = S["plant"]["groups"][0]["lag_steps"]                 # 지연 · 마찰 배율 · 전압의 범위는 그 정책이 배운 조건에서
+    lags = cond.get("lag") or S["plant"]["groups"][0]["lag_steps"]      # 지연 · 마찰 배율 · 전압 · 서보 배율의 범위는 그 정책이 배운 조건에서(cond로 정해 주면 그것으로)
     F = S["plant"].get("friction_model")
+    lr = cond.get("load") or (F["load_scale"] if F else None)
     vr = S["trained_with"].get("volts") or (S["plant"]["volts"], S["plant"]["volts"])
+    sp = cond["spread"] if "spread" in cond else (S["plant"].get("spread") or {})
+    scale = {k: float(rng.uniform(*sp[k])) for k in ("kp", "torque", "speed") if sp.get(k)}
     r = walk(folder, cmd, seconds=9.0, push=(v * np.cos(th), v * np.sin(th)), push_t=4.0 + rng.uniform(0.0, 0.7), settle=2.0, seed=i,
-             lag=int(rng.integers(lags[0], lags[1] + 1)), load=float(rng.uniform(*F["load_scale"])) if F else None, volts=float(rng.uniform(*vr)), floor=mu, enc_bias_deg=0.86,
-             mass_scale={"head": float(rng.uniform(*hm)), "trunk": float(rng.uniform(0.92, 1.08))}, imu_tilt_deg=tilt, gyro_bias=bias)
+             lag=int(rng.integers(lags[0], lags[1] + 1)), load=float(rng.uniform(*lr)) if lr else None, volts=float(rng.uniform(*vr)), floor=mu, enc_bias_deg=0.86,
+             mass_scale={"head": float(rng.uniform(*hm)), "trunk": float(rng.uniform(0.92, 1.08))}, imu_tilt_deg=tilt, gyro_bias=bias, servo_scale=scale)
     return r["fell"]
 
 
@@ -168,6 +176,7 @@ def main():
     ap.add_argument("--friction", nargs=2, type=float, default=None, help="--pushes에서 발 – 바닥 마찰 범위를 정해 준다(없으면 그 정책의 학습 조건)")
     ap.add_argument("--imu", type=float, default=None, help="--pushes에서 IMU가 기울어 달린 각의 범위(±°)를 정해 준다")
     ap.add_argument("--gyro", type=float, default=None, help="--pushes에서 자이로 치우침의 범위(±rad/s)를 정해 준다")
+    ap.add_argument("--wide", action="store_true", help="--pushes에서 서보 쪽을 넓힌 조건(stage_w.yaml: 서보 배율 · 마찰 0.4~1.6배 · 지연 5~45 ms)으로 — 정책이 달라도 같은 조건으로 견준다")
     a = ap.parse_args()
     if a.levers:
         R = levers(a.folder, a.levers, a.jobs)
@@ -178,6 +187,10 @@ def main():
         return
     if a.pushes:
         cond = {k: v for k, v in (("friction", tuple(a.friction) if a.friction else None), ("imu_deg", a.imu), ("gyro_bias", a.gyro)) if v is not None}
+        if a.wide:
+            import yaml
+            W = yaml.safe_load((Path(__file__).with_name("stage_w.yaml")).read_text(encoding="utf-8"))
+            cond.update({"spread": W["servo_model"]["spread"], "load": W["servo_model"]["load_scale"], "lag": W["control"]["lag_steps"]})
         R = pushes(a.folder, a.pushes, a.jobs, cond=cond)
         print(json.dumps(R, ensure_ascii=False))
         if a.out:

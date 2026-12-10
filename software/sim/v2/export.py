@@ -86,7 +86,7 @@ def export(run, out=None, device: str = "cuda:0", seconds: float = 4.0, n: int =
                          "w0": cfgv(a, "velocity_limit"), "armature": cfgv(a, "armature"), "frictionloss": cfgv(a, "frictionloss"),
                          "lag_steps": [int(getattr(a.cfg, "delay_min_lag", 0)), int(getattr(a.cfg, "delay_max_lag", 0))]} for a in robot.actuators],
              "friction_model": ({**Y["servo_model"]["friction"], "load_scale": list(Y["servo_model"]["load_scale"])} if Y.get("servo_model") else None),
-             "volts": sv.get("volts"), "foot_shape": Y.get("foot_shape"), "sizing_profile": meta.get("profile"), "contact": Y.get("contact")}
+             "volts": sv.get("volts"), "foot_shape": Y.get("foot_shape"), "sizing_profile": meta.get("profile"), "contact": Y.get("contact"), "spread": (Y.get("servo_model") or {}).get("spread")}
     spec = {"run": run.name, "ckpt": ck.name, "body": body, "profile": meta.get("profile"), "eps": 1e-2, "activation": "elu", "layers": len(layers),
             "hidden": [int(arrs[f"b{i}"].shape[0]) for i in range(len(layers) - 1)], "obs": [[a, b] for a, b in zip(obs_names, obs_dims)],
             "obs_meaning": {k: OBS_KO.get(k, k) for k in obs_names}, "joints": names, "action_joints": action_joints, "gesture_joints": ges,

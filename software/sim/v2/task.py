@@ -143,29 +143,35 @@ def hold_default_targets(env, env_ids) -> None:
     a.set_joint_position_target(a.data.default_joint_pos[env_ids], env_ids=env_ids)
 
 
-def randomize_servo(env, env_ids, volts: tuple, nominal: float, lag: tuple, gain: bool = False) -> None:
+def randomize_servo(env, env_ids, volts: tuple, nominal: float, lag: tuple, gain: bool = False, spread: dict | None = None) -> None:
     """벌마다 배터리 전압(스톨 토크와 무부하 속도가 전압에 비례)과 명령 지연(물리 단계 수)을 새로 뽑는다.
 
     gain: 위치 제어의 세기도 전압에 비례하게(실물 서보는 오차에 비례하는 듀티를 낸다 — 같은 듀티라도 전압이 높으면 토크가 크다. 본 학습).
+    spread: 서보 모델이 틀렸을 때의 대비 — {"kp": [아래, 위], "torque": [..], "speed": [..]}의 배율을 벌마다 뽑아 위치 제어 세기 · 토크(스톨과 상한) · 무부하 속도에 곱한다
+    (전압과 따로. 한 로봇의 모든 서보에 같은 배율 — 모델의 치우친 오차를 흉내 낸다).
     """
     if env_ids is None:
         env_ids = torch.arange(env.num_envs, device=env.device)
     n = len(env_ids)
     k = (torch.rand(n, device=env.device) * (volts[1] - volts[0]) + volts[0]) / nominal
     lags = torch.randint(int(lag[0]), int(lag[1]) + 1, (n,), device=env.device)
+    draw = lambda key: (torch.rand(n, device=env.device) * (spread[key][1] - spread[key][0]) + spread[key][0]) if (spread and spread.get(key)) else torch.ones(n, device=env.device)
+    kk, kt, kw = draw("kp"), draw("torque"), draw("speed")
     for a in env.scene["robot"].actuators:
         if not isinstance(a, DcMotorActuator):
             continue
         if not hasattr(a, "_nominal_dc"):
             a._nominal_dc = (a.saturation_effort.clone(), a.velocity_limit_motor.clone())
-        a.saturation_effort[env_ids] = a._nominal_dc[0][env_ids] * k[:, None]
-        a.velocity_limit_motor[env_ids] = a._nominal_dc[1][env_ids] * k[:, None]
+        a.saturation_effort[env_ids] = a._nominal_dc[0][env_ids] * (k * kt)[:, None]
+        a.velocity_limit_motor[env_ids] = a._nominal_dc[1][env_ids] * (k * kw)[:, None]
+        if spread:
+            a.force_limit[env_ids] = a.default_force_limit[env_ids] * kt[:, None]
         if a.has_delay:
             a.set_lags(lags, env_ids)
         if gain:
             if not hasattr(a, "_nominal_kp"):
                 a._nominal_kp = a.stiffness.clone()
-            a.stiffness[env_ids] = a._nominal_kp[env_ids] * k[:, None]
+            a.stiffness[env_ids] = a._nominal_kp[env_ids] * (k * kk)[:, None]
 
 
 def kick(env, env_ids, v: float, w: float = 0.0) -> None:
@@ -417,7 +423,7 @@ def make_env_cfg(name: str, num_envs: int = 4096, play: bool = False, command=No
                                      params={"position_range": (-0.05, 0.05), "velocity_range": (0.0, 0.0), "asset_cfg": SceneEntityCfg("robot", joint_names=(".*",))}),
         "hold_targets": EventTermCfg(func=hold_default_targets, mode="reset"),
         "servo": EventTermCfg(func=randomize_servo, mode="reset", params={"volts": tuple(Y["battery"]["volts_range"]), "nominal": Y["battery"]["volts"], "lag": tuple(lag),
-                                                                         "gain": bool(Y.get("servo_model"))}),
+                                                                         "gain": bool(Y.get("servo_model")), "spread": (Y.get("servo_model") or {}).get("spread")}),
         "foot_friction": EventTermCfg(mode="startup", func=dr.geom_friction,
                                       params={"asset_cfg": SceneEntityCfg("robot", geom_names=FOOT_GEOMS), "operation": "abs",
                                               "ranges": tuple((Y.get("contact") or {}).get("foot_friction", (0.4, 1.2))), "shared_random": True}),

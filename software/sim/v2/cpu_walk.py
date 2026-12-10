@@ -74,7 +74,7 @@ class Plant:
     """로봇 한 대의 물리(CPU). read() = 보드가 재는 값, write(목표 각) = 서보에 주는 명령, step() = 5 ms."""
 
     def __init__(self, spec: dict, lag: int | None = None, load: float | None = None, volts: float | None = None, floor: float | None = None,
-                 mass_scale: dict | None = None, sole_points: int | None = None):
+                 mass_scale: dict | None = None, sole_points: int | None = None, servo_scale: dict | None = None):
         P = spec["plant"]
         self.spec, self.P = spec, P
         Yp = _profile_config(spec)
@@ -114,6 +114,9 @@ class Plant:
             lags.append(g["lag_steps"])
         v = (volts / P["volts"]) if (volts and P.get("volts")) else 1.0          # 전압이 낮으면 위치 제어 세기 · 스톨 토크 · 무부하 속도가 같이 준다
         self.kp, self.stall, self.w0 = self.kp * v, self.stall * v, self.w0 * v
+        sc = servo_scale or {}                                     # 서보 모델이 틀렸을 때: 위치 제어 세기 · 토크(스톨과 상한) · 무부하 속도의 배율
+        self.kp, self.w0 = self.kp * sc.get("kp", 1.0), self.w0 * sc.get("speed", 1.0)
+        self.stall, self.limit = self.stall * sc.get("torque", 1.0), self.limit * sc.get("torque", 1.0)
         self.vscale = v                                            # 전압 배율(펌웨어 시험이 서보 P 값 → 위치 제어 세기를 바꿀 때 같이 곱한다)
         self.lag = int(round(sum(lags[0]) / 2)) if lag is None else int(lag)
         F = P.get("friction_model")
@@ -192,7 +195,7 @@ class Plant:
 def walk(folder, command=(0.2, 0.0, 0.0), seconds: float = 10.0, lag: int | None = None, load: float | None = None, volts: float | None = None,
          gesture: bool = False, push=0.0, settle: float = 2.0, record: bool = False, push_t: float | None = None, floor: float | None = None,
          imu_tilt_deg=(0.0, 0.0), enc_bias_deg: float = 0.0, seed: int = 1, gyro_bias=(0.0, 0.0, 0.0), obs_lag: int = 0, mass_scale: dict | None = None,
-         fall_deg: float = 70.0, sole_points: int | None = None, imu: bool = True) -> dict:
+         fall_deg: float = 70.0, sole_points: int | None = None, imu: bool = True, servo_scale: dict | None = None) -> dict:
     """정책을 seconds 동안 걷게 한다. 돌려주는 값: 넘어졌는지, 평균 속도(몸통 좌표 — settle 초 뒤부터), 가장 크게 기운 각, 토크의 가장 센 1%.
 
     push: 미는 속도(m/s) — 숫자 하나면 옆으로(+y), (앞, 옆)이면 그 방향. push_t초에(없으면 가운데 시각). 실물 쪽 오차를 흉내 내는 값: imu_tilt_deg = IMU가 (앞뒤, 좌우)로
@@ -202,7 +205,7 @@ def walk(folder, command=(0.2, 0.0, 0.0), seconds: float = 10.0, lag: int | None
     """
     pol = Policy(folder)
     S = pol.spec
-    plant = Plant(S, lag, load, volts, floor, mass_scale, sole_points)
+    plant = Plant(S, lag, load, volts, floor, mass_scale, sole_points, servo_scale)
     up_min = math.cos(math.radians(fall_deg))                     # 넘어짐 = 몸통이 fall_deg보다 더 기움(학습 환경의 판정과 같다)
     rng0 = np.random.default_rng(100 + seed)
     bias = np.radians(rng0.uniform(-enc_bias_deg, enc_bias_deg, len(S["joints"]))) if enc_bias_deg else 0.0
