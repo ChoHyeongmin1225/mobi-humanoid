@@ -27,7 +27,7 @@ CUFF_H = 8.0                   # 아래팔 끝 시험 조각의 높이(밑구멍
 
 
 def extras(P) -> dict:
-    """조립 부품이 아닌 출력물: 이름 → (솔리드, 놓는 방향 설명)."""
+    """조립 부품이 아닌 출력물: 이름 → 솔리드(로봇 좌표). 놓는 방향은 slice.ORIENT에 있다."""
     T = P.trunk
     lf = torso.led_frame(P)
     c = torso.stack_box(P)
@@ -35,8 +35,7 @@ def extras(P) -> dict:
     A, g = P.arm, upper.geom(P)
     z_cuff = g.E[2] - A.fore + A.hand[2] + A.cuff[0]                 # 아래팔(소매)의 끝 면
     cuff = upper.parts(P)["forearm"] & torso._box_((g.E[0] - 40.0, g.E[1] - 40.0, z_cuff - 1.0), (g.E[0] + 40.0, g.E[1] + 40.0, z_cuff + CUFF_H))
-    return {"emblem_mold": (torso.emblem_mold(P), "뒷면을 베드에(파인 쪽이 위로)"), "test_chest_window": (cut, "잘린 밑면을 베드에(통과 같은 방향)"),
-            "test_cuff": (cuff, "손목 끝 면을 베드에(아래팔과 같은 방향)")}
+    return {"emblem_mold": torso.emblem_mold(P), "test_chest_window": cut, "test_cuff": cuff}
 
 
 def _stl(path: Path, solid) -> int:
@@ -49,7 +48,8 @@ def run(P, OUT: Path) -> list:
     from build123d import Rot
     (OUT / "stl").mkdir(parents=True, exist_ok=True)
     (OUT / "step").mkdir(parents=True, exist_ok=True)
-    M = json.loads(robot.MASS_JSON.read_text(encoding="utf-8"))["parts"]
+    D = json.loads(robot.MASS_JSON.read_text(encoding="utf-8"))
+    M, X = D["parts"], D.get("extras", {})
     rows = []
     for name, solid, n in slicer.unique_prints(P):
         rot, how = slicer.ORIENT.get(name, (Rot(X=0), "그대로"))
@@ -62,10 +62,11 @@ def run(P, OUT: Path) -> list:
         export_step(solid, str(OUT / "step" / f"{name}.step"))
         m = M.get(name, {})
         rows.append((name, n, files, how, m.get("g"), m.get("support_g"), m.get("time")))
-    for name, (solid, how) in extras(P).items():
-        rot = Rot(Y=-90) if name == "emblem_mold" else Rot(X=0)      # 틀은 파인 쪽(조각의 앞면)이 위로
+    for name, solid in extras(P).items():
+        rot, how = slicer.ORIENT[name]
         _stl(OUT / "stl" / f"{name}.stl", rot * solid)
-        rows.append((name, 0, [f"{name}.stl"], how, None, None, None))
+        x = X.get(name, {})
+        rows.append((name, 0, [f"{name}.stl"], how, x.get("g"), x.get("support_g"), x.get("time")))
     return rows
 
 
@@ -81,12 +82,12 @@ def readme(P, rows: list) -> str:
     for name, n, files, how, g, sup, tm in rows:
         if n:
             lines.append(f"| {PART_KO.get(name, name)} | {n} | {' · '.join(f'`{f}`' for f in files)} | {how} | {g:.1f} | {sup:.1f} | {tm} |")
-    lines += ["", "조립 부품이 아닌 것:", "", "| 무엇 | 파일(stl/) | 놓는 방향 |", "| --- | --- | --- |"]
-    for name, n, files, how, *_ in rows:
+    lines += ["", "조립 부품이 아닌 것:", "", "| 무엇 | 파일(stl/) | 놓는 방향 | 무게(g) | 시간 |", "| --- | --- | --- | --- | --- |"]
+    for name, n, files, how, g, sup, tm in rows:
         if not n:
-            lines.append(f"| {EXTRA_KO[name]} | `{files[0]}` | {how} |")
+            lines.append(f"| {EXTRA_KO[name]} | `{files[0]}` | {how} | {'—' if g is None else f'{g:.1f}'} | {tm or '—'} |")
     lines += ["", "- 개수가 2인 부품은 왼쪽 것과 오른쪽 것(`_r`, 거울상)을 하나씩 뽑는다.", "- 받침(서포트)은 '받침' 칸이 큰 부품(위팔 두 쪽 · 목 요크 · 고관절 요크)만 켠다. 통과 아래팔은 끄고 뽑기를 권한다(보고서 7절).",
-              "- 전부 뽑기 전에 먼저: `hip_block.stl`(서보 자리 · 나사) · `test_chest_window.stl` · `hand.stl` + `test_cuff.stl`. 끼우는 자리의 틈은 0.2~0.3 mm로 그렸다 — 빡빡하면 조립 설명서 0-1-1의 표 순서로 본다.",
+              "- 전부 뽑기 전에 먼저: `hip_block.stl`(서보 자리 · 나사) · `test_chest_window.stl` + `emblem.stl` · `hand.stl` + `test_cuff.stl` — 무엇을 볼지는 [시험 출력 점검표](../../assembly/v2/test_prints.md). 끼우는 자리의 틈은 0.2~0.3 mm로 그렸다.",
               "- 조립은 [조립 설명서 초안](../../assembly/v2/manual.md), 설계 설명은 [보고서](../../../docs/reports/v2_style.md).", ""]
     return "\n".join(lines)
 

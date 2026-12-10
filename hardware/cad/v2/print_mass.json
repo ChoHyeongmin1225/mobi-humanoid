@@ -17,7 +17,7 @@
    "support_g": 11.4,
    "estimate_g": 79.81,
    "volume_cm3": 64.362,
-   "time": "8h 12m 38s",
+   "time": "8h 12m 39s",
    "size": [
     66.0,
     104.0,
@@ -92,7 +92,7 @@
    "support_g": 2.34,
    "estimate_g": 5.87,
    "volume_cm3": 4.735,
-   "time": "43m 46s",
+   "time": "43m 45s",
    "size": [
     35.8,
     24.0,
@@ -167,7 +167,7 @@
    "support_g": 0.17,
    "estimate_g": 20.09,
    "volume_cm3": 22.173,
-   "time": "1h 43m 13s",
+   "time": "1h 43m 12s",
    "size": [
     96.0,
     46.0,
@@ -182,7 +182,7 @@
    "support_g": 0.25,
    "estimate_g": 5.37,
    "volume_cm3": 4.333,
-   "time": "47m 2s",
+   "time": "47m 4s",
    "size": [
     33.8,
     26.0,
@@ -287,7 +287,7 @@
    "support_g": 0.54,
    "estimate_g": 5.21,
    "volume_cm3": 4.204,
-   "time": "36m 23s",
+   "time": "36m 22s",
    "size": [
     47.0,
     33.8,
@@ -298,5 +298,43 @@
   }
  },
  "total_g": 355.6,
- "estimate_total_g": 390.6
+ "estimate_total_g": 390.6,
+ "extras": {
+  "emblem_mold": {
+   "g": 3.65,
+   "support_g": 0.0,
+   "time": "20m 48s",
+   "size": [
+    28.0,
+    32.0,
+    6.6
+   ],
+   "orient": "뒷면을 베드에(파인 쪽이 위로)",
+   "volume_cm3": 5.444
+  },
+  "test_chest_window": {
+   "g": 7.75,
+   "support_g": 2.19,
+   "time": "53m 56s",
+   "size": [
+    8.7,
+    59.0,
+    45.4
+   ],
+   "orient": "잘린 밑면을 베드에(통과 같은 방향)",
+   "volume_cm3": 6.211
+  },
+  "test_cuff": {
+   "g": 4.32,
+   "support_g": 0.0,
+   "time": "24m 45s",
+   "size": [
+    29.0,
+    35.3,
+    8.0
+   ],
+   "orient": "손목 끝 면을 베드에(아래팔과 같은 방향)",
+   "volume_cm3": 7.805
+  }
+ }
 }

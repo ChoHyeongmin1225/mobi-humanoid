@@ -43,6 +43,10 @@ ORIENT = {
     "neck_yoke": (Rot(X=90), "옆으로 눕혀서"),
     "head_pad": (Rot(Y=-90), "받침 판 뒷면을 베드에(턱이 위로)"),
     "head_bracket": (Rot(Y=90), "가로판을 베드에(옆판이 위로)"),
+    # 조립 부품이 아닌 출력물(export.extras — 틀 · 시험 조각)
+    "emblem_mold": (Rot(Y=-90), "뒷면을 베드에(파인 쪽이 위로)"),
+    "test_chest_window": (Rot(X=0), "잘린 밑면을 베드에(통과 같은 방향)"),
+    "test_cuff": (Rot(X=0), "손목 끝 면을 베드에(아래팔과 같은 방향)"),
 }
 
 
@@ -95,7 +99,19 @@ def run(P, sol=None) -> dict:
                           "fits_bed": bool(all(a < b for a, b in zip(r["size"], P.print.bed)))}
     total = sum(r["g"] * r["count"] for r in rows.values())
     est = sum(r["estimate_g"] * r["count"] for r in rows.values())
-    return {"settings": vars(P.print.slicer), "version": P.version, "parts": rows, "total_g": round(total, 1), "estimate_total_g": round(est, 1)}
+    return {"settings": vars(P.print.slicer), "version": P.version, "parts": rows, "total_g": round(total, 1), "estimate_total_g": round(est, 1), "extras": run_extras(P)}
+
+
+def run_extras(P) -> dict:
+    """조립 부품이 아닌 출력물(레진 틀 · 시험 조각)의 무게 · 시간 — 무게 합계에는 넣지 않는다."""
+    from cad.v2 import export                                 # (export가 이 모듈을 불러온다 — 여기서 늦게 불러온다)
+    out = {}
+    with tempfile.TemporaryDirectory(prefix="v2_slice_") as tmp:
+        for name, solid in export.extras(P).items():
+            r = slice_one(P, name, solid, Path(tmp))
+            sup = slice_one(P, name, solid, Path(tmp), support=True)
+            out[name] = {"g": r["g"], "support_g": round(sup["g"] - r["g"], 2), "time": r["time"], "size": r["size"], "orient": ORIENT[name][1], "volume_cm3": round(style.vol(solid) / 1000, 3)}
+    return out
 
 
 def main():
@@ -106,6 +122,8 @@ def main():
     for n, r in D["parts"].items():
         print(f"{n:16s} {r['count']:3d} {r['g']:7.1f} {r['support_g']:7.1f} {r['estimate_g']:7.1f}  {' × '.join(f'{v:.0f}' for v in r['size']):20s} {r['orient']} · {r['time']}" + ("" if r["fits_bed"] else "  ← 베드보다 큼"))
     print(f"합계: 슬라이서 {D['total_g']:.0f} g · 어림 {D['estimate_total_g']:.0f} g")
+    for n, r in D["extras"].items():
+        print(f"(그 밖) {n:18s} {r['g']:6.1f} g · 받침 {r['support_g']:.1f} g · {r['time']} · {r['orient']}")
 
 
 if __name__ == "__main__":

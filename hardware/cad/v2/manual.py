@@ -55,7 +55,7 @@ TEXT = """# Mobi v2 조립 설명서(초안)
 
 선택: 가슴 삼각형을 레진으로 굳힐 틀(`torso.emblem_mold`) 하나.
 
-**먼저 뽑아 볼 것**: ① 고관절 덩어리 하나 — 서보가 들어가고 나사가 물리는지(틈 0.3 mm) ② 통의 가슴 창 둘레 — LED 기판이 걸쇠에 걸리고 삼각형 조각이 맞는지 ③ 손 하나 + 아래팔 끝 조각(`test_cuff` — 소매의 끝 8 mm) — 나사 둘이 물리고 두 윤곽이 맞는지. 파일은 `python -m cad.v2.export`가 낸다.
+**먼저 뽑아 볼 것**: ① 고관절 덩어리 하나 — 서보가 들어가고 나사가 물리는지(틈 0.3 mm) ② 통의 가슴 창 둘레 — LED 기판이 걸쇠에 걸리고 삼각형 조각이 맞는지 ③ 손 하나 + 아래팔 끝 조각(`test_cuff` — 소매의 끝 8 mm) — 나사 둘이 물리고 두 윤곽이 맞는지. 파일은 `python -m cad.v2.export`가 내고, 조각마다 볼 것은 [시험 출력 점검표](test_prints.md)에 있다.
 
 ### 0-1-1. 빡빡할 수 있는 자리
 
@@ -188,6 +188,97 @@ def build() -> str:
     return text
 
 
+TEST_OUT = OUT.parent / "test_prints.md"
+TEST_TEXT = """# Mobi v2 시험 출력 점검표 — 전부 뽑기 전에 셋
+
+> `python -m cad.v2.manual`이 쓴다. 파일은 `python -m cad.v2.export`가 `out/v2/export/stl/`에 낸다(STL은 놓는 방향 그대로다).
+
+끼우는 자리의 틈(0.2~0.3 mm)과 나사 구멍(밑구멍 Ø{{pilot}})은 형상 검사로 확인했다. 그래도 프린터마다 치수가 0.1~0.2 mm 다르게 나오고, 나사가 실제로 물리는 힘과 걸쇠가 휘는 정도는 뽑아 봐야 안다.
+작은 조각 셋으로 먼저 맞춰 본다 — 합쳐서 약 {{g_total}} g · {{t_total}}.
+
+설정은 본 출력과 같게 한다: PLA, 노즐 0.4 · 층 0.2 · 외벽 3줄 · 위아래 4층 · 채움 15%, 받침(서포트) 없음.
+
+| # | 조각 | 파일 | 무게 · 시간 | 같이 필요한 것 |
+| --- | --- | --- | --- | --- |
+| 1 | 고관절 덩어리(왼쪽 것) | `hip_block.stl` | {{hip}} | 서보 2개(하나만 있어도 된다), M2 × 5 나사 6개, 십자 드라이버 |
+| 2 | 통의 가슴 창 둘레 + 가슴 삼각형 조각 | `test_chest_window.stl` · `emblem.stl` | {{chest}} | LED 기판(Arduino Modulino Pixels)과 Qwiic 케이블 — 기판이 아직 없으면 삼각형 조각과 창 윗변만 본다 |
+| 3 | 손 + 아래팔 끝 조각 | `hand.stl` · `test_cuff.stl` | {{handcuff}} | M2 × 5 나사 2개 |
+
+## 1. 고관절 덩어리
+
+| 해 볼 것 | 통과 | 안 맞으면 알려 줄 것(→ 고칠 값) |
+| --- | --- | --- |
+| 롤 서보를 위에서 넣는다 | 손으로 눌러 들어가고, 넣은 뒤 덜컹거리지 않는다 | 안 들어간다 · 헐겁다(→ 서보 자리 틈 `print.clearance`, 지금 {{clear}} mm) |
+| 케이블 플러그 둘을 꽂은 채로 넣는다 | 플러그와 전선이 벽에 눌리지 않는다 | 눌리는 자리 |
+| 벽 밖에서 몸체 나사 둘을 조인다 | 서보의 구멍에 물려 조여지고, 나사 머리가 벽 면과 같거나 조금 낮다 | 구멍이 어긋난 방향과 양, 머리가 뜨는지 · 너무 깊은지(→ `fastener.head_h` · `grip`) |
+| 피치 서보를 앞에서 밀어 넣는다 | 끝까지 들어가고 나사 넷이 물린다 | 걸리는 자리 |
+| 나사마다 드라이버를 댄다 | 곧게 닿는다 | 막히는 자리 |
+
+## 2. 가슴 창 둘레
+
+| 해 볼 것 | 통과 | 안 맞으면 알려 줄 것(→ 고칠 값) |
+| --- | --- | --- |
+| 창 윗변(길이 19 mm, 허공에 놓이는 다리)을 본다 | 처지지 않고 뽑혔다 | 처진 정도(→ 창 윗변 모양) |
+| 삼각형 조각을 밖에서 창에 끼운다 | 손으로 눌러 들어가고 안으로 빠지지 않는다 | 빡빡하다 · 헐겁다(→ 조각 여유) |
+| LED 기판에 케이블을 꽂고, 기울여 아래 변을 턱 뒤에 넣은 뒤 위를 앞으로 민다 | 위 못 둘에 끼워지고 걸쇠가 기판 뒤로 걸린다 | 못이 안 들어간다(→ `led.peg`), 걸쇠가 뻑뻑하다 · 안 걸린다 · 부러진다(→ `led.latch`) |
+| 걸쇠를 옆으로 젖혀 기판을 뺀다 | 걸쇠가 부러지지 않고 빠진다 | 부러진 자리 |
+
+## 3. 손 + 아래팔 끝 조각
+
+| 해 볼 것 | 통과 | 안 맞으면 알려 줄 것(→ 고칠 값) |
+| --- | --- | --- |
+| 손 밑판을 조각의 끝 면에 맞대고 손끝 쪽에서 나사 둘을 조인다 | 헛돌지 않고 조여지고, 플라스틱이 갈라지지 않는다 | 헛돈다(→ 밑구멍을 작게) · 갈라진다(→ 크게). 지금 Ø{{pilot}} |
+| 드라이버를 손 옆으로 넣는다 | 손에 닿지 않고 곧게 들어간다 | 닿는 자리 |
+| 나사 머리를 본다 | 밑판 면보다 튀어나오지 않는다 | 뜨는 양 |
+| 두 부품의 둘레를 손끝으로 훑는다 | 어긋남이 느껴지지 않는다(이음매의 홈이 고르다) | 어긋난 방향과 양 |
+
+## 재서 알려 주면 좋은 것
+
+캘리퍼스가 있으면 아래 넷을 잰다. 프린터의 치수 오차를 알면 틈을 한 번에 맞출 수 있다.
+
+| 무엇 | 그린 값(mm) |
+| --- | --- |
+| 아래팔 끝 조각의 좌우 폭(끝 면 바로 위) | {{cuff_w}} |
+| 아래팔 끝 조각의 앞뒤 두께 | {{cuff_t}} |
+| 아래팔 끝 조각의 높이 | {{cuff_h}} |
+| 고관절 덩어리의 서보 자리 안쪽 폭(롤 서보 자리의 좁은 쪽) | {{pocket}} |
+
+## 결과에 따라
+
+- 셋 다 통과하면 전부 뽑는다 — [조립 설명서](manual.md) 0-1의 표.
+- 안 맞는 곳이 있으면 값을 고쳐 그 조각만 다시 뽑는다. 빡빡한 정도가 조금이면 슬라이서의 '가로 치수 보정'(−0.05~−0.1 mm)으로도 된다.
+"""
+
+
+def _minutes(t: str) -> int:
+    """슬라이서의 시간 글('1h 43m 49s')을 분으로."""
+    import re
+    h, m, sec = (int(x.group(1)) if (x := re.search(rf"(\d+){u}", t)) else 0 for u in "hms")
+    return h * 60 + m + (1 if sec >= 30 else 0)
+
+
+def build_tests() -> str:
+    from cad.v2 import export, upper
+    P = load()
+    D = json.loads(robot.MASS_JSON.read_text(encoding="utf-8"))
+    M, X = D["parts"], D["extras"]
+    rows = {"hip": [M["hip_block"]], "chest": [X["test_chest_window"], M["emblem"]], "handcuff": [M["hand"], X["test_cuff"]]}
+    cell = lambda rs: f"{sum(r['g'] for r in rs):.1f} g · {sum(_minutes(r['time']) for r in rs)}분"
+    every = [r for rs in rows.values() for r in rs]
+    total = sum(_minutes(r["time"]) for r in every)
+    A, g = P.arm, upper.geom(P)
+    rep = {**{"{{" + k + "}}": cell(rs) for k, rs in rows.items()},
+           "{{g_total}}": f"{sum(r['g'] for r in every):.0f}", "{{t_total}}": f"{total // 60}시간 {total % 60}분",
+           "{{pilot}}": f"{P.fastener.d - 0.3:g}", "{{clear}}": f"{P.print.clearance:g}",
+           "{{cuff_w}}": f"{2 * (g.H + P.leg.arm_t) + A.sleeve[2]:g}", "{{cuff_t}}": f"{2 * (A.sleeve[0] + A.sleeve[3]):g}", "{{cuff_h}}": f"{export.CUFF_H:g}",
+           "{{pocket}}": f"{P.servo.body[0] + 2 * P.print.clearance:g}"}
+    text = TEST_TEXT
+    for k, v in rep.items():
+        text = text.replace(k, v)
+    assert "{{" not in text, text[text.index("{{"):][:40]
+    return text
+
+
 def fit_rows(A: dict) -> str:
     """빡빡할 수 있는 자리 표: 맞춤 틈 검사에서 더 크게 흔들어 처음 닿은 단계끼리 묶는다(틈이 작은 것부터)."""
     names = {**PART_KO, "tub": "통", "tub_led": "통(LED 자리)", "lid": "덮개", "tray": "배터리 받침판", "deck": "보드 받침판", "led": "LED 기판", "battery": "배터리 팩", "controller": "보드 묶음"}
@@ -230,6 +321,8 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(build(), encoding="utf-8")
     print(OUT)
+    TEST_OUT.write_text(build_tests(), encoding="utf-8")
+    print(TEST_OUT)
 
 
 if __name__ == "__main__":
