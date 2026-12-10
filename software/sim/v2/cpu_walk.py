@@ -114,6 +114,7 @@ class Plant:
             lags.append(g["lag_steps"])
         v = (volts / P["volts"]) if (volts and P.get("volts")) else 1.0          # 전압이 낮으면 위치 제어 세기 · 스톨 토크 · 무부하 속도가 같이 준다
         self.kp, self.stall, self.w0 = self.kp * v, self.stall * v, self.w0 * v
+        self.vscale = v                                            # 전압 배율(펌웨어 시험이 서보 P 값 → 위치 제어 세기를 바꿀 때 같이 곱한다)
         self.lag = int(round(sum(lags[0]) / 2)) if lag is None else int(lag)
         F = P.get("friction_model")
         self.F = F

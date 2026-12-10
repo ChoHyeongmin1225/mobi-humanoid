@@ -3,8 +3,10 @@
     python -m sim.v2.fw.gen                          # 둘 다 쓴다
     render(path)                                     # 정책 헤더를 다른 자리에(시험이 임시 폴더에 만들어 저장소의 헤더와 대조)
     render_proto(path)                               # 프로토콜 헤더를 다른 자리에
+    render_config(path)                              # 설정 헤더를 다른 자리에
 
 - policy_data.h: software/sim/v2/policy/policy.{npz,json}(내보낸 정책)에서
+- config_data.h: software/firmware/v2/config.yaml(주기 · 안전 · 자세 이동 · 시선 · IMU 값 — CFG_*)
 - proto_gen.h: software/protocol/ble.yaml · gestures.yaml(폰과의 규약)에서 — v1 헤더(software/firmware/gen/proto_gen.h)와 같은 상수에
   칸마다의 자리(OFS_<메시지>_<칸>)를 더했다. 읽는 법은 phone.spec() 하나(가짜 폰과 같은 해석)
 
@@ -140,6 +142,67 @@ def render_proto(path=PROTO_OUT) -> Path:
     return path
 
 
+CONFIG = ROOT / "software" / "firmware" / "v2" / "config.yaml"
+CONFIG_OUT = GEN / "config_data.h"
+CONFIG_HEAD = "// 생성 파일 — 손으로 고치지 않는다. `python -m sim.v2.fw.gen`이 software/firmware/v2/config.yaml에서 다시 만든다(tests/test_v2_fw_robot.py가 대조).\n"
+
+
+def config_header(path=CONFIG) -> str:
+    """config.yaml → CFG_* 상수. 시간은 µs 정수(주기 · 시간 한도)나 초(float), 각은 rad(°로 적은 값은 바꿔 넣는다)."""
+    import math
+
+    import yaml
+    Y = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    hz = int(Y["cycle_hz"])
+    us = lambda s: f"{int(round(float(s) * 1e6))}u"
+    C, B, T, F, M, P, G, I = (Y[k] for k in ("command", "battery", "temp", "fall", "motion", "sit_pose", "gaze", "imu"))
+    mount = np.asarray(I["mount"], float)
+    assert mount.shape == (3, 3)
+    rows = [
+        ("CFG_CYCLE_HZ", str(hz), "제어 주기(Hz)"),
+        ("CFG_CYCLE_US", f"{1000000 // hz}u", "한 주기(µs)"),
+        ("CFG_DT", ff(1.0 / hz), "한 주기(s)"),
+        ("CFG_STATE_DIV", str(int(Y["state_div"])), "STATE 프레임: 이만큼의 주기마다"),
+        ("CFG_HEALTH_DIV", str(int(Y["health_div"])), "전압 · 온도: 이만큼의 주기마다 서보 하나"),
+        ("CFG_HEARTBEAT_TIMEOUT_US", us(Y["heartbeat_timeout_s"]), "살아 있음 끊김"),
+        ("CFG_WALK_TIMEOUT_US", us(Y["walk_timeout_s"]), "WALK 명령 끊김"),
+        ("CFG_CMD_VX_MIN", ff(C["vx"][0]), "걷기 명령 한계(m/s · rad/s)"), ("CFG_CMD_VX_MAX", ff(C["vx"][1]), ""),
+        ("CFG_CMD_VY_MIN", ff(C["vy"][0]), ""), ("CFG_CMD_VY_MAX", ff(C["vy"][1]), ""),
+        ("CFG_CMD_WZ_MIN", ff(C["wz"][0]), ""), ("CFG_CMD_WZ_MAX", ff(C["wz"][1]), ""),
+        ("CFG_LEG_P", str(int(Y["gains"]["leg_p"])), "서보 P: 다리(정책이 맡을 때)"),
+        ("CFG_ARM_P", str(int(Y["gains"]["arm_p"])), "서보 P: 팔과 목"),
+        ("CFG_MOVE_P", str(int(Y["gains"]["move_p"])), "서보 P: 자세를 옮길 때의 다리(일어서기 · 앉기)"),
+        ("CFG_D", str(int(Y["gains"]["d"])), "서보 D"),
+        ("CFG_BATT_WARN_V", ff(B["warn_v"]), "배터리(V)"), ("CFG_BATT_WALK_MIN_V", ff(B["walk_min_v"]), ""),
+        ("CFG_BATT_CUT_V", ff(B["cut_v"]), ""), ("CFG_BATT_HOLD_S", ff(B["hold_s"]), "이만큼 이어서 낮아야 한다(s)"),
+        ("CFG_TEMP_LIMIT_C", str(int(T["limit_c"])), "서보 온도(°C)"), ("CFG_TEMP_CLEAR_C", str(int(T["clear_c"])), ""),
+        ("CFG_FALL_TILT", ff(math.radians(F["tilt_deg"])), f"넘어짐: 몸통 기울기(rad = {F['tilt_deg']}°)"),
+        ("CFG_FALL_HOLD_S", ff(F["hold_s"]), "넘어짐: 이만큼 이어지면(s)"),
+        ("CFG_RISE_S", ff(M["rise_s"]), "자세 이동(s)"), ("CFG_SIT_S", ff(M["sit_s"]), ""), ("CFG_SETTLE_S", ff(M["settle_s"]), ""),
+        ("CFG_STOP_S", ff(M["stop_s"]), "걷다가 앉을 때 먼저 명령 0으로 서 있는 시간(s)"),
+        ("CFG_SIT_HIP_PITCH", ff(P["hip_pitch"]), "앉은 자세(rad)"), ("CFG_SIT_KNEE", ff(P["knee"]), ""), ("CFG_SIT_ANKLE_PITCH", ff(P["ankle_pitch"]), ""),
+        ("CFG_BAL_KP", ff(Y["balance"]["kp"]), "자세 이동 · 앉기 동안의 발목 균형 되먹임(rad/rad)"), ("CFG_BAL_KD", ff(Y["balance"]["kd"]), "rad/(rad/s)"),
+        ("CFG_BAL_MAX", ff(Y["balance"]["max"]), "더하는 발목 각의 한도(rad)"),
+        ("CFG_GAZE_V", ff(math.radians(G["speed_dps"])), "시선 속도 상한(rad/s)"), ("CFG_GAZE_A", ff(math.radians(G["accel_dps2"])), "시선 가속도(rad/s²)"),
+        ("CFG_IMU_TAU", ff(I["att_tau_s"]), "자세 필터"), ("CFG_IMU_GATE", ff(I["accel_gate"]), ""),
+        ("CFG_GYRO_ZERO_S", ff(I["gyro_zero_s"]), "켤 때 자이로 영점(s)"),
+        ("CFG_SIM_POLICY_MS", ff(Y["sim"]["policy_ms"]), "PC 시험에서만: 정책 계산 시간(ms)"),
+    ]
+    out = [CONFIG_HEAD, "#pragma once\n#include <stdint.h>\n\n"]
+    for name, val, note in rows:
+        val = f"({val})" if val.startswith("-") else val
+        out.append(f"#define {name} {val}" + (f"   // {note}" if note else "") + "\n")
+    out.append("\nnamespace fw2 {\n\n// IMU 보드 → 몸통 회전(행 우선)\n" + arr("CFG_IMU_MOUNT", mount, "[9]", per_line=9) + "\n}  // namespace fw2\n")
+    return "".join(out)
+
+
+def render_config(path=CONFIG_OUT, src=CONFIG) -> Path:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(config_header(src).encode("utf-8"))
+    return path
+
+
 if __name__ == "__main__":
-    for p in (render(), render_proto()):
+    for p in (render(), render_proto(), render_config()):
         print(f"{p.relative_to(ROOT)}: {p.stat().st_size / 1000:.1f} kB")

@@ -11,6 +11,9 @@
   (Plant에는 힘 빼기가 없다 — 지난 목표를 붙잡는다).
 - 현재 위치 · 속도 레지스터는 Plant.read()의 값을 서보 값으로 바꾼 것(위치 1걸음 = 0.088°, 속도 1눈금 = 50걸음/s — 반올림). 전압은 volts(0.1 V), 온도는 temp_c.
 - 버스 시계는 물리 시계와 따로 간다(통신 시간을 재는 데만 쓴다).
+- servo_model=True(펌웨어 묶음 시험 — sim.v2.fw.harness): 서보 레지스터가 물리를 바꾼다 — 임시 KP(50)를 쓰면 위치 제어 세기 kp = KP_PER_P × P
+  (× 전압 배율 Plant.vscale), 토크를 끄면 그 관절은 힘이 빠진다(kp · kd = 0 — 모터가 풀려 기어 마찰만 남는다), 켜면 그때의 목표 위치 레지스터부터 따라간다.
+  처음에는 모든 서보의 토크가 꺼져 있다(가짜 버스의 처음 값). 기본(False)은 예전 그대로(Plant의 kp를 건드리지 않는다).
 """
 from __future__ import annotations
 
@@ -20,10 +23,11 @@ import math
 import numpy as np
 
 from sim.v2.fw import gen_servo
-from sim.v2.fw.bus import PROTO, FakeBus, HalCallbacks
+from sim.v2.fw.bus import PROTO, REGS, FakeBus, HalCallbacks
 
 U8P = C.POINTER(C.c_uint8)
 FP = C.POINTER(C.c_float)
+KP_PER_P = 0.2001         # 서보 P 1 = 위치 제어 세기 0.2001 N·m/rad(P 5 ↔ 1.0, P 16 ↔ 3.2 — 학습 물리 plant.groups의 kp와 맞춘 값)
 
 
 class Table:
@@ -54,7 +58,8 @@ class Table:
 
 
 class PlantBus:
-    def __init__(self, plant, volts: float | None = None, temp_c: int = 35, return_delay_us: float = 10.0, table: Table | None = None):
+    def __init__(self, plant, volts: float | None = None, temp_c: int = 35, return_delay_us: float = 10.0, table: Table | None = None,
+                 servo_model: bool = False):
         self.plant = plant
         self.T = T = table or Table()
         assert list(plant.joints) == T.joints, "물리의 관절 순서가 서보 표와 다르다"
@@ -68,6 +73,19 @@ class PlantBus:
         self._snap, self._snap_t = None, None
         self.cycles = []                      # 주기마다 (선 위 바이트, 버스 시간 s)
         self._mark = (bus.wire_bytes(), bus.t)
+        self.servo_model = bool(servo_model)
+        if self.servo_model:
+            self.kd_on = plant.kd.copy()      # 토크가 켜졌을 때의 kd(물리 값 그대로)
+            self.kp_on = plant.kp.copy()      # 토크가 켜졌을 때의 kp(KP 레지스터에서)
+            write_reg = bus._write_reg
+
+            def _write_reg(s, addr, data):
+                write_reg(s, addr, data)
+                self._regs(s, addr, len(data))
+
+            bus._write_reg = _write_reg
+            for sid in T.ids:
+                self._regs(bus.servos[sid], 0, 256)
 
     # ---- 버스 → 물리
     def _on_goal(self, sid: int, steps: int):
@@ -77,6 +95,27 @@ class PlantBus:
         q = self.T.to_rad(j, steps)
         self.goals[j] = q
         self.plant.write([self.T.joints[j]], [q])
+
+    def _regs(self, s, addr: int, n: int):
+        """servo_model: 써진 레지스터가 KP · 토크면 물리의 위치 제어를 바꾼다."""
+        if s.id not in self.T.index:
+            return
+        j = self.T.index[s.id]
+        p = self.plant
+        kp_reg, tq_reg = REGS["kp_ram"]["addr"], REGS["torque_enable"]["addr"]
+        if addr <= kp_reg < addr + n:
+            self.kp_on[j] = KP_PER_P * s.get("kp_ram") * getattr(p, "vscale", 1.0)
+        if not (addr <= kp_reg < addr + n or addr <= tq_reg < addr + n):
+            return
+        on = bool(s.get("torque_enable"))
+        was = p.kp[j] > 0.0 or p.kd[j] > 0.0
+        p.kp[j] = self.kp_on[j] if on else 0.0
+        p.kd[j] = self.kd_on[j] if on else 0.0
+        if on and not was:                    # 켜는 순간: 목표 위치 레지스터부터(지연 줄의 옛 목표도 바꾼다)
+            q = self.T.to_rad(j, s.get("goal_position"))
+            p.target[j] = q
+            for row in p.line:
+                row[j] = q
 
     # ---- 물리 → 버스
     def _state(self) -> dict:
