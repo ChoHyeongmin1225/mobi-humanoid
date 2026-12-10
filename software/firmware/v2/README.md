@@ -47,7 +47,7 @@ Arduino UNO Q + Luwu 서보 구동 보드 + FEETECH HD-1910 20개. v1 펌웨어(
 | 2 | 걷기 정책 실행 + 생성 헤더 | **끝** — numpy 기준과 1.6e-5 안, CPU 물리에서 걷는다 | `core/policy.*` · `gen/policy_data.h` · `sim/v2/fw/gen.py` · `tests/test_v2_fw_policy.py` |
 | 3 | IMU: 달린 방향 · 영점(자이로는 켤 때, 기울기는 조립 뒤 한 번 — `store`에 남김) · 자세 추정(v1 `core/imu.*`의 필터). CPU 물리에 가속도계 값 추가 | **끝** — 걷는 동안 중력 방향 오차 RMS 1.9°(달린 방향 2° 오차 포함 · 필터만 1.0~1.4°), 그 값으로 정책이 0.20 m/s로 걷는다 | `core/imu.*` · `core/vec.h` · `tests/test_v2_fw_imu.py` |
 | 4 | 서보 층: 관절 ↔ 서보 번호 · 방향 · 영점(생성 헤더 — 번호는 v1과 같게, 방향은 CAD의 서보 자리에서), 한꺼번에 읽기 · 쓰기, P 값(다리 5 · 팔과 목 16), 전압 · 온도 | 아직(1 뒤) | `core/servo.*` · `gen/servo_data.h` |
-| 5 | 폰과의 연결: 프레임 · 규약(v1 `core/proto.*` · `software/protocol/ble.yaml` 그대로) + 가짜 폰 | 아직 | `core/proto.*` |
+| 5 | 폰과의 연결: 프레임 · 규약(v1 `core/proto.*` · `software/protocol/ble.yaml` 그대로) + 가짜 폰 | **끝** — 모든 메시지가 폰 ↔ 코어로 오가고, 깨진 프레임 뒤에 다시 맞춘다. v1과 달리 범위를 넘는 값은 자르고(v1은 넘쳐 돌았다), 깨진 프레임에서는 머리 한 바이트만 버린다 | `core/proto.*` · `gen/proto_gen.h` · `sim/v2/fw/phone.py` · `tests/test_v2_fw_proto.py` |
 | 6 | 상태 기계: 끄기 · 앉기 · 서기 · 걷기, 살아 있음 끊김, 넘어짐 판정(기울기) → 힘 빼기, 배터리 · 온도, 시선, 몸짓(새 팔 범위에 맞게 다시) | 아직(2~5 뒤) | `core/robot.*` |
 | 7 | 묶음 시험: 코어 + 가짜 서보 버스 + CPU 물리(`sim.v2.cpu_walk.Plant`) + 가짜 폰 — 서기 · 걷기 · 밀림 · 몸짓 · 넘어짐 · 연결 끊김 · 배터리 | 아직 | `sim/v2/fw/harness.py` · `tests/test_v2_fw_robot.py` |
 | 8 | 지연 예산: 한 주기의 읽기 → 계산 → 쓰기 시간을 더해 35 ms 안인지(버스 시간은 1의 시험이 잰다, 정책 계산은 실물에서) | 아직 | 이 문서 |

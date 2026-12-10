@@ -1,7 +1,12 @@
-"""v2 펌웨어 코어가 쓰는 정책 헤더(software/firmware/v2/gen/policy_data.h)를 내보낸 정책에서 뽑는다.
+"""v2 펌웨어 코어가 쓰는 생성 헤더(software/firmware/v2/gen/)를 뽑는다.
 
-    python -m sim.v2.fw.gen                          # software/sim/v2/policy/policy.{npz,json} → gen/policy_data.h
-    render(path)                                     # 다른 자리에 쓴다(시험이 임시 폴더에 만들어 저장소의 헤더와 대조)
+    python -m sim.v2.fw.gen                          # 둘 다 쓴다
+    render(path)                                     # 정책 헤더를 다른 자리에(시험이 임시 폴더에 만들어 저장소의 헤더와 대조)
+    render_proto(path)                               # 프로토콜 헤더를 다른 자리에
+
+- policy_data.h: software/sim/v2/policy/policy.{npz,json}(내보낸 정책)에서
+- proto_gen.h: software/protocol/ble.yaml · gestures.yaml(폰과의 규약)에서 — v1 헤더(software/firmware/gen/proto_gen.h)와 같은 상수에
+  칸마다의 자리(OFS_<메시지>_<칸>)를 더했다. 읽는 법은 phone.spec() 하나(가짜 폰과 같은 해석)
 
 헤더에 넣는 것: 크기 · 관절 열거(policy.json `joints` 순서) · 다리(행동) · 팔과 목(몸짓) 관절의 색인 · 서기 자세 · 행동 배율 ·
 정규화 값(평균, 1 / (표준편차 + eps)) · 층마다의 가중치(행 우선, [출력][입력]) · 치우침 · 실행 이름 · 체크포인트 · npz의 sha256.
@@ -15,11 +20,14 @@ from pathlib import Path
 
 import numpy as np
 
+from sim.v2.fw import phone
 from sim.v2.fw.build import GEN, ROOT
 
 POLICY = ROOT / "software" / "sim" / "v2" / "policy"
 OUT = GEN / "policy_data.h"
+PROTO_OUT = GEN / "proto_gen.h"
 HEAD = "// 생성 파일 — 손으로 고치지 않는다. `python -m sim.v2.fw.gen`이 다시 만든다(tests/test_v2_fw_policy.py가 대조).\n"
+PROTO_HEAD = "// 생성 파일 — 손으로 고치지 않는다. `python -m sim.v2.fw.gen`이 다시 만든다(tests/test_v2_fw_proto.py가 대조).\n"
 # core/policy.cpp가 아는 관측 순서(policy.json `obs`)
 OBS = [["base_ang_vel", 3], ["projected_gravity", 3], ["joint_pos", 20], ["joint_vel", 20], ["actions", 12], ["command", 3], ["gesture", 8]]
 
@@ -99,6 +107,39 @@ def render(path=OUT, folder=POLICY) -> Path:
     return path
 
 
+def proto_header(ble=phone.BLE, gestures=phone.GESTURES) -> str:
+    S = phone.spec(ble, gestures)
+    Y = S["Y"]
+    out = [PROTO_HEAD, "#pragma once\n#include <stdint.h>\n", "// 폰 ↔ 보드 프로토콜(protocol/ble.yaml·gestures.yaml)\n",
+           f"#define PROTO_VERSION {int(Y['version'])}\n#define PROTO_UART_BAUD {int(Y['uart']['baud'])}u\n#define PROTO_SYNC0 0x{int(Y['uart']['sync'][0]):02X}\n"
+           f"#define PROTO_SYNC1 0x{int(Y['uart']['sync'][1]):02X}\n#define PROTO_MAX_FRAME {int(Y['uart']['max_frame'])}\n#define PROTO_GESTURE_HASH 0x{S['gesture_hash']:04X}\n"]
+    for name, m in S["messages"].items():
+        out.append(f"#define MSG_{name} 0x{m['type']:02X}\n#define MSG_{name}_SIZE {m['size']}\n")
+    out += [f"#define MODE_{k} {v}\n" for k, v in Y["modes"].items()]
+    out += [f"#define FLAG_{k} (1u << {v})\n" for k, v in Y["flags"].items()]
+    out += [f"#define EVENT_{k} {v}\n" for k, v in Y["events"].items()]
+    out += [f"#define GESTURE_{k.upper()} {v['id']}\n" for k, v in S["gestures"].items()]
+    out += [f"#define GESTURE_RESULT_{k} {int(v)}\n" for k, v in Y["gesture_results"].items()]
+    for k in ("service", "cmd", "state", "event", "info"):
+        out.append(f'#define BLE_UUID_{k.upper()} "{Y["gatt"][k]}"\n')
+    out.append(f"#define BLE_MTU {int(Y['gatt']['mtu'])}\n#define BLE_NAME_PREFIX \"{Y['gatt']['name_prefix']}\"\n")
+    # v2에서 더한 것: payload 안 칸의 자리(바이트) · 배열 칸의 개수
+    out.append("// payload 안 칸의 자리(바이트, 리틀 엔디언) — v2에서 더함\n")
+    for name, m in S["messages"].items():
+        for n, t, cnt, at in m["fields"]:
+            out.append(f"#define OFS_{name}_{n.upper()} {at}          // {t}{f' x {cnt}' if cnt > 1 else ''}\n")
+            if cnt > 1:
+                out.append(f"#define MSG_{name}_{n.upper()}_N {cnt}\n")
+    return "".join(out)
+
+
+def render_proto(path=PROTO_OUT) -> Path:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(proto_header().encode("utf-8"))
+    return path
+
+
 if __name__ == "__main__":
-    p = render()
-    print(f"{p.relative_to(ROOT)}: {p.stat().st_size / 1000:.0f} kB")
+    for p in (render(), render_proto()):
+        print(f"{p.relative_to(ROOT)}: {p.stat().st_size / 1000:.1f} kB")
