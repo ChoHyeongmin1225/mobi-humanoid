@@ -120,6 +120,8 @@ class Plant:
         self.load = (sum(F["load_scale"]) / 2 if load is None else float(load)) if F else 0.0
         self.base_fl = m.dof_frictionloss[self.dof].copy()
         self.imu = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SENSOR, "imu_ang_vel")
+        self.imu_site = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, "imu")
+        self._acc6 = np.zeros(6)
         self.trunk = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "trunk")
         self.reset()
 
@@ -137,6 +139,23 @@ class Plant:
         R = d.xmat[self.trunk].reshape(3, 3)
         a = self.m.sensor_adr[self.imu]
         return {"gyro": d.sensordata[a:a + 3].copy(), "gravity": R.T @ np.array([0.0, 0.0, -1.0]), "q": d.qpos[self.qadr].copy(), "qd": d.qvel[self.dof].copy()}
+
+    def imu_raw(self, mount=None, gyro_bias=(0.0, 0.0, 0.0), accel_bias=(0.0, 0.0, 0.0)) -> tuple:
+        """실제 IMU가 읽을 값(자이로 rad/s, 가속도계 m/s²) — 보드 좌표. 잡음은 없다(부르는 쪽이 더한다).
+
+        가속도계 = 비력(가속도 − 중력): 가만히 있으면 위쪽으로 +9.81. `imu` 자리(몸통)에서 잰다 — read()의 각속도와 같은 때(직전 걸음 시작)의 값.
+        mount = 보드 → 몸통 회전 행렬(없으면 단위 행렬): 보드 좌표 = mountᵀ · 몸통 좌표. 치우침(gyro_bias · accel_bias)은 보드 좌표로 더한다.
+        모델에 가속도계 센서가 없어 그때만 계산한다(mj_rnePostConstraint — 물리에는 영향이 없다).
+        """
+        m, d = self.m, self.d
+        mujoco.mj_rnePostConstraint(m, d)
+        mujoco.mj_objectAcceleration(m, d, mujoco.mjtObj.mjOBJ_SITE, self.imu_site, self._acc6, 1)      # 자리 좌표(= 몸통 좌표) [각가속도, 선가속도]
+        a = self.m.sensor_adr[self.imu]
+        gyro, acc = d.sensordata[a:a + 3].copy(), self._acc6[3:].copy()
+        if mount is not None:
+            M = np.asarray(mount, float).reshape(3, 3)
+            gyro, acc = M.T @ gyro, M.T @ acc
+        return gyro + np.asarray(gyro_bias, float), acc + np.asarray(accel_bias, float)
 
     def write(self, joints: list, target) -> None:
         self.target[[self.joints.index(j) for j in joints]] = np.asarray(target, float)
