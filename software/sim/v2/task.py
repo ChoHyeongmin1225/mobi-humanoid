@@ -275,7 +275,7 @@ def _imu_err(env) -> tuple:
 def imu_error(env, env_ids, tilt: float, gyro_bias: float) -> None:
     """IMU가 몸통에 기울어 달린 각(앞뒤 · 좌우 · 돌림 — 각각 ±tilt rad)과 자이로의 치우침(±gyro_bias rad/s)을 다시 시작하는 벌마다 새로 뽑는다.
 
-    실물의 IMU는 보드 · 받침의 공차와 가속도계 영점 오차만큼 기울어 읽는다(보정한 뒤에도 1~2°). 학습에서 흔들지 않은 정책은 4° 기울면 걷지 못했다(sim.v2.sensitivity).
+    실물의 IMU는 보드 · 받침의 공차와 가속도계 영점 오차만큼 기울어 읽는다(보정한 뒤에도 1~2°). 학습에서 흔들지 않은 시험 정책은 4° 기울면 0.3 m/s 밀림에 9~22% 넘어졌다(sim.v2.sensitivity).
     읽는 값 = R · 참값(+ 치우침), R = Ry(앞뒤) · Rx(좌우) · Rz(돌림) — sim.v2.cpu_walk의 imu_tilt_deg와 같은 식.
     """
     R, b = _imu_err(env)
