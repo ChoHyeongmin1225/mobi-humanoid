@@ -427,7 +427,7 @@ def make_env_cfg(name: str, num_envs: int = 4096, play: bool = False, command=No
         "foot_friction": EventTermCfg(mode="startup", func=dr.geom_friction,
                                       params={"asset_cfg": SceneEntityCfg("robot", geom_names=FOOT_GEOMS), "operation": "abs",
                                               "ranges": tuple((Y.get("contact") or {}).get("foot_friction", (0.4, 1.2))), "shared_random": True}),
-        "encoder_bias": EventTermCfg(mode="startup", func=dr.encoder_bias, params={"asset_cfg": SceneEntityCfg("robot"), "bias_range": (-0.015, 0.015)}),
+        "encoder_bias": EventTermCfg(mode="startup", func=dr.encoder_bias, params={"asset_cfg": SceneEntityCfg("robot"), "bias_range": (-float(K.get("encoder_bias", 0.015)), float(K.get("encoder_bias", 0.015)))}),
         "armature": EventTermCfg(mode="startup", func=dr.joint_armature,
                                  params={"asset_cfg": SceneEntityCfg("robot", joint_names=(".*",)), "operation": "scale", "ranges": (0.8, 1.2)}),
         "joint_friction": EventTermCfg(mode="startup", func=dr.joint_friction,

@@ -94,7 +94,7 @@ def export(run, out=None, device: str = "cuda:0", seconds: float = 4.0, n: int =
             "frame": "x 앞 · y 왼쪽 · z 위(몸통). 관절 각의 부호는 CLAUDE.md '좌표계'", "command_range": {k: list(v) for k, v in Y["train"]["command"].items() if k in ("vx", "vy", "wz")},
             "servo": {"kp_leg": sv["kp"], "kd": sv["kd"], "torque_limit": sv["limit"], "err_at_limit": C.get("err_at_limit"), "gesture_err_at_limit": C.get("gesture_err_at_limit")},
             "trained_with": {"lag_ms": [1000 * x * env.physics_dt for x in C.get("lag_steps", [])], "volts": Y.get("battery", {}).get("volts_range"),
-                             "encoder_bias_rad": 0.015, "noise": {"gyro": 0.2, "gravity": 0.05, "joint_pos": 0.01, "joint_vel": 1.5},
+                             "encoder_bias_rad": float(Y.get("task", {}).get("encoder_bias", 0.015)), "noise": {"gyro": 0.2, "gravity": 0.05, "joint_pos": 0.01, "joint_vel": 1.5},
                              "imu": Y.get("task", {}).get("imu"), "head_mass": Y.get("task", {}).get("head_mass")},
             "action_std": [float(x) for x in sd["distribution.std_param"].numpy().flatten()], "plant": plant}
     np.savez(dst / "policy.npz", **arrs)
