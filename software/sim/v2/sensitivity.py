@@ -5,6 +5,9 @@
 값 하나만 바꾸고 나머지는 가운데 값(지연 20 ms · 마찰 배율 0.9 · 7.4 V · 바닥 마찰 1.0)으로 둔다. 조건마다 32번: 0.2 m/s로 걷는 중에 0.3 m/s 밀기를 네 방향(앞 · 뒤 · 왼 · 오른) ×
 걸음의 여덟 시점(4초부터 0.09초 간격)에 넣고 4초를 더 본다. 적는 값: 넘어진 비율, 밀기 전의 걷는 속도.
 학습 환경(GPU)을 쓰지 않는다 — `sim.v2.cpu_walk`의 물리(한 대씩, 흔드는 값 고정)다. 그래서 학습 환경의 평가(벌마다 무작위)와 숫자가 똑같지는 않다.
+
+관절 유격(학습 환경에 없다 — `cpu_walk`의 `play_deg`): 훑기 `--only play play_seen`(엔코더가 유격 앞 · 뒤), 밀림 시험 `--pushes N --play 1.0 [--play-seen]`,
+밀지 않고 20초 걷기 · 서기의 떨림 `--calm 0 0.5 1 2`. 유격을 켜면 물리를 0.5 ms로 잘게 푼다 — 그 효과만 따로 보려면 `--base substeps=10` · `--substeps 10`(유격 0).
 """
 from __future__ import annotations
 
@@ -28,6 +31,8 @@ SWEEPS = {
     "kp": ("위치 제어 세기(배)", [0.5, 0.7, 1.0, 1.3, 1.6], lambda v: {"servo_scale": {"kp": v}}, lambda v: v, None),
     "torque": ("토크 상한(배)", [0.6, 0.8, 1.0, 1.1], lambda v: {"servo_scale": {"torque": v}}, lambda v: v, None),
     "speed": ("무부하 속도(배)", [0.7, 0.85, 1.0, 1.1], lambda v: {"servo_scale": {"speed": v}}, lambda v: v, None),
+    "play": ("다리 관절 유격(° 전체, 엔코더가 유격 앞 — 정책이 못 봄)", [0.0, 0.25, 0.5, 1.0, 2.0, 3.0], lambda v: {"play_deg": v}, lambda v: v, None),
+    "play_seen": ("다리 관절 유격(° 전체, 엔코더가 유격 뒤 — 서보 출력축)", [0.0, 0.25, 0.5, 1.0, 2.0, 3.0], lambda v: {"play_deg": v, "play_seen": True}, lambda v: v, None),
 }
 
 
@@ -109,7 +114,8 @@ def _push_one(job):
     scale = {k: float(rng.uniform(*sp[k])) for k in ("kp", "torque", "speed") if sp.get(k)}
     r = walk(folder, cmd, seconds=9.0, push=(v * np.cos(th), v * np.sin(th)), push_t=4.0 + rng.uniform(0.0, 0.7), settle=2.0, seed=i,
              lag=int(rng.integers(lags[0], lags[1] + 1)), load=float(rng.uniform(*lr)) if lr else None, volts=float(rng.uniform(*vr)), floor=mu, enc_bias_deg=float(cond.get("enc", 0.86)),
-             mass_scale={"head": float(rng.uniform(*hm)), "trunk": float(rng.uniform(0.92, 1.08))}, imu_tilt_deg=tilt, gyro_bias=bias, servo_scale=scale)
+             mass_scale={"head": float(rng.uniform(*hm)), "trunk": float(rng.uniform(0.92, 1.08))}, imu_tilt_deg=tilt, gyro_bias=bias, servo_scale=scale,
+             play_deg=cond.get("play"), play_seen=bool(cond.get("play_seen", False)), substeps=cond.get("substeps"))
     return r["fell"]
 
 
@@ -119,6 +125,7 @@ def pushes(folder, n: int = 256, jobs: int = 8, vs=(0.3, 0.4, 0.5, 0.6), cond: d
     벌마다 흔드는 값도 평가처럼, 그 정책이 배운 조건의 범위에서 뽑는다(명령 지연 · 서보 마찰의 배율 · 전압 · 발 – 바닥 마찰 · IMU가 기울어 달린 각 · 자이로 치우침,
     그리고 서보 영점 ±0.86° · 머리(폰)와 몸통의 질량). 무게중심 · 관절 마찰 · 회전자 관성의 흔들림은 넣지 않았다.
     cond: 정책이 달라도 같은 조건으로 견줄 때 — {"friction": (0.3, 1.2), "imu_deg": 3.0, "gyro_bias": 0.05}처럼 정해 준다.
+    관절 유격은 cond의 "play"(° 전체) · "play_seen"(엔코더가 유격 뒤) · "substeps"(물리를 잘게 푸는 수) — 무작위로 뽑지 않고 모든 벌에 같은 값.
     """
     cond = cond or {}
     todo = [(key, v, (str(folder), cmd, v, i, cond)) for key, cmd in (("push_walk", (0.2, 0.0, 0.0)), ("push_stand", (0.0, 0.0, 0.0))) for v in vs for i in range(n)]
@@ -128,6 +135,33 @@ def pushes(folder, n: int = 256, jobs: int = 8, vs=(0.3, 0.4, 0.5, 0.6), cond: d
     for (key, v, _job), fell in zip(todo, res):
         out[key][str(v)] = out[key].get(str(v), 0.0) + float(fell) / n
     return out
+
+
+CALM_CMDS = ((0.0, 0.0, 0.0), (0.1, 0.0, 0.0), (0.2, 0.0, 0.0), (0.3, 0.0, 0.0))
+
+
+def _calm_one(job):
+    from sim.v2.cpu_walk import walk
+    folder, cmd, kw = job
+    r = walk(folder, cmd, seconds=20.0, settle=4.0, detail=True, **kw)
+    return {k: r[k] for k in ("fell", "seconds", "vx", "vy", "wz", "tilt_max_deg", "tau_p99")} | r["detail"]
+
+
+def calm(folder, plays=(0.0, 0.5, 1.0, 2.0), jobs: int = 8, base: dict | None = None) -> dict:
+    """밀지 않고 20초: 서기 · 앞 0.1 · 0.2 · 0.3 m/s를 유격마다, 엔코더가 유격 앞 · 뒤 둘 다(유격 0은 하나). 4초 뒤부터 잰 떨림 값(`cpu_walk.walk`의 detail)을 적는다 —
+    유격이 떨림(제자리에서 끝없이 오가는 흔들림)을 만드는지는 유격 0과 견준다. base: 고정할 값(없으면 지연 20 ms · 마찰 0.9배)."""
+    base = {"lag": 4, "load": 0.9, **(base or {})}
+    todo = []
+    for seen in (False, True):
+        for pl in plays:
+            if pl == 0 and seen:
+                continue
+            for cmd in CALM_CMDS:
+                todo.append(("seen" if seen else "hidden", pl, cmd, (str(folder), cmd, {**base, "play_deg": pl, "play_seen": seen})))
+    with mp.get_context("spawn").Pool(jobs) as pool:
+        res = pool.map(_calm_one, [t[3] for t in todo], chunksize=1)
+    rows = [{"encoder": e, "play_deg": pl, "vx_cmd": cmd[0], **r} for (e, pl, cmd, _j), r in zip(todo, res)]
+    return {"policy": json.loads((Path(folder) / "policy.json").read_text(encoding="utf-8"))["run"], "base": base, "rows": rows}
 
 
 LEVERS = {"학습 조건 그대로": {}, "명령 지연만 10 ms로": {"lag": 2}, "명령 지연만 35 ms로": {"lag": 7}, "서보 마찰(부하 비례)만 없앰": {"load": 0.0},
@@ -181,8 +215,22 @@ def main():
     ap.add_argument("--enc", type=float, default=None, help="--pushes에서 서보 영점 오차의 범위(±°)를 정해 준다(없으면 0.86°)")
     ap.add_argument("--narrow", action="store_true", help="--pushes에서 서보 쪽을 본 학습의 조건(stage_e.yaml: 서보 배율 없음 · 마찰 0.6~1.2배 · 지연 10~35 ms)으로 — 넓게 배운 정책도 같은 조건으로 견준다")
     ap.add_argument("--base", nargs="*", default=None, metavar="이름=값", help="훑기에서 고정할 값(lag=4 load=0.9 …) — 학습 범위가 다른 정책끼리 같은 바탕에서 견줄 때")
+    ap.add_argument("--play", type=float, default=None, help="--pushes에서 다리 관절 유격(° 전체 — 링크가 서보와 따로 헛도는 각). 없으면 유격 없음")
+    ap.add_argument("--play-seen", action="store_true", help="--pushes · 유격에서 엔코더가 유격 뒤(서보 출력축)에서 잰다 — 없으면 유격 앞(정책이 못 봄)")
+    ap.add_argument("--substeps", type=int, default=None, help="--pushes에서 5 ms 물리 한 걸음을 몇 번으로 나눠 풀지(없으면 유격을 켰을 때 10, 껐을 때 1)")
+    ap.add_argument("--calm", nargs="*", type=float, default=None, metavar="유격°", help="밀지 않고 20초 걷기 · 서기를 이 유격들(° 전체)로 — 엔코더 앞 · 뒤 둘 다")
     ap.add_argument("--wide", action="store_true", help="--pushes에서 서보 쪽을 넓힌 조건(stage_w.yaml: 서보 배율 · 마찰 0.4~1.6배 · 지연 5~45 ms)으로 — 정책이 달라도 같은 조건으로 견준다")
     a = ap.parse_args()
+    if a.calm is not None:
+        base = {k: (int(v) if k in ("lag", "substeps") else float(v)) for k, v in (x.split("=") for x in (a.base or []))}
+        R = calm(a.folder, tuple(a.calm) or (0.0, 0.5, 1.0, 2.0), a.jobs, base)
+        print("| 엔코더 | 유격(°) | 명령 m/s | 넘어짐 | 속도 | 가장 크게 기운 각 | 다리 각속도 RMS | 행동 바뀜 RMS | 몸통 각속도 RMS | 헐거운 관절 최대(°) |")
+        for r in R["rows"]:
+            print(f"| {r['encoder']} | {r['play_deg']} | {r['vx_cmd']} | {r['fell']} | {r['vx']:.3f} | {r['tilt_max_deg']:.2f} | {r['qd_rms']:.4f} | {r['action_step_rms']:.4f} | "
+                  f"{r['body_rate_rms']:.4f} | {r['play_max_deg']:.2f} |")
+        if a.out:
+            Path(a.out).write_text(json.dumps(R, indent=1, ensure_ascii=False), encoding="utf-8")
+        return
     if a.levers:
         R = levers(a.folder, a.levers, a.jobs)
         for name, row in R["rows"].items():
@@ -191,7 +239,9 @@ def main():
             Path(a.out).write_text(json.dumps(R, indent=1, ensure_ascii=False), encoding="utf-8")
         return
     if a.pushes:
-        cond = {k: v for k, v in (("friction", tuple(a.friction) if a.friction else None), ("imu_deg", a.imu), ("gyro_bias", a.gyro), ("enc", a.enc)) if v is not None}
+        cond = {k: v for k, v in (("friction", tuple(a.friction) if a.friction else None), ("imu_deg", a.imu), ("gyro_bias", a.gyro), ("enc", a.enc), ("play", a.play), ("substeps", a.substeps)) if v is not None}
+        if a.play_seen:
+            cond["play_seen"] = True
         if a.wide:
             import yaml
             W = yaml.safe_load((Path(__file__).with_name("stage_w.yaml")).read_text(encoding="utf-8"))
@@ -205,7 +255,7 @@ def main():
         if a.out:
             Path(a.out).write_text(json.dumps(R, indent=1, ensure_ascii=False), encoding="utf-8")
         return
-    base = {k: (int(v) if k == "lag" else float(v)) for k, v in (x.split("=") for x in (a.base or []))}
+    base = {k: (int(v) if k in ("lag", "substeps") else float(v)) for k, v in (x.split("=") for x in (a.base or []))}
     S = sweep(a.folder, a.jobs, a.only, base)
     if a.out:
         Path(a.out).write_text(json.dumps(S, indent=1, ensure_ascii=False), encoding="utf-8")
