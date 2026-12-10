@@ -14,6 +14,7 @@ import pytest
 
 from sim.v2.fw import gen
 from sim.v2.fw.build import lib_path
+from sim.v2.fw.harness import note
 from sim.v2.policy_net import Policy
 
 pytestmark = pytest.mark.skipif(not (gen.POLICY / "policy.npz").exists(), reason="내보낸 정책이 없다(python -m sim.v2.export)")
@@ -139,6 +140,7 @@ def test_half_weights_vs_float32_policy(ref, ref32):
     da = np.abs(ref.act(obs) - ref32.act(obs))
     dq = np.degrees(float(ref32.spec["action_scale"]) * da)
     print(f"\n  무작위 관측: 행동 차 최대 {da.max():.2e} · 99% {np.quantile(da, 0.99):.2e}, 목표 각 차 최대 {dq.max():.4f}°")
+    note(half_vs_f32_random_deg=dq.max())
     assert dq.max() < TOL_DEG
 
 
@@ -180,6 +182,7 @@ def test_closed_loop_walks_on_cpu_plant(pol, ref32):
     vx = float(np.mean(vel)) if vel else 0.0
     print(f"\n  C++ 정책 + CPU 물리: 넘어짐 {fell}, 앞 속도 {vx:.3f} m/s; float32 정책과 행동 차 최대 {worst:.2e}, "
           f"목표 각 차 최대 {math.degrees(scale * worst):.4f}°")
+    note(cpp_policy_vx=vx, cpp_policy_fell=fell, cpp_vs_f32_deg=math.degrees(scale * worst))
     assert not fell and 0.14 < vx < 0.24, (fell, vx)
     assert math.degrees(scale * worst) < TOL_DEG
 

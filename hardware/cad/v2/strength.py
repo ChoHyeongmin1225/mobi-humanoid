@@ -979,14 +979,14 @@ def run(P=None) -> tuple:
     for c in checks:                                                # 곳마다 가장 나쁜 것 하나(같은 판의 이웃 단면은 한 곳)
         if c["place"] not in places:
             places[c["place"]] = c
-    D = {"version": P.version, "fingerprint": fingerprint(P, solids), "material": MAT, "stall_nm": STALL, "need": NEED,
+    D = {"version": P.version, "fingerprint": fingerprint(P, solids), "material": MAT, "stall_nm": STALL, "need": NEED, "policy": lj.get("policy") or [],
          "loads": {k: {"label": v["label"], "runs": v["runs"],
                        **{t: (None if v.get(t) is None else {j: {m: {q: _r(x, 2) for q, x in vv.items()} for m, vv in jj.items()} for j, jj in v[t].items()})
                           for t in ("joints", "joints_stiff")}} for k, v in lj["cases"].items()},
          "sections": sec, "screws": scr, "flex": fl, "places": list(places.values()),
          "findings": [c for c in places.values() if c["sf"] < c["need"]],
          "suggest": SUGGEST,
-         "method": ("단면 어림(유한 요소 해석 아님). 하중 = sim.v2.loads(CPU MuJoCo, 정책 D_s3_e). 단면 = CAD 솔리드 삼각망을 축에 나란한 평면으로 자름, "
+         "method": (f"단면 어림(유한 요소 해석 아님). 하중 = sim.v2.loads(CPU MuJoCo, 정책 {' · '.join(lj.get('policy') or ['?'])}). 단면 = CAD 솔리드 삼각망을 축에 나란한 평면으로 자름, "
                     "겉 1.25 mm 꽉 + 안쪽 채움 15 %. 응력 σ_eq = √(σ² + 3τ²) vs 층 방향에 맞춘 강도. 안전율은 두 자리까지만 — 입력이 그 이상을 받치지 않는다.")}
     return D, rows, screws
 

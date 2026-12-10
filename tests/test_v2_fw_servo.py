@@ -12,6 +12,7 @@ import pytest
 
 from sim.v2.fw import build, gen_servo
 from sim.v2.fw.bus import REGS, FakeBus
+from sim.v2.fw.harness import note
 from sim.v2.fw.plant_bus import PlantBus, ServoLib, Table
 
 ROOT = build.ROOT
@@ -313,6 +314,7 @@ def test_closed_loop_walks_through_the_bus(srv):
     plain = [c for i, c in enumerate(cyc) if i % 5 != 0]                    # 건강 읽기가 없는 주기
     nb, dt = np.mean([c[0] for c in plain]), np.mean([c[1] for c in plain]) * 1e3
     print(f"\n  서보 층 + 버스 + CPU 물리: 넘어짐 {r['fell']}, 앞 속도 {r['vx']:.3f} m/s (버스 없이 이상 값: {ref['vx']:.3f} m/s), 전압 {srv.battery_v():.1f} V")
+    note(servo_layer_vx=r["vx"], servo_layer_fell=r["fell"], no_bus_vx=ref["vx"])
     print(f"  주기마다 선 위 {nb:.0f} 바이트 · 버스 시간 {dt:.2f} ms(건강 읽기가 낀 주기 {np.max(cyc[:, 1]) * 1e3:.2f} ms), 놓친 답 {r['stale']}")
     print(f"  양자화: 위치 최대 {math.degrees(max(r['err_q'])):.3f}° (반 걸음 {math.degrees(math.pi / 4096):.3f}°), "
           f"속도 최대 {max(r['err_qd']):.3f} rad/s · 중앙 {np.median(r['err_qd']):.3f} (1눈금 {Table().speed_unit:.4f} rad/s)")

@@ -89,6 +89,7 @@ def collect() -> dict:
         S["policy"] = {"run": spec["run"], "ckpt": spec["ckpt"], "check": spec["check"], "trained_with": spec["trained_with"], "cpu": wr.cpu_checks(POLICY)}
     if _j("sensitivity"):
         S["sensitivity"] = _j("sensitivity")
+    S["firmware"] = {k: _j(name) for k, name in (("now", "firmware"), ("old", "firmware_D_s3_e")) if _j(name)}
     D = json.loads((ROOT / "hardware" / "cad" / "v2" / "strength.json").read_text(encoding="utf-8"))
     S["strength"] = {"targets": D["targets"], "mass_g": D["mass_g"]}
     S["mass_kg"] = json.loads((ROOT / "software" / "sim" / "v2" / "model_cad.json").read_text(encoding="utf-8"))["total_mass"]
@@ -122,6 +123,29 @@ def _crit_table(C: list, picked: str | None) -> str:
         L.append(f"| {mark}{c['run']}{mark} | {'통과' if c['all'] else '미달 — ' + ', '.join(k for k, v in c['pass'].items() if not v)} | "
                  f"{' · '.join(f'{c['speed'][k]:.2f}' for k in ('0.1', '0.2', '0.3', '0.4'))} | {' · '.join(_p(c['push_walk'][k]) for k in PUSH)} | "
                  f"{' · '.join(_p(c['push_stand'][k]) for k in PUSH)} | {_p(c['tau_p99'])}% |")
+    return "\n".join(L)
+
+
+FW_ROWS = (   # (시험, 값을 글로) — 값은 sim.v2.fw.record가 시험에서 받아 둔 것
+    ("붙들고 세운 뒤 손을 놓고 5초 — 가장 크게 기운 각", lambda v: f"{v['stand_tilt_deg']:.1f}°"),
+    ("0.2 m/s 걷기 8초(고개를 좌우 30°로 돌리며) — 앞 속도 · 가장 크게 기운 각", lambda v: f"{v['walk_vx']:.3f} m/s · {v['walk_tilt_deg']:.1f}°"),
+    ("걷는 중 옆으로 0.3 m/s 밀기 — 넘어짐 판정 · 가장 크게 기운 각", lambda v: f"{'있음' if v['push03_fallen'] else '없음'} · {v['push03_tilt_deg']:.1f}°"),
+    ("세게 밀기(1.2 m/s — 옆 · 앞) — 넘어짐 판정까지", lambda v: f"{v['hard_push_side_s']:.2f} · {v['hard_push_front_s']:.2f}초"),
+    ("앉기 — 몸통 피치(앞 +) · 몸통 높이", lambda v: f"{v['sit_pitch_deg']:+.1f}° · {v['sit_height_mm']:.0f} mm"),
+    ("앉은 채 끄기 — 힘을 빼면", lambda v: f"{v['off_from_sit']} 눕는다(몸통 높이 {v['off_height_mm']:.0f} mm)" if v["off_from_sit"] in ("뒤로", "앞으로", "옆으로") else v["off_from_sit"]),
+    ("서보 전원이 3초 늦게 — 서기를 받기까지 · 그 뒤 0.2 m/s 걷기", lambda v: f"{v['late_ready_s']:.2f}초 · {v['late_walk_vx']:.3f} m/s"),
+    ("추정 IMU(2° 기울어 달림)로 걷기 — 앞 속도 · 중력 방향 오차 RMS · 최대", lambda v: f"{v['imu_est_vx']:.3f} m/s · {v['imu_err_rms_deg']:.2f}° · {v['imu_err_max_deg']:.2f}°"),
+    ("반정밀도 가중치 — 단정밀도 정책과 서보 목표 각 차(무작위 관측 · 걷는 동안)", lambda v: f"{v['half_vs_f32_random_deg']:.4f}° · {v['cpp_vs_f32_deg']:.4f}°"),
+    ("한 주기: 서보 읽기 시작 → 목표 쓰기 끝(정책 계산 8 ms 가정)", lambda v: f"{v['lat_max_ms']:.2f} ms, 20 ms를 넘은 주기 {v['overruns']}"),
+)
+
+
+def _fw_table(FW: dict) -> str:
+    now, old = FW["now"], FW.get("old")
+    cols = ([f"단계 E의 정책 {old['policy']}(새 모양)"] if old else []) + [f"**지금 정책 {now['policy']}**"]
+    L = ["| 시험 | " + " | ".join(cols) + " |", "| --- | " + " | ".join("---" for _ in cols) + " |"]
+    for label, fn in FW_ROWS:
+        L.append(f"| {label} | " + " | ".join(([fn(old["values"])] if old else []) + [fn(now["values"])]) + " |")
     return "\n".join(L)
 
 
@@ -200,6 +224,7 @@ def fills(S: dict) -> dict:
         F["T_NEW_SENS"] = "\n".join(L)
     else:
         F["T_NEW_SENS"] = none
+    F["T_FW"] = _fw_table(S.get("firmware") or {}) if (S.get("firmware") or {}).get("now") else none
     tw = pol.get("trained_with") or {}
     F["ENC_DEG"] = f"{57.2958 * float(tw.get('encoder_bias_rad', 0.05)):.1f}"
     st = S["strength"]["targets"]

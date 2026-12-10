@@ -16,8 +16,9 @@ The design spec, decisions and stage reports written while building Mobi. They a
 | Plan | Why a smaller redesign, comparison with microban, servo choice, stages A – H | [v2_plan](reports/v2_plan.md) |
 | B Sizing | Leg length, servo and phone on the head, in simulation | [v2_sizing](reports/v2_sizing.md) |
 | C · F Electronics notes | Servo connector and protocol, boards, battery, the no-soldering setup | [v2_electronics_notes](reports/v2_electronics_notes.md) |
-| D Detailed CAD | Shape, arms and hands, chest light, assembly check, print masses | [v2_style](reports/v2_style.md) · [assembly manual draft](../hardware/assembly/v2/manual.md) |
-| E Walking | Training on the CAD shapes, foot comparison, the policy for the board, sensitivity | [v2_walk](reports/v2_walk.md) |
+| D Detailed CAD | Shape, arms and hands, chest light, assembly check, print masses, leg strength (6-8) | [v2_style](reports/v2_style.md) · [assembly manual draft](../hardware/assembly/v2/manual.md) |
+| E Walking | Training on the CAD shapes, foot comparison, the first policy for the board, sensitivity | [v2_walk](reports/v2_walk.md) |
+| E · D Robustness | Joint play, servo zero errors, wider servo randomization; leg strength check and reinforcement; retraining on the reinforced legs — **the policy now on the board** | [v2_robust](reports/v2_robust.md) · [v2_strength](reports/v2_strength.md) |
 | F Firmware | Control core on the microcontroller, firmware in the loop, board programs (draft) | [v2_firmware](reports/v2_firmware.md) · [firmware README](../software/firmware/v2/README.md) |
 
 ## v1 stage reports

@@ -9,6 +9,7 @@ import pytest
 
 from sim.v2.fw import gen
 from sim.v2.fw.build import lib_path
+from sim.v2.fw.harness import note
 
 F = ctypes.POINTER(ctypes.c_float)
 B = ctypes.POINTER(ctypes.c_uint8)
@@ -386,5 +387,6 @@ def test_closed_loop_walks_on_estimated_imu():
     print(f"\n  영점 뒤 남은 자이로 치우침 {bias_left.round(2)} °/s · 필터 tau 1.0 s · 문턱 25%")
     print(f"  추정 IMU + numpy 정책 + CPU 물리: 넘어짐 {fell}, 앞 속도 {vx:.3f} m/s")
     print(f"  걷는 동안 중력 방향 오차: 참값과 RMS {rms(et):.2f}° · 최대 {et.max():.2f}°(달린 방향 2° 포함), 필터만 RMS {rms(ef):.2f}° · 최대 {ef.max():.2f}°")
+    note(imu_est_vx=vx, imu_est_fell=fell, imu_err_rms_deg=rms(et), imu_err_max_deg=et.max())
     assert not fell and 0.14 < vx < 0.24, (fell, vx)
     assert np.abs(bias_left).max() < 1.0

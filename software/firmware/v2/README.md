@@ -43,6 +43,9 @@ Arduino UNO Q + Luwu 서보 구동 보드 + FEETECH HD-1910 20개. v1 펌웨어(
 
 ## 일감(차례)
 
+상태 칸의 숫자는 그 일감을 끝낸 때(2026-12-10)의 정책 `D_s3_e` · 옛 다리 모양으로 잰 것이다. 지금 보드의 정책으로 같은 시험을 돌린 값은
+`docs/reports/v2_robust/firmware.json`(`python -m sim.v2.fw.record` — 시험을 그대로 돌려 잰 값만 모은다)과 견고성 보고서(`docs/reports/v2_robust.md`) 7절에 있다.
+
 | # | 일감 | 상태 | 파일 |
 | --- | --- | --- | --- |
 | 1 | 서보 버스 통신(FEETECH 규약) + 가짜 서보 버스 | **끝** — 제어 주기 한 번(20개 읽기 + 쓰기)의 통신이 378바이트 · 약 4 ms. 값은 공개 자료의 것(`hd1910.yaml`, 실물 확인 전) | `core/scs.*` · `hd1910.yaml` · `sim/v2/fw/bus.py` · `tests/test_v2_fw_bus.py` |
@@ -116,6 +119,7 @@ IMU에서 정한 것(2026-12-10):
 | 생성 헤더 | `python -m sim.v2.fw.gen` |
 | PC 빌드 | `python -m sim.v2.fw.build` |
 | 시험 | `python -m pytest -q tests/test_v2_fw_*.py` |
+| 시험이 잰 값을 남기기(정책을 바꾼 뒤) | `python -m sim.v2.fw.record` → `docs/reports/v2_robust/firmware.json`(README와 견고성 보고서가 읽는다) |
 | 보드 스케치 컴파일 | `bash software/firmware/v2/board/build.sh [--dev]` |
 | 명령 콘솔(보드에서) | `python3 mobi_console.py` (대화) · `python3 mobi_console.py stand wait:6 walk:0.1 wait:3 stop wait:2 off` (대본) — `board/README.md` '명령 콘솔' |
 | 같은 명령을 시뮬로 | `python -m bench.mobi_tool --sil stand wait:5 walk:0.1 wait:4 stop wait:2 off` (`--power-at 3` 서보 전원이 늦게, `--gif <파일>`) |

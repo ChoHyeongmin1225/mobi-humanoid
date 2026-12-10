@@ -21,6 +21,8 @@ from __future__ import annotations
 import ctypes as C
 import json
 import math
+import os
+from pathlib import Path
 
 import numpy as np
 import yaml
@@ -48,6 +50,21 @@ class HalRobot(C.Structure):
 
 def config() -> dict:
     return yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+
+
+NOTES = "V2_FW_NOTES"
+
+
+def note(**values) -> None:
+    """시험이 잰 값을 남긴다 — 환경 변수 V2_FW_NOTES에 json 경로가 있을 때만(python -m sim.v2.fw.record가 건다). 없으면 아무것도 하지 않는다."""
+    path = os.environ.get(NOTES)
+    if not path:
+        return
+    p = Path(path)
+    D = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    for k, v in values.items():
+        D[k] = round(float(v), 4) if isinstance(v, (float, np.floating)) else (int(v) if isinstance(v, (np.integer,)) else v)
+    p.write_text(json.dumps(D, indent=1, ensure_ascii=False), encoding="utf-8")
 
 
 _LIB = None

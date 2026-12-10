@@ -39,6 +39,14 @@ def test_json_matches_shapes(P, solids):
     assert all(f["sf"] < f["need"] for f in D["findings"])
 
 
+def test_loads_come_from_the_board_policy():
+    """하중(sim.v2.loads)을 낸 정책이 보드에 올린 정책 하나다 — 정책을 바꾸면 python -m sim.v2.loads → python -m cad.v2.strength를 다시."""
+    run = json.loads((POLICY / "policy.json").read_text(encoding="utf-8"))["run"]
+    D = json.loads(strength.JSON.read_text(encoding="utf-8"))
+    assert D.get("policy") == [run], f"strength.json의 하중은 정책 {D.get('policy')}에서 — 보드는 {run}"
+    assert f"정책 {run})" in D["method"]
+
+
 def test_plate_section_by_hand():
     """24 × 3 판(상자 24 × 10 × 3)을 길이 방향으로 자르면: 넓이 72, 2차 모멘트 24·3³/12 = 54 · 3·24³/12 = 3456.
     출력 설정(겉 1.25 mm 꽉, 안쪽 15 %): 안쪽 21.5 × 0.5가 15 %만 찬다 → 72 − 0.85 · 10.75 = 62.86 mm²."""

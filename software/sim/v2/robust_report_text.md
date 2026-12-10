@@ -97,6 +97,10 @@
 
 @@T_NEW_SENS@@
 
+펌웨어 묶음 시험(코어 전체 + 가짜 서보 버스 + CPU 물리 + 가짜 폰 — `python -m sim.v2.fw.record`가 단계 F의 시험을 그대로 돌려 값을 `docs/reports/v2_robust/firmware.json`에 남긴다). 단계 E의 정책도 새 모양 위에서 같이 쟀다(단계 F 보고서의 숫자는 옛 모양에서 잰 것):
+
+@@T_FW@@
+
 ## 8. 다시 만드는 법
 
 모두 저장소 맨 위에서 `source env.sh` 뒤에.
@@ -109,4 +113,6 @@
 | 관절 놀이 | `python -m sim.v2.sensitivity <정책 폴더> --only play play_seen --base lag=4 load=0.9`, `--pushes 256 --narrow --play 1.0 [--play-seen]`, `--calm` |
 | 고르기 → 내보내기 | `python -m sim.v2.robust_report pick` → `.venv-rl/bin/python -m sim.v2.export out/v2/rl/<실행> --out software/sim/v2/policy` → `python -m sim.v2.fw.gen` |
 | 보드 정책의 훑기 | `python -m sim.v2.sensitivity software/sim/v2/policy --out docs/reports/v2_robust/sensitivity.json` |
+| 펌웨어 묶음 시험의 값 | `python -m sim.v2.fw.record`(단계 E의 정책은 내보내기 전에 `--out docs/reports/v2_robust/firmware_D_s3_e.json`) |
+| 다리 하중 → 강도 | `python -m sim.v2.loads` → `python -m cad.v2.strength` |
 | 이 보고서 | `python -m sim.v2.robust_report` → `python -m sim.v2.robust_report write` |

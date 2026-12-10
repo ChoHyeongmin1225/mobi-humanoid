@@ -47,6 +47,8 @@ MODEL = ROOT / "software" / "sim" / "v2" / "model_cad.json"
 PRINT_MASS = ROOT / "hardware" / "cad" / "v2" / "print_mass.json"
 BEGIN, END = "<!-- 3d-preview:begin -->", "<!-- 3d-preview:end -->"          # same markers as v1 (cad.readme_media)
 WALK_BEGIN, WALK_END = "<!-- v2-walk:begin -->", "<!-- v2-walk:end -->"
+FW_BEGIN, FW_END = "<!-- v2-fw:begin -->", "<!-- v2-fw:end -->"
+FIRMWARE = ROOT / "docs" / "reports" / "v2_robust" / "firmware.json"     # 펌웨어 묶음 시험이 지금 정책으로 잰 값(python -m sim.v2.fw.record)
 
 GIF_MAX = 5_000_000            # bytes — keep each GIF light enough for a README
 STL_MAX = 10_000_000           # GitHub's 3D viewer limit
@@ -402,10 +404,34 @@ def walk_block(S: dict | None = None, spec: dict | None = None, mass_kg: float |
     return "\n".join(text)
 
 
+def fw_block(F: dict | None = None, spec: dict | None = None) -> str:
+    """The README's firmware-in-the-loop numbers, written from firmware.json (the firmware tests run with the board's policy)."""
+    F = F or _json(FIRMWARE)
+    spec = spec or _json(POLICY / "policy.json")
+    if spec["run"] != F["policy"]:
+        raise SystemExit(f"policy.json is {spec['run']} but firmware.json was measured with {F['policy']} — python -m sim.v2.fw.record first")
+    v = F["values"]
+    lines = [
+        f"- A 0.2 m/s walk command gives {v['walk_vx']:.3f} m/s; a 0.3 m/s push while walking "
+        f"{'makes it fall' if v['push03_fallen'] else 'does not make it fall'}.",
+        f"- A lost phone link brings it to a stand after {v['heartbeat_stand_s']:.2f} s; servos that stop answering switch the torque off "
+        f"after {v['servo_silent_off_ms'] / 1000.0:.2f} s.",
+        f"- One cycle, servo read to servo write, takes {v['lat_max_ms']:.1f} ms in the simulation, assuming {F['policy_ms']:.0f} ms for the "
+        "policy — the real\n  policy time is measured on the board at start-up.",
+        "- Servo power may arrive after the board has started (USB first, switch later): the core keeps looking for missing\n"
+        f"  servos and accepts a stand command {v['late_ready_s']:.1f} s after their power comes on (re-zeroing the gyro included). "
+        "It never switches the torque on by itself.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
 def tables(log=print) -> str:
     body = walk_block()
-    README.write_text(_replace_block(README.read_text(encoding="utf-8"), WALK_BEGIN, WALK_END, body), encoding="utf-8")
-    log(f"README walking block: {len(body.splitlines())} lines from {SUMMARY.relative_to(ROOT)}")
+    text = _replace_block(README.read_text(encoding="utf-8"), WALK_BEGIN, WALK_END, body)
+    fw = fw_block()
+    README.write_text(_replace_block(text, FW_BEGIN, FW_END, fw), encoding="utf-8")
+    log(f"README walking block: {len(body.splitlines())} lines from {SUMMARY.relative_to(ROOT)}; firmware block from {FIRMWARE.relative_to(ROOT)}")
     return body
 
 

@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from sim.v2.fw import gen
-from sim.v2.fw.harness import Sil
+from sim.v2.fw.harness import Sil, note
 from sim.v2.fw.phone import FLAGS, MODES
 
 def _cfg():
@@ -105,6 +105,7 @@ def test_stand_held_then_released_stands():
     s.run(5.0)
     d = s.dev()
     print(f"\n  손을 놓은 뒤 5초: 가장 크게 기운 각 {tr.tilt:.2f}°, 모드 {d['mode']}, 정책 {d['n_policy']}번")
+    note(stand_tilt_deg=tr.tilt)
     assert tr.tilt < 5.0 and d["act"] == "POLICY" and set(tr.modes) == {"STAND"}
     assert np.all(d["cmd_used"] == 0.0)
 
@@ -142,6 +143,8 @@ def test_walk_with_gaze_and_latency():
     print(f"\n  걷기 8초(코어 전체 + 버스 + CPU 물리): 앞 속도 {vx:.3f} m/s, 가장 크게 기운 각 {tr.tilt:.1f}°, 목 팬 {min(pans):.1f}~{max(pans):.1f}°")
     print(f"  읽기 시작 → 쓰기 끝: 평균 {lat.mean():.2f} ms · 최대 {lat.max():.2f} ms(정책 {s.policy_s * 1e3:.0f} ms 포함), 주기 간격 {gap.min():.2f}~{gap.max():.2f} ms, "
           f"20 ms 넘은 주기 {d['overruns']}, 몸짓 칸 오차 {max(slot_err):.1e}")
+    note(walk_vx=vx, walk_tilt_deg=tr.tilt, walk_pan_deg=[round(min(pans), 1), round(max(pans), 1)], lat_mean_ms=lat.mean(), lat_max_ms=lat.max(),
+         gap_max_ms=gap.max(), overruns=d["overruns"], policy_ms=s.policy_s * 1e3)
     assert d["act"] == "POLICY" and d["mode"] == "WALK" and d["flags"] & FLAGS["WALKING"]
     assert 0.14 < vx < 0.24, vx
     assert tr.tilt < 20.0
@@ -165,6 +168,7 @@ def test_heartbeat_loss_stops_walking():
     s.phone.alive = True
     s.run(1.0)
     print(f"\n  살아 있음 끊김 → 서기까지 {dt:.2f} s")
+    note(heartbeat_stand_s=dt)
     assert "RECONNECTED" in s.events() and s.dev()["mode"] == "STAND"
 
 
@@ -192,6 +196,7 @@ def test_push_while_walking_no_false_fall():
     s.run(3.0)
     d = s.dev()
     print(f"\n  0.3 m/s 밀림: 가장 크게 기운 각 {tr.tilt:.1f}°")
+    note(push03_tilt_deg=tr.tilt, push03_fallen="FALLEN" in s.events())
     assert d["act"] == "POLICY" and "FALLEN" not in s.events() and not d["flags"] & FLAGS["FALLEN"]
     assert tr.tilt < 30.0
 
@@ -208,6 +213,7 @@ def test_hard_push_falls_and_torque_off(dv):
     d = s.dev()
     ev = [e for e in s.event_list() if e[1] == "FALLEN"]
     print(f"\n  {dv} m/s 밀림 → {t_fall:.2f} s 뒤 넘어짐 판정, 방향 {d['fall_dir']}, 물리 기울기 {s.tilt_deg():.0f}°")
+    note(**{f"hard_push_{'side' if dv[1] else 'front'}_s": t_fall})
     assert d["torque_on"] == 0 and np.all(s.kp() == 0.0) and d["mode"] == "OFF" and d["flags"] & FLAGS["FALLEN"]
     assert len(ev) == 1 and ev[0][2] in (0, 1, 2)
     assert s.phone.states[-1]["flags"] & FLAGS["FALLEN"] and s.phone.states[-1]["mode"] == MODES["OFF"]
@@ -278,6 +284,7 @@ def test_servo_silent_while_walking_torque_off():
     s.run(0.5)
     d = s.dev()
     print(f"\n  서보 12 끊김 → {dt * 1e3:.0f} ms 뒤 힘 빼기")
+    note(servo_silent_off_ms=dt * 1e3)
     assert d["torque_on"] == 0 and d["lost"] != 0 and d["flags"] & FLAGS["SERVO_ERROR"]
     assert "SERVO_ERROR" in s.events() and 0.15 < dt < 0.3
 
@@ -310,6 +317,7 @@ def test_sit_holds_then_off_from_sit():
     way = "뒤로" if pitch < -30 else ("앞으로" if pitch > 30 else ("옆으로" if abs(math.degrees(d["roll"])) > 30 else "앉은 채"))
     print(f"\n  앉기: 가장 크게 기운 각 {sit_tilt:.1f}°(앉은 자세의 몸통 피치 {hold_pitch:+.1f}° — 앞 +), 몸통 높이 {z_sit * 1e3:.0f} mm")
     print(f"  힘을 빼면: {way} — 몸통 피치 {pitch:.0f}° · 롤 {math.degrees(d['roll']):.0f}°, 가장 크게 기운 각 {peak[0]:.0f}°, 몸통 높이 {s.pos()[2] * 1e3:.0f} mm")
+    note(sit_tilt_deg=sit_tilt, sit_pitch_deg=hold_pitch, sit_height_mm=z_sit * 1e3, off_from_sit=way, off_height_mm=s.pos()[2] * 1e3)
     assert d["act"] == "OFF" and d["torque_on"] == 0 and "FALLEN" not in s.events()
     assert s.store[26] == 1
     s2 = Sil(store=bytes(s.store))
@@ -356,6 +364,7 @@ def test_gyro_zero_retries_while_moving():
     s.hold()
     assert s.run_until(lambda s: s.dev()["gyro_ok"], 2.5)
     print(f"\n  주저앉는 동안 영점 결과 {sorted(set(seen))}(2 = 움직임), 붙든 뒤 {s.t - t0:.1f} s에 잡음")
+    note(gyro_zero_after_hold_s=s.t - t0)
     s.run(0.5)
     d = s.dev()
     assert d["zero_last"] == 0 and d["act"] == "OFF" and d["torque_on"] == 0 and "FALLEN" in s.events()
@@ -447,6 +456,7 @@ def test_servo_power_late_then_stand_and_walk():
     vx = (s.pos()[0] - x0) / 4.0
     print(f"\n  서보 전원 3초 뒤: {t_found * 1e3:.0f} ms 뒤 20개 다시 찾음, {t_ready:.2f} s 뒤 서기를 받을 수 있음(자이로 영점 포함), "
           f"찾는 동안 가장 긴 주기 {worst:.2f} ms, 걷기 {vx:.3f} m/s")
+    note(late_found_ms=t_found * 1e3, late_ready_s=t_ready, late_search_cycle_ms=worst, late_walk_vx=vx)
     assert t_found < 0.3 and t_ready < 1.5 and worst < 15.0 and d["overruns"] == 0
     assert d["mode"] == "WALK" and 0.12 < vx < 0.26
 
@@ -479,6 +489,7 @@ def test_servo_power_lost_while_walking_comes_back():
     s.release()
     s.run(2.0)
     print(f"\n  걷다가 전원 끊김 → {t_off * 1e3:.0f} ms 뒤 힘 빼기, 찾는 동안 가장 긴 주기 {worst_off:.2f} ms, 전원을 다시 넣고 {t_ready:.2f} s 뒤 준비")
+    note(lost_off_ms=t_off * 1e3, lost_search_cycle_ms=worst_off, lost_ready_s=t_ready)
     assert s.dev()["act"] == "POLICY" and s.tilt_deg() < 10.0 and worst_off < 15.0 and t_ready < 1.5
 
 
@@ -499,4 +510,5 @@ def test_one_servo_answers_late():
     s.phone.set_mode("STAND")
     assert s.run_until(lambda s: s.dev()["act"] == "POLICY", 6.0)
     print(f"\n  서보 18이 늦게 답함 → {t_ready:.2f} s 뒤 준비, 서기 됨")
+    note(one_late_ready_s=t_ready)
     assert t_ready < 1.5

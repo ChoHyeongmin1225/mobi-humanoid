@@ -327,6 +327,8 @@ def summarize(cases=None) -> dict:
             A = load_npz(p)
             rows["stiff" if is_stiff(case, tail) else "soft"].append(joint_table(A, case, tail))
             metas.append({"run": tail, "fell": A["meta"]["fell"], "seconds": round(float(A["t"][-1] - A["t"][0]), 2) if len(A["t"]) else 0.0})
+            if CASES[case]["kind"] == "policy" and A["meta"].get("policy"):
+                metas[-1]["policy"] = A["meta"]["policy"]
             if case == "stand":
                 metas[-1]["grf_z_mean"] = round(float(A["grf"][:, 2].mean()), 3)
                 metas[-1]["weight_n"] = round(A["meta"]["mass_kg"] * 9.81, 3)
@@ -339,6 +341,7 @@ def summarize(cases=None) -> dict:
             return {j: {n: {q: max(r[j][n][q] for r in rs) for q in ("p50", "p99", "max")} for n in rs[0][j]} for j in JOINTS}
 
         old["cases"][case] = {"label": CASES[case]["label"], "runs": metas, "joints": merge(rows["soft"]), "joints_stiff": merge(rows["stiff"])}
+    old["policy"] = sorted({m["policy"] for c in old["cases"].values() for m in c["runs"] if m.get("policy")})   # 하중을 낸 정책(둘이면 낡은 것이 섞임)
     old["note"] = ("왼쪽 다리 틀(오른쪽은 거울에 비춰 같이 본다). 단위 N · N·m. M_axis = 관절 축 성분(서보가 내는 토크 — 부딪힐 때는 회전자 관성이 기어로 전하는 몫도), "
                    "M_bend = 축에 수직인 모멘트(혼 둘 · 판이 받는 굽힘), F_axial · F_radial = 축 방향 · 축에 수직인 힘. p50 = 가운데 값, p99 = 상위 1%, max = 가장 큰 값. "
                    "joints = 학습한 접촉(20 ms), joints_stiff = 단단한 접촉(5 ms, 5 ms 이동 평균). 넘어짐은 접촉 2 · 5 · 20 ms를 모두 joints에.")

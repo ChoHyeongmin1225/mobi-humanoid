@@ -19407,16 +19407,20 @@ Details: [robustness and the current policy](docs/reports/v2_robust.md) and the 
 
 The v2 firmware core (C++11, no heap, no exceptions) is the code meant for the UNO Q's microcontroller. On the PC it is
 built as a library and connected to a simulated servo bus that speaks the FEETECH protocol byte by byte, the CPU
-physics and a simulated phone. Results from the [firmware README](software/firmware/v2/README.md) (in Korean):
+physics and a simulated phone. The firmware tests, run with the board's current policy (numbers from
+[`firmware.json`](docs/reports/v2_robust/firmware.json); the tests and the design are in the
+[firmware README](software/firmware/v2/README.md), in Korean):
 
+<!-- v2-fw:begin -->
 - A 0.2 m/s walk command gives 0.204 m/s; a 0.3 m/s push while walking does not make it fall.
 - A lost phone link brings it to a stand after 0.32 s; servos that stop answering switch the torque off after 0.24 s.
 - One cycle, servo read to servo write, takes 12.0 ms in the simulation, assuming 8 ms for the policy — the real
   policy time is measured on the board at start-up.
-- The microcontroller sketch compiles for the UNO Q at 67% of its program space, with the network weights stored in
-  half precision.
 - Servo power may arrive after the board has started (USB first, switch later): the core keeps looking for missing
   servos and accepts a stand command about one second after all 20 answer. It never switches the torque on by itself.
+<!-- v2-fw:end -->
+- The microcontroller sketch compiles for the UNO Q at 67% of its program space, with the network weights stored in
+  half precision.
 - Until the phone app exists, a command console on the board stands in for the phone (`stand`, `walk:0.1`, `off`);
   the same commands can be rehearsed against the simulation (see [getting started](#getting-started)).
 

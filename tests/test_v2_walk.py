@@ -83,3 +83,5 @@ def test_robust_report_describes_the_board_policy():
     assert text == rr.OUT.read_text(encoding="utf-8")
     assert S["main"]["picked"] == S["policy"]["run"] == spec()["run"]
     assert all(c["all"] for c in S["main"]["runs"] if c["run"] == S["main"]["picked"]) and S["policy"]["cpu"]["pass"]
+    assert S["firmware"]["now"]["policy"] == spec()["run"], "펌웨어 시험의 값이 다른 정책의 것 — python -m sim.v2.fw.record"
+    assert S["firmware"]["now"] == json.loads((rr.DOC / "firmware.json").read_text(encoding="utf-8")), "요약이 낡았다 — python -m sim.v2.robust_report"

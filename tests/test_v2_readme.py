@@ -1,7 +1,7 @@
 """The v2 front page (README.md) and the three index pages: links and images resolve, the numbers equal their sources,
 the 3D preview parses and fits GitHub's viewer, and no page carries a claude.ai address.
 
-Media and generated blocks: python -m cad.v2.readme_media (after a new policy: `walk` and `tables`)."""
+Media and generated blocks: python -m cad.v2.readme_media (after a new policy: python -m sim.v2.fw.record, then `walk` and `tables`)."""
 import json
 import re
 import subprocess
@@ -146,10 +146,23 @@ def test_spec_numbers_equal_sources():
     assert "3,500 mAh" in (ROOT / "docs" / "DECISIONS.md").read_text(encoding="utf-8") and "3,500 mAh" in README
 
 
+def test_firmware_block_is_generated_from_the_record():
+    """README 'Firmware in the loop'의 숫자 = 지금 정책으로 돌린 펌웨어 시험의 기록(firmware.json — python -m sim.v2.fw.record)."""
+    block = README.split(rm.FW_BEGIN, 1)[1].split(rm.FW_END, 1)[0]
+    assert block.strip() == rm.fw_block().strip(), "README firmware block is stale — python -m sim.v2.fw.record, then python -m cad.v2.readme_media tables"
+    F = json.loads(rm.FIRMWARE.read_text(encoding="utf-8"))
+    spec = json.loads((rm.POLICY / "policy.json").read_text(encoding="utf-8"))
+    assert F["policy"] == spec["run"] and F["model_mass_kg"] == json.loads(rm.MODEL.read_text(encoding="utf-8"))["total_mass"]
+    v = F["values"]
+    assert f"gives {v['walk_vx']:.3f} m/s" in block and f"after {v['heartbeat_stand_s']:.2f} s" in block
+    assert not v["push03_fallen"] and v["overruns"] == 0 and not v["cpp_policy_fell"] and not v["imu_est_fell"] and not v["servo_layer_fell"]
+
+
 def test_firmware_numbers_equal_firmware_readme():
+    """정책과 상관없는 값(보드 컴파일 크기 · 정책 계산 가정)은 펌웨어 README에서."""
     fw = (ROOT / "software" / "firmware" / "v2" / "README.md").read_text(encoding="utf-8")
     sec = _section("Firmware in the loop")
-    pairs = {"0.204 m/s": "0.204 m/s", "0.32 s": "0.32초", "0.24 s": "0.24초", "12.0 ms": "12.0 ms", "8 ms": "정책 계산 8 ms", "67%": "67%"}
+    pairs = {"8 ms": "정책 계산 8 ms", "67%": "67%"}
     for ours, theirs in pairs.items():
         assert ours in sec and theirs in fw, ours
 
