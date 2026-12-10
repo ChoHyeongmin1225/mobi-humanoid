@@ -51,7 +51,7 @@ Arduino UNO Q + Luwu 서보 구동 보드 + FEETECH HD-1910 20개. v1 펌웨어(
 | 6 | 상태 기계: 끄기 · 앉기 · 서기 · 걷기, 살아 있음 끊김, 넘어짐 판정(기울기) → 힘 빼기, 배터리 · 온도, 서보 오류, 시선. **몸짓은 아직 받지 않는다**(REFUSED로 답한다 — 팔은 서기 자세) | **끝**(걷기 먼저의 범위) | `core/robot.*` · `config.yaml` → `gen/config_data.h` |
 | 7 | 묶음 시험: 코어 전체 + 가짜 서보 버스 + CPU 물리 + 가짜 폰, 시간까지 흉내(버스 바이트 · 정책 계산 8 ms) | **끝** — 0.2 m/s 명령에 0.204 m/s · 손을 놓고 서기 최대 1.0° · 0.3 m/s 밀림에 FALLEN 없음 · 1.2 m/s 밀림은 0.3초 뒤 감지 · 연결 끊김 0.32초 뒤 서기 · 서보 답 끊김 0.24초 뒤 힘 빼기 | `core/capi.cpp` · `sim/v2/fw/harness.py` · `tests/test_v2_fw_robot.py`(20개, 8초) |
 | 8 | 지연 예산: 한 주기의 읽기 → 계산 → 쓰기 시간 | **끝(시뮬)** — 서보 읽기 시작 → 목표 쓰기 끝 12.0 ms(버스 약 4 ms + 정책 계산 8 ms로 가정), 20 ms를 넘는 주기 0. 정책 계산이 15 ms를 넘으면 주기를 넘긴다 — 실물에서 잰다 | 아래 표 |
-| 9 | 보드 프로그램(마이크로컨트롤러 쪽 · 리눅스 쪽 다리)과 컴파일 확인, 서보가 오면 바로 재는 시험 스크립트 | 아직 | `v2/board/` · `software/bench/` |
+| 9 | 보드 프로그램(마이크로컨트롤러 쪽 · 리눅스 쪽 다리)과 컴파일 확인, 서보가 오면 바로 재는 시험 스크립트 | **9a 끝(컴파일까지)** — 스케치 · 다리 · 확인 목록 17항. **지금 코어는 스케치 칸(768 KB)에 들어가지 않는다**(934 KB — 단정밀도 가중치 784 KB). 가중치만 반정밀도로 둔 시험 사본은 533 KB(67%), 목표 각 오차 0.022° — 정할 것. 벤치 시험 스크립트(9b)는 아직 | `v2/board/` · `tests/test_v2_fw_board.py` · `software/bench/` |
 
 상태 기계에서 정한 것(2026-12-10 — 스스로 정한 것 192~194):
 
@@ -86,6 +86,14 @@ IMU에서 정한 것(2026-12-10):
 | 서보 영점 | 2° 안 |
 | 배터리 | 6.4 V 아래에서는 걷지 않는다 |
 
+## 보드 프로그램(2026-12-10 — 일감 9a, 자세히는 `board/README.md`)
+
+| 자리 | 무엇 |
+| --- | --- |
+| `board/mcu/` | 마이크로컨트롤러 스케치(FQBN `arduino:zephyr:unoq`): HAL(서보 버스 `Serial1` D0 · D1 1 Mbps — 방향은 구동 보드가 스스로, IMU QMI8658A `Wire` 평균, 리눅스와 Bridge RPC `mobi_rx` · `mobi_tx`, store = 플래시 storage_partition) + 제어 · IMU 스레드. 코어는 `src/core` · `src/gen` 링크 |
+| `board/linux/bridge.py` | 리눅스 쪽 다리: BlueZ D-Bus GATT(ble.yaml 그대로, 이름 `Mobi-<MAC 끝 4자리>`, 처음 본딩한 폰만) ↔ `arduino-router` 소켓(MessagePack-RPC) |
+| `board/build.sh` | 컴파일(`--dev` · `--f16-probe` · `--upload`). 정책 한 걸음의 시간은 켤 때 재서 Monitor에 찍는다 |
+
 ## 돌리는 법
 
 | 할 일 | 명령 |
@@ -93,3 +101,4 @@ IMU에서 정한 것(2026-12-10):
 | 생성 헤더 | `python -m sim.v2.fw.gen` |
 | PC 빌드 | `python -m sim.v2.fw.build` |
 | 시험 | `python -m pytest -q tests/test_v2_fw_*.py` |
+| 보드 스케치 컴파일 | `bash software/firmware/v2/board/build.sh [--f16-probe]` |

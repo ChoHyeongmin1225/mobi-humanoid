@@ -1,0 +1,129 @@
+# Mobi v2 보드 프로그램(단계 F 일감 9)
+
+Arduino UNO Q + Luwu "Robot Driver Board for Arduino UNO Q" V1.1에 올리는 프로그램 둘. **실물로 확인한 것은 없다** — 컴파일까지만 했다(2026-12-10).
+
+| 자리 | 무엇 |
+| --- | --- |
+| `mcu/` | 마이크로컨트롤러(STM32U585, Zephyr) 스케치 — 펌웨어 코어 전체(`../core` · `../gen`, 정책 포함)를 돌린다. 이 폴더의 파일은 HAL(`hal_unoq.h`) · IMU 드라이버(`qmi8658.*`) · 플래시 store(`store_flash.*`) · 스레드(`mcu.ino`)뿐 |
+| `mcu/src/core` · `mcu/src/gen` | 복사본이 아니라 `software/firmware/v2/core` · `gen`으로 가는 링크(v1 opencr 스케치와 같은 방식 — 늘 같다) |
+| `linux/bridge.py` | 리눅스 쪽 다리: 폰(BLE GATT, `software/protocol/ble.yaml` 그대로) ↔ 코어의 바이트 흐름(Bridge RPC). 판단은 하지 않는다 |
+| `build.sh` | arduino-cli로 컴파일(`--dev` 개발 빌드, `--f16-probe` 반정밀도 시험 사본, `--upload 포트`) |
+| `f16_probe.py` | 시험 사본 만들기(아래 '크기') — `out/`에만 쓰고 저장소의 코어는 고치지 않는다 |
+
+## 크기 — 지금 코어는 스케치 칸에 들어가지 않는다
+
+| 빌드 | 프로그램 | 칸(보드 패키지) | 정적 메모리 |
+| --- | --- | --- | --- |
+| `build.sh`(정책 가중치 단정밀도 — 지금 코어) | **934,336바이트(118%)** — 컴파일 · 기호 검사는 넘고 크기에서 멈춘다. 정적 링크(`link_mode=static`)로도 71,128바이트 넘친다 | 786,432 | 76,984 / 262,144 |
+| `build.sh --f16-probe`(가중치 넷만 반정밀도) | **532,944바이트(67%)** · 개발 빌드 535,872 | 786,432 | 76,992 · 78,172 |
+
+- 가중치는 200,704개 × 4바이트 = 784 KB(편향 · 정규화까지 `.llext.rodata.noreloc` 809,877바이트), 그 밖의 코드는 46 KB다.
+- 칸은 보드 패키지의 플래시 나눔이 정한다: 2 MB 가운데 Zephyr 펌웨어 768 KB · 부팅 그림 192 KB · **스케치 768 KB(0x08100000~)** · storage 256 KB
+  (보드 패키지 `variants/arduino_uno_q_stm32u585xx/*.overlay`, `boards.txt`의 `unoq.upload.maximum_size=786432` — 2026-12-10의 upstream main도 같다).
+- 반정밀도 가중치의 오차(numpy, 학습 분포에서 뽑은 관측 5,000개): 서보 목표 각의 차이 최대 3.9e-4 rad(0.022°), 99% 1.8e-4 rad — 서보 한 눈금(0.088°)보다 작다.
+  행마다 int8로 줄이면 최대 1.1°라 쓰지 않는다.
+- **정할 것**: (1) 코어의 가중치를 반정밀도로(생성기 `sim.v2.fw.gen`과 `core/policy.cpp`의 `dense` — 시험 사본이 바꾸는 두 곳, 기준 대조 허용치를 1.6e-5 → 약 1e-3으로),
+  (2) 정책만 리눅스 쪽으로(README의 대안 — 두 두뇌 사이 지연이 더해진다), (3) Zephyr 펌웨어를 다시 빌드해 칸을 넓힌다(무겁다, 보드 패키지를 벗어난다). 이 판은 (1)을 권한다.
+
+## 빌드 · 올리기
+
+```
+bash software/firmware/v2/board/build.sh                 # 지금 코어(크기에서 멈춘다 — 위)
+bash software/firmware/v2/board/build.sh --f16-probe     # 반정밀도 시험 사본(들어간다)
+bash software/firmware/v2/board/build.sh --dev --f16-probe --upload /dev/ttyACM0     # 개발 빌드를 올린다(USB-C로 PC에 붙인 UNO Q)
+```
+
+- FQBN `arduino:zephyr:unoq`(보드 패키지 "Arduino UNO Q Board" `arduino:zephyr` 1.1.0, 컴파일러 arm-zephyr-eabi GCC 14.3.0, `-Os`), 라이브러리 Arduino_RouterBridge 0.4.4(+ Arduino_RPClite 0.3.1 · MsgPack 0.4.2).
+  스케치는 기본이 '동적'(Zephyr llext로 적재) · 'Linux를 기다림' — 리눅스가 다 켜진 뒤에 시작한다.
+- 올리기는 보드 패키지의 `remoteocd`가 리눅스 쪽을 거쳐 SWD로 쓴다(App Lab · Arduino IDE와 같은 길). 보드 안에서 App Lab으로 올려도 된다(스케치 폴더 = `mcu`).
+- 결과 · 기록: `out/arduino/v2_mcu[_dev]/`, `out/arduino/v2_mcu[_dev].log`(시험 사본은 `v2_probe_f16*`).
+
+**컴파일 도구 받기**(저장소 밖 `vendor/tools/arduino` — v1 도구와 같은 자리, 추가 약 1 GB):
+
+```
+A=$PWD/vendor/tools/arduino
+export ARDUINO_DIRECTORIES_DATA=$A/data ARDUINO_DIRECTORIES_DOWNLOADS=$A/downloads ARDUINO_DIRECTORIES_USER=$A/user
+$A/cli/arduino-cli core update-index
+$A/cli/arduino-cli core install arduino:zephyr@1.1.0          # 기본 색인에 있다(없으면 --additional-urls https://downloads.arduino.cc/packages/package_zephyr_index.json)
+$A/cli/arduino-cli lib install Arduino_RouterBridge@0.4.4     # Arduino_RPClite · MsgPack 등이 같이 온다
+```
+
+## 마이크로컨트롤러 쪽의 짜임
+
+| 스레드(우선순위, 작을수록 먼저) | 하는 일 |
+| --- | --- |
+| 제어(2) | 켤 때 정책을 20번 돌려 한 걸음의 시간을 잰다 → `Robot::loop()`를 50 Hz로. 다음 주기까지 잔다 |
+| IMU(4) | 2 ms마다 QMI8658A를 읽어 새 값만 더한다 → 제어 주기가 '지난번 뒤의 평균'을 가져간다(`imu_read`) |
+| 브리지 받기(5, 라이브러리) | 리눅스가 보낸 알림 `mobi_rx`의 바이트를 고리(`link_in`)에 넣기만 한다 |
+| `loop()`(14) | 코어가 낸 바이트(`link_out`)를 128바이트씩 알림 `mobi_tx`로 보낸다. 5초마다 한 줄을 Monitor(`Serial`)에 찍는다 |
+
+- 사이는 잠금 없는 바이트 고리(`ring.h`)와 IMU 합의 짧은 스핀락뿐이다. 제어 스레드는 Bridge · Serial을 부르지 않는다(리눅스가 늦어도 주기가 밀리지 않는다).
+- Monitor 한 줄: `mobi pol_us avg/min/max … cycles … overruns … mode … servos missing 0x… imu n/err … link drop …`(개발 빌드는 `read->write avg/max`도).
+  보는 법: 보드에서 `nc 127.0.0.1 7500`(라우터의 Monitor 중계), 또는 App Lab의 콘솔.
+- 기울기 영점(개발 빌드): 로봇을 평평한 곳에 서기 자세로 붙든 채 `python3 bridge.py --zero-tilt` → 코어의 `dev_zero_tilt()`(끝나면 store에 남는다).
+
+## 리눅스 쪽 다리(`linux/bridge.py`)
+
+| 쪽 | 방법 |
+| --- | --- |
+| 마이크로컨트롤러 | `arduino-router`(보드 이미지의 서비스, `/var/run/arduino-router.sock`, MessagePack-RPC)에 붙어 `$/register mobi_tx` — 코어의 바이트를 받고, 폰 프레임은 틀(`AA 55 len … crc16`)을 씌워 알림 `[2, "mobi_rx", [bin]]`으로 보낸다. MessagePack은 파일 안의 작은 구현(모듈 필요 없음) |
+| 폰 | BlueZ D-Bus: GATT 응용(서비스 1 · 특성 4 — cmd `write-without-response` + `encrypt-write`, state `notify`, event `indicate`, info `encrypt-read`), 광고(`peripheral`, 서비스 UUID, 이름 `Mobi-<MAC 끝 4자리>`), 짝짓기 대리자(`NoInputNoOutput` — Just Works) |
+| 본딩 | v1처럼 처음 본딩한 폰을 `~/.local/state/mobi/bridge.json`에 기억하고 그 폰만 받는다. 다른 폰의 짝짓기는 거절, 10초 안에 본딩된 폰이 아니면 끊는다. `--unbond`로 지운다 |
+
+필요한 것: `bluetoothd`(BlueZ), 파이썬 모듈 `dbus`(python3-dbus)와 `gi`(python3-gi). **보드 이미지에 이 둘이 있는지는 문서에서 찾지 못했다** — 없으면
+`sudo apt install python3-dbus python3-gi`. 소켓은 `root:arduino-router` 0660이고 BlueZ GATT 등록은 D-Bus 정책상 보통 root가 한다 → 서비스로 root에서 돌린다:
+
+```
+# /etc/systemd/system/mobi-bridge.service
+[Unit]
+Description=Mobi BLE bridge
+After=bluetooth.target arduino-router.service
+Requires=arduino-router.service
+[Service]
+ExecStart=/usr/bin/python3 /home/arduino/mobi/bridge.py
+Restart=always
+RestartSec=2
+[Install]
+WantedBy=multi-user.target
+```
+
+배선 확인용: `python3 bridge.py --no-ble --heartbeat`(서비스를 멈춘 뒤 — `mobi_tx`는 한 손님만 맡는다)가 받은 STATE · EVENT · INFO를 찍는다.
+
+## 근거(2026-12-10에 읽은 공개 자료 — 사실만 옮겼고 코드는 새로 썼다)
+
+| 사실 | 출처 |
+| --- | --- |
+| UNO Q의 D0 = PB7 = USART1_RX, D1 = PB6 = USART1_TX, 스케치에서 `Serial1`. I2C: `Wire` = PB11/PB10 = SDA D20 · SCL D21, `Wire1` = Qwiic(PD13 · PD12). MCU 2 MB 플래시 · 786 KB SRAM, Bluetooth 5.1(WCBN3536A) | UNO Q 사용 설명서 <https://docs.arduino.cc/tutorials/uno-q/user-manual/>(원문 <https://github.com/arduino/docs-content/blob/main/content/hardware/uno/boards/uno-q/tutorials/first-steps/user-manual/content.md> 'UART' · 'I2C' 절), <https://docs.arduino.cc/hardware/uno-q/> |
+| 보드 패키지의 장치 나무: `serials = usart1, lpuart1, usart3`, 라우터 직렬 = `lpuart1`(MCU ↔ 리눅스), **usart1이 Zephyr 콘솔**(켤 때 글이 D0 · D1로 나간다), 플래시 나눔(스케치 768 KB · storage 256 KB) | <https://github.com/arduino/ArduinoCore-zephyr/blob/main/variants/arduino_uno_q_stm32u585xx/arduino_uno_q_stm32u585xx.overlay>, `boards.txt` |
+| Serial 받기 · 보내기는 인터럽트 + 1,024바이트 고리, `flush()`는 마지막 비트까지 기다린다. `micros()` = 160 MHz 사이클 수. 메인 스레드 우선순위 14 | 보드 패키지 `cores/arduino/zephyrSerial.cpp` · `zephyrCommon.cpp`, `firmwares/*.config` |
+| Bridge: `Bridge.begin()` · `provide(이름, 함수)`(받기 스레드에서 돈다 — 짧게, 그 안에서 Bridge · Serial 금지) · `provide_safe` · `call` · `notify`. 리눅스의 `arduino-router`가 `/dev/ttyHS1`을 115200 bps로 잡고 `/var/run/arduino-router.sock`에서 받는다(별 모양 MessagePack-RPC, `$/register`) | 사용 설명서 'Bridge — Remote Procedure Call' 절, <https://github.com/arduino/arduino-router>(README · `main.go` 플래그), 다른 언어 안내 <https://github.com/arduino/docs-content/blob/main/content/hardware/uno/boards/uno-q/tutorials/linux/routerbridge-multilanguage/content.md>, <https://github.com/arduino-libraries/Arduino_RouterBridge> |
+| Bridge의 속도: **문서에 지연 · 처리량 수치는 없다.** 기본 115200 bps(바이트당 87 µs — STATE 한 통 약 40바이트 = 3.5 ms). XGO-Duck은 따로 만든 라우터로 2 Mbps까지 올려 쓴다 | 위 서비스 파일, <https://github.com/LuwuDynamics/xgoduck_runtime_arduino/blob/main/docs/technical_reference.md> |
+| 구동 보드의 서보 버스: XGO-Duck 실행 코드는 `Serial1`(1 Mbps)에 방향 핀 없이 쓰고 읽으며(`sketch/scs_bus.h`), 되돌아온 자기 요청을 건너뛴다 → **방향은 보드가 스스로 바꾼다고 본다**(회로도 V1.1은 Altium 원본만 있어 직접 확인하지 못했다). 보드 부품: 74LVC1G125 · 126 | <https://github.com/LuwuDynamics/xgoduck_runtime_arduino>, `docs/reports/v2_electronics_notes.md` 9-2절 |
+| 보드 패키지 1.0.0은 UART 하드웨어 FIFO를 끈 채 둔다 — XGO-Duck은 켠다. llext 적재기는 스케치에서 펌웨어 기호로 가는 짧은 분기(Thumb JUMP24)를 풀지 못한다(GCC 14가 `setup()` 끝을 꼬리 호출로 바꿀 때) | 같은 저장소 `sketch/uart_fifo.h`, `docs/technical_reference.md` 'Running' |
+| IMU: QMI8658A, `Wire` 400 kHz, 주소 0x6A 다음 0x6B, WHO_AM_I = 0x05 | 같은 저장소 `sketch/qmi8658.h` · technical_reference 'First-time servo setup' 6 |
+| QMI8658A 레지스터: CTRL1 0x02(비트 6 주소 자동 증가 · 비트 5 빅 엔디언), CTRL2 0x03 / CTRL3 0x04(비트 6:4 범위 · 3:0 출력 빈도 — 0100 = 448.4 Hz), CTRL5 0x06(저역 통과), CTRL7 0x08(비트 0 가속도계 · 1 자이로), STATUS0 0x2E, 가속도 0x35~0x3A · 자이로 0x3B~0x40(리틀 엔디언), RESET 0x60 ← 0xB0 → 0x4D = 0x80. 눈금: ±8 g = 4,096 LSB/g, ±1024 °/s = 32 LSB/(°/s). 켜는 시간 15 ms, 자이로 150 ms + 3/ODR | QST QMI8658A 데이터시트 Rev A <https://files.waveshare.com/upload/5/5f/QMI8658A_Datasheet_Rev_A.pdf>(표 7 · 8 · 22, 5.9절) |
+| 옛 Luwu 보드(2026-10-02 전 파일로 만든 것)는 서보 단자 U3 · U4 · U5의 GND와 신호가 뒤바뀌어 있다 | <https://github.com/LuwuDynamics/xgoduck_hardware/blob/main/PCBA/archive/pre-V1.1/README.md> |
+| 꺼져도 남는 값: 스케치가 쓸 수 있는 EEPROM 라이브러리는 보드 패키지에 없다. Zephyr flash_map API(`flash_area_open/read/write/erase`)가 스케치에 열려 있고 storage_partition은 아무도 쓰지 않는다. STM32U5 플래시는 16바이트 단위로 쓰고 쪽은 8 KB | 보드 패키지 `syms-dynamic.ld`(내보낸 기호), 위 장치 나무 |
+| 리눅스 쪽 BLE: BlueZ D-Bus API(GattManager1 · GattCharacteristic1 · LEAdvertisingManager1 · Agent1) | <https://github.com/bluez/bluez/tree/master/doc> |
+
+## 실물 확인 목록(차례대로 — 서보 하나 · 받친 로봇 · 전류 제한 전원부터)
+
+| # | 확인할 것 | 어떻게 | 틀리면 고칠 곳 |
+| --- | --- | --- | --- |
+| 1 | 서보 단자의 핀 순서(신호 · 8.4 V · GND) | 전원을 끄고 멀티미터로 단자 → 서보 케이블 대조. 옛 보드는 신호와 GND가 바뀌어 있다 | 케이블(보드 쪽 끝만 바꾼다 — 위 출처) |
+| 2 | 버스 방향이 저절로 바뀌는가 | 서보 하나를 꽂고 개발 빌드를 올려 Monitor의 `servos missing`이 그 서보를 빼고 나머지만 가리키는지. 로직 분석기로 D1 → 버스 → D0의 되돌아옴(코어 `Scs::n_echo`) | 방향 핀이 있으면 `board_config.h` `MOBI_BUS_DIR_PIN` |
+| 3 | 1 Mbps에서 바이트를 놓치지 않는가(FIFO) | 20개를 꽂고 10분 — 코어의 `n_timeout` · `n_checksum`이 늘지 않는지, `servos missing 0x0` | `MOBI_BUS_FIFO`(끄고 견준다), `hal_unoq.h` `bus_read`의 잠드는 문턱(600 µs) |
+| 4 | 켤 때 Zephyr 콘솔 글(115200 bps)이 D0 · D1 서보 버스로 나간다 | 로직 분석기로 켜는 순간의 D1. 글에는 0xFF가 없어 서보 명령 머리(FF FF)가 되지 않는다고 본다 — 서보가 이상하게 움직이지 않는지 | 문제가 되면 보드 패키지의 콘솔을 다른 UART로(펌웨어 다시 빌드 — 정할 것) |
+| 5 | **정책 한 걸음의 시간**(지금은 어림 — 시뮬은 8 ms로 가정) | Monitor의 `pol_us avg/min/max`. 어셈블리로 센 안쪽 고리는 곱셈-덧셈 하나에 7명령 → 어림 7~12 ms(반정밀도, `-Os`) | 15 ms를 넘으면 주기를 넘긴다: 누적기 넷으로 펼치기 · `-O2`(`build.sh` build-property) → 그래도 넘치면 정책을 리눅스로. 잰 값은 `config.yaml` `sim.policy_ms`에 넣고 묶음 시험을 다시 |
+| 6 | 서보 읽기 → 목표 쓰기 시간, 주기 넘김 | 개발 빌드의 `read->write avg/max`, `overruns`가 0인지(시뮬 12.0 ms) | 위 5와 같다 |
+| 7 | IMU가 보이는가(주소 · 버스) | Monitor `imu n/err` — n이 초당 약 450씩 늘어야 한다 | 주소는 `qmi8658.cpp` `cand`, 버스(D20 · D21이 아니라 A4 · A5라면 `Wire2`)는 같은 파일 |
+| 8 | IMU 눈금 · 부호 | 보드를 평평히 두면 가속도 z ≈ +9.81, 90°/s로 돌리면 1.57 rad/s(STATE의 roll · pitch로도 보인다) | `qmi8658.cpp`의 `CTRL2` · `CTRL3`과 눈금 상수 |
+| 9 | 칩 → 몸통 방향 | 조립한 로봇을 앞 · 옆으로 기울여 STATE roll · pitch의 부호 | `config.yaml` `imu.mount` → `python -m sim.v2.fw.gen` → 기울기 영점을 다시(`bridge.py --zero-tilt`, 개발 빌드) |
+| 10 | store가 꺼져도 남는가 | 기울기 영점을 잡고 전원을 껐다 켠 뒤 영점 결과(코어 `zero_last`) · STATE 기울기 | `store_flash.*`(쪽 자리 `MOBI_STORE_PAGE`) |
+| 11 | 스케치가 적재되는가(llext) | 올린 뒤 Monitor 줄이 나오는지. 나오지 않으면 `journalctl -u arduino-router`와 적재 오류(−8 ENOEXEC) | `setup()` 끝의 `nop`, `tests/test_v2_fw_board.py`의 짧은 분기 검사 |
+| 12 | 라우터 연결 · 지연 | `bridge.py --no-ble --heartbeat`로 STATE가 초당 25개. 폰 → 코어 → 폰 왕복(HEARTBEAT 보낸 때 → 다음 STATE)이 수 ms ~ 수십 ms인지 | 115200 bps로 모자라면 라우터 속도(서비스의 `--serial-baudrate`)와 `Bridge.begin(baud)`를 같이 |
+| 13 | **라우터를 다시 켜면 MCU가 리셋된다**(XGO-Duck 문서) | 서 있는 로봇에서는 하지 않는다 — 받친 채 `systemctl restart arduino-router`로 확인만 | 운용 규칙(서비스 갱신은 앉힌 뒤) |
+| 14 | BLE 다리 | `bridge.py`가 '광고 시작: Mobi-XXXX'. 폰(nRF Connect 등)으로 붙어 info를 읽으면 짝짓기 → state 알림 25 Hz · event 알림 확인. 다른 폰은 거절되는지 | python3-dbus · python3-gi 설치, D-Bus 권한(root 서비스) |
+| 15 | MTU | JOINT_DEBUG(44바이트)를 보내려면 MTU가 48 이상이어야 한다 — 폰 앱이 MTU 247을 청하는지 | 앱 쪽(BlueZ는 서버 MTU를 스스로 맞춘다) |
+| 16 | 'Linux를 기다림'으로 켜지는 시간 | 전원을 넣고 Monitor 첫 줄까지 몇 초인지. 그동안 서보는 힘이 없다 | 메뉴 `wait_linux_boot=no`(FQBN 뒤 `:wait_linux_boot=no`) — 그러면 제어가 먼저 돌고 다리는 나중에 붙는다 |
+| 17 | 플래시 쓰기 동안 멈춤 | store 쓰기(켤 때 · 영점 · 정상 종료)와 170번마다의 쪽 지우기가 주기를 넘기지 않는지(`overruns`) | 쓰기를 주기 밖으로 미루는 것(코어 쪽 — 정할 것) |
