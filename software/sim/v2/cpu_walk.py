@@ -172,12 +172,13 @@ class Plant:
 def walk(folder, command=(0.2, 0.0, 0.0), seconds: float = 10.0, lag: int | None = None, load: float | None = None, volts: float | None = None,
          gesture: bool = False, push=0.0, settle: float = 2.0, record: bool = False, push_t: float | None = None, floor: float | None = None,
          imu_tilt_deg=(0.0, 0.0), enc_bias_deg: float = 0.0, seed: int = 1, gyro_bias=(0.0, 0.0, 0.0), obs_lag: int = 0, mass_scale: dict | None = None,
-         fall_deg: float = 70.0, sole_points: int | None = None) -> dict:
+         fall_deg: float = 70.0, sole_points: int | None = None, imu: bool = True) -> dict:
     """정책을 seconds 동안 걷게 한다. 돌려주는 값: 넘어졌는지, 평균 속도(몸통 좌표 — settle 초 뒤부터), 가장 크게 기운 각, 토크의 가장 센 1%.
 
     push: 미는 속도(m/s) — 숫자 하나면 옆으로(+y), (앞, 옆)이면 그 방향. push_t초에(없으면 가운데 시각). 실물 쪽 오차를 흉내 내는 값: imu_tilt_deg = IMU가 (앞뒤, 좌우)로
     기울어 달린 각(중력 방향 · 각속도 읽기를 그만큼 돌린다), enc_bias_deg = 서보 영점 오차(관절마다 ±그 값 안의 고정 값), floor = 바닥 마찰 계수,
     gyro_bias = 자이로의 치우침(rad/s), obs_lag = 센서 값이 늦게 오는 정도(물리 걸음 수 — 1 = 5 ms. IMU · 관절 값 모두).
+    imu=False: IMU가 없는 것처럼(각속도 0 · 중력 방향은 늘 똑바로 선 값) — 'IMU 없이 걸을 수 있는가'를 볼 때.
     """
     pol = Policy(folder)
     S = pol.spec
@@ -207,7 +208,8 @@ def walk(folder, command=(0.2, 0.0, 0.0), seconds: float = 10.0, lag: int | None
     old.append(plant.read())
     for k in range(n):
         s = old[0]
-        t = pol.step(Rimu @ s["gyro"] + gb, Rimu @ s["gravity"], s["q"] + bias, s["qd"], command, g_cur if ges else None)
+        gy, gr = (Rimu @ s["gyro"] + gb, Rimu @ s["gravity"]) if imu else (np.zeros(3), np.array([0.0, 0.0, -1.0]))
+        t = pol.step(gy, gr, s["q"] + bias, s["qd"], command, g_cur if ges else None)
         plant.write(S["action_joints"], t)
         if ges:
             plant.write(ges, g_cur)

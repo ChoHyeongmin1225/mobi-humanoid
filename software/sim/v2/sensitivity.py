@@ -63,26 +63,40 @@ def _push_one(job):
     import numpy as np
 
     from sim.v2.cpu_walk import walk
-    folder, cmd, v, i = job
+    folder, cmd, v, i, cond = job
     rng = np.random.default_rng(1000 + i)
     th = rng.uniform(0, 2 * np.pi)
-    C = json.loads((Path(folder) / "policy.json").read_text(encoding="utf-8"))["plant"].get("contact") or {}
-    mu = float(rng.uniform(*C.get("foot_friction", (0.4, 1.2))))
-    if not C.get("foot_priority"):                              # 발판에 우선순위가 없던 조건: 바닥(1.0)과 큰 쪽이 쓰였다
-        mu = max(mu, 1.0)
-    hm = (json.loads((Path(folder) / "policy.json").read_text(encoding="utf-8"))["trained_with"].get("head_mass") or (0.92, 1.08))
+    S = json.loads((Path(folder) / "policy.json").read_text(encoding="utf-8"))
+    C = S["plant"].get("contact") or {}
+    if cond.get("friction"):                                    # 조건을 정해 준 때: 그 범위의 발 – 바닥 마찰
+        mu = float(rng.uniform(*cond["friction"]))
+    else:                                                       # 그 정책의 학습 조건대로
+        mu = float(rng.uniform(*C.get("foot_friction", (0.4, 1.2))))
+        if not C.get("foot_priority"):                          # 발판에 우선순위가 없던 조건: 바닥(1.0)과 큰 쪽이 쓰였다
+            mu = max(mu, 1.0)
+    imu = cond["imu_deg"] if "imu_deg" in cond else float((S["trained_with"].get("imu") or {}).get("tilt_deg", 0.0))
+    gb = cond["gyro_bias"] if "gyro_bias" in cond else float((S["trained_with"].get("imu") or {}).get("gyro_bias", 0.0))
+    tilt = tuple(float(x) for x in rng.uniform(-imu, imu, 2))
+    bias = tuple(float(x) for x in rng.uniform(-gb, gb, 3))
+    hm = S["trained_with"].get("head_mass") or (0.92, 1.08)
+    lags = S["plant"]["groups"][0]["lag_steps"]                 # 지연 · 마찰 배율 · 전압의 범위는 그 정책이 배운 조건에서
+    F = S["plant"].get("friction_model")
+    vr = S["trained_with"].get("volts") or (S["plant"]["volts"], S["plant"]["volts"])
     r = walk(folder, cmd, seconds=9.0, push=(v * np.cos(th), v * np.sin(th)), push_t=4.0 + rng.uniform(0.0, 0.7), settle=2.0, seed=i,
-             lag=int(rng.integers(2, 8)), load=float(rng.uniform(0.6, 1.2)), volts=float(rng.uniform(6.4, 8.2)), floor=mu, enc_bias_deg=0.86,
-             mass_scale={"head": float(rng.uniform(*hm)), "trunk": float(rng.uniform(0.92, 1.08))})
+             lag=int(rng.integers(lags[0], lags[1] + 1)), load=float(rng.uniform(*F["load_scale"])) if F else None, volts=float(rng.uniform(*vr)), floor=mu, enc_bias_deg=0.86,
+             mass_scale={"head": float(rng.uniform(*hm)), "trunk": float(rng.uniform(0.92, 1.08))}, imu_tilt_deg=tilt, gyro_bias=bias)
     return r["fell"]
 
 
-def pushes(folder, n: int = 256, jobs: int = 8, vs=(0.3, 0.4, 0.5, 0.6)) -> dict:
+def pushes(folder, n: int = 256, jobs: int = 8, vs=(0.3, 0.4, 0.5, 0.6), cond: dict | None = None) -> dict:
     """학습 환경의 평가(evaluate의 밀림 시험)와 같은 시험을 CPU 물리에서: 0.2 m/s로 걷는 중 · 서 있는 중에 아무 방향으로 한 번 민다(n번씩).
 
-    벌마다 흔드는 값도 평가처럼 뽑는다(명령 지연 10~35 ms · 마찰 0.6~1.2배 · 6.4~8.2 V · 발 – 바닥 마찰은 그 정책의 조건대로 · 서보 영점 ±0.86° · 머리(폰)와 몸통의 질량). 무게중심 · 관절 마찰 · 회전자 관성의 흔들림과 IMU 오차는 넣지 않았다.
+    벌마다 흔드는 값도 평가처럼, 그 정책이 배운 조건의 범위에서 뽑는다(명령 지연 · 서보 마찰의 배율 · 전압 · 발 – 바닥 마찰 · IMU가 기울어 달린 각 · 자이로 치우침,
+    그리고 서보 영점 ±0.86° · 머리(폰)와 몸통의 질량). 무게중심 · 관절 마찰 · 회전자 관성의 흔들림은 넣지 않았다.
+    cond: 정책이 달라도 같은 조건으로 견줄 때 — {"friction": (0.3, 1.2), "imu_deg": 3.0, "gyro_bias": 0.05}처럼 정해 준다.
     """
-    todo = [(key, v, (str(folder), cmd, v, i)) for key, cmd in (("push_walk", (0.2, 0.0, 0.0)), ("push_stand", (0.0, 0.0, 0.0))) for v in vs for i in range(n)]
+    cond = cond or {}
+    todo = [(key, v, (str(folder), cmd, v, i, cond)) for key, cmd in (("push_walk", (0.2, 0.0, 0.0)), ("push_stand", (0.0, 0.0, 0.0))) for v in vs for i in range(n)]
     with mp.get_context("spawn").Pool(jobs) as pool:
         res = pool.map(_push_one, [t[2] for t in todo], chunksize=8)
     out = {"n": n, "push_walk": {}, "push_stand": {}}
@@ -106,9 +120,13 @@ def main():
     ap.add_argument("--only", nargs="*", default=None)
     ap.add_argument("--out", default=None)
     ap.add_argument("--pushes", type=int, default=0, help="평가와 같은 밀림 시험을 CPU에서 n번씩(훑기 대신)")
+    ap.add_argument("--friction", nargs=2, type=float, default=None, help="--pushes에서 발 – 바닥 마찰 범위를 정해 준다(없으면 그 정책의 학습 조건)")
+    ap.add_argument("--imu", type=float, default=None, help="--pushes에서 IMU가 기울어 달린 각의 범위(±°)를 정해 준다")
+    ap.add_argument("--gyro", type=float, default=None, help="--pushes에서 자이로 치우침의 범위(±rad/s)를 정해 준다")
     a = ap.parse_args()
     if a.pushes:
-        R = pushes(a.folder, a.pushes, a.jobs)
+        cond = {k: v for k, v in (("friction", tuple(a.friction) if a.friction else None), ("imu_deg", a.imu), ("gyro_bias", a.gyro)) if v is not None}
+        R = pushes(a.folder, a.pushes, a.jobs, cond=cond)
         print(json.dumps(R, ensure_ascii=False))
         if a.out:
             Path(a.out).write_text(json.dumps(R, indent=1, ensure_ascii=False), encoding="utf-8")
