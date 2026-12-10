@@ -42,7 +42,7 @@ joints:
   - {joint: l_hip_yaw,        id: 15, axis: z, out: [0, 0, -1], body_on: parent, dir: -1, offset: 0, lo_deg: -38.0,  hi_deg: 38.0,  group: leg}
   - {joint: l_hip_roll,       id: 16, axis: x, out: [-1, 0, 0], body_on: child,  dir: 1,  offset: 0, lo_deg: -23.0,  hi_deg: 38.0,  group: leg}
   - {joint: l_hip_pitch,      id: 17, axis: y, out: [0, 1, 0],  body_on: parent, dir: 1,  offset: 0, lo_deg: -93.0,  hi_deg: 43.0,  group: leg}
-  - {joint: l_knee,           id: 18, axis: y, out: [0, 1, 0],  body_on: child,  dir: -1, offset: 0, lo_deg: 0.0,    hi_deg: 80.5,  group: leg}
+  - {joint: l_knee,           id: 18, axis: y, out: [0, 1, 0],  body_on: child,  dir: -1, offset: 0, lo_deg: 0.0,   hi_deg: 78.0,  group: leg}
   - {joint: l_ankle_pitch,    id: 19, axis: y, out: [0, 1, 0],  body_on: child,  dir: -1, offset: 0, lo_deg: -48.0,  hi_deg: 23.0,  group: leg}
   - {joint: l_ankle_roll,     id: 20, axis: x, out: [-1, 0, 0], body_on: parent, dir: -1, offset: 0, lo_deg: -33.0,  hi_deg: 33.0,  group: leg}
   - {joint: l_shoulder_pitch, id: 6,  axis: y, out: [0, 1, 0],  body_on: parent, dir: 1,  offset: 0, lo_deg: -143.0, hi_deg: 88.0,  group: arm_neck}
@@ -51,7 +51,7 @@ joints:
   - {joint: r_hip_yaw,        id: 9,  axis: z, out: [0, 0, -1], body_on: parent, dir: -1, offset: 0, lo_deg: -38.0,  hi_deg: 38.0,  group: leg}
   - {joint: r_hip_roll,       id: 10, axis: x, out: [-1, 0, 0], body_on: child,  dir: 1,  offset: 0, lo_deg: -38.0,  hi_deg: 23.0,  group: leg}
   - {joint: r_hip_pitch,      id: 11, axis: y, out: [0, -1, 0], body_on: parent, dir: -1, offset: 0, lo_deg: -93.0,  hi_deg: 43.0,  group: leg}
-  - {joint: r_knee,           id: 12, axis: y, out: [0, -1, 0], body_on: child,  dir: 1,  offset: 0, lo_deg: 0.0,    hi_deg: 80.5,  group: leg}
+  - {joint: r_knee,           id: 12, axis: y, out: [0, -1, 0], body_on: child,  dir: 1,  offset: 0, lo_deg: 0.0,   hi_deg: 78.0,  group: leg}
   - {joint: r_ankle_pitch,    id: 13, axis: y, out: [0, -1, 0], body_on: child,  dir: 1,  offset: 0, lo_deg: -48.0,  hi_deg: 23.0,  group: leg}
   - {joint: r_ankle_roll,     id: 14, axis: x, out: [-1, 0, 0], body_on: parent, dir: -1, offset: 0, lo_deg: -33.0,  hi_deg: 33.0,  group: leg}
   - {joint: r_shoulder_pitch, id: 3,  axis: y, out: [0, -1, 0], body_on: parent, dir: -1, offset: 0, lo_deg: -143.0, hi_deg: 88.0,  group: arm_neck}
