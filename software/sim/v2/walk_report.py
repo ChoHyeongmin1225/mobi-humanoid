@@ -193,6 +193,11 @@ def fills(S: dict) -> dict:
                         + " | " + " · ".join(_pct(_num(c["push_stand"], v)) for v in (0.3, 0.4, 0.5, 0.6)) + f" | {_pct(max(c['gesture_fell'].values()))} | {_pct(c['tau_p99'])} | {'통과' if c['all'] else '미달: ' + ' · '.join(k for k, v in c['pass'].items() if not v)} |")
         F["MAIN_RUNS"] = "\n".join(rows)
         F["PICKED"] = M["picked"]
+        c = next(x for x in M["runs"] if x["run"] == M["picked"])
+        F["P_SPEED"] = " · ".join(f"{_num(c['speed'], v):.2f}" for v in (0.1, 0.2, 0.3, 0.4))
+        F["P_WALK03"], F["P_STAND03"] = _pct(_num(c["push_walk"], 0.3)), _pct(_num(c["push_stand"], 0.3))
+        F["P_WALK05"] = _pct(_num(c["push_walk"], 0.5))
+        F["P_GEST"], F["P_TAU"] = _pct(max(c["gesture_fell"].values())), _pct(c["tau_p99"])
         if "e_picked_gait" in S:
             F["MAIN_GAIT"] = _gait_table(S["e_picked_gait"], GAIT_COMMANDS)
     if "policy" in S:
@@ -221,7 +226,27 @@ def fills(S: dict) -> dict:
     if "sensitivity" in S:
         from sim.v2 import sensitivity as sn
         F["SENS_TABLE"] = sn.table(S["sensitivity"])
+        R = {k: {float(x): r["fell"] for x, r in v["rows"].items()} for k, v in S["sensitivity"]["sweeps"].items()}
+        F["S_LAG50"], F["S_LAG70"] = _pct(R["lag"][50.0]), _pct(R["lag"][70.0])
+        F["S_IMU4"] = _pct(max(R["imu_pitch"][-4.0], R["imu_pitch"][4.0], R["imu_roll"][4.0]))
+        F["S_IMU6"] = _pct(max(R["imu_pitch"][-6.0], R["imu_pitch"][6.0], R["imu_roll"][6.0]))
+        F["S_GYRO10"], F["S_ENC4"], F["S_VOLT60"] = _pct(R["gyro"][10.0]), _pct(R["enc"][4.0]), _pct(R["volts"][6.0])
+    if all(k in S for k in ("sensitivity", "sensitivity_pilot", "cpu_pushes", "cpu_pushes_pilot_new")):
+        A = {k: {float(x): r["fell"] for x, r in v["rows"].items()} for k, v in S["sensitivity_pilot"]["sweeps"].items()}
+        B = {k: {float(x): r["fell"] for x, r in v["rows"].items()} for k, v in S["sensitivity"]["sweeps"].items()}
+        two = lambda R, key, a, b: f"{_pct(R[key][a])} · {_pct(R[key][b])}"
+        worst = lambda R, key, a: _pct(max(R[key][a], R[key][-a]))
+        pw = lambda R, key: " · ".join(_pct(R[key][v]) for v in PUSH)
+        F["SENS_COMPARE"] = "\n".join([
+            "| 0.2 m/s로 걷는 중 0.3 m/s 밀림에 넘어진 비율 | IMU 오차를 겪지 않고 배운 시험 정책(e3) | 본 학습의 정책 |", "| --- | --- | --- |",
+            f"| IMU가 앞뒤로 4° · 6° 기울어 달림(나쁜 쪽) | {worst(A, 'imu_pitch', 4.0)} · {worst(A, 'imu_pitch', 6.0)} | {worst(B, 'imu_pitch', 4.0)} · {worst(B, 'imu_pitch', 6.0)} |",
+            f"| IMU가 좌우로 4° · 6° 기울어 달림 | {two(A, 'imu_roll', 4.0, 6.0)} | {two(B, 'imu_roll', 4.0, 6.0)} |",
+            f"| 자이로 치우침 5 · 10°/s | {two(A, 'gyro', 5.0, 10.0)} | {two(B, 'gyro', 5.0, 10.0)} |",
+            f"| 배터리 6.0 V(학습 범위 아래) | {_pct(A['volts'][6.0])} | {_pct(B['volts'][6.0])} |",
+            f"| 같은 밀림 시험(발 마찰 0.3~1.2 · IMU ±3° · 자이로 ±2.9°/s를 무작위로, 256번씩) — 걷는 중 0.3 · 0.4 · 0.5 · 0.6 m/s | {pw(S['cpu_pushes_pilot_new'], 'push_walk')} | {pw(S['cpu_pushes'], 'push_walk')} |",
+            f"| 〃 — 서 있을 때 | {pw(S['cpu_pushes_pilot_new'], 'push_stand')} | {pw(S['cpu_pushes'], 'push_stand')} |"])
     if "levers" in S:
+        F["L_LAG10"], F["L_LAG35"] = _pct(S["levers"]["rows"]["명령 지연만 10 ms로"]["0.5"]), _pct(S["levers"]["rows"]["명령 지연만 35 ms로"]["0.5"])
         F["LEVERS"] = "\n".join(["| 걷는 중 밀림 시험(256번씩) — 조건 하나만 고정 | 0.4 · 0.5 m/s 밀림에 넘어진 비율 |", "| --- | --- |"]
                                  + [f"| {a} | " + " · ".join(_pct(x) for x in row.values()) + " |" for a, row in S["levers"]["rows"].items()])
     return F
@@ -259,7 +284,7 @@ def main():
     if (POLICY / "policy.json").exists():
         spec = json.loads((POLICY / "policy.json").read_text(encoding="utf-8"))
         S["policy"] = {"run": spec["run"], "ckpt": spec["ckpt"], "check": spec["check"], "cpu": cpu_checks(POLICY)}
-    for name in ("sensitivity", "cpu_pushes", "cpu_pushes_pilot", "levers"):
+    for name in ("sensitivity", "cpu_pushes", "levers", "sensitivity_pilot", "cpu_pushes_pilot", "cpu_pushes_pilot_new", "levers_pilot"):
         if (DOC / f"{name}.json").exists():
             S[name] = json.loads((DOC / f"{name}.json").read_text(encoding="utf-8"))
     (DOC / "summary.json").write_text(json.dumps(S, indent=1, ensure_ascii=False), encoding="utf-8")
