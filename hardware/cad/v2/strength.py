@@ -28,6 +28,8 @@ from cad.v2 import leg, style
 from cad.v2.params import ROOT, load
 
 OUT = ROOT / "out" / "v2" / "strength"
+DOC = ROOT / "docs" / "reports" / "v2_strength.md"          # 저장소에 넣는 보고서(생성물 — 손으로 고치지 않는다)
+DOC_FIG = ROOT / "docs" / "reports" / "v2_strength" / "sections.png"
 JSON = Path(__file__).resolve().parent / "strength.json"
 PARTS = ("hip_yoke", "hip_block", "femur", "tibia", "ankle_block", "foot")
 LINK = {"hip_yoke": 0, "hip_block": 1, "femur": 2, "tibia": 3, "ankle_block": 4, "foot": 5}     # sim.v2.loads.LINKS의 자리
@@ -1228,6 +1230,21 @@ def report(D) -> str:
     return "\n".join(out) + "\n"
 
 
+def doc_page(D) -> str:
+    """docs/reports/v2_strength.md: 머리말 + report(D) + 그림 + 다시 만드는 법."""
+    head = ("# v2 다리 출력물의 강도 · 휨(2026-12-10)\n\n"
+            "> `python -m sim.v2.loads` → `python -m cad.v2.strength`가 쓴다(손으로 고치지 않는다). 숫자는 `hardware/cad/v2/strength.json`. "
+            "**단면으로 하는 어림이다 — 유한 요소 해석도 실물 시험도 아니다.** 결정: `docs/DECISIONS.md` 스스로 정한 것 200 · 202.\n\n")
+    tail = ("\n\n![단면마다의 안전율](v2_strength/sections.png)\n\n"
+            "## 다시 만드는 법\n\n| 할 일 | 명령 |\n| --- | --- |\n"
+            "| 하중(시뮬, CPU 1분 — 보드의 정책 `software/sim/v2/policy`와 시뮬 모델 `model_cad.json`을 쓴다) | `python -m sim.v2.loads` |\n"
+            "| 단면 · 응력 · 나사 · 휨 → strength.json · 이 문서 | `python -m cad.v2.strength` |\n"
+            "| 시험(목표 · 나사 구멍 가장자리 1.5 mm · 손 계산과 대조) | `python -m pytest -q tests/test_v2_strength.py` |\n")
+    body = report(D)
+    body = body.split("\n", 1)[1] if body.startswith("## ") else body      # 첫 머리(## …)는 문서 제목이 대신한다
+    return head + body.lstrip("\n") + tail
+
+
 def _json_default(o):
     if hasattr(o, "item"):
         return o.item()
@@ -1249,6 +1266,11 @@ def main(argv=None):
     print(figure(P, D, rows, OUT / "sections.png"))
     (OUT / "report.md").write_text(report(D), encoding="utf-8")
     print(OUT / "report.md")
+    import shutil
+    DOC_FIG.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(OUT / "sections.png", DOC_FIG)
+    DOC.write_text(doc_page(D), encoding="utf-8")
+    print(DOC)
     print("\n가장 약한 곳(안전율 / 필요, 괄호 = 무른 접촉만):")
     for c in D["places"][:15]:
         print(f"  {c['sf']:5.2g} / {c['need']:g} ({_fmt(c.get('sf_soft'))})  [{GROUP_KO[c['group']]}] {c['what']} ({c['layer']})")

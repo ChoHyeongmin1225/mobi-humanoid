@@ -96,6 +96,27 @@ def pct(x: float) -> str:
     return f"{round(100 * x)}%"
 
 
+def strength_fills() -> dict:
+    """6-8절 · 결론 표의 강도 숫자 — hardware/cad/v2/strength.json(python -m cad.v2.strength가 쓴다)."""
+    D = json.loads((HERE / "strength.json").read_text(encoding="utf-8"))
+    T = D["targets"]
+    ko = {"walk_stiff": "걷기(단단한 바닥)", "walk_soft": "걷기", "push_soft": "밀림", "push_stiff": "밀림(단단한 바닥)", "stall": "스톨", "fall_tc20": "넘어짐"}
+    part = {"hip_yoke": "고관절 요크", "hip_block": "고관절 덩어리", "femur": "허벅지", "tibia": "정강이", "ankle_block": "발목 덩어리", "foot": "발"}
+    short = T["short"]
+    if short:
+        where = sorted({(p, w) for p, w, *_ in short})
+        text = " · ".join(f"{part.get(p, p)} {w.replace(' thread', '')}의 나사산" if w.endswith("thread") else f"{part.get(p, p)} {w}" for p, w in where)
+        for j in sorted(KO, key=len, reverse=True):                     # 관절 이름(hip_yaw …)을 한국어로
+            text = text.replace(j, KO[j])
+        text += "(" + " · ".join(f"{ko.get(c, c)} {sf:g} / {need:g}" for _p, _w, c, sf, need, *_ in short) + ") — 혼 하나에 나사 다섯이 다리의 굽힘을 받는다. 혼의 재질은 실물로 확인"
+    else:
+        text = "없다"
+    sf = T["sf"]
+    return {"{{flex_typ}}": f"{T['flex']['typical']:.2g}", "{{flex_peak}}": f"{T['flex']['peak']:.2g}", "{{str_short}}": text,
+            "{{t_walk}}": f"{sf['walk_soft']:g}", "{{t_push}}": f"{sf['push_soft']:g}(단단한 바닥 {sf['push_stiff']:g})", "{{t_stall}}": f"{sf['stall']:g}", "{{t_fall}}": f"{sf['fall_tc20']:g}",
+            "{{leg_g}}": f"{2 * sum(v for v in D['mass_g'].values() if v):.0f}"}
+
+
 def build() -> str:
     P = load()
     M = json.loads((HERE / "print_mass.json").read_text(encoding="utf-8"))
@@ -170,11 +191,11 @@ def build() -> str:
         "{{n_steps}}": str(len(A["steps"])), "{{n_checks}}": str(n_checks), "{{n_bad}}": str(len(bad_steps) + len(bad_conn)),
         "{{assembly_line}}": ("**조립 검사 " + str(n_checks) + "항목이 모두 통과한다**" if not bad_steps and not bad_conn else f"**걸리는 곳이 {len(bad_steps) + len(bad_conn)}곳 남았다**({', '.join(bad_steps + bad_conn)})"),
         "{{screw_total}}": str(sc["total"]), "{{screw_body}}": str(sc["servo_body"]), "{{screw_horn}}": str(sc["horn"]), "{{screw_lid}}": str(sc["lid"]), "{{screw_head}}": str(sc["head"]), "{{screw_inner}}": str(sc["inner"]), "{{head_up}}": f"{M['parts']['head_pad']['g'] - 9.7 + P.head.ring[4]:.0f}",
-        "{{walk_table}}": walk_table(Wk),
-        "{{walk_line}}": f"{last_g:,} g 모델로 다시 학습했다" + (f"(그 뒤 팔 · 손을 다시 그려 지금 모델은 {sim_g:,.0f} g — 이 무게로는 아직 돌리지 않았다)" if stale else small),
+        "{{walk_table}}": walk_table(Wk), **strength_fills(),
+        "{{walk_line}}": f"{last_g:,} g 모델로 다시 학습했다" + (f"(그 뒤 형상을 고쳐 지금 모델은 {sim_g:,.0f} g — 이 무게로는 아직 돌리지 않았다)" if stale else small),
         "{{walk_now_note}}": ((f" 새 손 · LED · 몸통 안쪽 고정 · 폰 자석 링까지 넣은 모델({Wk['now']['mass_g']:,} g)로도 두 번 학습했다." if "now" in Wk else "")
                               + (f" 팔 · 손을 리쿠처럼 다시 그린 모델({Wk['arm']['mass_g']:,} g)로도 두 번 학습했다{small}." if "arm" in Wk else "")
-                              + (f" 그 뒤 팔 · 손을 다시 그려 지금 모델은 {sim_g:,.0f} g이다 — 이 무게로는 아직 돌리지 않았다(본 학습 때 다시 본다)." if stale else "")),
+                              + (f" 그 뒤 형상을 고쳐 지금 모델은 {sim_g:,.0f} g이다 — 이 무게로는 아직 돌리지 않았다(본 학습 때 다시 본다)." if stale else "")),
         "{{tau_new}}": pct(lw["tau_p99"]), "{{tau_old}}": pct(ow["tau_p99"]), "{{tau_joint}}": KO.get(lw["tau_joint"], lw["tau_joint"]),
         "{{margin_new}}": pct(1 - lw["tau_p99"]), "{{margin_old}}": pct(1 - ow["tau_p99"]),
         "{{tau_range}}": "~".join(dict.fromkeys(pct(f(Wk[k]["tau_p99"] for k in ("arm", "now", "new", "old") if k in Wk)) for f in (min, max))),
