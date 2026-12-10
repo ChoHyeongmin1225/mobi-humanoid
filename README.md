@@ -41,7 +41,7 @@ and do, and the body expresses it — it looks at you, gestures with its arms an
 
 - **The expensive parts are already in your pocket.** The phone brings the display, cameras, computing and connection,
   so the robot itself needs only servos, a controller, a battery and printed parts.
-- **Printed on a hobby printer.** 30 PLA pieces from 19 designs, about 356 g and 39 hours of printing (slicer
+- **Printed on a hobby printer.** 30 PLA pieces from 19 designs, about 368 g and 40 hours of printing (slicer
   estimates), each fitting a 240 × 190 × 200 mm bed. No machining and no molds.
 - **Plug-together electronics, no soldering.** An Arduino UNO Q, a servo driver board made for it (three servo ports,
   an IMU, a power switch and a charging jack) and an 8.4 V battery pack with a plug. No custom circuit board.
@@ -56,14 +56,14 @@ materials for v2 is not written yet.
 | | |
 | --- | --- |
 | Height | 390 mm, sole to the top of the phone (CAD) |
-| Weight | about 1.3 kg with a 280 g phone (simulation mass model: 1,306 g) |
+| Weight | about 1.3 kg with a 280 g phone (simulation mass model: 1,319 g) |
 | Degrees of freedom | 20 — legs 6 × 2, arms 3 × 2, neck 2 |
 | Servos | FEETECH HD-1910-C001 × 20 — serial bus, metal gears, output shaft on both sides |
 | Controller | Arduino UNO Q — its microcontroller (STM32U585) runs the whole control core, walking policy included, at 50 Hz; its Linux side only bridges Bluetooth LE to the phone |
 | Servo driver board | Luwu Dynamics Robot Driver Board for Arduino UNO Q (V1.1) — three servo ports, 6-axis IMU, power switch, charging jack |
 | Battery | 8.4 V pack of two 18650 cells (3,500 mAh) with a plug, charged through the driver board |
 | Phone link | Bluetooth LE; the phone has no electrical connection to the robot |
-| Printed parts | 19 designs, 30 pieces, PLA, about 356 g, about 39 h |
+| Printed parts | 19 designs, 30 pieces, PLA, about 368 g, about 40 h |
 
 ### What changed from v1
 
@@ -75,7 +75,7 @@ materials for v2 is not written yet.
 | Power | three 18650 cells in series, hand-soldered perfboard hub | two-cell 8.4 V pack with a plug, no soldering |
 | Legs | servos chained one after another, printed mechanical stops and guards | hip and ankle servo pairs in one block each, every joint held from both sides, no stops or guards |
 | Body | open skeleton, no covers | rounded shell with the shoulder-pitch, hip-yaw and neck-pan servos inside; dark grey with mint accents |
-| Printed parts | 27 parts, about 690 g, about 72 h | 30 pieces, about 356 g, about 39 h |
+| Printed parts | 27 parts, about 690 g, about 72 h | 30 pieces, about 368 g, about 40 h |
 | Walking | policy trained on a rocker foot plate | new policy trained on the v2 CAD shapes, flat foot |
 
 Why: an expert who looked at the v1 CAD doubted that the printed robot could walk, and the DYNAMIXEL servos had long lead times.

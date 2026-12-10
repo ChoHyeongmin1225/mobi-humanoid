@@ -3,21 +3,21 @@
  "params_version": "2.0-draft1",
  "height_mm": 390.0,
  "cad_mass_g": {
-  "print": 355.6,
+  "print": 368.2,
   "servo": 450.0,
   "part": 180.8,
   "phone": 280.0,
-  "sum": 1266.4
+  "sum": 1279.0
  },
- "sim_mass_g": 1306.0,
+ "sim_mass_g": 1318.6,
  "phone_g": 280.0,
  "servo_g": 22.5,
  "printed": {
   "designs": 19,
   "pieces": 30,
-  "g": 355.6,
-  "hours": 38.9,
-  "support_g": 53.2,
+  "g": 368.2,
+  "hours": 39.6,
+  "support_g": 52.5,
   "all_fit_bed": true,
   "bed_mm": [
    240.0,
