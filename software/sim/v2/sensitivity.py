@@ -53,7 +53,9 @@ def _one(job):
     return r["fell"], r["vx"]
 
 
-def sweep(folder, jobs: int = 8, only=None) -> dict:
+def sweep(folder, jobs: int = 8, only=None, base: dict | None = None) -> dict:
+    """base: 훑지 않는 값을 고정한다(예: {"lag": 4, "load": 0.9}) — 없으면 그 정책이 배운 범위의 가운데. 학습 범위가 다른 정책끼리 견줄 때 같은 바탕에 놓는다."""
+    base = dict(base or {})
     todo = []
     for key, (label, values, kw, show, trained) in SWEEPS.items():
         if only and key not in only:
@@ -61,7 +63,7 @@ def sweep(folder, jobs: int = 8, only=None) -> dict:
         for v in values:
             for d in DIRS:
                 for ph in range(8):
-                    todo.append((key, v, (str(folder), kw(v), d, ph)))
+                    todo.append((key, v, (str(folder), {**base, **kw(v)}, d, ph)))
     with mp.get_context("spawn").Pool(jobs) as pool:
         res = pool.map(_one, [t[2] for t in todo], chunksize=4)
     out = {}
@@ -176,6 +178,8 @@ def main():
     ap.add_argument("--friction", nargs=2, type=float, default=None, help="--pushes에서 발 – 바닥 마찰 범위를 정해 준다(없으면 그 정책의 학습 조건)")
     ap.add_argument("--imu", type=float, default=None, help="--pushes에서 IMU가 기울어 달린 각의 범위(±°)를 정해 준다")
     ap.add_argument("--gyro", type=float, default=None, help="--pushes에서 자이로 치우침의 범위(±rad/s)를 정해 준다")
+    ap.add_argument("--narrow", action="store_true", help="--pushes에서 서보 쪽을 본 학습의 조건(stage_e.yaml: 서보 배율 없음 · 마찰 0.6~1.2배 · 지연 10~35 ms)으로 — 넓게 배운 정책도 같은 조건으로 견준다")
+    ap.add_argument("--base", nargs="*", default=None, metavar="이름=값", help="훑기에서 고정할 값(lag=4 load=0.9 …) — 학습 범위가 다른 정책끼리 같은 바탕에서 견줄 때")
     ap.add_argument("--wide", action="store_true", help="--pushes에서 서보 쪽을 넓힌 조건(stage_w.yaml: 서보 배율 · 마찰 0.4~1.6배 · 지연 5~45 ms)으로 — 정책이 달라도 같은 조건으로 견준다")
     a = ap.parse_args()
     if a.levers:
@@ -191,12 +195,17 @@ def main():
             import yaml
             W = yaml.safe_load((Path(__file__).with_name("stage_w.yaml")).read_text(encoding="utf-8"))
             cond.update({"spread": W["servo_model"]["spread"], "load": W["servo_model"]["load_scale"], "lag": W["control"]["lag_steps"]})
+        if a.narrow:
+            import yaml
+            E = yaml.safe_load((Path(__file__).with_name("stage_e.yaml")).read_text(encoding="utf-8"))
+            cond.update({"spread": {}, "load": E["servo_model"]["load_scale"], "lag": E["control"]["lag_steps"]})
         R = pushes(a.folder, a.pushes, a.jobs, cond=cond)
         print(json.dumps(R, ensure_ascii=False))
         if a.out:
             Path(a.out).write_text(json.dumps(R, indent=1, ensure_ascii=False), encoding="utf-8")
         return
-    S = sweep(a.folder, a.jobs, a.only)
+    base = {k: (int(v) if k == "lag" else float(v)) for k, v in (x.split("=") for x in (a.base or []))}
+    S = sweep(a.folder, a.jobs, a.only, base)
     if a.out:
         Path(a.out).write_text(json.dumps(S, indent=1, ensure_ascii=False), encoding="utf-8")
     print(table(S))
