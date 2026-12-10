@@ -163,7 +163,7 @@ def sensitivity(src: Path = DOC / "sensitivity.json", path: Path = DOC / "sensit
         xs = [float(v) for v in K["rows"]]
         ys = [100 * r["fell"] for r in K["rows"].values()]
         if K.get("trained"):
-            lo, hi = (5 * K["trained"][0], 5 * K["trained"][1]) if key == "lag" else K["trained"]
+            lo, hi = K["trained"]
             ax.axvspan(lo, hi, color=BAND, linewidth=0)
             ax.text((lo + hi) / 2, 97, "학습 범위", fontsize=7.5, color=MUTE, ha="center", va="top")
         ax.plot(xs, ys, color=SERIES[0], linewidth=2, marker="o", markersize=6, markeredgecolor="white", markeredgewidth=1.5, solid_capstyle="round", clip_on=False)

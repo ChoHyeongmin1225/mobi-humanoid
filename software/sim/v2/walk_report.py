@@ -1,8 +1,10 @@
-"""v2 본 학습(단계 E) 보고서의 표와 숫자: out/v2/rl의 평가 결과 → docs/reports/v2_walk/summary.json + 표(마크다운 조각).
+"""v2 본 학습(단계 E) 보고서: out/v2/rl의 평가 결과 → docs/reports/v2_walk/summary.json → docs/reports/v2_walk.md.
 
-    python -m sim.v2.walk_report            # 요약 파일을 쓰고 표를 찍는다(보고서 본문 docs/reports/v2_walk.md는 이 숫자를 옮겨 손으로 쓴다)
+    python -m sim.v2.walk_report            # 요약 파일을 쓰고(평가 결과를 모은다 — out/이 있어야 한다) 표를 찍는다
+    python -m sim.v2.walk_report write      # 요약 파일만으로 보고서를 쓴다(out/ 없이도 된다)
 
-학습 결과(out/)는 저장소에 넣지 않는다 — 보고서에 쓴 숫자는 summary.json에 남긴다. 테스트는 그 파일과 보고서 본문이 맞는지만 본다.
+보고서의 글은 `walk_report_text.md`(틀)에 있고 `@@이름@@` 자리에 표와 숫자를 끼운다 — 보고서 md는 손으로 고치지 않는다.
+학습 결과(out/)는 저장소에 넣지 않는다 — 보고서에 쓴 숫자는 summary.json에 남긴다.
 """
 from __future__ import annotations
 
@@ -129,9 +131,118 @@ def cpu_checks(folder) -> dict:
 
 
 POLICY = ROOT / "software" / "sim" / "v2" / "policy"
+TEXT = Path(__file__).with_name("walk_report_text.md")
+PUSH = ("0.3", "0.4", "0.5", "0.6")
+KO_JOINT = {"hip_yaw": "고관절 요", "hip_roll": "고관절 롤", "hip_pitch": "고관절 피치", "knee": "무릎", "ankle_pitch": "발목 피치", "ankle_roll": "발목 롤"}
+
+
+def _pct(x) -> str:
+    return "–" if x is None else f"{100 * x:.0f}%"
+
+
+def _num(d: dict, k):
+    """json에서 읽은 dict는 열쇠가 글자다(0.3 → "0.3")."""
+    return d[str(k)] if str(k) in d else d[k]
+
+
+def _set_table(S: dict, keys: list) -> str:
+    """summary.json의 묶음들을 나란히 놓은 표(평가 결과) — 요약 파일만으로 만든다."""
+    have = [k for k in keys if k in S]
+    line = lambda label, f: f"| {label} | " + " | ".join(f(S[k]["eval"]) for k in have) + " |"
+    sp = lambda e, c: "–" if _num(e["speed"], c) is None else f"{_num(e['speed'], c):.2f}"
+    out = ["| | " + " | ".join(S[k]["label"] for k in have) + " |", "| --- |" + " --- |" * len(have),
+           line("학습 횟수", lambda e: str(e["n"])),
+           line("0.2 · 0.3 · 0.4 m/s 명령의 속도", lambda e: " · ".join(sp(e, c) for c in (0.2, 0.3, 0.4))),
+           line("0.1 m/s 명령의 속도", lambda e: sp(e, 0.1)),
+           line("걷는 중 0.3 · 0.4 · 0.5 · 0.6 m/s로 밀었을 때 넘어진 비율", lambda e: " · ".join(_pct(_num(e["push_walk"], v)) for v in (0.3, 0.4, 0.5, 0.6))),
+           line("서 있을 때 〃", lambda e: " · ".join(_pct(_num(e["push_stand"], v)) for v in (0.3, 0.4, 0.5, 0.6))),
+           line("걸을 때 서보 토크(상한 대비, 가장 센 1% 순간)", lambda e: f"{_pct(e.get('tau_p99'))}({KO_JOINT.get(e.get('tau_joint'), e.get('tau_joint'))})"),
+           line("걸을 때 서보 속도(무부하 대비, 가장 빠른 1% 순간)", lambda e: _pct(e.get("w_p99")))]
+    return "\n".join(out)
+
+
+def _gait_table(g: dict, commands: list) -> str:
+    out = ["| 명령 | 실제 속도(앞 · 옆 · 돌기) | 한 발 걸음 수(1초) | 두 발 디딤 | 발 높이(mm) | 몸 흔들림(앞뒤 · 좌우, °) | 토크(가장 센 1%) | 넘어짐 |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for c in commands:
+        r = g.get(c)
+        if not r or "vx" not in r:
+            continue
+        out.append(f"| {c} | {r['vx']:+.2f} · {r['vy']:+.2f} · {r['wz']:+.2f} | {r['hz']:.2f} | {_pct(r['double'])} | {r['lift_mm']:.0f} | ±{r['pitch_sway']:.1f} · ±{r['roll_sway']:.1f} | {_pct(r['tau_p99'])} | {_pct(r['fell'])} |")
+    return "\n".join(out)
+
+
+def fills(S: dict) -> dict:
+    """틀의 @@이름@@ 자리에 끼울 글(표 · 숫자). 손으로 쓴 글은 틀에 있다."""
+    F = {}
+    F["TABLE_SHAPES"] = _set_table(S, ["cad", "box"])
+    F["TABLE_FEET"] = _set_table(S, ["cad", "r0", "f2", "f1"])
+    if "r2" in S:
+        F["TABLE_R2"] = _set_table(S, ["cad", "r0", "r2"])
+    if "ref" in S:
+        F["YARDSTICK"] = ("**잣대(microban 치수의 모델)와 같은 조건으로 견주면** — 둘 다 실제 충돌 모양 · 단계 B 조건 · 두 번씩 학습(맨 오른쪽은 예전의 상자 모양 잣대):\n\n" + _set_table(S, ["cad", "ref", "ref_box"]))
+    if "main" in S:
+        M = S["main"]
+        rows = ["| 학습 | 0.1 · 0.2 · 0.3 · 0.4 m/s 명령의 속도 | 걷는 중 0.3 · 0.4 · 0.5 · 0.6 m/s 밀림에 넘어진 비율 | 서 있을 때 〃 | 몸짓 중 넘어짐 | 서보 토크(가장 센 1%) | 기준 ①~④ |", "| --- | --- | --- | --- | --- | --- | --- |"]
+        for c in M["runs"]:
+            pick = " **← 고름**" if c["run"] == M["picked"] else ""
+            rows.append(f"| {c['run']}{pick} | " + " · ".join(f"{_num(c['speed'], v):.2f}" for v in (0.1, 0.2, 0.3, 0.4)) + " | " + " · ".join(_pct(_num(c["push_walk"], v)) for v in (0.3, 0.4, 0.5, 0.6))
+                        + " | " + " · ".join(_pct(_num(c["push_stand"], v)) for v in (0.3, 0.4, 0.5, 0.6)) + f" | {_pct(max(c['gesture_fell'].values()))} | {_pct(c['tau_p99'])} | {'통과' if c['all'] else '미달: ' + ' · '.join(k for k, v in c['pass'].items() if not v)} |")
+        F["MAIN_RUNS"] = "\n".join(rows)
+        F["PICKED"] = M["picked"]
+        if "e_picked_gait" in S:
+            F["MAIN_GAIT"] = _gait_table(S["e_picked_gait"], GAIT_COMMANDS)
+    if "policy" in S:
+        P = S["policy"]
+        k, c = P["cpu"], P["check"]
+        F["EXPORT"] = (f"학습 환경에서 걷게 하며 대조했다(`{P['run']}` · `{P['ckpt']}`):\n\n| 대조 | 가장 큰 차 |\n| --- | --- |\n"
+                       f"| 내보낸 계산(단정밀도)의 행동 − 같은 가중치의 배정밀도 계산 | {c['action']:.1e} |\n"
+                       f"| 내보낸 계산의 행동 − 학습 환경이 GPU에서 낸 행동 | {c['action_gpu']:.1e}(GPU의 행렬 곱이 가수 10비트(TF32)라 생기는 차다 — 행동 1이 0.5 rad이니 0.03°쯤) |\n"
+                       f"| 센서 값(각속도 · 중력 방향 · 관절 각 · 속도 · 직전 행동 · 명령 · 몸짓 목표)만으로 다시 만든 관측 − 학습 환경의 관측 | {c['obs']:.1e} |\n"
+                       f"| '서기 자세 + 0.5 rad × 행동' − 학습 환경이 서보에 준 목표 | {c['target']:.1e} rad |")
+        rows = ["| 명령 | CPU에서의 실제 속도(앞 · 옆 · 돌기) | 가장 크게 기운 각 | 넘어짐 |", "| --- | --- | --- | --- |"]
+        for label, r in k["walk"].items():
+            rows.append(f"| {label} | {r['vx']:+.2f} · {r['vy']:+.2f} · {r['wz']:+.2f} | {r['tilt_max_deg']:.1f}° | {'넘어짐' if r['fell'] else '없음'} |")
+        F["CPU_WALK"] = "\n".join(rows)
+        F["CPU_HARD"] = "\n".join(["| 조건(0.2 m/s로 걷는 중 0.3 m/s 밀기, 32번씩) | 넘어진 비율 |", "| --- | --- |"] + [f"| {a} | {_pct(b)} |" for a, b in k["push"].items()])
+        n = k["no_imu"]
+        F["NOIMU"] = ("정책에 IMU 값을 주지 않고(각속도 0 · 중력 방향은 늘 똑바로 선 값) CPU에서 돌렸다:\n\n| 명령 | 결과 |\n| --- | --- |\n"
+                      + "\n".join(f"| {a} | {'**' + format(b['seconds'], '.1f') + '초 만에 넘어짐**' if b['fell'] else '10초 동안 서 있음(가장 크게 기운 각 ' + format(b['tilt_max_deg'], '.1f') + '°)'} |" for a, b in n.items())
+                      + "\n\n넓은 평발이라 가만히 서 있는 것은 되지만, 걸으려면 IMU가 꼭 있어야 한다.")
+    if "cpu_pushes" in S and "main" in S:
+        c = next(x for x in S["main"]["runs"] if x["run"] == S["main"]["picked"])
+        R = S["cpu_pushes"]
+        F["CPU_PUSH"] = "\n".join(["| 같은 밀림 시험 | 걷는 중 0.3 · 0.4 · 0.5 · 0.6 m/s | 서 있을 때 〃 |", "| --- | --- | --- |",
+                                   "| 학습 환경(GPU · MuJoCo Warp, 512번씩) | " + " · ".join(_pct(_num(c["push_walk"], v)) for v in PUSH) + " | " + " · ".join(_pct(_num(c["push_stand"], v)) for v in PUSH) + " |",
+                                   f"| CPU 물리(MuJoCo, 보드와 같은 계산, {R['n']}번씩) | " + " · ".join(_pct(R["push_walk"][v]) for v in PUSH) + " | " + " · ".join(_pct(R["push_stand"][v]) for v in PUSH) + " |"])
+    if "sensitivity" in S:
+        from sim.v2 import sensitivity as sn
+        F["SENS_TABLE"] = sn.table(S["sensitivity"])
+    if "levers" in S:
+        F["LEVERS"] = "\n".join(["| 걷는 중 밀림 시험(256번씩) — 조건 하나만 고정 | 0.4 · 0.5 m/s 밀림에 넘어진 비율 |", "| --- | --- |"]
+                                 + [f"| {a} | " + " · ".join(_pct(x) for x in row.values()) + " |" for a, row in S["levers"]["rows"].items()])
+    return F
+
+
+def write(S: dict | None = None) -> Path:
+    """요약 파일 → 보고서. 틀에 남은 @@이름@@이 있으면(끼울 값이 없으면) 그 이름을 알리고 멈춘다(파일은 써 둔다)."""
+    import re
+    S = S or json.loads((DOC / "summary.json").read_text(encoding="utf-8"))
+    text = TEXT.read_text(encoding="utf-8")
+    for k, v in fills(S).items():
+        text = text.replace(f"@@{k}@@", v)
+    left = sorted(set(re.findall(r"@@[A-Z_0-9]+@@", text)))
+    out = DOC.parent / "v2_walk.md"
+    out.write_text(text, encoding="utf-8")
+    if left:
+        raise SystemExit(f"보고서에 채우지 못한 자리가 남았다: {left} → {out}")
+    return out
 
 
 def main():
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "write":
+        print(write())
+        return
     S = collect()
     DOC.mkdir(parents=True, exist_ok=True)
     # 본 학습: 씨앗마다의 통과 기준, 고른 정책, 내보낸 정책의 CPU 확인
@@ -140,10 +251,11 @@ def main():
         C = [criteria(r) for r in main_runs]
         ok = [c for c in C if c["all"]] or C
         S["main"] = {"runs": C, "picked": min(ok, key=lambda c: c["score"])["run"]}
+        S["e_picked_gait"] = compare.gait("e", "D", (int(S["main"]["picked"].split("_s")[1].split("_")[0]),))
     if (POLICY / "policy.json").exists():
         spec = json.loads((POLICY / "policy.json").read_text(encoding="utf-8"))
         S["policy"] = {"run": spec["run"], "ckpt": spec["ckpt"], "check": spec["check"], "cpu": cpu_checks(POLICY)}
-    for name in ("sensitivity", "cpu_pushes", "cpu_pushes_pilot"):
+    for name in ("sensitivity", "cpu_pushes", "cpu_pushes_pilot", "levers"):
         if (DOC / f"{name}.json").exists():
             S[name] = json.loads((DOC / f"{name}.json").read_text(encoding="utf-8"))
     (DOC / "summary.json").write_text(json.dumps(S, indent=1, ensure_ascii=False), encoding="utf-8")

@@ -16,16 +16,29 @@ from pathlib import Path
 PUSH, CMD = 0.3, (0.2, 0.0, 0.0)
 DIRS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 SWEEPS = {
-    "lag": ("명령 지연(ms)", [1, 2, 4, 7, 10, 14], lambda v: {"lag": v}, lambda v: 5 * v, (2, 7)),
-    "load": ("부하 비례 마찰(배)", [0.3, 0.6, 0.9, 1.2, 1.5, 2.0], lambda v: {"load": v}, lambda v: v, (0.6, 1.2)),
-    "volts": ("배터리 전압(V)", [6.0, 6.4, 7.0, 7.4, 8.2], lambda v: {"volts": v}, lambda v: v, (6.4, 8.2)),
-    "floor": ("바닥 마찰 계수", [0.3, 0.5, 0.7, 1.0], lambda v: {"floor": v}, lambda v: v, (0.5, 1.0)),
-    "imu_pitch": ("IMU가 앞뒤로 기울어 달린 각(°)", [-4.0, -2.0, 0.0, 2.0, 4.0], lambda v: {"imu_tilt_deg": (v, 0.0)}, lambda v: v, None),
-    "imu_roll": ("IMU가 좌우로 기울어 달린 각(°)", [0.0, 2.0, 4.0], lambda v: {"imu_tilt_deg": (0.0, v)}, lambda v: v, None),
+    "lag": ("명령 지연(ms)", [1, 2, 4, 7, 10, 14], lambda v: {"lag": v}, lambda v: 5 * v, None),
+    "load": ("부하 비례 마찰(배)", [0.3, 0.6, 0.9, 1.2, 1.5, 2.0], lambda v: {"load": v}, lambda v: v, None),
+    "volts": ("배터리 전압(V)", [6.0, 6.4, 7.0, 7.4, 8.2], lambda v: {"volts": v}, lambda v: v, None),
+    "floor": ("발 – 바닥 마찰 계수", [0.2, 0.3, 0.5, 0.7, 1.0], lambda v: {"floor": v}, lambda v: v, None),
+    "imu_pitch": ("IMU가 앞뒤로 기울어 달린 각(°)", [-6.0, -4.0, -2.0, 0.0, 2.0, 4.0, 6.0], lambda v: {"imu_tilt_deg": (v, 0.0)}, lambda v: v, None),
+    "imu_roll": ("IMU가 좌우로 기울어 달린 각(°)", [0.0, 2.0, 4.0, 6.0], lambda v: {"imu_tilt_deg": (0.0, v)}, lambda v: v, None),
     "enc": ("서보 영점 오차(±°)", [0.0, 0.86, 2.0, 4.0], lambda v: {"enc_bias_deg": v}, lambda v: v, (0.0, 0.86)),
     "gyro": ("자이로 치우침(°/s, 세 축 모두)", [0.0, 2.0, 5.0, 10.0], lambda v: {"gyro_bias": (0.01745 * v,) * 3}, lambda v: v, None),
     "obs_lag": ("센서 값이 늦게 오는 정도(ms)", [0, 1, 2, 4, 6], lambda v: {"obs_lag": v}, lambda v: 5 * v, None),
 }
+
+
+def trained_ranges(spec: dict) -> dict:
+    """그 정책이 학습에서 겪은 범위(그림 · 표에 찍는 단위로) — policy.json에서."""
+    P, T = spec["plant"], spec["trained_with"]
+    C = P.get("contact") or {}
+    fr = C.get("foot_friction", (0.4, 1.2))
+    imu = T.get("imu") or {}
+    out = {"lag": [5 * x for x in P["groups"][0]["lag_steps"]], "load": list(P["friction_model"]["load_scale"]) if P.get("friction_model") else None,
+           "volts": list(T["volts"]) if T.get("volts") else None, "floor": list(fr) if C.get("foot_priority") else [1.0, max(1.0, fr[1])], "enc": [0.0, 0.86],
+           "imu_pitch": [-imu["tilt_deg"], imu["tilt_deg"]] if imu else None, "imu_roll": [0.0, imu["tilt_deg"]] if imu else None,
+           "gyro": [0.0, round(imu["gyro_bias"] * 57.2958, 1)] if imu else None, "obs_lag": None}
+    return out
 
 
 def _one(job):
@@ -47,9 +60,11 @@ def sweep(folder, jobs: int = 8, only=None) -> dict:
     with mp.get_context("spawn").Pool(jobs) as pool:
         res = pool.map(_one, [t[2] for t in todo], chunksize=4)
     out = {}
+    spec = json.loads((Path(folder) / "policy.json").read_text(encoding="utf-8"))
+    TR = trained_ranges(spec)
     for (key, v, _job), (fell, vx) in zip(todo, res):
-        label, _values, _kw, show, trained = SWEEPS[key]
-        row = out.setdefault(key, {"label": label, "trained": list(trained) if trained else None, "rows": {}})["rows"].setdefault(str(show(v)), {"n": 0, "fell": 0, "vx": 0.0})
+        label, _values, _kw, show, _t = SWEEPS[key]
+        row = out.setdefault(key, {"label": label, "trained": TR.get(key), "rows": {}})["rows"].setdefault(str(show(v)), {"n": 0, "fell": 0, "vx": 0.0})
         row["n"] += 1
         row["fell"] += int(fell)
         row["vx"] += vx
@@ -105,6 +120,35 @@ def pushes(folder, n: int = 256, jobs: int = 8, vs=(0.3, 0.4, 0.5, 0.6), cond: d
     return out
 
 
+LEVERS = {"학습 조건 그대로": {}, "명령 지연만 10 ms로": {"lag": 2}, "명령 지연만 35 ms로": {"lag": 7}, "서보 마찰(부하 비례)만 없앰": {"load": 0.0},
+          "서보 마찰만 1.2배로": {"load": 1.2}, "전압만 8.2 V로": {"volts": 8.2}, "전압만 6.4 V로": {"volts": 6.4},
+          "셋 다 좋은 쪽(10 ms · 마찰 없음 · 8.2 V)": {"lag": 2, "load": 0.0, "volts": 8.2}, "셋 다 나쁜 쪽(35 ms · 1.2배 · 6.4 V)": {"lag": 7, "load": 1.2, "volts": 6.4},
+          "폰만 가볍게(머리 0.75배)": {"mass_scale": {"head": 0.75}}, "폰만 무겁게(머리 1.05배)": {"mass_scale": {"head": 1.05}}}
+
+
+def _lever_one(job):
+    import numpy as np
+
+    from sim.v2.cpu_walk import walk
+    folder, name, v, i = job
+    rng = np.random.default_rng(1000 + i)
+    th = rng.uniform(0, 2 * np.pi)
+    kw = dict(lag=int(rng.integers(2, 8)), load=float(rng.uniform(0.6, 1.2)), volts=float(rng.uniform(6.4, 8.2)), mass_scale={"head": float(rng.uniform(0.75, 1.05))})
+    kw.update(LEVERS[name])
+    return walk(folder, CMD, seconds=9.0, push=(v * np.cos(th), v * np.sin(th)), push_t=4.0 + rng.uniform(0.0, 0.7), seed=i, floor=1.0, enc_bias_deg=0.86, **kw)["fell"]
+
+
+def levers(folder, n: int = 256, jobs: int = 8, vs=(0.4, 0.5)) -> dict:
+    """무엇이 밀림 버티기를 깎는가: 학습 범위 안에서 조건 하나만 좋은 쪽 · 나쁜 쪽 끝에 고정하고 걷는 중 밀림 시험(n번씩, 나머지는 범위에서 무작위)."""
+    todo = [(str(folder), name, v, i) for name in LEVERS for v in vs for i in range(n)]
+    with mp.get_context("spawn").Pool(jobs) as pool:
+        res = pool.map(_lever_one, todo, chunksize=8)
+    out = {name: {} for name in LEVERS}
+    for (_f, name, v, _i), fell in zip(todo, res):
+        out[name][str(v)] = out[name].get(str(v), 0.0) + float(fell) / n
+    return {"n": n, "rows": out}
+
+
 def table(S: dict) -> str:
     L = ["| 바꾼 것 | 값 → 넘어진 비율(걷는 속도 m/s) | 학습 때 흔든 범위 |", "| --- | --- | --- |"]
     for k in S["sweeps"].values():
@@ -120,10 +164,18 @@ def main():
     ap.add_argument("--only", nargs="*", default=None)
     ap.add_argument("--out", default=None)
     ap.add_argument("--pushes", type=int, default=0, help="평가와 같은 밀림 시험을 CPU에서 n번씩(훑기 대신)")
+    ap.add_argument("--levers", type=int, default=0, help="조건 하나씩만 좋은 쪽 · 나쁜 쪽에 고정한 밀림 시험을 n번씩")
     ap.add_argument("--friction", nargs=2, type=float, default=None, help="--pushes에서 발 – 바닥 마찰 범위를 정해 준다(없으면 그 정책의 학습 조건)")
     ap.add_argument("--imu", type=float, default=None, help="--pushes에서 IMU가 기울어 달린 각의 범위(±°)를 정해 준다")
     ap.add_argument("--gyro", type=float, default=None, help="--pushes에서 자이로 치우침의 범위(±rad/s)를 정해 준다")
     a = ap.parse_args()
+    if a.levers:
+        R = levers(a.folder, a.levers, a.jobs)
+        for name, row in R["rows"].items():
+            print(f"| {name} | " + " · ".join(f"{100 * x:.0f}%" for x in row.values()) + " |")
+        if a.out:
+            Path(a.out).write_text(json.dumps(R, indent=1, ensure_ascii=False), encoding="utf-8")
+        return
     if a.pushes:
         cond = {k: v for k, v in (("friction", tuple(a.friction) if a.friction else None), ("imu_deg", a.imu), ("gyro_bias", a.gyro)) if v is not None}
         R = pushes(a.folder, a.pushes, a.jobs, cond=cond)
