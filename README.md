@@ -145,6 +145,13 @@ The board's walking policy is `D_s1_ez` (6,000 training iterations). It was trai
 - The GIF: stand, arms and head gesturing → walk forward 0.25 m/s → turn left 0.8 rad/s → turn right 0.8 rad/s → side step 0.15 m/s → walk 0.2 m/s + sideways push 0.3 m/s → stand — commands as the phone app would send them, written in a script.
 <!-- v2-walk:end -->
 
+**Training.** The walking policy learns in 4,096 copies of Mobi at once, on one GPU (MuJoCo Warp, PPO). The clip shows the
+whole batch, first before training (iteration 0) and then after 6,000 iterations — each copy with its own random walking
+command, pushes, arm and head gestures, servo friction, battery voltage and IMU error, as in training. Full video:
+[mp4, 18 s](docs/media/v2/train_4096.mp4).
+
+<div align="center"><a href="docs/media/v2/train_4096.mp4"><img src="docs/media/v2/train_4096.gif" width="520" alt="4,096 copies of Mobi v2 simulated in parallel in one training run: before training they fall, after 6,000 iterations they walk"></a></div>
+
 Details: [robustness and the current policy](docs/reports/v2_robust.md) and the earlier [walking report](docs/reports/v2_walk.md) (in Korean).
 
 ## Firmware in the loop
