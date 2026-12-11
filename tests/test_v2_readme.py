@@ -1,12 +1,11 @@
 """The v2 front page (README.md) and the three index pages: links and images resolve, the numbers equal their sources,
-the 3D preview parses and fits GitHub's viewer, and no page carries a claude.ai address.
+and no page carries a claude.ai address (the 3D model is the Onshape assembly — there is no STL preview).
 
 Media and generated blocks: python -m cad.v2.readme_media (after a new policy: python -m sim.v2.fw.record, then `walk` and `tables`)."""
 import json
 import re
 import subprocess
 
-import numpy as np
 import pytest
 
 from cad.v2 import readme_media as rm
@@ -182,34 +181,10 @@ def test_v1_numbers_equal_v1_readme():
         assert s in sec, s
 
 
-# ------------------------------------------------------------------ 3D preview
-def _preview():
-    block = README.split(rm.BEGIN, 1)[1].split(rm.END, 1)[0]
-    assert block.lstrip().startswith("```stl\nsolid mobi") and block.rstrip().endswith("endsolid mobi\n```".rstrip())
-    return block
-
-
-def test_preview_stl_parses_and_fits_the_viewer():
-    block = _preview()
-    text = block.strip().removeprefix("```stl").removesuffix("```").strip()
-    assert len(text.encode()) < rm.STL_MAX
-    lines = [ln.split() for ln in text.splitlines()]
-    facets = [i for i, ln in enumerate(lines) if ln[:2] == ["facet", "normal"]]
-    assert len(facets) > 1000
-    V, N = [], []
-    for i in facets:
-        assert lines[i + 1] == ["outer", "loop"] and lines[i + 5] == ["endloop"] and lines[i + 6] == ["endfacet"]
-        N.append([float(x) for x in lines[i][2:]])
-        V.append([[float(x) for x in lines[i + k][1:]] for k in (2, 3, 4)])
-        assert all(lines[i + k][0] == "vertex" for k in (2, 3, 4))
-    V, N = np.array(V), np.array(N)
-    n = np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0])
-    ln = np.linalg.norm(n, axis=1)
-    assert (ln > 0).all()
-    assert np.allclose(np.linalg.norm(N, axis=1), 1.0, atol=0.02)
-    assert (np.einsum("ij,ij->i", n / ln[:, None], N) > 0.5).all(), "facet normals disagree with the vertex order"
-    F = json.loads(rm.FACTS.read_text(encoding="utf-8"))
-    assert V[..., 2].min() == 0.0 and abs(V[..., 2].max() - F["height_mm"]) <= 1.0       # standing on the floor, full height
+def test_no_stl_preview():
+    """The README links the Onshape assembly instead of embedding an STL preview (2026-12-11)."""
+    assert "```stl" not in README and "3d-preview" not in README
+    assert "cad.onshape.com/documents/" in README
 
 
 @pytest.mark.slow

@@ -200,6 +200,19 @@
 
 - 35의 범위(Claude Code의 해석): 이번부터 새로 올리는 것에 적용한다. 이미 올라간 생성기(조립 설명서 초안 · README 그림 · 보고서를 만드는 코드)는 그대로 둔다 — 내리려면 따로 정한다. 이번 묶음에서 빠진 것: build guide PDF의 생성기와 영어 원고 · 도면 모듈 · 사는 부품 보기용 모양의 코드 · 내보내기 코드의 고친 곳 · 지문 파일과 그 시험.
 
+GitHub 첫 화면을 본 뒤(2026-12-11 밤, 사용자 — 그대로):
+
+> onshape assembly가 있으니깐 이건 리드미에서 빼도 될거 같고
+>
+> The parts list is in the [assembly manual](…/hardware/assembly/v2/manual.md), section 0 (in Korean). A priced bill of materials for v2 is not written yet.
+>
+> 해당 줄의 하이퍼 링크를 타고 가면 한국어 조립 설명서(초안)으로 가게 되는데 조립설명서pdf로 갈수 있게 수정해줘
+
+| # | 항목 | 결정 |
+| --- | --- | --- |
+| 36 | README의 3D | **STL 3D 미리보기를 뺀다** — Onshape 조립 링크로 충분하다(움직이는 그림 turn.gif는 그대로). |
+| 37 | README의 부품 목록 링크 | 한국어 조립 설명서 초안 대신 **영어 build guide PDF**(HARDWARE REFERENCE)로. |
+
 ## 2026-12-09 밤 — v2 전장: 납땜 없이, Arduino UNO Q + Luwu 서보 구동 보드(사용자)
 
 사용자(그대로):
