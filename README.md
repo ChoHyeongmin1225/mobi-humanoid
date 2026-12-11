@@ -101,7 +101,12 @@ from the parameter file ([`params/v2.yaml`](params/v2.yaml)).
 Drag to rotate, scroll to zoom. This preview is the outside of the v2 CAD at the zero pose with every part simplified
 to its convex hull, so hollows and holes are closed; servos and the phone are plain boxes, cylinders and plates in the
 CAD itself. The print-ready files (STL in print orientation and STEP for every printed part) are in
-[`hardware/exports/v2`](hardware/exports/v2/README.md).
+[`hardware/exports/v2`](hardware/exports/v2/README.md), with illustration models of the bought parts (servo, boards, battery)
+for the manual in `stl/bought/`.
+
+The whole robot is also on Onshape: the [Onshape assembly](https://cad.onshape.com/documents/d8810f08e0eb31b7235641ad/w/66ad431cab1215b068165b41/e/308ef7cd8bdab72b6a5e9dd3?renderMode=0&uiState=6b1c02b8a11d751588a6ba95) can be rotated, exploded and measured in
+the browser, with every part named and colored. It is imported from a STEP export of the CAD, so it has no mates — the joints
+do not move.
 
 <!-- 3d-preview:begin -->
 ```stl
@@ -19431,6 +19436,7 @@ are marked as unverified; gestures are in the Bluetooth protocol but the v2 firm
 
 | Resource | What is in it |
 | --- | --- |
+| [Build guide (PDF)](hardware/assembly/v2/Mobi_v2_build_guide.pdf) | the step-by-step build guide in English: hardware reference with drawings of every printed part, servo preparation, one page per assembly step (insert, then fasten), wiring |
 | [Assembly manual (draft)](hardware/assembly/v2/manual.md) | parts to print and buy, servo IDs and preparation, assembly steps, cables, first power-on (in Korean) |
 | [Test prints](hardware/assembly/v2/test_prints.md) | three small pieces to print first — servo fit, chest window, hand — and what to check (in Korean) |
 | [3D files](hardware/exports/v2/README.md) | STL in print orientation and STEP for every printed part |
