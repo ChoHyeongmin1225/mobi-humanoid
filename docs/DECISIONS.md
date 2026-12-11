@@ -213,6 +213,16 @@ GitHub 첫 화면을 본 뒤(2026-12-11 밤, 사용자 — 그대로):
 | 36 | README의 3D | **STL 3D 미리보기를 뺀다** — Onshape 조립 링크로 충분하다(움직이는 그림 turn.gif는 그대로). |
 | 37 | README의 부품 목록 링크 | 한국어 조립 설명서 초안 대신 **영어 build guide PDF**(HARDWARE REFERENCE)로. |
 
+contributors를 본 뒤(2026-12-12, 사용자 — 그대로):
+
+> 아 혹시 contributors에 claude 빼줄 수 있어? 문서 여러곳에 적혀있는건 상관없는데
+
+| # | 항목 | 결정 |
+| --- | --- | --- |
+| 38 | GitHub contributors | **Claude를 뺀다** — GitHub는 커밋 메시지 끝의 `Co-Authored-By: Claude …`(noreply@anthropic.com) 줄을 보고 Claude를 contributors에 올린다. 모든 커밋(195개)에서 그 줄을 지워 기록을 다시 쓰고 강제로 올린다(내용 · 작성자 · 날짜는 그대로, 커밋 번호는 모두 바뀜 — `main` · `v1` · `walk-rl` · 태그 `v1.0-virtual`). 앞으로의 커밋에도 그 줄을 넣지 않는다. 문서 속 Claude 언급은 그대로 둔다. |
+
+- 38의 범위(Claude Code의 해석): `Claude-Session:` 줄은 contributors와 상관없어 그대로 둔다. 문서에 적힌 옛 커밋 번호는 고치지 않았다 — 이 PC에서는 백업 ref(`refs/backup/2026-12-12-before-coauthor-strip/…`)로 그대로 열리고, 옛 번호 → 새 번호는 `out/backup/2026-12-12_coauthor_strip_sha_map.txt`에 있다.
+
 ## 2026-12-09 밤 — v2 전장: 납땜 없이, Arduino UNO Q + Luwu 서보 구동 보드(사용자)
 
 사용자(그대로):
