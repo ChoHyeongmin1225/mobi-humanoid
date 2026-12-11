@@ -100,8 +100,8 @@ from the parameter file ([`params/v2.yaml`](params/v2.yaml)).
 
 Drag to rotate, scroll to zoom. This preview is the outside of the v2 CAD at the zero pose with every part simplified
 to its convex hull, so hollows and holes are closed; servos and the phone are plain boxes, cylinders and plates in the
-CAD itself. The print-ready files (STL in print orientation and STEP for every printed part) will be in
-[`hardware/exports/v2`](hardware/exports/v2/README.md) — they are published with the release.
+CAD itself. The print-ready files (STL in print orientation and STEP for every printed part) are in
+[`hardware/exports/v2`](hardware/exports/v2/README.md).
 
 <!-- 3d-preview:begin -->
 ```stl
@@ -19433,7 +19433,7 @@ are marked as unverified; gestures are in the Bluetooth protocol but the v2 firm
 | --- | --- |
 | [Assembly manual (draft)](hardware/assembly/v2/manual.md) | parts to print and buy, servo IDs and preparation, assembly steps, cables, first power-on (in Korean) |
 | [Test prints](hardware/assembly/v2/test_prints.md) | three small pieces to print first — servo fit, chest window, hand — and what to check (in Korean) |
-| [3D files](hardware/exports/v2/README.md) | STL in print orientation and STEP for every printed part — published with the release |
+| [3D files](hardware/exports/v2/README.md) | STL in print orientation and STEP for every printed part |
 | [Firmware](software/firmware/v2/README.md) | control core, the 50 Hz cycle, safety, tests (in Korean) |
 | [Board programs](software/firmware/v2/board/README.md) | the UNO Q sketch and the Linux Bluetooth bridge, compiling and uploading, toolchain setup (in Korean) |
 | [Servo bench scripts](software/bench/hd1910/README.md) | scripts to run the day the servos arrive: find, set IDs, center, check direction, measure, fit the model (in Korean) |
@@ -19446,7 +19446,7 @@ which (`cad.v2…`, `sim.v2…`).
 
 | Folder | v1 (first generation) | v2 |
 | --- | --- | --- |
-| [`hardware/`](hardware/README.md) — **build it** | `cad/`, `assembly/`, `exports/` | `cad/v2/`, `assembly/v2/`, `exports/v2/` (at release) |
+| [`hardware/`](hardware/README.md) — **build it** | `cad/`, `assembly/`, `exports/` | `cad/v2/`, `assembly/v2/`, `exports/v2/` |
 | [`software/`](software/README.md) — **make it move** | `firmware/`, `sim/`, `bench/` | `firmware/v2/`, `sim/v2/`, `bench/hd1910/` |
 | [`params/`](params) — every dimension and setting | `robot.yaml`, `walk.yaml` | `v2.yaml` |
 | [`docs/`](docs/README.md) — **records** | stage reports, design spec | `reports/v2_*.md` |

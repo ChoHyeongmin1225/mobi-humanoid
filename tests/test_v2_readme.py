@@ -15,6 +15,7 @@ from cad.v2.params import ROOT, load
 PAGES = [ROOT / "README.md", ROOT / "hardware" / "README.md", ROOT / "software" / "README.md", ROOT / "docs" / "README.md"]
 # links to files that appear only at publication (python -m cad.v2.export release): allowed to be missing until then
 RELEASE_ONLY = {ROOT / "hardware" / "exports" / "v2" / "README.md": ROOT / "hardware" / "exports" / "v2"}
+EXPORTS = ROOT / "hardware" / "exports" / "v2"
 README = rm.README.read_text(encoding="utf-8")
 
 
@@ -219,3 +220,18 @@ def test_facts_match_the_cad():
     F = json.loads(rm.FACTS.read_text(encoding="utf-8"))
     assert abs(robot.height(P, sol) - F["height_mm"]) < 0.1
     assert abs(robot.table(P, sol)["sum"] - F["cad_mass_g"]["sum"]) < 0.1
+
+
+def test_release_exports_match_params():
+    """hardware/exports/v2 (written at publication) was made from the current params version, every file its table lists exists,
+    and no STL is left over from an older part list — otherwise: python -m cad.v2.export release."""
+    if not EXPORTS.exists():
+        pytest.skip("not exported for release yet")
+    text = (EXPORTS / "README.md").read_text(encoding="utf-8")
+    m = re.search(r"params/v2\.yaml ([^)]+)\)", text)
+    assert m and m.group(1) == str(load().version), "hardware/exports/v2 was made from another params version"
+    listed = set(re.findall(r"`([a-z0-9_]+\.stl)`", text))
+    have = {f.name for f in (EXPORTS / "stl").glob("*.stl")}
+    assert listed and listed == have, sorted(listed ^ have)
+    steps = {f.stem for f in (EXPORTS / "step").glob("*.step")}
+    assert steps and steps <= {n[:-4] for n in have}, sorted(steps - {n[:-4] for n in have})

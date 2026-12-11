@@ -1250,7 +1250,7 @@ def remaining(D, pm) -> str:
         worst = min(((s_["sf"].get("fall_tc5"), f"{NAME_KO[s_['part']]} 단면 {s_['label']}") for s_ in D["sections"]
                      if not s_["walls_only"] and str(s_["worst_run"].get("fall_tc5", "")).startswith("push050_") and s_["sf"].get("fall_tc5") is not None), default=None)
         text += (f" 밀림 {len(runs)}번 가운데 버티다 넘어진 {len(fell)}번({', '.join(fell)})은 넘어짐으로 셌다(스스로 정한 것 205) — 학습한 접촉이면 20 ms, 단단한 바닥이면 5 ms 넘어짐과 같은 묶음."
-                 + (f" 단단한 바닥에서 넘어진 밀림이 가장 센 곳은 {worst[1]} {_fmt(worst[0])}(엇걸어 디딘 발이 다른 발에 부딪히는 때)." if worst else ""))
+                 + (f" 단단한 바닥에서 넘어진 밀림이 가장 센 곳은 {worst[1]} {_fmt(worst[0])}(엇걸어 디딘 발이 다른 발에 부딪히는 때 — 넘어지기 전, 서보에 힘이 들어가 있을 때의 일이다. 접촉의 단단함은 바닥과 발 – 발에 같은 값을 쓰므로 학습한 접촉(20 ms)의 값은 발끼리의 부딪힘까지 무르게 본 것이고, 실제로는 매트 위에서도 발끼리는 단단하다 — 세게 옆으로 미는 시험은 고관절 요크 여분을 두고 한다, 스스로 정한 것 207)." if worst else ""))
     low = [f"{NAME_KO[p_]} {_fmt(pm[p_]['fall_tc5'][0])} · {_fmt(pm[p_]['fall_tc2'][0])}" for p_ in PARTS if min(pm[p_]["fall_tc5"][0], pm[p_]["fall_tc2"][0]) < 1.0]
     if low:
         text += f" 넘어짐 5 · 2 ms(딱딱한 바닥에 그대로 부딪힘)에서 1 아래인 부품 — {', '.join(low)}. 남은 위험이다(처음 시험은 매트 위에서, 붙들고)."

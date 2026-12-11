@@ -11,7 +11,7 @@ for the first (v1). The v2 files sit next to the v1 ones in `v2/` subfolders.
 | [`cad/v2/`](cad/v2) | build123d CAD code — rounded shell and servo blocks (`torso`, `leg`, `upper`, `style`, `hd1910` for the servo envelope), whole robot (`robot`), assembly check (`assembly`), joint ranges (`ranges`), slicer masses (`slice`), simulation model (`sim_export`), print files (`export`), renders (`look`, `figs`), assembly-manual draft (`manual`), README media (`readme_media`) |
 | [`assembly/v2/`](assembly/v2) | **Assembly manual draft** ([manual.md](assembly/v2/manual.md)) and the [test-print checklist](assembly/v2/test_prints.md) — in Korean |
 | [`refs/`](refs/README.md) | The concept images — shared with v1 (the v2 colors and chest triangle follow the front image) |
-| [`exports/v2/`](exports/v2/README.md) | Ready-to-use 3D files — STL in print orientation and STEP for every printed part. Published with the release (`python -m cad.v2.export release`); until then `python -m cad.v2.export` writes them to `out/v2/export/` |
+| [`exports/v2/`](exports/v2/README.md) | Ready-to-use 3D files — STL in print orientation and STEP for every printed part. Written by `python -m cad.v2.export release` (`python -m cad.v2.export` writes a draft copy to `out/v2/export/`) |
 
 Common commands, from the repository root after `source env.sh`:
 
